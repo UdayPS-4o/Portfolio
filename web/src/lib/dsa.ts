@@ -81,4 +81,15 @@ export function addDays(key: string, n: number): string {
   return new Date(Date.parse(key + "T00:00:00Z") + n * DAY_MS).toISOString().slice(0, 10);
 }
 
-export const lcUrl = (p?: { s?: string }) => (p?.s ? `https://leetcode.com/problems/${p.s}/` : undefined);
+/** UTC ms of 00:00 IST on the given IST day key. */
+export const istDayStart = (key: string) => Date.parse(key + "T00:00:00Z") - IST_MS;
+
+export function fmtDur(ms: number): string {
+  const min = Math.round(ms / 60_000);
+  if (min < 60) return `${min}m`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+export const lcUrl =(p?: { s?: string }) => (p?.s ? `https://leetcode.com/problems/${p.s}/` : undefined);
