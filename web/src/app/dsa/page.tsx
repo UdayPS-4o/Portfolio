@@ -89,6 +89,7 @@ function buildModel(d: DsaData): Model {
   // question of a session has no start, so it gets an estimate from your stats (below).
   let qStart: number | null = null;
   let sessFirst = 0;
+  let runFirst = 0; // first submission of the current question run
   let prevId = "";
   let prevTs = -Infinity;
   for (let i = subs.length - 1; i >= 0; i--) {
@@ -99,13 +100,19 @@ function buildModel(d: DsaData): Model {
     if (newSession) {
       qStart = null;
       sessFirst = ts;
-    } else if (id !== prevId) qStart = prevTs;
+      runFirst = ts;
+    } else if (id !== prevId) {
+      qStart = prevTs;
+      runFirst = ts;
+    }
     prevId = id;
     prevTs = ts;
     if (ok && !firstSolve.has(id)) {
-      if (qStart == null) pending.push({ id, ac: ts, sessFirst });
+      // time = thinking before the first submission (capped) + the whole span of attempts,
+      // since failed submissions mean you were still working on it
+      if (qStart == null) pending.push({ id, ac: ts, sessFirst: runFirst });
       else {
-        solveTime.set(id, Math.min(cap, ts - qStart));
+        solveTime.set(id, Math.min(cap, runFirst - qStart) + (ts - runFirst));
         measured.add(id);
       }
     }
@@ -142,7 +149,7 @@ function buildModel(d: DsaData): Model {
     est[k] = Math.min(est[k], MAX_Q[k]);
   }
   const estOf = (id: string) => est[byId.get(id)?.d ?? "M"];
-  for (const p of pending) solveTime.set(p.id, Math.min(MAX_Q[byId.get(p.id)?.d ?? "M"], estOf(p.id) + (p.ac - p.sessFirst)));
+  for (const p of pending) solveTime.set(p.id, estOf(p.id) + (p.ac - p.sessFirst));
   for (const s of sessions) s.start = s.firstTs - estOf(s.firstId);
 
   const days = [...perDay.keys()].sort();
@@ -989,7 +996,7 @@ function Sessions({ m, now }: { m: Model; now: number }) {
         </div>
       )}
       <div className="mt-4 font-mono text-[10px] text-faint">
-        All times are approximate · a gap over 90 min, or over 30 min before an Easy / 60 min before a Medium, counts as a break · no Easy gets more than 30 min, no Medium more than 60 · the first question of a session has no start time, so it gets your estimate for its difficulty (E ~{fmtDur(m.est.E)} · M ~{fmtDur(m.est.M)} · H ~{fmtDur(m.est.H)}) · a question’s time runs from the previous question’s last submission to its first accept
+        All times are approximate · a gap over 90 min, or over 30 min before an Easy / 60 min before a Medium, counts as a break · thinking time before a first submission is capped at 30 min (Easy) / 60 min (Medium), and time between failed attempts is added on top · the first question of a session has no start time, so it gets your estimate for its difficulty (E ~{fmtDur(m.est.E)} · M ~{fmtDur(m.est.M)} · H ~{fmtDur(m.est.H)}) · a question’s time runs from the previous question’s last submission to its first accept
       </div>
     </Card>
   );
