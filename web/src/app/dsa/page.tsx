@@ -175,6 +175,7 @@ export default function DsaPage() {
 
 function Header({ data, now }: { data: DsaData | null; now: number }) {
   const synced = data?.lastSyncAt ?? null;
+  const lastSub = data && data.submissions.length ? Math.max(...data.submissions.map((x) => x[0])) : null;
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -185,19 +186,29 @@ function Header({ data, now }: { data: DsaData | null; now: number }) {
           DSA <span className="text-accent">log</span>
         </h1>
       </div>
+      <div className="flex flex-col items-end gap-2">
       <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-surface px-3.5 py-1.5 font-mono text-[11px] text-muted">
-        <span
-          className={`h-1.5 w-1.5 rounded-full ${data?.stale ? "bg-accent3" : "bg-accent animate-pulse2"}`}
-        />
-        {data
-          ? data.stale
-            ? `sync paused · last ${synced ? ago(synced, now) : "never"}`
-            : synced
-            ? `synced ${ago(synced, now)}`
-            : "waiting for first sync"
-          : "loading…"}
-        <span className="text-faint">·</span>
-        <ClockIST now={now} />
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${data?.stale ? "bg-accent3" : "bg-accent animate-pulse2"}`}
+          />
+          {data
+            ? data.stale
+              ? `sync paused · last ${synced ? ago(synced, now) : "never"}`
+              : synced
+              ? `synced ${ago(synced, now)}`
+              : "waiting for first sync"
+            : "loading…"}
+          <span className="text-faint">·</span>
+          <ClockIST now={now} />
+        </div>
+  
+        {lastSub != null && (
+          <div className="flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 font-mono text-[11px] text-accent">
+            last submission {ago(lastSub, now)}
+            <span className="text-accent/60">·</span>
+            <span suppressHydrationWarning>{fmtStamp(lastSub)}</span>
+          </div>
+        )}
       </div>
     </header>
   );
