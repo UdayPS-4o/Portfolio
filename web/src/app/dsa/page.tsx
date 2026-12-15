@@ -73,6 +73,27 @@ function buildModel(d: DsaData): Model {
   return { subs, byId, firstSolve, perDay, streak: { current, best } };
 }
 
+function diffCounts(m: Model, ids: Iterable<string>) {
+  const c = { E: 0, M: 0, H: 0 };
+  for (const id of ids) {
+    const d = m.byId.get(id)?.d;
+    if (d) c[d]++;
+  }
+  return c;
+}
+
+function DiffRow({ c }: { c: { E: number; M: number; H: number } }) {
+  return (
+    <div className="mt-3 flex gap-1.5 font-mono text-[11px]">
+      {(["E", "M", "H"] as const).map((k) => (
+        <span key={k} className="rounded-md px-2 py-0.5" style={{ color: DIFF_COLOR[k], background: `${DIFF_COLOR[k]}1a` }}>
+          {DIFF_NAME[k]} {c[k]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function windowStats(m: Model, ms: number, now: number) {
   const from = now - ms;
   let attempts = 0;
@@ -88,7 +109,7 @@ function windowStats(m: Model, ms: number, now: number) {
   }
   let firsts = 0;
   for (const ts of m.firstSolve.values()) if (ts >= from) firsts++;
-  return { attempts, accepted, solved: solved.size, firsts };
+  return { attempts, accepted, solved: solved.size, firsts, diff: diffCounts(m, solved) };
 }
 
 /* ───────────────────────── page ───────────────────────── */
@@ -226,7 +247,7 @@ function Dashboard({ data, label, m, now }: { data: DsaData; label: string; m: M
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3">
-        <MiniStat label="Today (IST)" value={today?.solved.size ?? 0} unit="solved" sub={`${today?.attempts ?? 0} submissions`} />
+        <MiniStat label="Today (IST)" value={today?.solved.size ?? 0} unit="solved" sub={`${today?.attempts ?? 0} submissions`} diff={diffCounts(m, today?.solved ?? [])} />
         <MiniStat label="Current streak" value={m.streak.current} unit={m.streak.current === 1 ? "day" : "days"} sub="IST days with a submission" />
         <MiniStat label="Best streak" value={m.streak.best} unit="days" sub={`${m.perDay.size} active days total`} />
       </section>
@@ -262,7 +283,7 @@ function Card({ title, aside, children, className = "" }: { title: string; aside
   );
 }
 
-function StatCard({ label, solved, attempts, accepted, firsts }: { label: string; solved: number; attempts: number; accepted: number; firsts: number }) {
+function StatCard({ label, solved, attempts, accepted, firsts, diff }: { label: string; solved: number; attempts: number; accepted: number; firsts: number; diff: { E: number; M: number; H: number } }) {
   const rate = attempts ? Math.round((accepted / attempts) * 100) : 0;
   return (
     <div className="rounded-2xl border border-white/[0.06] bg-surface p-5">
@@ -271,6 +292,7 @@ function StatCard({ label, solved, attempts, accepted, firsts }: { label: string
         <span className="font-display text-4xl font-semibold tabular-nums text-text">{solved}</span>
         <span className="text-xs text-muted">problems solved</span>
       </div>
+      <DiffRow c={diff} />
       <div className="mt-3 space-y-0.5 font-mono text-[11px] text-faint">
         <div>
           {attempts} submissions · <span className="text-muted">{rate}% accepted</span>
@@ -283,12 +305,13 @@ function StatCard({ label, solved, attempts, accepted, firsts }: { label: string
   );
 }
 
-function MiniStat({ label, value, unit, sub }: { label: string; value: number; unit: string; sub: string }) {
+function MiniStat({ label, value, unit, sub, diff }: { label: string; value: number; unit: string; sub: string; diff?: { E: number; M: number; H: number } }) {
   return (
     <div className="flex items-center justify-between rounded-2xl border border-white/[0.06] bg-surface px-5 py-4">
       <div>
         <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">{label}</div>
         <div className="mt-1 font-mono text-[11px] text-faint">{sub}</div>
+        {diff && <DiffRow c={diff} />}
       </div>
       <div className="text-right">
         <span className="font-display text-3xl font-semibold tabular-nums">{value}</span>
