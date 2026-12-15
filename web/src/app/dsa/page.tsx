@@ -387,7 +387,7 @@ function Last24h({ m, now }: { m: Model; now: number }) {
         {ticks.map((t, i) => (
           <div key={i} className="absolute top-0 h-full" style={{ left: `${t.x}%` }}>
             <div className="absolute left-0 top-[calc(50%-4px)] h-2 w-px bg-white/15" />
-            {t.label && <div className="absolute left-0 top-[calc(50%+14px)] -translate-x-1/2 font-mono text-[10px] text-muted">{t.label}</div>}
+            {t.label && <div className="absolute left-0 top-[calc(50%+14px)] -translate-x-1/2 whitespace-nowrap font-mono text-[10px] text-muted">{t.label}</div>}
           </div>
         ))}
         {items.map((s, i) => (
