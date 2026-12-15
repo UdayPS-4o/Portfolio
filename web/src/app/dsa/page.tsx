@@ -32,8 +32,10 @@ const MUTED = "#8a8a93";
 const DIFF_COLOR: Record<string, string> = { E: "#4ade80", M: AMBER, H: PINK };
 const DIFF_NAME: Record<string, string> = { E: "Easy", M: "Medium", H: "Hard" };
 const MONO = "var(--font-mono), ui-monospace, monospace";
-/** Two submissions further apart than this belong to different sessions. */
-const SESSION_GAP = 45 * 60_000;
+/** A gap longer than this between submissions is a break; shorter gaps are time spent on the next question. */
+const SESSION_GAP = 90 * 60_000;
+/** Time credited before the first submission of a session (reading + solving the first question). */
+const SESSION_LEAD = 25 * 60_000;
 
 type Diff = { E: number; M: number; H: number };
 
@@ -51,6 +53,7 @@ interface Model {
   byId: Map<string, DsaProblem>;
   firstSolve: Map<string, number>; // problemId → ts of first accepted
   triesToSolve: Map<string, number>; // problemId → submissions up to and including first accept
+  solveTime: Map<string, number>; // problemId → estimated ms spent before its first accept
   perDay: Map<string, { attempts: number; accepted: number; solved: Set<string> }>;
   sessions: Session[]; // oldest first
   streak: { current: number; best: number };
@@ -64,8 +67,20 @@ function buildModel(d: DsaData): Model {
   const triesToSolve = new Map<string, number>();
   const perDay: Model["perDay"] = new Map();
   const sessions: Session[] = [];
+  const solveTime = new Map<string, number>();
+  // A question's clock starts when the previous question's last submission lands,
+  // or SESSION_LEAD before the first submission of a session.
+  let qStart = 0;
+  let prevId = "";
+  let prevTs = -Infinity;
   for (let i = subs.length - 1; i >= 0; i--) {
     const [ts, id, ok] = subs[i];
+    const newSession = ts - prevTs > SESSION_GAP;
+    if (newSession) qStart = ts - SESSION_LEAD;
+    else if (id !== prevId) qStart = prevTs;
+    prevId = id;
+    prevTs = ts;
+    if (ok && !firstSolve.has(id)) solveTime.set(id, ts - qStart);
     if (!firstSolve.has(id)) {
       const n = (tries.get(id) ?? 0) + 1;
       tries.set(id, n);
@@ -83,12 +98,12 @@ function buildModel(d: DsaData): Model {
       row.solved.add(id);
     }
     const last = sessions[sessions.length - 1];
-    if (last && ts - last.end <= SESSION_GAP) {
+    if (last && !newSession) {
       last.end = ts;
       last.subs++;
       if (ok) last.solved.add(id);
     } else {
-      sessions.push({ start: ts, end: ts, subs: 1, solved: new Set(ok ? [id] : []) });
+      sessions.push({ start: ts - SESSION_LEAD, end: ts, subs: 1, solved: new Set(ok ? [id] : []) });
     }
   }
   const days = [...perDay.keys()].sort();
@@ -107,7 +122,7 @@ function buildModel(d: DsaData): Model {
     current++;
     cursor = addDays(cursor, -1);
   }
-  return { subs, byId, firstSolve, triesToSolve, perDay, sessions, streak: { current, best } };
+  return { subs, byId, firstSolve, triesToSolve, solveTime, perDay, sessions, streak: { current, best } };
 }
 
 function diffCounts(m: Model, ids: Iterable<string>): Diff {
@@ -786,6 +801,9 @@ function Last24h({ m, now }: { m: Model; now: number }) {
                 <span className="font-mono text-accent2">{p?.lc ?? "—"}</span>
                 <span className="min-w-0 truncate text-text/90 sm:max-w-[180px]">{p?.n ?? id}</span>
                 <span className="shrink-0 font-mono text-[10px] text-muted">{fmtClock(ts)}</span>
+                {(m.firstSolve.get(id) ?? 0) >= from && m.solveTime.has(id) && (
+                  <span className="shrink-0 font-mono text-[10px] text-accent">~{fmtDur(m.solveTime.get(id)!)}</span>
+                )}
               </a>
             );
           })}
@@ -807,8 +825,23 @@ function Sessions({ m, now }: { m: Model; now: number }) {
   const dur = (s: Session) => s.end - s.start;
   const totalTime = recent.reduce((a, s) => a + dur(s), 0);
   const longest = recent.reduce<Session | null>((b, s) => (!b || dur(s) > dur(b) ? s : b), null);
-  const solvedIn = recent.reduce((a, s) => a + s.solved.size, 0);
-  const perHour = totalTime > 0 ? solvedIn / (totalTime / 3600_000) : 0;
+  // per-question estimates for first solves in the window
+  const qTimes = [...m.solveTime.entries()]
+    .filter(([id]) => (m.firstSolve.get(id) ?? 0) >= from)
+    .map(([id, t]) => ({ id, t, d: m.byId.get(id)?.d ?? "M" }));
+  const median = (xs: number[]) => {
+    if (!xs.length) return 0;
+    const a = [...xs].sort((x, y) => x - y);
+    return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+  };
+  const medQ = median(qTimes.map((q) => q.t));
+  const byD = (["E", "M", "H"] as const).map((d) => {
+    const xs = qTimes.filter((q) => q.d === d).map((q) => q.t);
+    return { d, n: xs.length, med: median(xs) };
+  });
+  const sortedQ = [...qTimes].sort((a, b) => a.t - b.t);
+  const fastest = sortedQ.slice(0, 3);
+  const slowest = sortedQ.slice(-3).reverse();
   const live = m.sessions[m.sessions.length - 1];
   const inSession = live && now - live.end < SESSION_GAP;
 
@@ -827,20 +860,20 @@ function Sessions({ m, now }: { m: Model; now: number }) {
             <span className="text-text">
               {fmtClock(hover.start)} – {fmtClock(hover.end)}
             </span>{" "}
-            · {fmtDur(dur(hover))} · <span style={{ color: LIME }}>{hover.solved.size} solved</span> · {hover.subs} subs
+            · ~{fmtDur(dur(hover))} · <span style={{ color: LIME }}>{hover.solved.size} solved</span> · {hover.subs} subs
           </span>
         ) : inSession ? (
           <span style={{ color: LIME }}>● live session · {fmtDur(now - live.start)}</span>
         ) : (
-          "first → last submission"
+          "includes start-of-session time"
         )
       }
     >
       <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Pill k="grind time" v={fmtDur(totalTime)} c={LIME} />
+        <Pill k="grind time (approx)" v={`~${fmtDur(totalTime)}`} c={LIME} />
         <Pill k="sessions" v={String(recent.length)} />
-        <Pill k="longest" v={longest ? fmtDur(dur(longest)) : "—"} />
-        <Pill k="solves / hour" v={perHour ? perHour.toFixed(1) : "—"} />
+        <Pill k="per question (approx)" v={medQ ? `~${fmtDur(medQ)}` : "—"} c={LIME} />
+        <Pill k="longest session" v={longest ? fmtDur(dur(longest)) : "—"} />
       </div>
       <div ref={ref} className="w-full">
         {w > 0 && (
@@ -893,7 +926,7 @@ function Sessions({ m, now }: { m: Model; now: number }) {
                     <line x1={labelW + ((now - ds) / DAY_MS) * tw} x2={labelW + ((now - ds) / DAY_MS) * tw} y1={y + 2} y2={y + rowH - 2} stroke={LIME} strokeWidth="1.5" strokeDasharray="2 2" />
                   )}
                   <text x={w} y={y + rowH / 2 + 3} textAnchor="end" fontSize="10" fill={segs.length ? MUTED : FAINT} fontFamily={MONO}>
-                    {dayTime >= 60_000 ? fmtDur(dayTime) : segs.length ? "<1m" : "—"}
+                    {dayTime >= 60_000 ? `~${fmtDur(dayTime)}` : segs.length ? "<1m" : "—"}
                   </text>
                 </g>
               );
@@ -901,10 +934,51 @@ function Sessions({ m, now }: { m: Model; now: number }) {
           </svg>
         )}
       </div>
-      <div className="mt-3 font-mono text-[10px] text-faint">
-        Gaps over 45 min start a new session · brighter = more problems solved
+      {qTimes.length > 0 && (
+        <div className="mt-5 grid gap-4 border-t border-white/[0.06] pt-4 md:grid-cols-3">
+          <div>
+            <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">approx time by difficulty (median)</div>
+            <div className="space-y-1.5">
+              {byD.map((r) => (
+                <div key={r.d} className="flex items-center justify-between font-mono text-xs">
+                  <span style={{ color: DIFF_COLOR[r.d] }}>{DIFF_NAME[r.d]}</span>
+                  <span className="text-text/90">
+                    {r.n ? `~${fmtDur(r.med)}` : "—"} <span className="text-faint">· {r.n} q</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <QList title="fastest" items={fastest} m={m} color={LIME} />
+          <QList title="slowest" items={slowest} m={m} color={AMBER} />
+        </div>
+      )}
+      <div className="mt-4 font-mono text-[10px] text-faint">
+        All times are approximate · a gap over 90 min counts as a break · each session gets {SESSION_LEAD / 60_000} min for its first question · a question’s time runs from the previous question’s last submission to its first accept
       </div>
     </Card>
+  );
+}
+
+function QList({ title, items, m, color }: { title: string; items: { id: string; t: number }[]; m: Model; color: string }) {
+  return (
+    <div>
+      <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">{title} (approx)</div>
+      <div className="space-y-1.5">
+        {items.map((q) => {
+          const p = m.byId.get(q.id);
+          return (
+            <a key={q.id} href={lcUrl(p)} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs hover:text-accent">
+              <span className="w-9 shrink-0 font-mono text-accent2">{p?.lc ?? "—"}</span>
+              <span className="min-w-0 flex-1 truncate text-text/90">{p?.n ?? q.id}</span>
+              <span className="shrink-0 font-mono" style={{ color }}>
+                ~{fmtDur(q.t)}
+              </span>
+            </a>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -1539,7 +1613,7 @@ function Recent({ m }: { m: Model }) {
                       {DIFF_NAME[p?.d ?? "M"]}
                     </span>
                     <span className="text-right font-mono text-[11px]" style={{ color: s[2] ? LIME : PINK }}>
-                      {s[2] ? (first ? "★ AC" : "AC") : shortStatus(s[5])}
+                      {s[2] ? (first ? `★ ${m.solveTime.has(s[1]) ? "~" + fmtDur(m.solveTime.get(s[1])!) : "AC"}` : "AC") : shortStatus(s[5])}
                     </span>
                   </li>
                 );
