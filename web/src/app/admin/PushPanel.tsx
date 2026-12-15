@@ -92,7 +92,17 @@ export default function PushPanel({ token }: { token: string }) {
       setMyEndpoint(sub.endpoint);
       setMsg({ ok: true, text: "This device will now get notifications." });
     } catch (e) {
-      setMsg({ ok: false, text: (e as Error).message });
+      const raw = (e as Error).message || String(e);
+      const isBrave = !!(navigator as unknown as { brave?: unknown }).brave;
+      const pushServiceDown = /push service|AbortError|Registration failed/i.test(raw) || (e as Error).name === "AbortError";
+      setMsg({
+        ok: false,
+        text: pushServiceDown
+          ? isBrave
+            ? "Brave blocks the push service by default. Open brave://settings/privacy, turn on “Use Google services for push messaging”, restart Brave and try again."
+            : "The browser’s push service refused the registration. Check that notifications aren’t blocked and the browser can reach its push service (some privacy settings or VPNs block it), then try again."
+          : raw,
+      });
     } finally {
       setBusy(false);
     }
