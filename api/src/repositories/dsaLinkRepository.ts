@@ -88,6 +88,22 @@ export const dsaLinkRepository = {
       .all(limit) as DsaView[];
   },
 
+  /** "Riya (/k7m3xq2)" for share-link paths, otherwise the plain path ("/", "/dsa"). */
+  pageLabel(url: string | null | undefined): { page: string; linkName: string | null } {
+    let path = "";
+    try {
+      path = new URL(String(url || ""), "http://x").pathname;
+    } catch {
+      return { page: "", linkName: null };
+    }
+    const m = /^\/([a-hjkmnp-z2-9]{7})\/?$/.exec(path);
+    if (m) {
+      const row = getDb().prepare(`SELECT name FROM dsa_links WHERE code = ?`).get(m[1]) as { name: string } | undefined;
+      if (row) return { page: `${row.name} (/${m[1]})`, linkName: row.name };
+    }
+    return { page: path || "/", linkName: null };
+  },
+
   untrackedCount(): number {
     return (getDb().prepare(`SELECT COUNT(*) AS n FROM dsa_views WHERE code IS NULL`).get() as { n: number }).n;
   },

@@ -5,6 +5,7 @@ import { config } from "../config";
 import { presenceService } from "../services/presenceService";
 import { chatService } from "../services/chatService";
 import { identityRepository } from "../repositories/identityRepository";
+import { dsaLinkRepository } from "../repositories/dsaLinkRepository";
 
 const router = Router();
 
@@ -242,7 +243,8 @@ router.get("/admin/dashboard", sessionAdminAuth, (_req, res) => {
     ).count,
   };
 
-  res.json({ visits, identities, chatMessages, liveConnections, stats });
+  const visitsWithPage = (visits as Array<{ url?: string }>).map((v) => ({ ...v, page: dsaLinkRepository.pageLabel(v.url).page }));
+  res.json({ visits: visitsWithPage, identities, chatMessages, liveConnections, stats });
 });
 
 // Clear in-memory chat cache (keeping it saved in db)

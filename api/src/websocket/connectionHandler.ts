@@ -9,6 +9,7 @@ import { identityRepository } from "../repositories/identityRepository";
 import { getClientIp } from "../utils/ip";
 import { createLogger } from "../utils/logger";
 import { getDb } from "../db";
+import { dsaLinkRepository } from "../repositories/dsaLinkRepository";
 import type { Connection, Device } from "../types";
 
 const log = createLogger("ws");
@@ -117,6 +118,16 @@ export function handleConnection(ws: WebSocket, req: IncomingMessage) {
     }
 
     if (msg.type === "hello") {
+      const { page, linkName } = dsaLinkRepository.pageLabel(String(msg.payload?.url || ""));
+      conn.page = page;
+      // someone opened their share link: label them in the identity graph if they have no name yet
+      if (linkName && visitorId !== "admin-udayps") {
+        try {
+          if (!identityRepository.findName({ visitorId, fingerprint, ip })) rememberName(linkName);
+        } catch (err) {
+          log.warn("identity name from link failed", (err as Error).message);
+        }
+      }
       if (visitorId !== "admin-udayps") {
         const geo = await telemetryService.recordVisit({ visitorId, device, ip, payload: msg.payload || {} });
         ctx.city = geo.city || ctx.city;

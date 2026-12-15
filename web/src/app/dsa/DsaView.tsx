@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE } from "@/lib/api";
+import { usePresence } from "@/lib/mythic/presence";
 import {
   DAY_MS,
   DsaData,
@@ -216,6 +217,8 @@ function useWidth<T extends HTMLElement>() {
 /* ───────────────────────── page ───────────────────────── */
 
 export default function DsaView({ refCode }: { refCode?: string }) {
+  // same live connection as the home page: records the visit, links the identity graph, shows as Live in /admin
+  usePresence();
   const [data, setData] = useState<DsaData | null>(null);
   const [err, setErr] = useState("");
   const [now, setNow] = useState(() => Date.now());

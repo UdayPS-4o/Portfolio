@@ -152,11 +152,11 @@ class PresenceService {
   }
 
   /** Return serializable data for every live connection (used by admin dashboard). */
-  getConnections(): Array<{id: string; visitorId: string; device: string; ip: string; fingerprint: string}> {
-    const result: Array<{id: string; visitorId: string; device: string; ip: string; fingerprint: string}> = [];
+  getConnections(): Array<{id: string; visitorId: string; device: string; ip: string; fingerprint: string; page: string}> {
+    const result: Array<{id: string; visitorId: string; device: string; ip: string; fingerprint: string; page: string}> = [];
     for (const c of this.connections) {
       if (!c.isOpen()) continue; // don't report dead sockets to the admin live view
-      result.push({ id: c.id, visitorId: c.visitorId, device: c.device, ip: c.ip, fingerprint: c.fingerprint });
+      result.push({ id: c.id, visitorId: c.visitorId, device: c.device, ip: c.ip, fingerprint: c.fingerprint, page: c.page || "" });
     }
     return result;
   }

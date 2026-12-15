@@ -75,6 +75,8 @@ export interface Connection {
   device: Device;
   ip: string;
   fingerprint: string;
+  /** page this socket is on, e.g. "/", "/dsa", "Riya (/k7m3xq2)" — set from the hello payload */
+  page?: string;
   linkedVisitorIds?: Set<string>;
   isOpen: () => boolean;
   send: (data: string) => void;

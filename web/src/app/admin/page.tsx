@@ -32,6 +32,7 @@ interface Visit {
   browser: string;
   gpu: string;
   fingerprint: string;
+  page?: string;
   createdAt: string;
 }
 
@@ -52,6 +53,7 @@ interface LiveConn {
   device: string;
   ip: string;
   fingerprint: string;
+  page?: string;
 }
 
 interface ChatMsg {
@@ -491,9 +493,10 @@ export default function AdminPage() {
         {tab === "Live" && (
           <Panel title="Live Connections" count={data?.liveConnections?.length}>
             <Table
-              heads={["ID", "Visitor ID", "Device", "IP", "Fingerprint"]}
+              heads={["ID", "Page", "Visitor ID", "Device", "IP", "Fingerprint"]}
               rows={(data?.liveConnections ?? []).map((c) => [
                 truncate(c.id, 12),
+                c.page || "—",
                 truncate(c.visitorId, 16),
                 c.device || "—",
                 c.ip || "—",
@@ -510,6 +513,7 @@ export default function AdminPage() {
             <Table
               heads={[
                 "Time",
+                "Page",
                 "Visitor ID",
                 "IP",
                 "City",
@@ -522,6 +526,7 @@ export default function AdminPage() {
               ]}
               rows={(data?.visits ?? []).map((v) => [
                 fmtTime(v.createdAt),
+                v.page || "—",
                 truncate(v.visitorId, 14),
                 v.ip || "—",
                 v.city || "—",
