@@ -488,7 +488,17 @@ function Challenge({ m, now }: { m: Model; now: number }) {
           <span className="font-mono text-sm text-muted">/ {CH_TOTAL} questions</span>
         </div>
         <div>
-          <Bar frac={total / CH_TOTAL} color={LIME} />
+          <div className="relative h-3 overflow-hidden rounded-full bg-white/[0.07]">
+            <div className="absolute inset-y-0 left-0 rounded-full bg-white/25" style={{ width: `${Math.min(100, (cumTarget / CH_TOTAL) * 100)}%` }} />
+            <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700" style={{ width: `${Math.min(100, (total / CH_TOTAL) * 100)}%`, background: diff >= 0 ? LIME : "#fbbf24" }} />
+            <div className="absolute inset-y-0 w-0.5 bg-white" style={{ left: `calc(${Math.min(100, (cumTarget / CH_TOTAL) * 100)}% - 1px)` }} />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11px]">
+            <span style={{ color: diff >= 0 ? LIME : "#fbbf24" }}>■ actual {total}</span>
+            <span className="text-text/80">▮ expected by today {cumTarget}</span>
+            <span className="text-muted">■ goal {CH_TOTAL}</span>
+            <span style={{ color: diff >= 0 ? LIME : PINK }}>{diff >= 0 ? `+${diff} ahead` : `${diff} behind`}</span>
+          </div>
           <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-1 font-mono text-[11px] text-muted">
             <span>
               schedule to date: <span className="text-text">{cumTarget}</span> ({CH_FIRST_DAY} on day 1, then {CH_DAILY}/day)
