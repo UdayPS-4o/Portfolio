@@ -18,6 +18,7 @@ import {
   istDayKey,
   istHour,
   lastDays,
+  lcUrl,
 } from "@/lib/dsa";
 
 const LIME = "#ccff3d";
@@ -415,14 +416,14 @@ function Last24h({ m, now }: { m: Model; now: number }) {
           {solved.map(([id, ts]) => {
             const p = m.byId.get(id);
             return (
-              <span key={id} className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs" title={`${p?.n} · ${fmtStamp(ts)} IST`}>
+              <a key={id} href={lcUrl(p)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs transition-colors hover:border-accent/40 hover:bg-white/[0.06]" title={`${p?.n} · ${fmtStamp(ts)} IST`}>
                 <span className="font-mono text-accent2">{p?.lc ?? "—"}</span>
                 <span className="max-w-[160px] truncate text-text/90">{p?.n ?? id}</span>
                 <span className="font-mono text-[10px]" style={{ color: DIFF_COLOR[p?.d ?? "M"] }}>
                   {p?.d}
                 </span>
                 <span className="font-mono text-[10px] text-muted">{fmtClock(ts)}</span>
-              </span>
+              </a>
             );
           })}
         </div>
@@ -911,7 +912,9 @@ function Recent({ data, m }: { data: DsaData; m: Model }) {
                     <span className="font-mono text-xs text-muted tabular-nums">{fmtClock(s[0])}</span>
                     <span className="font-mono text-xs text-accent2 tabular-nums">{p?.lc ?? "—"}</span>
                     <span className="min-w-0 truncate">
-                      {p?.n ?? s[1]}
+                      <a href={lcUrl(p)} target="_blank" rel="noreferrer" className="hover:text-accent hover:underline underline-offset-4">
+                        {p?.n ?? s[1]}
+                      </a>
                       {first && <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">first solve</span>}
                     </span>
                     <span className="hidden font-mono text-[11px] sm:block" style={{ color: DIFF_COLOR[p?.d ?? "M"] }}>

@@ -7,6 +7,7 @@ export interface DsaProblem {
   d: "E" | "M" | "H";
   p: string; // pattern
   c150: boolean; // in NeetCode 150
+  s: string; // LeetCode slug
 }
 
 /** [ts(ms,UTC), problemId, accepted(0|1), language, runtimeMs, statusText] */
@@ -79,3 +80,5 @@ export function lastDays(n: number, now = Date.now()): string[] {
 export function addDays(key: string, n: number): string {
   return new Date(Date.parse(key + "T00:00:00Z") + n * DAY_MS).toISOString().slice(0, 10);
 }
+
+export const lcUrl = (p?: { s?: string }) => (p?.s ? `https://leetcode.com/problems/${p.s}/` : undefined);
