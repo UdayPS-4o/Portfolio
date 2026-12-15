@@ -8,7 +8,6 @@ import {
   DsaData,
   DsaProblem,
   DsaSub,
-  WEEKDAYS,
   addDays,
   ago,
   fmtClock,
@@ -18,7 +17,6 @@ import {
   hourLabel,
   istDayKey,
   istHour,
-  istWeekday,
   lastDays,
 } from "@/lib/dsa";
 
@@ -134,7 +132,7 @@ export default function DsaPage() {
     const list = done150 ? data.problems : core;
     const ids = new Set(list.map((p) => p.id));
     const subs = data.submissions.filter((s) => ids.has(s[1]));
-    const label = done150 ? "NeetCode 250" : "NeetCode 150";
+    const label = done150 ? "250" : "150";
     return { data: { ...data, problems: list, submissions: subs, otherSubmissions: data.otherSubmissions + data.submissions.length - subs.length } as DsaData, label };
   }, [data]);
   const model = useMemo(() => (scoped ? buildModel(scoped.data) : null), [scoped]);
@@ -164,10 +162,6 @@ function Header({ data, now }: { data: DsaData | null; now: number }) {
         <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
           DSA <span className="text-accent">log</span>
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-muted">
-          Every NeetCode submission (150 first, then 250), auto-synced and bucketed by{" "}
-          <span className="font-mono text-text">IST (UTC+5:30)</span>. Numbers are LeetCode problem numbers.
-        </p>
       </div>
       <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-surface px-3.5 py-1.5 font-mono text-[11px] text-muted">
         <span
@@ -209,7 +203,7 @@ function Dashboard({ data, label, m, now }: { data: DsaData; label: string; m: M
       <div className="mt-10 rounded-2xl border border-white/[0.06] bg-surface p-10 text-center">
         <div className="font-display text-xl">No submissions yet</div>
         <p className="mt-2 text-sm text-muted">
-          {data.lastSyncAt ? "Nothing in the NeetCode list so far." : "The first sync hasn’t run yet — check back in a few minutes."}
+          {data.lastSyncAt ? "Nothing logged yet." : "The first sync hasn’t run yet — check back in a few minutes."}
         </p>
       </div>
     );
@@ -237,18 +231,18 @@ function Dashboard({ data, label, m, now }: { data: DsaData; label: string; m: M
         <MiniStat label="Best streak" value={m.streak.best} unit="days" sub={`${m.perDay.size} active days total`} />
       </section>
 
+      <Challenge m={m} now={now} />
       <Last24h m={m} now={now} />
       <PerDay m={m} now={now} />
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <Calendar m={m} now={now} />
         <HourOfDay m={m} />
       </div>
-      <PunchCard m={m} />
       <Progress data={data} m={m} label={label} />
       <Recent data={data} m={m} />
       <footer className="pt-4 text-center font-mono text-[11px] text-faint">
         {data.submissions.length} submissions · {m.firstSolve.size}/{data.problems.length} problems solved
-        {data.otherSubmissions > 0 && ` · ${data.otherSubmissions} outside {label} not shown`}
+        {data.otherSubmissions > 0 && ` · ${data.otherSubmissions} outside the current list not shown`}
       </footer>
     </div>
   );
@@ -323,7 +317,11 @@ function Last24h({ m, now }: { m: Model; now: number }) {
   const from = now - DAY_MS;
   const items = m.subs.filter((s) => s[0] >= from);
   const [hover, setHover] = useState<DsaSub | null>(null);
-  // hour ticks aligned to IST wall-clock hours
+  // distinct problems accepted in the window, with their latest accepted time
+  const solvedMap = new Map<string, number>();
+  for (const s of items) if (s[2] && !solvedMap.has(s[1])) solvedMap.set(s[1], s[0]); // subs are newest-first
+  const solved = [...solvedMap.entries()].sort((a, b) => b[1] - a[1]);
+  const failed = items.filter((s) => !s[2]).length;
   const ticks: { x: number; label: string }[] = [];
   const firstTick = Math.ceil((from + 19800000) / 3600_000) * 3600_000 - 19800000;
   for (let t = firstTick; t <= now; t += 3600_000) {
@@ -339,17 +337,34 @@ function Last24h({ m, now }: { m: Model; now: number }) {
             <span className="text-text">{fmtClock(hover[0])}</span> · LC {m.byId.get(hover[1])?.lc ?? "?"} {m.byId.get(hover[1])?.n} ·{" "}
             <span style={{ color: hover[2] ? LIME : PINK }}>{hover[5]}</span>
           </span>
-        ) : (
-          `${items.length} submission${items.length === 1 ? "" : "s"}`
-        )
+        ) : null
       }
     >
+      <div className="mb-5 flex flex-wrap items-end gap-x-10 gap-y-3">
+        <div>
+          <div className="font-display text-6xl font-semibold leading-none tabular-nums" style={{ color: LIME }}>
+            {solved.length}
+          </div>
+          <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">questions completed</div>
+        </div>
+        <div>
+          <div className="font-display text-4xl font-semibold leading-none tabular-nums">{items.length}</div>
+          <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">submissions</div>
+        </div>
+        <div>
+          <div className="font-display text-4xl font-semibold leading-none tabular-nums" style={{ color: failed ? PINK : undefined }}>
+            {failed}
+          </div>
+          <div className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">failed attempts</div>
+        </div>
+      </div>
+
       <div className="relative h-16">
-        <div className="absolute inset-x-0 top-1/2 h-px bg-white/[0.08]" />
+        <div className="absolute inset-x-0 top-1/2 h-px bg-white/[0.1]" />
         {ticks.map((t, i) => (
           <div key={i} className="absolute top-0 h-full" style={{ left: `${t.x}%` }}>
-            <div className="absolute left-0 top-[calc(50%-4px)] h-2 w-px bg-white/10" />
-            {t.label && <div className="absolute left-0 top-[calc(50%+14px)] -translate-x-1/2 font-mono text-[10px] text-faint">{t.label}</div>}
+            <div className="absolute left-0 top-[calc(50%-4px)] h-2 w-px bg-white/15" />
+            {t.label && <div className="absolute left-0 top-[calc(50%+14px)] -translate-x-1/2 font-mono text-[10px] text-muted">{t.label}</div>}
           </div>
         ))}
         {items.map((s, i) => (
@@ -360,16 +375,141 @@ function Last24h({ m, now }: { m: Model; now: number }) {
             onFocus={() => setHover(s)}
             onBlur={() => setHover(null)}
             aria-label={`${fmtStamp(s[0])} ${s[5]}`}
-            className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-bg transition-transform hover:scale-150"
-            style={{ left: `${((s[0] - from) / DAY_MS) * 100}%`, background: s[2] ? LIME : PINK, opacity: s[2] ? 1 : 0.75 }}
+            className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface transition-transform hover:z-10 hover:scale-150"
+            style={{ left: `${((s[0] - from) / DAY_MS) * 100}%`, background: s[2] ? LIME : PINK }}
           />
         ))}
         {!items.length && <div className="absolute inset-0 grid place-items-center text-xs text-faint">nothing in the last 24 hours</div>}
       </div>
-      <div className="mt-6 flex justify-between font-mono text-[10px] text-faint">
+      <div className="mt-6 flex justify-between font-mono text-[11px] text-muted">
         <span>24h ago</span>
         <Legend items={[{ c: LIME, t: "accepted" }, { c: PINK, t: "failed" }]} />
         <span>now</span>
+      </div>
+
+      {solved.length > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2 border-t border-white/[0.06] pt-4">
+          {solved.map(([id, ts]) => {
+            const p = m.byId.get(id);
+            return (
+              <span key={id} className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 py-1.5 text-xs" title={`${p?.n} · ${fmtStamp(ts)} IST`}>
+                <span className="font-mono text-accent2">{p?.lc ?? "—"}</span>
+                <span className="max-w-[160px] truncate text-text/90">{p?.n ?? id}</span>
+                <span className="font-mono text-[10px]" style={{ color: DIFF_COLOR[p?.d ?? "M"] }}>
+                  {p?.d}
+                </span>
+                <span className="font-mono text-[10px] text-muted">{fmtClock(ts)}</span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/* ───────────────────────── Dec 15–31 challenge ───────────────────────── */
+
+const CH_START = "2026-12-15";
+const CH_END = "2026-12-31";
+const CH_FIRST_DAY = 20; // day 1 target
+const CH_DAILY = 10; // every later day
+const CH_TOTAL = 200; // overall goal, Easy excluded
+
+function Challenge({ m, now }: { m: Model; now: number }) {
+  const today = istDayKey(now);
+  const days: string[] = [];
+  for (let k = CH_START; k <= CH_END; k = addDays(k, 1)) days.push(k);
+
+  // Easy excluded; a question counts on the IST day of its first-ever accepted solve, if that is inside the challenge.
+  const done = new Map<string, number>();
+  for (const [id, ts] of m.firstSolve) {
+    const p = m.byId.get(id);
+    if (!p || p.d === "E") continue;
+    const k = istDayKey(ts);
+    if (k >= CH_START && k <= CH_END) done.set(k, (done.get(k) ?? 0) + 1);
+  }
+  const target = (i: number) => (i === 0 ? CH_FIRST_DAY : CH_DAILY);
+
+  let cumDone = 0;
+  let cumTarget = 0;
+  const rows = days.map((k, i) => {
+    const d = done.get(k) ?? 0;
+    const t = target(i);
+    const past = k <= today;
+    if (past) {
+      cumDone += d;
+      cumTarget += t;
+    }
+    return { k, i, d, t, past, isToday: k === today };
+  });
+  const total = [...done.values()].reduce((a, b) => a + b, 0);
+  const diff = cumDone - cumTarget;
+  const scheduleTotal = days.reduce((a, _, i) => a + target(i), 0);
+  const remainingDays = days.filter((k) => k > today).length + (today >= CH_START && today <= CH_END ? 1 : 0);
+  const needPerDay = remainingDays > 0 ? Math.max(0, CH_TOTAL - total) / remainingDays : 0;
+  const started = today >= CH_START;
+  const maxBar = Math.max(CH_FIRST_DAY, ...rows.map((r) => r.d));
+
+  return (
+    <Card
+      title={`Challenge · ${fmtDay(CH_START)} – ${fmtDay(CH_END)} · Medium + Hard only`}
+      aside={started ? <span style={{ color: diff >= 0 ? LIME : PINK }}>{diff >= 0 ? `+${diff} ahead of pace` : `${diff} behind pace`}</span> : "starts soon"}
+    >
+      <div className="mb-5 grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div className="flex items-baseline gap-2">
+          <span className="font-display text-6xl font-semibold leading-none tabular-nums" style={{ color: LIME }}>
+            {total}
+          </span>
+          <span className="font-mono text-sm text-muted">/ {CH_TOTAL} questions</span>
+        </div>
+        <div>
+          <Bar frac={total / CH_TOTAL} color={LIME} />
+          <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-1 font-mono text-[11px] text-muted">
+            <span>
+              schedule to date: <span className="text-text">{cumTarget}</span> ({CH_FIRST_DAY} on day 1, then {CH_DAILY}/day)
+            </span>
+            <span>
+              {total >= CH_TOTAL ? "goal reached 🎯" : `need ${needPerDay.toFixed(1)}/day over ${remainingDays} day${remainingDays === 1 ? "" : "s"} to hit ${CH_TOTAL}`}
+            </span>
+          </div>
+          {scheduleTotal < CH_TOTAL && (
+            <div className="mt-1 font-mono text-[10px] text-faint">
+              note: 20 + {CH_DAILY}×{days.length - 1} = {scheduleTotal}, so the daily schedule alone ends {CH_TOTAL - scheduleTotal} short of {CH_TOTAL}.
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6 lg:grid-cols-9">
+        {rows.map((r) => {
+          const delta = r.d - r.t;
+          const color = !r.past ? "#54545c" : delta >= 0 ? LIME : r.isToday ? "#fbbf24" : PINK;
+          return (
+            <div
+              key={r.k}
+              className="rounded-xl border bg-white/[0.02] p-2.5"
+              style={{ borderColor: r.isToday ? LIME : "rgba(255,255,255,0.06)", opacity: r.past ? 1 : 0.5 }}
+            >
+              <div className="flex items-center justify-between font-mono text-[10px] text-muted">
+                <span>{fmtDay(r.k)}</span>
+                {r.isToday && <span style={{ color: LIME }}>today</span>}
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-1">
+                <span className="font-display text-2xl font-semibold tabular-nums" style={{ color: r.past ? color : undefined }}>
+                  {r.past ? r.d : "–"}
+                </span>
+                <span className="font-mono text-[11px] text-muted">/ {r.t}</span>
+              </div>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.07]">
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, (r.d / r.t) * 100)}%`, background: color }} />
+              </div>
+              <div className="mt-1.5 font-mono text-[10px]" style={{ color }}>
+                {!r.past ? "upcoming" : delta > 0 ? `+${delta} over` : delta === 0 ? "on target" : `${delta} ${r.isToday ? "to go" : "under"}`}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </Card>
   );
@@ -605,68 +745,6 @@ function HourOfDay({ m }: { m: Model }) {
   );
 }
 
-/* ───────────────────────── weekday × hour punch-card ───────────────────────── */
-
-function PunchCard({ m }: { m: Model }) {
-  const [hover, setHover] = useState<[number, number] | null>(null);
-  const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
-  for (const [ts] of m.subs) grid[istWeekday(ts)][istHour(ts)]++;
-  const max = Math.max(1, ...grid.flat());
-  const cw = 28;
-  const ch = 22;
-  const left = 34;
-  const top = 6;
-  const W = left + 24 * cw;
-  const H = top + 7 * ch + 16;
-  const wd = grid.map((r) => r.reduce((a, b) => a + b, 0));
-  const busiest = wd.indexOf(Math.max(...wd));
-  return (
-    <Card
-      title="When I grind · weekday × hour (IST)"
-      aside={
-        hover ? (
-          <span>
-            <span className="text-text">{WEEKDAYS[hover[0]]} {hourLabel(hover[1])}</span> · {grid[hover[0]][hover[1]]} submissions
-          </span>
-        ) : (
-          <span>
-            busiest day <span className="text-text">{WEEKDAYS[busiest]}</span>
-          </span>
-        )
-      }
-    >
-      <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[640px] w-full" role="img" aria-label="Submissions by weekday and IST hour">
-          {WEEKDAYS.map((d, r) => (
-            <text key={d} x={0} y={top + r * ch + ch / 2 + 3} fontSize="10" fill="#8a8a93" fontFamily="var(--font-mono)">
-              {d}
-            </text>
-          ))}
-          {Array.from({ length: 24 }).map((_, h) =>
-            h % 3 === 0 ? (
-              <text key={h} x={left + h * cw + cw / 2} y={top + 7 * ch + 12} textAnchor="middle" fontSize="9" fill="#54545c" fontFamily="var(--font-mono)">
-                {hourLabel(h)}
-              </text>
-            ) : null
-          )}
-          {grid.map((row, r) =>
-            row.map((n, h) => {
-              const t = n / max;
-              const rad = n ? 3 + Math.sqrt(t) * (Math.min(cw, ch) / 2 - 4) : 1.6;
-              return (
-                <g key={`${r}-${h}`} onMouseEnter={() => setHover([r, h])} onMouseLeave={() => setHover(null)}>
-                  <rect x={left + h * cw} y={top + r * ch} width={cw} height={ch} fill="transparent" />
-                  <circle cx={left + h * cw + cw / 2} cy={top + r * ch + ch / 2} r={rad} fill={n ? LIME : "#ffffff"} fillOpacity={n ? 0.25 + 0.75 * Math.sqrt(t) : 0.08} />
-                </g>
-              );
-            })
-          )}
-        </svg>
-      </div>
-    </Card>
-  );
-}
-
 /* ───────────────────────── progress through the 250 ───────────────────────── */
 
 function Progress({ data, m, label }: { data: DsaData; m: Model; label: string }) {
@@ -691,7 +769,7 @@ function Progress({ data, m, label }: { data: DsaData; m: Model; label: string }
   const R = 54;
   const C = 2 * Math.PI * R;
   return (
-    <Card title={`${label} progress`} aside={`${tried} attempted, not yet solved`}>
+    <Card title="Progress" aside={`${tried} attempted, not yet solved`}>
       <div className="grid gap-8 md:grid-cols-[220px_1fr]">
         <div className="flex flex-col items-center gap-5">
           <div className="relative">

@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "DSA Log — Uday PS",
-  description:
-    "Live log of my NeetCode 250 progress — every submission bucketed by IST day and hour, with LeetCode numbers.",
+  description: "Daily DSA practice log.",
 };
 
 export default function DsaLayout({ children }: { children: React.ReactNode }) {
