@@ -295,20 +295,18 @@ function Header({ data, m, now }: { data: DsaData | null; m: Model | null; now: 
       <div className="flex flex-wrap gap-2 sm:flex-col sm:items-end">
         {lastSub != null && (
           <div className="flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 font-mono text-[11px] text-accent">
-            {inSession ? (
+            {inSession && (
               <>
                 <span className="h-1.5 w-1.5 animate-pulse2 rounded-full bg-accent" />
-                grinding now · {fmtDur(now - live!.start)} in
-              </>
-            ) : (
-              <>
-                last submission {ago(lastSub, now)}
-                <span className="hidden text-accent/60 sm:inline">·</span>
-                <span className="hidden sm:inline" suppressHydrationWarning>
-                  {fmtStamp(lastSub)}
-                </span>
+                session {fmtDur(now - live!.start)}
+                <span className="text-accent/60">·</span>
               </>
             )}
+            last submission {ago(lastSub, now)}
+            <span className="hidden text-accent/60 sm:inline">·</span>
+            <span className="hidden sm:inline" suppressHydrationWarning>
+              {fmtClock(lastSub)}
+            </span>
           </div>
         )}
         <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-surface px-3 py-1.5 font-mono text-[11px] text-muted">
