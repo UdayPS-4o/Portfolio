@@ -34,14 +34,25 @@ const DIFF_NAME: Record<string, string> = { E: "Easy", M: "Medium", H: "Hard" };
 const MONO = "var(--font-mono), ui-monospace, monospace";
 /** A gap longer than this between submissions is a break; shorter gaps are time spent on the next question. */
 const SESSION_GAP = 90 * 60_000;
-/** Time credited before the first submission of a session (reading + solving the first question). */
-const SESSION_LEAD = 25 * 60_000;
+/** Estimated solve times are your measured medians, kept within this range. */
+const EST_MIN = 20 * 60_000;
+const EST_MAX = 45 * 60_000;
+/** Used until there are enough measured solves of a difficulty. */
+const EST_DEFAULT: Diff = { E: 20 * 60_000, M: 30 * 60_000, H: 45 * 60_000 };
+
+function median(xs: number[]): number {
+  if (!xs.length) return 0;
+  const a = [...xs].sort((x, y) => x - y);
+  return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+}
 
 type Diff = { E: number; M: number; H: number };
 
 /* ───────────────────────── derived model ───────────────────────── */
 
 interface Session {
+  firstId: string;
+  firstTs: number;
   start: number;
   end: number;
   subs: number;
@@ -53,7 +64,9 @@ interface Model {
   byId: Map<string, DsaProblem>;
   firstSolve: Map<string, number>; // problemId → ts of first accepted
   triesToSolve: Map<string, number>; // problemId → submissions up to and including first accept
-  solveTime: Map<string, number>; // problemId → estimated ms spent before its first accept
+  solveTime: Map<string, number>; // problemId → approx ms spent before its first accept
+  measured: Set<string>; // solveTime came from real gaps (not the first question of a session)
+  est: Diff; // estimated ms per question by difficulty, from measured solves, clamped 20–45 min
   perDay: Map<string, { attempts: number; accepted: number; solved: Set<string> }>;
   sessions: Session[]; // oldest first
   streak: { current: number; best: number };
@@ -68,19 +81,30 @@ function buildModel(d: DsaData): Model {
   const perDay: Model["perDay"] = new Map();
   const sessions: Session[] = [];
   const solveTime = new Map<string, number>();
-  // A question's clock starts when the previous question's last submission lands,
-  // or SESSION_LEAD before the first submission of a session.
-  let qStart = 0;
+  const measured = new Set<string>();
+  const pending: { id: string; ac: number; sessFirst: number }[] = [];
+  // A question's clock starts when the previous question's last submission lands. The first
+  // question of a session has no start, so it gets an estimate from your stats (below).
+  let qStart: number | null = null;
+  let sessFirst = 0;
   let prevId = "";
   let prevTs = -Infinity;
   for (let i = subs.length - 1; i >= 0; i--) {
     const [ts, id, ok] = subs[i];
     const newSession = ts - prevTs > SESSION_GAP;
-    if (newSession) qStart = ts - SESSION_LEAD;
-    else if (id !== prevId) qStart = prevTs;
+    if (newSession) {
+      qStart = null;
+      sessFirst = ts;
+    } else if (id !== prevId) qStart = prevTs;
     prevId = id;
     prevTs = ts;
-    if (ok && !firstSolve.has(id)) solveTime.set(id, ts - qStart);
+    if (ok && !firstSolve.has(id)) {
+      if (qStart == null) pending.push({ id, ac: ts, sessFirst });
+      else {
+        solveTime.set(id, ts - qStart);
+        measured.add(id);
+      }
+    }
     if (!firstSolve.has(id)) {
       const n = (tries.get(id) ?? 0) + 1;
       tries.set(id, n);
@@ -103,9 +127,19 @@ function buildModel(d: DsaData): Model {
       last.subs++;
       if (ok) last.solved.add(id);
     } else {
-      sessions.push({ start: ts - SESSION_LEAD, end: ts, subs: 1, solved: new Set(ok ? [id] : []) });
+      sessions.push({ firstId: id, firstTs: ts, start: ts, end: ts, subs: 1, solved: new Set(ok ? [id] : []) });
     }
   }
+  // per-difficulty estimate = your median measured time, kept within 20–45 min
+  const est = { ...EST_DEFAULT };
+  for (const k of ["E", "M", "H"] as const) {
+    const xs = [...measured].filter((id) => byId.get(id)?.d === k).map((id) => solveTime.get(id)!);
+    if (xs.length >= 3) est[k] = Math.min(EST_MAX, Math.max(EST_MIN, median(xs)));
+  }
+  const estOf = (id: string) => est[byId.get(id)?.d ?? "M"];
+  for (const p of pending) solveTime.set(p.id, estOf(p.id) + (p.ac - p.sessFirst));
+  for (const s of sessions) s.start = s.firstTs - estOf(s.firstId);
+
   const days = [...perDay.keys()].sort();
   let best = 0;
   let run = 0;
@@ -122,7 +156,7 @@ function buildModel(d: DsaData): Model {
     current++;
     cursor = addDays(cursor, -1);
   }
-  return { subs, byId, firstSolve, triesToSolve, solveTime, perDay, sessions, streak: { current, best } };
+  return { subs, byId, firstSolve, triesToSolve, solveTime, measured, est, perDay, sessions, streak: { current, best } };
 }
 
 function diffCounts(m: Model, ids: Iterable<string>): Diff {
@@ -340,6 +374,7 @@ function Dashboard({ data, m, now }: { data: DsaData; m: Model; now: number }) {
         <HourOfDay m={m} />
       </div>
       <Progress data={data} m={m} />
+      <Remaining data={data} m={m} now={now} />
       <Recent m={m} />
       <footer className="pt-4 text-center font-mono text-[11px] text-faint">
         {data.submissions.length} submissions · {m.firstSolve.size}/{data.problems.length} problems solved
@@ -827,13 +862,8 @@ function Sessions({ m, now }: { m: Model; now: number }) {
   const longest = recent.reduce<Session | null>((b, s) => (!b || dur(s) > dur(b) ? s : b), null);
   // per-question estimates for first solves in the window
   const qTimes = [...m.solveTime.entries()]
-    .filter(([id]) => (m.firstSolve.get(id) ?? 0) >= from)
+    .filter(([id]) => m.measured.has(id) && (m.firstSolve.get(id) ?? 0) >= from)
     .map(([id, t]) => ({ id, t, d: m.byId.get(id)?.d ?? "M" }));
-  const median = (xs: number[]) => {
-    if (!xs.length) return 0;
-    const a = [...xs].sort((x, y) => x - y);
-    return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
-  };
   const medQ = median(qTimes.map((q) => q.t));
   const byD = (["E", "M", "H"] as const).map((d) => {
     const xs = qTimes.filter((q) => q.d === d).map((q) => q.t);
@@ -954,7 +984,7 @@ function Sessions({ m, now }: { m: Model; now: number }) {
         </div>
       )}
       <div className="mt-4 font-mono text-[10px] text-faint">
-        All times are approximate · a gap over 90 min counts as a break · each session gets {SESSION_LEAD / 60_000} min for its first question · a question’s time runs from the previous question’s last submission to its first accept
+        All times are approximate · a gap over 90 min counts as a break · the first question of a session has no start time, so it gets your estimate for its difficulty (E ~{fmtDur(m.est.E)} · M ~{fmtDur(m.est.M)} · H ~{fmtDur(m.est.H)}) · a question’s time runs from the previous question’s last submission to its first accept
       </div>
     </Card>
   );
@@ -1549,6 +1579,92 @@ function Radar({ pat }: { pat: [string, { total: number; solved: number }][] }) 
         })}
       </svg>
     </div>
+  );
+}
+
+/* ───────────────────────── what's left, and how long it should take ───────────────────────── */
+
+function Remaining({ data, m, now }: { data: DsaData; m: Model; now: number }) {
+  const [open, setOpen] = useState(false);
+  const left = data.problems.filter((p) => !m.firstSolve.has(p.id));
+  const attempted = new Set(m.subs.map((s) => s[1]));
+  const byD = (["E", "M", "H"] as const).map((d) => {
+    const n = left.filter((p) => p.d === d).length;
+    return { d, n, t: n * m.est[d] };
+  });
+  const total = byD.reduce((a, r) => a + r.t, 0);
+  // pace = approx grind time per day over the last 7 days
+  const from = now - 7 * DAY_MS;
+  const week = m.sessions.reduce((a, s) => a + Math.max(0, Math.min(s.end, now) - Math.max(s.start, from)), 0);
+  const perDay = week / 7;
+  const daysNeeded = perDay > 0 ? Math.ceil(total / perDay) : null;
+  const finish = daysNeeded != null ? addDays(istDayKey(now), daysNeeded) : null;
+  const groups = new Map<string, DsaProblem[]>();
+  for (const p of left) groups.set(p.p, [...(groups.get(p.p) ?? []), p]);
+
+  if (!left.length) {
+    return (
+      <Card title="Remaining">
+        <div className="font-display text-2xl" style={{ color: LIME }}>
+          All {data.problems.length} done 🎯
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <Card title={`Remaining · ${left.length} of ${data.problems.length}`} aside="estimates are approx">
+      <div className="grid gap-5 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-10">
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+          <BigNum value={left.length} label="questions left" color={LIME} size="xl" />
+          <BigNum value={`~${fmtDur(total)}`} label="approx solve time" />
+          {finish && <BigNum value={`~${daysNeeded}d`} label={`at ~${fmtDur(perDay)}/day → ${fmtDay(finish)}`} />}
+        </div>
+        <div className="space-y-2">
+          {byD.map((r) => (
+            <div key={r.d} className="grid grid-cols-[64px_1fr_auto] items-center gap-3 font-mono text-[11px]">
+              <span style={{ color: DIFF_COLOR[r.d] }}>{DIFF_NAME[r.d]}</span>
+              <Bar frac={total ? r.t / total : 0} color={DIFF_COLOR[r.d]} h="h-2" />
+              <span className="text-right text-muted">
+                {r.n} × ~{fmtDur(m.est[r.d])} = <span className="text-text">~{fmtDur(r.t)}</span>
+              </span>
+            </div>
+          ))}
+          <div className="pt-1 font-mono text-[10px] text-faint">
+            Per-question estimate = your median measured solve time for that difficulty, kept within 20–45 min
+          </div>
+        </div>
+      </div>
+
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="mt-5 w-full rounded-lg border border-white/[0.08] py-2.5 font-mono text-xs text-muted transition-colors hover:border-accent/40 hover:text-accent"
+      >
+        {open ? "hide list" : `show all ${left.length} remaining`}
+      </button>
+      {open && (
+        <div className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[...groups.entries()].map(([pattern, ps]) => (
+            <div key={pattern}>
+              <div className="mb-1.5 flex justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                <span>{pattern}</span>
+                <span>~{fmtDur(ps.reduce((a, p) => a + m.est[p.d], 0))}</span>
+              </div>
+              <div className="space-y-1">
+                {ps.map((p) => (
+                  <a key={p.id} href={lcUrl(p)} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-xs hover:text-accent">
+                    <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: DIFF_COLOR[p.d] }} />
+                    <span className="w-9 shrink-0 font-mono text-accent2">{p.lc ?? "—"}</span>
+                    <span className="min-w-0 flex-1 truncate text-text/90">{p.n}</span>
+                    {attempted.has(p.id) && <span className="shrink-0 font-mono text-[10px] text-accent3">tried</span>}
+                    <span className="shrink-0 font-mono text-[10px] text-muted">~{fmtDur(m.est[p.d])}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
 
