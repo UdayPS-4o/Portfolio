@@ -32,7 +32,7 @@ export const config = {
     // Public Firebase web API key (it ships in NeetCode's own JS bundle).
     firebaseApiKey: process.env.NEETCODE_FIREBASE_API_KEY || "AIzaSyD4emZpWF1MIsu6Z8O6yaMMcPxJ2Z38L8g",
     tokenUrl: process.env.NEETCODE_TOKEN_URL || "https://securetoken.googleapis.com/v1/token",
-    syncIntervalMin: Math.max(1, parseInt(process.env.DSA_SYNC_INTERVAL_MIN || "5", 10)),
+    syncIntervalMin: Math.max(1, parseInt(process.env.DSA_SYNC_INTERVAL_MIN || "10", 10)),
     syncEnabled: process.env.DSA_SYNC_ENABLED !== "false",
   },
 
