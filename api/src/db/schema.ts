@@ -131,6 +131,16 @@ export function migrate(db: Database.Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_dsa_views_code ON dsa_views(code, ts);
 
+    -- admin devices that receive web-push notifications
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      endpoint   TEXT PRIMARY KEY,
+      sub        TEXT NOT NULL,
+      label      TEXT,
+      created_at INTEGER NOT NULL,
+      last_ok_at INTEGER,
+      last_error TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS admin_users (
       username TEXT PRIMARY KEY,
       password TEXT NOT NULL

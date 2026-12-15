@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { API_BASE } from "@/lib/api";
 import { ago, fmtStamp } from "@/lib/dsa";
 import DsaLinks from "./DsaLinks";
+import PushPanel from "./PushPanel";
 
 type Health = "unset" | "healthy" | "invalidated" | "error";
 
@@ -268,6 +269,7 @@ export default function DsaPanel({ token }: { token: string }) {
         </div>
       </div>
 
+      <PushPanel token={token} />
       <DsaLinks token={token} />
 
       {/* ── recent runs ── */}

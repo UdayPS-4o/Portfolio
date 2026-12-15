@@ -82,7 +82,7 @@ export default function DsaLinks({ token }: { token: string }) {
     };
   }, [load]);
 
-  const url = (code: string) => `${typeof window !== "undefined" ? window.location.origin : ""}/dsa?r=${code}`;
+  const url = (code: string) => `${typeof window !== "undefined" ? window.location.origin : ""}/${code}`;
 
   const copy = (code: string) => {
     navigator.clipboard?.writeText(url(code));
@@ -153,7 +153,7 @@ export default function DsaLinks({ token }: { token: string }) {
                   <div className="flex items-center gap-2">
                     {fresh && <span className="h-2 w-2 animate-pulse rounded-full bg-[#ccff3d]" title="viewed in the last 30 min" />}
                     <span className="font-semibold text-[#ededf0]">{l.name}</span>
-                    <span className="font-mono text-[11px] text-[#54545c]">?r={l.code}</span>
+                    <span className="font-mono text-[11px] text-[#54545c]">/{l.code}</span>
                   </div>
                   {l.note && <div className="mt-0.5 truncate text-xs text-[#8a8a93]">{l.note}</div>}
                 </div>

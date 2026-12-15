@@ -1,0 +1,9 @@
+{
+  "name": "Admin",
+  "short_name": "Admin",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#070709",
+  "theme_color": "#070709"
+}

@@ -4,6 +4,16 @@ import { sessionAdminAuth } from "./admin.route";
 import { dsaLinkRepository } from "../repositories/dsaLinkRepository";
 import { geoService } from "../services/geoService";
 import { getClientIp } from "../utils/ip";
+import { describeDevice, pushService } from "../services/pushService";
+import { createLogger } from "../utils/logger";
+
+const log = createLogger("dsa-route");
+
+function istClock(ts: number): string {
+  const d = new Date(ts + 5.5 * 3600_000);
+  const h = d.getUTCHours();
+  return `${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
 
 const router = Router();
 
@@ -29,6 +39,54 @@ router.post("/dsa/view", async (req, res) => {
   const geo = await geoService.lookup(ip);
   dsaLinkRepository.addView({ code, ts: now, visitor, ip, city: geo.city || null, country: geo.country || null, ua });
   res.json({ ok: true, tracked: !!code });
+
+  // notify the admin's registered devices
+  if (code || pushService.settings().untracked) {
+    const link = code ? dsaLinkRepository.list().find((l) => l.code === code) : null;
+    const where = [geo.city, geo.country].filter(Boolean).join(", ");
+    const nth = link ? `view #${link.views}` : "";
+    pushService
+      .send({
+        title: link ? `👀 ${link.name} opened your DSA log` : "👀 Someone opened your DSA log",
+        body: [where, describeDevice(ua), `${istClock(now)} IST`, nth].filter(Boolean).join(" · "),
+        url: "/admin",
+        tag: code ? `dsa-${code}` : "dsa-untracked",
+      })
+      .catch((e) => log.warn(`push send failed: ${(e as Error).message}`));
+  }
+});
+
+/* ───── public: does a share link exist? (powers the /<code> route) ───── */
+router.get("/dsa/link/:code", (req, res) => {
+  res.json({ ok: dsaLinkRepository.exists(String(req.params.code).toLowerCase()) });
+});
+
+/* ───── admin: push notifications ───── */
+router.get("/admin/push", sessionAdminAuth, (_req, res) => {
+  res.json({ publicKey: pushService.publicKey(), settings: pushService.settings(), devices: pushService.devices() });
+});
+
+router.post("/admin/push/subscribe", sessionAdminAuth, (req, res) => {
+  const sub = req.body?.subscription;
+  if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) return res.status(400).json({ error: "invalid subscription" });
+  const label = typeof req.body?.label === "string" ? req.body.label.slice(0, 80) : null;
+  pushService.subscribe(sub, label);
+  res.json({ ok: true, devices: pushService.devices() });
+});
+
+router.post("/admin/push/unsubscribe", sessionAdminAuth, (req, res) => {
+  const endpoint = typeof req.body?.endpoint === "string" ? req.body.endpoint : "";
+  pushService.unsubscribe(endpoint);
+  res.json({ ok: true, devices: pushService.devices() });
+});
+
+router.post("/admin/push/settings", sessionAdminAuth, (req, res) => {
+  res.json({ settings: pushService.setSettings({ untracked: !!req.body?.untracked }) });
+});
+
+router.post("/admin/push/test", sessionAdminAuth, async (_req, res) => {
+  const r = await pushService.send({ title: "🔔 Test notification", body: "Push notifications are working on this device.", url: "/admin", tag: "test" });
+  res.json({ ...r, devices: pushService.devices() });
 });
 
 /* ───── admin: share links ───── */

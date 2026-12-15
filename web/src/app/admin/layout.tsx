@@ -4,6 +4,8 @@ export const metadata: Metadata = {
   title: "Admin Panel",
   description: "Portfolio admin dashboard",
   robots: { index: false, follow: false },
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "Admin", statusBarStyle: "black-translucent" },
 };
 
 export default function AdminLayout({
