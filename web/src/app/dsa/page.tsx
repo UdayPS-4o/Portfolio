@@ -245,6 +245,33 @@ export default function DsaPage() {
     };
   }, []);
 
+  // Report one view per tab. A share link (?r=code) is remembered on this device, so later
+  // visits without the code are still attributed. The site owner (signed in to /admin) isn't counted.
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("admin_token")) return;
+      const fromUrl = new URLSearchParams(location.search).get("r");
+      if (fromUrl) localStorage.setItem("dsa_ref", fromUrl);
+      const code = fromUrl || localStorage.getItem("dsa_ref") || undefined;
+      const seenKey = `dsa_viewed:${code ?? ""}`;
+      if (sessionStorage.getItem(seenKey)) return;
+      let visitor = localStorage.getItem("dsa_vid");
+      if (!visitor) {
+        visitor = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem("dsa_vid", visitor);
+      }
+      sessionStorage.setItem(seenKey, "1");
+      fetch(`${API_BASE}/api/dsa/view`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, visitor }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      /* storage blocked — skip */
+    }
+  }, []);
+
   // Track the 150 list first; once all 150 have an accepted solution, switch to the full 250.
   const scoped = useMemo(() => {
     if (!data) return null;

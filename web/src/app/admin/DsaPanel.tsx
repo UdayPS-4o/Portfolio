@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE } from "@/lib/api";
 import { ago, fmtStamp } from "@/lib/dsa";
+import DsaLinks from "./DsaLinks";
 
 type Health = "unset" | "healthy" | "invalidated" | "error";
 
@@ -266,6 +267,8 @@ export default function DsaPanel({ token }: { token: string }) {
           </div>
         </div>
       </div>
+
+      <DsaLinks token={token} />
 
       {/* ── recent runs ── */}
       <div className="border-t border-white/[0.06]">

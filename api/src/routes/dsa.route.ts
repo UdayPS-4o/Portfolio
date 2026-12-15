@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { dsaService } from "../services/dsaService";
 import { sessionAdminAuth } from "./admin.route";
+import { dsaLinkRepository } from "../repositories/dsaLinkRepository";
+import { geoService } from "../services/geoService";
+import { getClientIp } from "../utils/ip";
 
 const router = Router();
 
@@ -8,6 +11,50 @@ const router = Router();
 router.get("/dsa/data", (_req, res) => {
   res.set("Cache-Control", "public, max-age=30");
   res.json(dsaService.publicData());
+});
+
+/* ───── public: record a page view (optionally via a per-person share link) ───── */
+const viewHits = new Map<string, { n: number; reset: number }>();
+router.post("/dsa/view", async (req, res) => {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const hit = viewHits.get(ip);
+  if (hit && hit.reset > now && hit.n >= 30) return res.status(429).json({ ok: false });
+  viewHits.set(ip, hit && hit.reset > now ? { n: hit.n + 1, reset: hit.reset } : { n: 1, reset: now + 3600_000 });
+
+  const rawCode = typeof req.body?.code === "string" ? req.body.code.trim().toLowerCase().slice(0, 16) : "";
+  const code = rawCode && dsaLinkRepository.exists(rawCode) ? rawCode : null;
+  const visitor = typeof req.body?.visitor === "string" ? req.body.visitor.slice(0, 40) : null;
+  const ua = String(req.headers["user-agent"] || "").slice(0, 300);
+  const geo = await geoService.lookup(ip);
+  dsaLinkRepository.addView({ code, ts: now, visitor, ip, city: geo.city || null, country: geo.country || null, ua });
+  res.json({ ok: true, tracked: !!code });
+});
+
+/* ───── admin: share links ───── */
+router.get("/admin/dsa/links", sessionAdminAuth, (_req, res) => {
+  res.json({ links: dsaLinkRepository.list(), views: dsaLinkRepository.recentViews(300), untracked: dsaLinkRepository.untrackedCount() });
+});
+
+router.post("/admin/dsa/links", sessionAdminAuth, (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 80) : "";
+  const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 500) || null : null;
+  if (!name) return res.status(400).json({ error: "name is required" });
+  const code = dsaLinkRepository.create(name, note);
+  res.json({ code });
+});
+
+router.patch("/admin/dsa/links/:code", sessionAdminAuth, (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 80) : "";
+  const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 500) || null : null;
+  if (!name) return res.status(400).json({ error: "name is required" });
+  if (!dsaLinkRepository.update(req.params.code, name, note)) return res.status(404).json({ error: "not found" });
+  res.json({ ok: true });
+});
+
+router.delete("/admin/dsa/links/:code", sessionAdminAuth, (req, res) => {
+  if (!dsaLinkRepository.remove(req.params.code)) return res.status(404).json({ error: "not found" });
+  res.json({ ok: true });
 });
 
 /* ───── admin ───── */

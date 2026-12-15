@@ -112,6 +112,25 @@ export function migrate(db: Database.Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_dsa_runs_started ON dsa_sync_runs(started_at);
 
+    -- per-person share links for /dsa, and every view of the page
+    CREATE TABLE IF NOT EXISTS dsa_links (
+      code       TEXT PRIMARY KEY,
+      name       TEXT NOT NULL,
+      note       TEXT,
+      created_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS dsa_views (
+      id      INTEGER PRIMARY KEY AUTOINCREMENT,
+      code    TEXT,
+      ts      INTEGER NOT NULL,
+      visitor TEXT,
+      ip      TEXT,
+      city    TEXT,
+      country TEXT,
+      ua      TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_dsa_views_code ON dsa_views(code, ts);
+
     CREATE TABLE IF NOT EXISTS admin_users (
       username TEXT PRIMARY KEY,
       password TEXT NOT NULL
