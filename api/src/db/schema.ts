@@ -67,6 +67,51 @@ export function migrate(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_identities_ip ON identities(ip);
     CREATE INDEX IF NOT EXISTS idx_identities_fp ON identities(fingerprint);
 
+    -- DSA tracker: every NeetCode submission we've scraped. Timestamps are UTC ms;
+    -- IST (UTC+5:30) is applied at display time so nothing here depends on a timezone.
+    CREATE TABLE IF NOT EXISTS dsa_submissions (
+      id           TEXT PRIMARY KEY,
+      problem_id   TEXT NOT NULL,
+      problem_name TEXT,
+      difficulty   TEXT,
+      language     TEXT,
+      status       TEXT NOT NULL,
+      ts           INTEGER NOT NULL,
+      runtime_ms   REAL,
+      memory_kb    INTEGER,
+      day_utc      TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_dsa_sub_ts ON dsa_submissions(ts);
+    CREATE INDEX IF NOT EXISTS idx_dsa_sub_day ON dsa_submissions(day_utc);
+    CREATE INDEX IF NOT EXISTS idx_dsa_sub_problem ON dsa_submissions(problem_id);
+
+    -- which UTC days we've scanned, and the activity count NeetCode reported at that time
+    CREATE TABLE IF NOT EXISTS dsa_days (
+      day            TEXT PRIMARY KEY,
+      activity_count INTEGER NOT NULL,
+      scanned_at     INTEGER NOT NULL
+    );
+
+    -- small key/value store: credential, health snapshot
+    CREATE TABLE IF NOT EXISTS dsa_kv (
+      k          TEXT PRIMARY KEY,
+      v          TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS dsa_sync_runs (
+      id              INTEGER PRIMARY KEY AUTOINCREMENT,
+      started_at      INTEGER NOT NULL,
+      finished_at     INTEGER,
+      ok              INTEGER NOT NULL DEFAULT 0,
+      trigger         TEXT,
+      dates_scanned   INTEGER NOT NULL DEFAULT 0,
+      new_submissions INTEGER NOT NULL DEFAULT 0,
+      error_kind      TEXT,
+      error           TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_dsa_runs_started ON dsa_sync_runs(started_at);
+
     CREATE TABLE IF NOT EXISTS admin_users (
       username TEXT PRIMARY KEY,
       password TEXT NOT NULL

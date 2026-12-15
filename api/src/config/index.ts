@@ -24,6 +24,18 @@ export const config = {
   // IP geolocation (ip-api.com, free tier). Set GEO_ENABLED=false to disable.
   geoEnabled: process.env.GEO_ENABLED !== "false",
 
+  // NeetCode DSA tracker. The credential itself is set from /admin (stored in SQLite),
+  // these are only endpoints/tuning. baseUrl / tokenUrl are overridable so tests can
+  // point at a local mock.
+  neetcode: {
+    baseUrl: (process.env.NEETCODE_BASE_URL || "https://neetcode.io").replace(/\/+$/, ""),
+    // Public Firebase web API key (it ships in NeetCode's own JS bundle).
+    firebaseApiKey: process.env.NEETCODE_FIREBASE_API_KEY || "AIzaSyD4emZpWF1MIsu6Z8O6yaMMcPxJ2Z38L8g",
+    tokenUrl: process.env.NEETCODE_TOKEN_URL || "https://securetoken.googleapis.com/v1/token",
+    syncIntervalMin: Math.max(1, parseInt(process.env.DSA_SYNC_INTERVAL_MIN || "5", 10)),
+    syncEnabled: process.env.DSA_SYNC_ENABLED !== "false",
+  },
+
   wsPath: process.env.WS_PATH || "/ws",
   chatHistoryLimit: parseInt(process.env.CHAT_HISTORY_LIMIT || "40", 10),
 } as const;

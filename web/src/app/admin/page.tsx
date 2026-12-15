@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_BASE, resolveWsUrl } from "@/lib/api";
+import DsaPanel from "./DsaPanel";
 
 /* ────────────────────────── types ────────────────────────── */
 
@@ -64,7 +65,7 @@ interface ChatMsg {
 
 /* ────────────────────────── constants ────────────────────── */
 
-const TABS = ["Live", "Visits", "Identity Graph", "Chat"] as const;
+const TABS = ["Live", "Visits", "Identity Graph", "Chat", "DSA"] as const;
 type Tab = (typeof TABS)[number];
 
 /* ────────────────────────── component ────────────────────── */
@@ -483,6 +484,9 @@ export default function AdminPage() {
 
       {/* ── panels ── */}
       <div className="rounded-2xl border border-white/[0.06] bg-[#131318]/60 shadow-2xl shadow-black/40 backdrop-blur-md">
+        {/* ─── DSA / NeetCode ─── */}
+        {tab === "DSA" && token && <DsaPanel token={token} />}
+
         {/* ─── Live ─── */}
         {tab === "Live" && (
           <Panel title="Live Connections" count={data?.liveConnections?.length}>

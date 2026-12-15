@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "catalog": "tsx scripts/build-catalog.ts",
+    "mock:neetcode": "tsx scripts/mock-neetcode.ts"
   },
   "dependencies": {
     "better-sqlite3": "^12.2.0",

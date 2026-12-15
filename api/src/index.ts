@@ -3,12 +3,16 @@ import { config } from "./config";
 import { createApp } from "./app";
 import { initDb } from "./db";
 import { chatService } from "./services/chatService";
+import { dsaService } from "./services/dsaService";
+import { loadRuntimeCatalog } from "./services/catalogService";
 import { attachWebSocket } from "./websocket";
 import { logger } from "./utils/logger";
 
 function bootstrap() {
   initDb();
   chatService.init();
+  loadRuntimeCatalog();
+  dsaService.start();
 
   const app = createApp();
   const server = http.createServer(app);
