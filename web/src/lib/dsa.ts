@@ -58,7 +58,7 @@ export function fmtStamp(ts: number): string {
 }
 
 export function hourLabel(h: number): string {
-  return `${((h + 11) % 12) + 1}${h < 12 ? "a" : "p"}`;
+  return `${((h + 11) % 12) + 1} ${h < 12 ? "AM" : "PM"}`;
 }
 
 export function ago(ts: number, now = Date.now()): string {
