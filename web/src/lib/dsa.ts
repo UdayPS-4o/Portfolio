@@ -6,6 +6,7 @@ export interface DsaProblem {
   lc: number | null; // LeetCode number
   d: "E" | "M" | "H";
   p: string; // pattern
+  c150: boolean; // in NeetCode 150
 }
 
 /** [ts(ms,UTC), problemId, accepted(0|1), language, runtimeMs, statusText] */

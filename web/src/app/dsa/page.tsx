@@ -125,7 +125,19 @@ export default function DsaPage() {
     };
   }, []);
 
-  const model = useMemo(() => (data ? buildModel(data) : null), [data]);
+  // Track NeetCode 150 first; once all 150 have an accepted solution, switch to the full 250.
+  const scoped = useMemo(() => {
+    if (!data) return null;
+    const accepted = new Set(data.submissions.filter((s) => s[2] === 1).map((s) => s[1]));
+    const core = data.problems.filter((p) => p.c150);
+    const done150 = core.length > 0 && core.every((p) => accepted.has(p.id));
+    const list = done150 ? data.problems : core;
+    const ids = new Set(list.map((p) => p.id));
+    const subs = data.submissions.filter((s) => ids.has(s[1]));
+    const label = done150 ? "NeetCode 250" : "NeetCode 150";
+    return { data: { ...data, problems: list, submissions: subs, otherSubmissions: data.otherSubmissions + data.submissions.length - subs.length } as DsaData, label };
+  }, [data]);
+  const model = useMemo(() => (scoped ? buildModel(scoped.data) : null), [scoped]);
 
   return (
     <main className="mx-auto max-w-[1180px] px-5 pb-24 pt-8 font-body sm:px-8">
@@ -136,7 +148,7 @@ export default function DsaPage() {
           Couldn’t reach the API ({err}).
         </div>
       )}
-      {data && model && <Dashboard data={data} m={model} now={now} />}
+      {scoped && model && <Dashboard data={scoped.data} label={scoped.label} m={model} now={now} />}
     </main>
   );
 }
@@ -153,7 +165,7 @@ function Header({ data, now }: { data: DsaData | null; now: number }) {
           DSA <span className="text-accent">log</span>
         </h1>
         <p className="mt-2 max-w-xl text-sm text-muted">
-          Every NeetCode&nbsp;250 submission, auto-synced and bucketed by{" "}
+          Every NeetCode submission (150 first, then 250), auto-synced and bucketed by{" "}
           <span className="font-mono text-text">IST (UTC+5:30)</span>. Numbers are LeetCode problem numbers.
         </p>
       </div>
@@ -191,13 +203,13 @@ function Skeleton() {
 
 /* ───────────────────────── dashboard ───────────────────────── */
 
-function Dashboard({ data, m, now }: { data: DsaData; m: Model; now: number }) {
+function Dashboard({ data, label, m, now }: { data: DsaData; label: string; m: Model; now: number }) {
   if (!data.submissions.length) {
     return (
       <div className="mt-10 rounded-2xl border border-white/[0.06] bg-surface p-10 text-center">
         <div className="font-display text-xl">No submissions yet</div>
         <p className="mt-2 text-sm text-muted">
-          {data.lastSyncAt ? "Nothing in the NeetCode 250 list so far." : "The first sync hasn’t run yet — check back in a few minutes."}
+          {data.lastSyncAt ? "Nothing in the NeetCode list so far." : "The first sync hasn’t run yet — check back in a few minutes."}
         </p>
       </div>
     );
@@ -232,11 +244,11 @@ function Dashboard({ data, m, now }: { data: DsaData; m: Model; now: number }) {
         <HourOfDay m={m} />
       </div>
       <PunchCard m={m} />
-      <Progress data={data} m={m} />
+      <Progress data={data} m={m} label={label} />
       <Recent data={data} m={m} />
       <footer className="pt-4 text-center font-mono text-[11px] text-faint">
         {data.submissions.length} submissions · {m.firstSolve.size}/{data.problems.length} problems solved
-        {data.otherSubmissions > 0 && ` · ${data.otherSubmissions} outside the 250 list not shown`}
+        {data.otherSubmissions > 0 && ` · ${data.otherSubmissions} outside {label} not shown`}
       </footer>
     </div>
   );
@@ -657,7 +669,7 @@ function PunchCard({ m }: { m: Model }) {
 
 /* ───────────────────────── progress through the 250 ───────────────────────── */
 
-function Progress({ data, m }: { data: DsaData; m: Model }) {
+function Progress({ data, m, label }: { data: DsaData; m: Model; label: string }) {
   const total = data.problems.length;
   const solved = data.problems.filter((p) => m.firstSolve.has(p.id)).length;
   const attemptedOnly = new Set(m.subs.map((s) => s[1]));
@@ -679,7 +691,7 @@ function Progress({ data, m }: { data: DsaData; m: Model }) {
   const R = 54;
   const C = 2 * Math.PI * R;
   return (
-    <Card title="NeetCode 250 progress" aside={`${tried} attempted, not yet solved`}>
+    <Card title={`${label} progress`} aside={`${tried} attempted, not yet solved`}>
       <div className="grid gap-8 md:grid-cols-[220px_1fr]">
         <div className="flex flex-col items-center gap-5">
           <div className="relative">

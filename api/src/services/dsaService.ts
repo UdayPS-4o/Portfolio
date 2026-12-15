@@ -247,7 +247,7 @@ export const dsaService = {
     const cat = getCatalog().problems;
     const nc250 = Object.values(cat)
       .filter((p) => p.nc250)
-      .map((p) => ({ id: p.id, n: p.name, lc: p.lc, d: p.difficulty[0], p: p.pattern }));
+      .map((p) => ({ id: p.id, n: p.name, lc: p.lc, d: p.difficulty[0], p: p.pattern, c150: p.nc150 }));
     const inList = new Set(nc250.map((p) => p.id));
     const all = dsaRepository.all();
     const subs = all
