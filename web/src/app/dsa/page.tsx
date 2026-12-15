@@ -436,7 +436,7 @@ function Last24h({ m, now }: { m: Model; now: number }) {
 const CH_START = "2026-12-15";
 const CH_END = "2026-12-31";
 const CH_FIRST_DAY = 20; // day 1 target
-const CH_DAILY = 10; // every later day
+const CH_DAILY = 11; // every later day
 const CH_TOTAL = 200; // overall goal, Easy excluded
 
 function Challenge({ m, now }: { m: Model; now: number }) {
@@ -452,7 +452,8 @@ function Challenge({ m, now }: { m: Model; now: number }) {
     const k = istDayKey(ts);
     if (k >= CH_START && k <= CH_END) done.set(k, (done.get(k) ?? 0) + 1);
   }
-  const target = (i: number) => (i === 0 ? CH_FIRST_DAY : CH_DAILY);
+  // 20 + 11/day leaves 4 short of 200 over 17 days, so the final day carries the remainder.
+  const target = (i: number) => (i === 0 ? CH_FIRST_DAY : i === days.length - 1 ? CH_TOTAL - CH_FIRST_DAY - CH_DAILY * (days.length - 2) : CH_DAILY);
 
   let cumDone = 0;
   let cumTarget = 0;
