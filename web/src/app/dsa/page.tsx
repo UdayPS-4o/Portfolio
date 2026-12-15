@@ -37,6 +37,8 @@ const SESSION_GAP = 90 * 60_000;
 /** Estimated solve times are your measured medians, kept within this range. */
 const EST_MIN = 20 * 60_000;
 const EST_MAX = 45 * 60_000;
+/** Most time one question can take; a longer gap before a question means you took a break. */
+const MAX_Q: Diff = { E: 30 * 60_000, M: 60 * 60_000, H: Infinity };
 /** Used until there are enough measured solves of a difficulty. */
 const EST_DEFAULT: Diff = { E: 20 * 60_000, M: 30 * 60_000, H: 45 * 60_000 };
 
@@ -91,7 +93,9 @@ function buildModel(d: DsaData): Model {
   let prevTs = -Infinity;
   for (let i = subs.length - 1; i >= 0; i--) {
     const [ts, id, ok] = subs[i];
-    const newSession = ts - prevTs > SESSION_GAP;
+    const cap = MAX_Q[byId.get(id)?.d ?? "M"];
+    // a long gap is a break — always over 90 min, or over the question's cap (30 min Easy, 60 min Medium)
+    const newSession = ts - prevTs > SESSION_GAP || (id !== prevId && ts - prevTs > cap);
     if (newSession) {
       qStart = null;
       sessFirst = ts;
@@ -101,7 +105,7 @@ function buildModel(d: DsaData): Model {
     if (ok && !firstSolve.has(id)) {
       if (qStart == null) pending.push({ id, ac: ts, sessFirst });
       else {
-        solveTime.set(id, ts - qStart);
+        solveTime.set(id, Math.min(cap, ts - qStart));
         measured.add(id);
       }
     }
@@ -135,9 +139,10 @@ function buildModel(d: DsaData): Model {
   for (const k of ["E", "M", "H"] as const) {
     const xs = [...measured].filter((id) => byId.get(id)?.d === k).map((id) => solveTime.get(id)!);
     if (xs.length >= 3) est[k] = Math.min(EST_MAX, Math.max(EST_MIN, median(xs)));
+    est[k] = Math.min(est[k], MAX_Q[k]);
   }
   const estOf = (id: string) => est[byId.get(id)?.d ?? "M"];
-  for (const p of pending) solveTime.set(p.id, estOf(p.id) + (p.ac - p.sessFirst));
+  for (const p of pending) solveTime.set(p.id, Math.min(MAX_Q[byId.get(p.id)?.d ?? "M"], estOf(p.id) + (p.ac - p.sessFirst)));
   for (const s of sessions) s.start = s.firstTs - estOf(s.firstId);
 
   const days = [...perDay.keys()].sort();
@@ -984,7 +989,7 @@ function Sessions({ m, now }: { m: Model; now: number }) {
         </div>
       )}
       <div className="mt-4 font-mono text-[10px] text-faint">
-        All times are approximate · a gap over 90 min counts as a break · the first question of a session has no start time, so it gets your estimate for its difficulty (E ~{fmtDur(m.est.E)} · M ~{fmtDur(m.est.M)} · H ~{fmtDur(m.est.H)}) · a question’s time runs from the previous question’s last submission to its first accept
+        All times are approximate · a gap over 90 min, or over 30 min before an Easy / 60 min before a Medium, counts as a break · no Easy gets more than 30 min, no Medium more than 60 · the first question of a session has no start time, so it gets your estimate for its difficulty (E ~{fmtDur(m.est.E)} · M ~{fmtDur(m.est.M)} · H ~{fmtDur(m.est.H)}) · a question’s time runs from the previous question’s last submission to its first accept
       </div>
     </Card>
   );
