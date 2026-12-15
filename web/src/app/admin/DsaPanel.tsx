@@ -54,7 +54,8 @@ export default function DsaPanel({ token }: { token: string }) {
   const [cred, setCred] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [showHelp, setShowHelp] = useState(false);
+  const [showHelp, setShowHelp] = useState(true);
+  const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const call = useCallback(
@@ -207,7 +208,7 @@ export default function DsaPanel({ token }: { token: string }) {
           )}
 
           <button onClick={() => setShowHelp((v) => !v)} className="text-xs text-[#8a8a93] underline-offset-4 hover:text-[#ccff3d] hover:underline">
-            {showHelp ? "Hide" : "How do I get the token?"}
+            {showHelp ? "Hide token snippet" : "Show token snippet"}
           </button>
           {showHelp && (
             <div className="space-y-3 rounded-xl border border-white/[0.06] bg-[#0e0e12] p-4 text-xs leading-relaxed text-[#8a8a93]">
@@ -221,7 +222,15 @@ export default function DsaPanel({ token }: { token: string }) {
               </ol>
               <pre className="overflow-x-auto rounded-lg bg-black/40 p-3 font-mono text-[11px] text-[#ededf0]">{SNIPPET}</pre>
               <div className="flex gap-2">
-                <Btn onClick={() => navigator.clipboard?.writeText(SNIPPET)}>Copy snippet</Btn>
+                <Btn
+                  onClick={() => {
+                    navigator.clipboard?.writeText(SNIPPET);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  }}
+                >
+                  {copied ? "Copied ✓" : "Copy snippet"}
+                </Btn>
               </div>
               <p>
                 Paste the printed value above. It becomes <i>Invalidated</i> if you sign out everywhere, change your password or revoke sessions — come back here and paste a fresh one.
