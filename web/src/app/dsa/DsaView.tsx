@@ -28,6 +28,13 @@ const LIME = "#ccff3d";
 const PINK = "#ff5c7c";
 const VIOLET = "#7c5cff";
 const AMBER = "#fbbf24";
+const ORANGE = "#fb923c";
+/** Linear blend of two #rrggbb colours; t=0 gives a, t=1 gives b. */
+function mixHex(a: string, b: string, t: number) {
+  const k = Math.max(0, Math.min(1, t));
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * k).toString(16).padStart(2, "0")).join("")}`;
+}
 const FAINT = "#54545c";
 const MUTED = "#8a8a93";
 const DIFF_COLOR: Record<string, string> = { E: "#4ade80", M: AMBER, H: PINK };
@@ -641,7 +648,8 @@ function Challenge({ m, now }: { m: Model; now: number }) {
       <div className="mt-5 grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2 md:grid-cols-9">
         {rows.map((r) => {
           const delta = r.d - r.t;
-          const color = !r.past ? FAINT : delta >= 0 ? LIME : r.isToday ? AMBER : PINK;
+          // full = lime, partial = orange shading toward lime as more get done, none = pink (amber today)
+          const color = !r.past ? FAINT : delta >= 0 ? LIME : r.d > 0 ? mixHex(ORANGE, LIME, r.d / r.t) : r.isToday ? AMBER : PINK;
           return (
             <div
               key={r.k}
