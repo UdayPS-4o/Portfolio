@@ -282,23 +282,16 @@ export default function DsaView({ refCode }: { refCode?: string }) {
     }
   }, [refCode]);
 
-  // Track the 150 list first; once all 150 have an accepted solution, switch to the full 250.
+  // Progress is measured against the 150 list first; once all 150 have an accepted solution it
+  // switches to the full 250. Activity (sessions, per-day, times, recent) counts every solve.
   const scoped = useMemo(() => {
     if (!data) return null;
     const accepted = new Set(data.submissions.filter((s) => s[2] === 1).map((s) => s[1]));
     const core = data.problems.filter((p) => p.c150);
     const done150 = core.length > 0 && core.every((p) => accepted.has(p.id));
-    const list = done150 ? data.problems : core;
-    const ids = new Set(list.map((p) => p.id));
-    const subs = data.submissions.filter((s) => ids.has(s[1]));
-    return {
-      ...data,
-      problems: list,
-      submissions: subs,
-      otherSubmissions: data.otherSubmissions + data.submissions.length - subs.length,
-    } as DsaData;
+    return { ...data, problems: done150 ? data.problems : core } as DsaData;
   }, [data]);
-  const model = useMemo(() => (scoped ? buildModel(scoped) : null), [scoped]);
+  const model = useMemo(() => (data ? buildModel(data) : null), [data]);
 
   return (
     <main className="mx-auto max-w-[1180px] px-4 pb-24 pt-6 font-body sm:px-8 sm:pt-8">
@@ -424,7 +417,7 @@ function Dashboard({ data, m, now }: { data: DsaData; m: Model; now: number }) {
       <Remaining data={data} m={m} now={now} />
       <Recent m={m} />
       <footer className="pt-4 text-center font-mono text-[11px] text-faint">
-        {data.submissions.length} submissions · {m.firstSolve.size}/{data.problems.length} problems solved
+        {data.submissions.length} submissions · {data.problems.filter((p) => m.firstSolve.has(p.id)).length}/{data.problems.length} problems solved
       </footer>
     </div>
   );
