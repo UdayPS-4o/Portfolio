@@ -901,8 +901,29 @@ function Last24h({ m, now }: { m: Model; now: number }) {
 function Sessions({ m, now }: { m: Model; now: number }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<Session | null>(null);
-  const DAYS = 7;
+  // how far back the chart reaches: whole days of history since the first session (at least a week)
+  const todayStart = istDayStart(lastDays(1, now)[0]);
+  const maxDays = m.sessions.length ? Math.max(7, Math.ceil((todayStart - m.sessions[0].start) / DAY_MS) + 1) : 7;
+  const [days, setDays] = useState(7);
+  const DAYS = Math.min(days, maxDays);
   const keys = lastDays(DAYS, now).reverse(); // today first
+  // index (0 = today) of every day in history that has any session time
+  const activeIdx = useMemo(() => {
+    const all = lastDays(maxDays, now).reverse();
+    const out: number[] = [];
+    all.forEach((k, i) => {
+      const ds = istDayStart(k);
+      if (m.sessions.some((s) => s.end >= ds && s.start < ds + DAY_MS)) out.push(i);
+    });
+    return out;
+  }, [m.sessions, maxDays, now]);
+  const shownActive = activeIdx.filter((i) => i < DAYS).length;
+  const moreActive = activeIdx.length - shownActive;
+  // "show earlier" reaches back to cover the next 7 days that actually have sessions
+  const showEarlier = () => {
+    const target = activeIdx[Math.min(activeIdx.length - 1, shownActive + 6)];
+    setDays(Math.min(maxDays, Math.max(DAYS + 1, (target ?? maxDays - 1) + 1)));
+  };
   const from = istDayStart(keys[keys.length - 1]);
   const recent = m.sessions.filter((s) => s.end >= from);
   const dur = (s: Session) => s.end - s.start;
@@ -928,10 +949,35 @@ function Sessions({ m, now }: { m: Model; now: number }) {
   const tw = Math.max(10, w - labelW - rightW);
   const marks = w < 480 ? [0, 6, 12, 18] : [0, 3, 6, 9, 12, 15, 18, 21];
   const rowH = 26;
+  const gapH = 22;
+  // runs of 3+ empty days (never today) fold into one thin "time off" row
+  type Row = { kind: "day"; k: string; r: number } | { kind: "gap"; newer: string; older: string; n: number };
+  const isActive = (i: number) => activeIdx.includes(i);
+  const rows: Row[] = [];
+  for (let i = 0; i < keys.length; ) {
+    if (i > 0 && !isActive(i)) {
+      let j = i;
+      while (j < keys.length && !isActive(j)) j++;
+      if (j - i >= 3) {
+        rows.push({ kind: "gap", newer: keys[i], older: keys[j - 1], n: j - i });
+        i = j;
+        continue;
+      }
+    }
+    rows.push({ kind: "day", k: keys[i], r: i });
+    i++;
+  }
+  const rowYs: number[] = [];
+  let chartH = 18;
+  for (const row of rows) {
+    rowYs.push(chartH);
+    chartH += row.kind === "day" ? rowH : gapH;
+  }
+  const offLabel = (n: number) => (n >= 60 ? `${Math.round(n / 30)} months off` : n >= 14 ? `${Math.round(n / 7)} weeks off` : `${n} days off`);
 
   return (
     <Card
-      title="Sessions · last 7 days · IST"
+      title={DAYS >= maxDays ? `Sessions · all ${DAYS} days · IST` : `Sessions · last ${DAYS} days · IST`}
       aside={
         hover ? (
           <span>
@@ -947,6 +993,18 @@ function Sessions({ m, now }: { m: Model; now: number }) {
         )
       }
     >
+      <div className="mb-3 flex justify-end">
+        <Seg
+          options={[
+            { v: 7, l: "7d" },
+            { v: 14, l: "14d" },
+            { v: 30, l: "30d" },
+            { v: Infinity, l: "all" },
+          ].filter((o) => o.v === Infinity || o.v === 7 || o.v < maxDays)}
+          value={days >= maxDays ? Infinity : days}
+          onChange={(v: number) => setDays(v)}
+        />
+      </div>
       <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Pill k="grind time (approx)" v={`~${fmtDur(totalTime)}`} c={LIME} />
         <Pill k="sessions" v={String(recent.length)} />
@@ -955,19 +1013,30 @@ function Sessions({ m, now }: { m: Model; now: number }) {
       </div>
       <div ref={ref} className="w-full">
         {w > 0 && (
-          <svg width={w} height={18 + keys.length * rowH} className="block">
+          <svg width={w} height={chartH} className="block">
             {marks.map((h) => (
               <g key={h}>
-                <line x1={labelW + (h / 24) * tw} x2={labelW + (h / 24) * tw} y1={14} y2={18 + keys.length * rowH} stroke="rgba(255,255,255,0.06)" />
+                <line x1={labelW + (h / 24) * tw} x2={labelW + (h / 24) * tw} y1={14} y2={chartH} stroke="rgba(255,255,255,0.06)" />
                 <text x={labelW + (h / 24) * tw} y={10} textAnchor={h === 0 ? "start" : "middle"} fontSize="10" fill={FAINT} fontFamily={MONO}>
                   {hourLabel(h)}
                 </text>
               </g>
             ))}
-            {keys.map((k, r) => {
+            {rows.map((row, ri) => {
+              const y = rowYs[ri];
+              if (row.kind === "gap")
+                return (
+                  <g key={`gap-${row.newer}`}>
+                    <rect x={0} y={y} width={w} height={gapH} fill="#131318" />
+                    <line x1={labelW} x2={w - rightW} y1={y + gapH / 2} y2={y + gapH / 2} stroke="rgba(255,255,255,0.08)" strokeDasharray="2 4" />
+                    <text x={labelW + tw / 2} y={y + gapH / 2 + 3} textAnchor="middle" fontSize="10" fill={FAINT} fontFamily={MONO} style={{ paintOrder: "stroke" }} stroke="#131318" strokeWidth={8}>
+                      {offLabel(row.n)} · {fmtDay(row.older)} – {fmtDay(row.newer)}
+                    </text>
+                  </g>
+                );
+              const { k, r } = row;
               const ds = istDayStart(k);
               const de = ds + DAY_MS;
-              const y = 18 + r * rowH;
               const segs = recent.filter((s) => s.end >= ds && s.start < de);
               const dayTime = segs.reduce((a, s) => a + Math.min(s.end, de) - Math.max(s.start, ds), 0);
               return (
@@ -1010,6 +1079,14 @@ function Sessions({ m, now }: { m: Model; now: number }) {
               );
             })}
           </svg>
+        )}
+        {moreActive > 0 && (
+          <button
+            onClick={showEarlier}
+            className="mt-2 w-full rounded-lg border border-dashed border-white/10 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted transition-colors hover:border-accent/50 hover:text-accent"
+          >
+            ↓ show {Math.min(7, moreActive)} earlier active days · {moreActive} more in history
+          </button>
         )}
       </div>
       {qTimes.length > 0 && (
