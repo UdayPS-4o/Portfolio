@@ -1,11 +1,13 @@
 import * as THREE from "three";
-import { createDprGovernor, createScrollTimeline, createSound, damp, isTouch, prefersReducedMotion, startLoop } from "../../_shared/kit";
+import { createDprGovernor, createScrollTimeline, createSound, damp, isTouch, prefersReducedMotion, smooth, span, startLoop } from "../../_shared/kit";
 import { warmUp } from "../../_shared/three";
 import { C, makeMats } from "./build";
 import { facade, lift, lobby } from "./front";
 import { exchange, mail, party } from "./rooms";
 import { corridor, keyRoom, peek } from "./back";
-import { camAt, frameAt, STOPS, stopIndex, type Cam, type Rect } from "./plan";
+import { camAt, F, frameAt, STOPS, WALL, stopIndex, type Cam, type Rect } from "./plan";
+import { MOOD } from "./sets";
+import { PROJECTS } from "../../_shared/content";
 import type { Ctx, Hot, Ptr, Zone } from "./types";
 
 export type Hotel = ReturnType<typeof createHotel>;
@@ -15,7 +17,8 @@ export function createHotel(canvas: HTMLCanvasElement, o: { lime: string; jos: s
   gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.setClearColor(C.burg, 0);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(C.burg);
   const cam = new THREE.PerspectiveCamera(40, 1, 0.08, 130), snd = createSound("v5-sound", 0.45), m = makeMats();
-  const hemi = new THREE.HemisphereLight("#fff6ea", "#e9b7b5", 2.15), sun = new THREE.DirectionalLight("#fff0d2", 1.55); scene.add(hemi, sun, sun.target);
+  const hemi = new THREE.HemisphereLight("#fff6ea", "#e9b7b5", 2.15), sun = new THREE.DirectionalLight("#fff0d2", 1.55); scene.add(hemi, sun, sun.target); const lamp = new THREE.PointLight("#ffd9a0", 0, 9, 1.6); scene.add(lamp);
+  const moods = PROJECTS.map((q) => { const o = MOOD[q.id]; return { lamp: new THREE.Color(o.lamp), tint: new THREE.Color(o.tint), power: o.power, hemi: o.hemi, sun: o.sun }; }), day = new THREE.Color("#fff6ea"), tint = new THREE.Color();
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
   const ctx: Ctx = { m, f: { lime: o.lime, jos: o.jos }, snd, reduced, emit: (t, v) => { if (t === "pan") goal = v as number; else o.onEvent(t, v); } };
   let pan = 0, goal = 0, room = 0, perPx = 0, pressed = false; // sideways tracking shot along the key wall when the frame is too narrow for it
@@ -46,12 +49,16 @@ export function createHotel(canvas: HTMLCanvasElement, o: { lime: string; jos: s
     cam.fov = (Math.atan(H / 2 / f) * 360) / Math.PI; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (rect.x + rect.w / 2), H / 2 - (rect.y + rect.h / 2), W, H);
     const outside = cs.z > 0.5, s = outside ? 16 : 6.2, sc = sun.shadow.camera; if (sc.right !== s) { sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 0.5; sc.far = 60; sc.updateProjectionMatrix(); }
     const tz = outside ? 1 : cs.z - 6.5, by = outside ? 5 : cs.y; sun.position.set(0, by + (outside ? 20 : 6.5), tz + (outside ? 22 : 9)); sun.target.position.set(0, by - 1, tz);
-    warp = damp(warp, 0, 0.14, dt); hemi.color.setRGB(1 - warp * 0.45, 0.96 - warp * 0.5, 0.92 - warp * 0.1);
+    warp = damp(warp, 0, 0.14, dt); 
+    // every room behind a project door has its own hour of the day
+    const di = Math.max(0, Math.min(4, Math.floor((p - 0.57) / 0.05))), st = 0.575 + di * 0.05, w = p < 0.56 || p > 0.84 ? 0 : smooth(span(p, st - 0.004, st + 0.011)) * (1 - smooth(span(p, st + 0.031, st + 0.043))), mo = moods[di];
+    tint.copy(day).lerp(mo.tint, w); hemi.color.setRGB(tint.r * (1 - warp * 0.45), tint.g * (1 - warp * 0.5), tint.b * (1 - warp * 0.1)); hemi.intensity = 2.15 + (mo.hemi - 2.15) * w; sun.intensity = 1.55 + (mo.sun - 1.55) * w; lamp.color.copy(mo.lamp); lamp.intensity = mo.power * 0.85 * w; lamp.position.set(0, F[3] + 2.6, WALL(di) - 0.95);
+    cam.userData.w = rect.w; cam.userData.f = f;
     zones.forEach((z, i) => { const on = p >= RANGE[i][0] && p <= RANGE[i][1]; if (on) { const q = z ?? add(i); q.g.visible = true; q.tick(dt, t, p, cam, ptr); } else if (z) z.g.visible = false; });
     if (building < makers.length && ++tick % 3 === 0) add(building++);
     if (stale && !dragging) { stale = false; setOver(mx < 0 ? null : pick()); } if (Math.abs(tl.velocity) > 0.002) stale = true;
     pk = damp(pk, over?.label === "Turn the knob" && ptr.active ? 74 * dpr : 0, 8, dt); peek.uR.value = pk; peek.uPeek.value.set(mx * dpr, (H - my) * dpr); ptr.vx *= 0.8;
-    const y = H - rect.y - rect.h; gl.setClearColor(C.burg, 0); gl.setScissorTest(false); gl.clear(); gl.setScissorTest(true); gl.setScissor(rect.x, y, rect.w, rect.h); gl.render(scene, cam); o.onFrame(p, rect, tl.velocity);
+    const y = H - rect.y - rect.h, px = 1 / dpr, x0 = Math.ceil(rect.x * dpr + 1.5) * px + 0.001, y0 = Math.ceil(y * dpr + 1.5) * px + 0.001; /* inside the frame line, so a scaled-up canvas never bleeds past it */ gl.setClearColor(C.burg, 0); gl.setScissorTest(false); gl.clear(); gl.setScissorTest(true); gl.setScissor(x0, y0, Math.floor((rect.x + rect.w) * dpr - 1.5) * px - x0 + 0.002, Math.floor((y + rect.h) * dpr - 1.5) * px - y0 + 0.002); gl.render(scene, cam); o.onFrame(p, rect, tl.velocity);
   };
   // rooms on screen now are built and compiled before anything moves, the others a few frames apart
   let stop = () => {}, gone = false; RANGE.forEach((r, i) => { if (shown >= r[0] && shown <= r[1]) add(i); });

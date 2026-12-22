@@ -12,11 +12,11 @@ export const STOPS: Stop[] = [
   S("delivo", "2023: Delivo", 0.255, 0.315, "#a9ccd6"),
   S("tradyon", "2025: Tradyon", 0.365, 0.425, "#d9a441"),
   S("akin", "Now: Akin", 0.475, 0.535, "#f2b8c6"),
-  S("fieldops", "Field Operations Platform", 0.575, 0.609, "#a9ccd6"),
-  S("ehr", "EHR Automation", 0.625, 0.659, "#f2b8c6"),
-  S("ecommerce", "E-commerce Automation", 0.675, 0.709, "#d9a441"),
-  S("ticketing", "High-Concurrency Ticketing", 0.725, 0.759, "#c3b0d0"),
-  S("copytrading", "Real-Time Copy Trading", 0.775, 0.809, "#a9ccd6"),
+  S("fieldops", "Field Operations Platform", 0.575, 0.602, "#a9ccd6"),
+  S("ehr", "EHR Automation", 0.625, 0.652, "#f2b8c6"),
+  S("ecommerce", "E-commerce Automation", 0.675, 0.702, "#d9a441"),
+  S("ticketing", "High-Concurrency Ticketing", 0.725, 0.752, "#c3b0d0"),
+  S("copytrading", "Real-Time Copy Trading", 0.775, 0.802, "#a9ccd6"),
   S("keys", "Key wall: skills", 0.85, 0.905, "#6e1423"),
   S("desk", "Front desk: contact", 0.94, 1, "#6e1423"),
 ];
@@ -42,12 +42,12 @@ const K: Key[] = [
   [0.33, -26.7, F[1] + 1.6, 0.6, 0.42], [0.35, -26.7, F[2] + 1.6, 0.6, 0.42], [0.365, -31, F[2] + 1.9, 0.4, 0.36], [0.425, -31.8, F[2] + 1.9, 0.4, 0.36],
   [0.44, -26.7, F[2] + 1.6, 0.6, 0.42], [0.46, -26.7, F[3] + 1.6, 0.6, 0.42], [0.475, -31, F[3] + 1.9, 0.4, 0.36], [0.535, -31.8, F[3] + 1.9, 0.4, 0.36],
   ...[0, 1, 2, 3, 4].flatMap((k): Key[] => [
-    [0.575 + 0.05 * k, WALL(k) + 3.6, F[3] + 1.82, 0.6, 0.42],
-    [0.609 + 0.05 * k, WALL(k) + 3.05, F[3] + 1.88, 0.67, 0.42],
-    [0.617 + 0.05 * k, WALL(k) - 0.6, F[3] + 1.95, 0.55, 0.4],
+    [0.575 + 0.05 * k, WALL(k) + 3.1, F[3] + 1.92, 0.6, 0.42],
+    [0.602 + 0.05 * k, WALL(k) + 2.3, F[3] + 2.02, 0.62, 0.42],
+    [0.6115 + 0.05 * k, WALL(k) - 0.7, F[3] + 2.32, 0.56, 0.42],
   ]),
-  [0.835, -83, F[3] + 2.1, 0.42, 0.6], [0.85, -87.5, F[3] + 2.18, 0.44, 0.62], [0.905, -87.8, F[3] + 2.18, 0.44, 0.62],
-  [0.94, -82.9, F[3] + 1.95, 0.36, 0.42], [1, -82.5, F[3] + 1.95, 0.36, 0.42],
+  [0.835, -83, F[3] + 2.1, 0.42, 0.6], [0.85, -87.5, F[3] + 2.18, 0.44, 0.45], [0.905, -87.8, F[3] + 2.18, 0.44, 0.45],
+  [0.94, -82.9, F[3] + 1.95, 0.36, 0.53], [1, -82.5, F[3] + 1.95, 0.36, 0.53],
 ];
 export type Cam = { z: number; y: number; tv: number; th: number };
 export function camAt(p: number, out: Cam) {
@@ -65,14 +65,15 @@ function rectOf(id: StopId, W: number, H: number, o: Rect) {
   const c = (w: number, h: number) => { o.w = w; o.h = h; o.x = (W - w) / 2; o.y = TOP; };
   if (m) {
     const w = W - 24;
-    if (id === "facade") c(w, H * 0.5); else if (id === "lift") c(w * 0.86, H * 0.5);
-    else if (id === "lobby") c(w, H * 0.33); else if (id === "keys") c(w, H * 0.3); else if (id === "desk") c(w, H * 0.3);
-    else if (id === "delivo" || id === "tradyon" || id === "akin") c(w, H * 0.32); else c(w, H * 0.36);
+    /* what the card below needs, in px; hotel.module.css has the same numbers */
+    const need = id === "lobby" ? 500 : id === "keys" ? 440 : id === "desk" ? 530 : id === "delivo" || id === "tradyon" || id === "akin" ? 460 : 436;
+    if (id === "facade") c(w, H * 0.54); else if (id === "lift") c(w * 0.92, H * 0.56); else c(w, Math.max(H * 0.34, H - need));
     return;
   }
-  if (id === "facade") c(W * 0.955, H * 0.62); else if (id === "lobby") c(W * 0.955, H * 0.44);
-  else if (id === "lift") c(W * 0.36, H - TOP - 28); else if (id === "keys") c(W * 0.955, H * 0.47);
-  else if (id === "desk") c(W * 0.74, H * 0.43);
+  const low = H < 560; // a phone on its side: hotel.module.css has the same numbers
+  if (id === "facade") c(W * 0.955, H * (low ? 0.4 : 0.62)); else if (id === "lobby") c(W * 0.955, H * 0.44);
+  else if (id === "lift") c(W * 0.36, H - TOP - 28); else if (id === "keys") c(W * 0.955, H * (low ? 0.36 : 0.47));
+  else if (id === "desk") c(W * 0.74, H * (low ? 0.3 : 0.43));
   else if (id === "delivo" || id === "tradyon" || id === "akin") c(W * 0.45, H - TOP - 28);
   else c(W * 0.4, H - TOP - 28);
 }

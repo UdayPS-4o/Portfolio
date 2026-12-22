@@ -20,12 +20,12 @@ export default function Hotel() {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), frame = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), needle = useRef<SVGGElement>(null), fade = useRef<HTMLDivElement>(null), dlg = useRef<HTMLDialogElement>(null);
   const eng = useRef<Engine | null>(null), cur = useRef(0), want = useRef({ i: 0, t: 0 });
   const [flip, setFlip] = useState(false), [flat, setFlat] = useState(false);
-  const [at, setAt] = useState(0), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [copied, setCopied] = useState(""), [key, setKey] = useState(-1), [guest, setGuest] = useState(""), [note, setNote] = useState("");
+  const [at, setAt] = useState(0), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [copied, setCopied] = useState(""), [key, setKey] = useState(-1), [row, setRow] = useState(0), [guest, setGuest] = useState(""), [note, setNote] = useState("");
 
   const go = useCallback((id: StopId) => {
     dlg.current?.close(); const st = STOPS.find((q) => q.id === id)!; const max = document.documentElement.scrollHeight - innerHeight;
     const far = Math.abs(STOPS.indexOf(st) - cur.current) > 2, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (far || calm) { fade.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], { duration: 900 }); setTimeout(() => scrollTo({ top: Math.max(0, st.rest - (far && !calm ? 0.012 : 0)) * max }), 320); }
+    if (far || calm) { fade.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 1, offset: 0.65 }, { opacity: 0 }], { duration: 900 }); setTimeout(() => scrollTo({ top: st.rest * max }), 320); }
     else scrollTo({ top: st.rest * max, behavior: "smooth" });
   }, []);
   const say = useCallback((t: string) => { setNote(t); setTimeout(() => setNote((n) => (n === t ? "" : n)), 4200); }, []);
@@ -34,11 +34,13 @@ export default function Hotel() {
     let dead = false; const el = root.current!; el.dataset.live = "";
     const panels = STOPS.map((q) => el.querySelector<HTMLElement>(`[data-panel="${q.id}"]`)!);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const last: number[] = [];
+    const last: number[] = []; let blind = false; // no 3D to watch on the way, so the nearest stop's card always stays up
     const paint = (p: number) => {
+      const here = blind ? stopIndex(p) : -1;
       STOPS.forEach((q, i) => {
-        const pad = 0.0105, v = Math.max(0, Math.min(1, Math.min(i ? (p - q.a + pad) / pad : 1, i < STOPS.length - 1 ? (q.b + pad - p) / pad : 1))), n = panels[i];
-        const side = p < q.a ? 1 : p > q.b ? -1 : 0, seen = v * 2 + side * 8; if (last[i] === seen) return; last[i] = seen; n.style.opacity = String(v); n.style.visibility = v > 0.02 ? "visible" : "hidden"; n.style.setProperty("--off", calm ? "0" : String((1 - v) * side));
+        const pad = 0.0105, v0 = Math.max(0, Math.min(1, Math.min(i ? (p - q.a + pad) / pad : 1, i < STOPS.length - 1 ? (q.b + pad - p) / pad : 1)));
+        const v = blind ? +(i === here) : v0, n = panels[i];
+        const side = p < q.a ? 1 : p > q.b ? -1 : 0, seen = v * 2 + side * 8; if (last[i] === seen) return; last[i] = seen; n.style.opacity = String(Math.min(1, v * 3)); n.style.setProperty("--out", calm ? "0" : String((1 - v) ** 1.6)); n.style.visibility = v > 0.02 ? "visible" : "hidden"; n.style.setProperty("--off", calm ? "0" : String((1 - v) * side));
       });
       const i = stopIndex(p);
       if (i !== cur.current) { if (calm) fade.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450 }); cur.current = i; setAt(i); setFlip(false); }
@@ -49,22 +51,24 @@ export default function Hotel() {
     const plain = () => { const f = () => { const m = document.documentElement.scrollHeight - innerHeight; paint(m > 0 ? scrollY / m : 0); }; f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); };
     let off = plain();
     (async () => {
-      if (!hasWebGL()) { setFlat(true); return; }
+      if (!hasWebGL()) { blind = true; setFlat(true); dispatchEvent(new Event("scroll")); return; }
       const cs = getComputedStyle(el), lime = cs.getPropertyValue("--v5-lime").trim(), jos = cs.getPropertyValue("--v5-jos").trim();
       await Promise.all([document.fonts.load(`40px ${lime}`), document.fonts.load(`40px ${jos}`)]).catch(() => {});
       const { createHotel } = await import("./scene/engine"); if (dead) return;
       eng.current = createHotel(canvas.current!, { lime, jos, guest: g, onFrame, onHint: (t, x, y) => { const h = hint.current!; h.textContent = t; h.style.opacity = t ? "1" : "0"; h.style.transform = `translate(${x}px,${y}px) translate(-50%,${t === "Turn the knob" ? "-116px" : "-190%"})`; }, onEvent: (t, v) => {
         if (t === "key") setKey(v as number);
+        if (t === "row" && (v as number) >= 0) setRow(v as number);
         if (t === "bell") say("You rang. The fastest way to reach Uday is email.");
         if (t === "lift") { const i = stopIndex(eng.current?.p ?? 0); go(STOPS[Math.min(5, Math.max(3, i + 1))].id); }
         if (t === "egg") { eng.current?.night(); go("lobby"); setTimeout(() => say("Haven’t you been here before?"), 900); }
       } });
       await eng.current.ready; if (dead) return;
       off(); off = () => {}; setReady(true);
-    })().catch((e) => { console.warn("3D scene unavailable", e); setFlat(true); });
+    })().catch((e) => { console.warn("3D scene unavailable", e); blind = true; setFlat(true); dispatchEvent(new Event("scroll")); });
+    const cv = canvas.current!, lost = () => { blind = true; }, found = () => { blind = false; }; cv.addEventListener("webglcontextlost", lost); cv.addEventListener("webglcontextrestored", found);
     const keys = (e: KeyboardEvent) => { if (e.target instanceof HTMLInputElement || dlg.current?.open || e.metaKey || e.ctrlKey || e.altKey) return; const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); const now = performance.now(), from = now - want.current.t < 1500 ? want.current.i : cur.current, i = Math.max(0, Math.min(STOPS.length - 1, from + d)); want.current = { i, t: now }; go(STOPS[i].id); } };
     addEventListener("keydown", keys);
-    return () => { dead = true; off(); removeEventListener("keydown", keys); eng.current?.dispose(); eng.current = null; };
+    return () => { dead = true; off(); cv.removeEventListener("webglcontextlost", lost); cv.removeEventListener("webglcontextrestored", found); removeEventListener("keydown", keys); eng.current?.dispose(); eng.current = null; };
   }, [go, say]);
 
   const copy = async (t: string, k: string) => { if (await copyText(t)) { setCopied(k); eng.current?.snd.tone(1200, { dur: 0.1 }); setTimeout(() => setCopied(""), 1800); } };
@@ -129,8 +133,9 @@ export default function Hotel() {
         </> })}</div>)}
 
         {Panel({ id: "keys", kind: "ledger", children: <>
-          <h2>Every key on the wall</h2><p className={s.wide}>Drag the wall sideways, or tap a skill to find its key.</p>
-          <div className={s.cols}>{SKILLS.map((g) => <div key={g.id}><h3>{g.title}</h3><ul>{g.items.map((n) => { ki++; const id = ki; return <li key={n}><button data-hot={key === id || undefined} onPointerEnter={() => eng.current?.act(7, "key", id)} onClick={() => eng.current?.act(7, "key", id)}>{n}</button></li>; })}</ul></div>)}</div>
+          <h2>Every key on the wall</h2><p className={s.wide}>Drag the wall, or tap a skill to find its key.</p>
+          <div className={s.tags} role="group" aria-label="Bring a row of keys forward">{SKILLS.map((g, i) => <button key={g.id} aria-pressed={row === i} onClick={() => { setRow(i); eng.current?.act(7, "row", i); }}>{g.title}</button>)}</div>
+          <div className={s.cols}>{SKILLS.map((g, gi) => <div key={g.id} data-on={row === gi || undefined}><h3>{g.title}</h3><ul>{g.items.map((n) => { ki++; const id = ki; return <li key={n}><button data-hot={key === id || undefined} onPointerEnter={() => eng.current?.act(7, "key", id)} onClick={() => eng.current?.act(7, "key", id)}>{n}</button></li>; })}</ul></div>)}</div>
         </> })}
 
         {Panel({ id: "desk", kind: "desk", children: <div className={s.letter}>
