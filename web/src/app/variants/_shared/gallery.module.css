@@ -12,6 +12,7 @@
   height: 100vh;
   height: 100svh;
   overflow: hidden;
+  overflow: clip; /* unlike hidden, focusing something outside cannot scroll it */
   perspective: 1500px;
   perspective-origin: 50% 42%;
 }
@@ -29,7 +30,8 @@
 .head h1 { font-size: clamp(18px, 1.5vw, 22px); font-weight: 700; letter-spacing: -0.01em; margin: 0; white-space: nowrap; }
 .head p { margin: 0; font-size: clamp(15px, 1.15vw, 17px); max-width: 44ch; text-align: right; }
 
-.ring { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; transform-style: preserve-3d; }
+/* The ring itself lies in front of the cards that are turned away, so it lets clicks through to them. */
+.ring { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
 .card {
   position: absolute;
   left: 50%;
@@ -39,7 +41,9 @@
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
   will-change: transform;
+  pointer-events: auto;
 }
+.card:not([data-active]) { visibility: hidden; } /* until the script spreads the ring, only the first card shows */
 .card a {
   position: absolute;
   inset: 0;
@@ -51,7 +55,6 @@
 }
 .card a:focus-visible { outline: 3px solid var(--text); }
 .card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.2, 1); }
-.card[data-active] a:hover img { transform: scale(1.035); }
 .flatText { display: none; }
 
 .foot {
@@ -65,7 +68,8 @@
   justify-content: space-between;
   gap: 28px;
 }
-.title { min-width: 0; animation: rise 0.55s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.live { min-width: 0; }
+.title { animation: rise 0.55s cubic-bezier(0.2, 0.9, 0.2, 1); }
 .title h2 {
   margin: 0;
   color: var(--ink);
@@ -95,8 +99,6 @@
 .open { background: var(--text); color: var(--ground); text-decoration: none; }
 .pick { background: transparent; color: var(--text); }
 .pick[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
-.open:hover, .pick:hover { transform: translateY(-3px); }
-.open:active, .pick:active { transform: translateY(1px) scale(0.98); }
 .open:focus-visible, .pick:focus-visible, .index button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 
 .index {
@@ -129,7 +131,14 @@
   opacity: 0.45;
   transition: width 0.4s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.2s;
 }
-.index button:hover::before { width: 20px; opacity: 1; }
+/* Touch screens keep :hover after a tap, so these are for pointers that really hover. */
+@media (hover: hover) {
+  .card[data-active] a:hover img { transform: scale(1.035); }
+  .open:hover, .pick:hover { transform: translateY(-3px); }
+  .index button:hover::before { width: 20px; opacity: 1; }
+  .index button:hover span { opacity: 1; transform: translate(0, -50%); }
+}
+.open:active, .pick:active { transform: translateY(1px) scale(0.98); }
 .index button[aria-current]::before { width: 30px; opacity: 1; }
 .index button[data-pick]::before { background: var(--ink); opacity: 1; height: 7px; top: 10px; }
 .index span {
@@ -147,7 +156,7 @@
   pointer-events: none;
   transition: opacity 0.2s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.index button:hover span, .index button:focus-visible span { opacity: 1; transform: translate(0, -50%); }
+.index button:focus-visible span { opacity: 1; transform: translate(0, -50%); }
 
 @media (max-width: 900px) and (orientation: portrait) {
   .head { flex-direction: column; gap: 6px; padding-right: 0; }
@@ -165,11 +174,12 @@
 .root[data-flat] .stage { position: static; height: auto; overflow: visible; perspective: none; padding: clamp(20px, 4vw, 56px); }
 .root[data-flat] .head { position: static; margin-bottom: 40px; }
 .root[data-flat] .ring { position: static; display: grid; gap: 48px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.root[data-flat] .card { position: static; width: auto; height: auto; aspect-ratio: auto; transform: none; }
+.root[data-flat] .card { position: static; width: auto; height: auto; aspect-ratio: auto; transform: none; visibility: visible; }
 .root[data-flat] .card a { position: relative; inset: auto; aspect-ratio: 16 / 9; }
 @media (max-width: 900px) and (orientation: portrait) { .root[data-flat] .card a { aspect-ratio: 39 / 60; } .root[data-flat] .card img { object-position: 50% 0; } }
 .root[data-flat] .flatText { display: block; margin-top: 14px; }
 .root[data-flat] .flatText h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .root[data-flat] .flatText p { margin: 4px 0 0; font-size: 17px; }
+.root[data-flat] .flatText .pick { margin-top: 14px; }
 .root[data-flat] .foot, .root[data-flat] .index { display: none; }
 @media (prefers-reduced-motion: reduce) { .title { animation: none; } }
