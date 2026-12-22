@@ -26,6 +26,9 @@ export const TOTAL = CHAPTERS.reduce((s, c) => s + c.w, 0);
 /** Index of the first and last chapter dealt as a single reading card. */
 export const FIRST = 1, LAST = 9, MINOR = 10, SPREAD = 11, WORLD = 12;
 
+/** On wide screens every other reading is dealt to the right, so the table never repeats a composition. */
+export const mirrored = (i: number) => i >= 3 && i <= LAST && i % 2 === 1;
+
 /** Scroll fraction at which chapter i rests. */
 export const restAt = (i: number) => {
   if (i === 0) return 0;
@@ -37,3 +40,5 @@ export const chapterAt = (p: number) => {
   for (let i = CHAPTERS.length - 1; i > 0; i--) if (x >= STARTS[i] - 0.14) return i;
   return 0;
 };
+/** Every resting view in order: one per chapter, plus the second page of The Magician. */
+export const STOPS: number[] = [...CHAPTERS.map((_, i) => restAt(i)), (STARTS[1] + 1.04) / TOTAL].sort((a, b) => a - b);

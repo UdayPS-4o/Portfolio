@@ -98,7 +98,7 @@ ${LAKES}
 void main(){
   vec2 L = uCityBox.xy; vec2 q = mod(iPos.xy - uCam.xz + L * 0.5, L) - L * 0.5 + uCam.xz;
   float keep = 1.0 - smoothstep(-0.10, -0.03, lakeAt(q));
-  keep *= smoothstep(38.0, 66.0, length(q - uCam.xz));
+  keep *= uKind > 1.5 ? smoothstep(66.0, 100.0, length(q - uCam.xz)) : smoothstep(38.0, 66.0, length(q - uCam.xz));
   if (uKind < 1.5) keep *= 1.0 - uField;
   float cs = cos(iPos.z), sn = sin(iPos.z);
   vec3 p = position * iDim.xyz; p.y = (p.y + iDim.w) * keep; p.xz *= step(0.02, keep);
@@ -108,7 +108,7 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 export const cityFrag = /* glsl */ `
-precision highp float; varying vec3 vW, vN, vL; varying float vSeed, vH; uniform vec3 uCam, uLand, uWall; uniform float uLamps, uMirror, uKind, uTime;
+precision highp float; varying vec3 vW, vN, vL; varying float vSeed, vH; uniform vec3 uCam, uLand, uWall; uniform float uLamps, uMirror, uKind, uTime; uniform sampler2D uNoise;
 ${SKY}${LAKES}
 void main(){
   vec3 v = vW - uCam; float dist = length(v); vec3 d = v / dist;
@@ -117,6 +117,11 @@ void main(){
   vec3 base = uKind > 1.5 ? mix(uLand * 0.55, uMid * 0.6, vSeed * 0.35) : mix(uWall, uLand, vSeed * 0.75);
   vec3 c = base * (0.62 + 0.25 * max(vN.y, 0.0)) + uGlow * l * (uKind > 1.5 ? 0.16 : 0.42);
   c *= 0.7 + 0.3 * smoothstep(0.0, 7.0, abs(vW.y));
+  if (uKind > 1.5) { // leaves: ragged outline, dappled light, dark skirts
+    vec3 leaf = texture2D(uNoise, vL.xy * 0.045 + vL.z * 0.03 + vSeed).rgb; float n = leaf.g;
+    if (uMirror < 0.5 && dot(normalize(vN), -d) < n * 0.62 - 0.02) discard;
+    c *= 0.66 + n * 0.62; c = mix(c * 0.62, c, smoothstep(0.35, 1.7, vL.y / max(vH, 0.1)));
+  }
   if (uKind < 0.5 && abs(vN.y) < 0.5) {
     vec2 g = vec2(abs(vN.x) > 0.5 ? vL.z : vL.x, vL.y) / vec2(1.15, 1.7); vec2 f = fract(g), id = floor(g);
     float win = step(0.28, f.x) * step(f.x, 0.74) * step(0.3, f.y) * step(f.y, 0.78) * step(0.6, vL.y) * step(vL.y, vH - 0.5);

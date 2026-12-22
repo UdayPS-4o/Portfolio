@@ -49,15 +49,22 @@
 
 /* 2 — about */
 .about { --field: #fff; --ink: #000; }
-.three { --w1: 92; --ls: -0.09; position: absolute; left: -2.2vw; bottom: 1.6vw; font-size: 31.5vw; color: #e30613; }
-.threeLabel { position: absolute; left: var(--m); bottom: 25.6vw; width: 11em; font-weight: 800; line-height: 1.2; }
-.aboutTitle { position: absolute; left: calc(var(--m) + var(--col) * 3); right: var(--m); top: 2.6vw; font-size: clamp(22px, 2.45vw, 44px) !important; font-weight: 750 !important; line-height: 1.1; letter-spacing: -0.02em; text-wrap: pretty; }
-.aboutText { position: absolute; left: calc(var(--m) + var(--col) * 3); right: var(--m); top: 33%; display: grid; grid-template-columns: 1.15fr 1fr 0.85fr; gap: 0 2vw; }
+.triWrap { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--m) + var(--col) * 4.4); }
+.tri { --tw: 27vw; --th: calc(var(--h) * 56); position: absolute; left: 50%; top: 51%; width: 0; height: 0; transform-style: preserve-3d; }
+.triFace { position: absolute; left: calc(var(--tw) / -2); top: calc(var(--th) / -2); width: var(--tw); height: var(--th); padding: 0 calc(var(--tw) * 0.07) calc(var(--tw) * 0.07) !important; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; backface-visibility: hidden; background: #e30613; color: #fff; transform: rotateY(calc(var(--f) * 120deg)) translateZ(calc(var(--tw) * 0.2887)); }
+.triFace + .triFace { background: #ffd500; color: #000; }
+.triFace + .triFace + .triFace { background: #000; color: #ffd500; }
+.triFace b { font-weight: 900; font-stretch: 100%; line-height: 0.8; letter-spacing: -0.07em; font-size: calc(var(--tw) * 1.42 / (var(--len) + 0.12)); margin-bottom: 0.14em; white-space: nowrap; }
+.triFace span { font-weight: 800; font-size: 1.4em; line-height: 1.12; }
+.triTop { position: absolute; left: calc(var(--tw) / -2); top: calc(var(--tw) * -0.5774); width: var(--tw); height: calc(var(--tw) * 0.866); background: #000; clip-path: polygon(0 100%, 100% 100%, 50% 0); transform-origin: 50% calc(var(--tw) * 0.5774); transform: translateY(calc(var(--th) / -2)) rotateX(90deg); }
+.about .plate { --bw: var(--tw); --bd: var(--tw); --bh: var(--th); --pw: calc(var(--tw) * 1.12); --pd: calc(var(--tw) * 1.02); }
+.aboutTitle { position: absolute; left: calc(var(--m) + var(--col) * 4.7); right: var(--m); top: 2.6vw; font-size: clamp(20px, 2.08vw, 40px) !important; font-weight: 750 !important; line-height: 1.1; letter-spacing: -0.02em; text-wrap: pretty; }
+.aboutText { position: absolute; left: calc(var(--m) + var(--col) * 4.7); right: var(--m); top: 28.5%; display: grid; grid-template-columns: 1.3fr 1fr 0.86fr; gap: 0 1.6vw; }
 .aboutText p { border-top: 6px solid #000; padding-top: 0.6em; }
 .caps { position: absolute; left: calc(var(--m) + var(--col) * 4.7); right: var(--m); bottom: 2.6vw; display: grid; grid-template-columns: 1fr 1fr; gap: 1.1vw 2vw; }
 .caps li { border-top: 2px solid #000; padding-top: 0.4em; transition: background 0.2s, box-shadow 0.2s; }
 .caps li:hover { background: #ffd500; box-shadow: 0 0 0 10px #ffd500; }
-.caps li h3 { font-weight: 800; }
+.caps .capTitle { font-weight: 800; }
 
 /* 3 — akin: the number is a column */
 .akin { --field: #ffd500; --ink: #000; }
@@ -88,7 +95,7 @@
 .b3r { background: #e0a800; transform: rotateY(90deg) translateZ(1.35vw); } .b3l { background: #e0a800; transform: rotateY(-90deg) translateZ(1.35vw); }
 .bar3 .b3t { inset: 0 0 auto 0; height: var(--s); background: #fff; transform: translateY(-50%) rotateX(90deg); }
 .floor { position: absolute; width: 27vw; height: 9vw; left: -13.5vw; top: -4.5vw; background: #00226e; transform: rotateX(90deg); }
-.tradMetrics { position: absolute; right: var(--m); bottom: 5.2vw; text-align: right; display: none; }
+.tradMetrics { position: absolute; left: var(--m); bottom: 32.4vw; font-weight: 800; font-size: 1.25em; line-height: 1.25; }
 
 /* 5 — delivo */
 .delivo { --field: #f7a6c1; --ink: #000; }
@@ -109,6 +116,8 @@
 .parcel s { width: 22%; height: 100%; background: #fff; }
 
 /* solids */
+.plate { position: absolute; --pw: calc(var(--bw) * 1.5); --pd: calc(var(--bd) * 1.5); width: var(--pw); height: var(--pd); left: calc(var(--pw) / -2); top: calc(var(--pd) / -2); background: var(--plate); transform: translateY(calc(var(--bh) / 2 + 1px)) rotateX(90deg); }
+.about { --plate: #d6d2ca; } .akin { --plate: #dba600; } .delivo { --plate: #d9809f; } .copyt { --plate: #00226e; }
 .box { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
 .poster [data-solid] { perspective: 1100px; }
 .bf { position: absolute; display: grid; place-items: center; overflow: hidden; backface-visibility: hidden; }
@@ -180,28 +189,35 @@
 .skillsTitle { --w1: 118; position: absolute; left: calc(var(--m) - 0.5vw); top: 3.6vw; font-size: 11vw !important; }
 .table { position: absolute; left: var(--m); right: var(--m); bottom: 4.6vw; }
 .row { display: grid; grid-template-columns: calc(var(--col) * 3) 1fr; border-top: 3px solid #000; padding: 0.75vw 0; }
-.row h3 { font-weight: 850 !important; font-size: clamp(18px, 1.84vw, 36px) !important; line-height: 1.4; }
+.row .rowTitle { font-weight: 850 !important; font-size: clamp(18px, 1.84vw, 36px) !important; line-height: 1.4; }
 .row ul { display: flex; flex-wrap: wrap; gap: 0 1.5vw; }
-.row li button { font-size: clamp(18px, 1.84vw, 36px) !important; font-weight: 560; line-height: 1.4; font-stretch: 84%; transition: font-weight 0.18s; }
-.row li button:hover, .row li button:focus-visible, .row li button[aria-pressed="true"] { font-weight: 900; }
+.row .skill { display: inline-block; font-size: clamp(18px, 1.84vw, 36px) !important; font-weight: 560; line-height: 1.4; font-stretch: 84%; transition: font-weight 0.18s; }
+.row .skill:hover, .row .skill:focus-visible, .row .skill[aria-pressed="true"] { font-weight: 900; }
 .skillHint { position: absolute; right: var(--m); top: 3.2vw; width: calc(var(--col) * 3); font-weight: 750; }
 
 /* 12 — contact */
 .contact { --field: #ffd500; --ink: #000; }
 .contactName { position: absolute; left: var(--m); top: 2.6vw; font-weight: 850 !important; font-size: clamp(30px, 4.6vw, 88px) !important; line-height: 0.94; letter-spacing: -0.035em; width: calc(var(--col) * 7); }
 .contactLine { position: absolute; right: var(--m); top: 3vw; width: calc(var(--col) * 3.4); font-weight: 750; font-size: 1.15em; }
-.poster .email { --w1: 100; position: absolute; left: calc(var(--m) - 0.4vw); top: 42%; font-size: 10vw; text-decoration: none; line-height: 1 !important; }
-.email:hover { color: #e30613; }
+.poster .email { --w1: 100; --ls: 0; position: absolute; left: 0; top: 34%; font-size: 9.4vw; text-decoration: none; line-height: 1 !important; display: flex; background: #000; }
+.poster .email:focus-visible { outline: 6px solid #e30613; outline-offset: 4px; }
+.emailPart { display: flex; perspective: 9em; }
+.ltr { --ap: 0.6062em; position: relative; display: block; height: 2.1em; transform-style: preserve-3d; transform: translateZ(calc(var(--ap) * -1)); }
+.ltr i { display: block; font-style: normal; height: 2.1em; line-height: 2.02em; padding: 0 0.012em; text-align: center; backface-visibility: hidden; background: #000; color: #ffd500; transform: translateZ(var(--ap)); }
+.ltr i + i { position: absolute; inset: 0; background: #e30613; color: #fff; transform: rotateX(120deg) translateZ(var(--ap)); }
+.ltr i + i + i { background: #fff; color: #000; transform: rotateX(240deg) translateZ(var(--ap)); }
+.ltr i[data-c]::before { content: attr(data-c); }
 .contactRow { position: absolute; left: var(--m); right: var(--m); bottom: 5.4vw; display: flex; flex-wrap: wrap; align-items: center; gap: 1vw 2.6vw; font-weight: 750; font-size: 1.15em; border-top: 6px solid #000; padding-top: 1.8vw !important; }
-.contactRow a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; padding: 0.5em 0; }
-.contactRow a:hover { text-decoration-thickness: 5px; }
-.poster .copyBtn { background: #000; color: #ffd500; padding: 0.7em 1.2em; }
+.contactRow .link { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; padding: 0.5em 0; }
+.contactRow .link:hover { text-decoration-thickness: 5px; }
+.poster .copyBtn { display: inline-block; background: #000; color: #ffd500; padding: 0.7em 1.2em; }
 .copyBtn:active { transform: translateY(2px); }
 
 .poster [data-touch] { display: none; }
 @media (hover: none), (pointer: coarse) { .poster [data-touch] { display: inline; } .poster [data-mouse] { display: none; } }
 
 @media (min-width: 761px) and (max-aspect-ratio: 5/4) { .poster { --body: 15px; } }
+@media (min-width: 761px) and (max-height: 660px) { .ehr .title { font-size: 5vw !important; } .poster { line-height: 1.3; } }
 /* ------------------------------------------------ portrait, same content --- */
 @media (max-width: 760px) {
   .poster { --m: 18px; --body: 15px; line-height: 1.34; }
@@ -212,21 +228,24 @@
   .poster > .detail { position: absolute !important; left: 0 !important; right: 0 !important; width: auto !important; top: auto !important; bottom: 0 !important; padding: 18px var(--m) 66px !important; background: var(--field) !important; z-index: 2; }
   .title { font-size: 34px !important; }
   .company { font-size: 58px !important; }
+  .copy { max-height: 100%; overflow-y: auto; }
   .copy, .poster .copy { left: 0 !important; right: 0 !important; width: auto !important; top: auto !important; bottom: 0; padding: 14px var(--m) 14px !important; background: var(--field); display: block !important; }
   .poster[data-open] .summary { display: none; }
   .meta { margin-top: 0.4em !important; }
 
   .uday { left: -3vw; top: 6%; font-size: 60vw; }
   .uday span { display: block; }
-  .rest { font-size: 8.6vw; left: 3vw; top: calc(6% + 99vw); }
+  .rest { font-size: calc(var(--fs, 60vw) * 0.121); left: 3vw; top: calc(6% + var(--fs, 60vw) * 1.65); }
   .headline { font-size: 1.35em; }
-  .nameCopy { width: auto; right: var(--m); bottom: 142px; }
-  .nameSide { width: auto; left: var(--m); bottom: 22px; }
+  .nameCopy { width: auto; right: var(--m); bottom: 122px; }
+  .nameSide { width: auto; left: var(--m); bottom: 16px; }
 
-  .three { font-size: 50vw; left: -2vw; bottom: 70px; }
+  .triWrap { left: 40vw; width: 60vw; top: 436px; }
+  .tri { --tw: 46vw; --th: calc(var(--h) * 100 - 530px); top: 48%; }
+  .triFace span { font-size: 15px; }
   .aboutTitle { left: var(--m); top: 18px; font-size: 20px !important; }
   .aboutText { left: var(--m); top: 206px; grid-template-columns: 1fr; gap: 12px; }
-  .threeLabel { left: 60vw; bottom: 70px; width: 8em; }
+  .aboutText p:last-child { width: 34vw; }
   .poster[data-open] .caps li + li { margin-top: 12px; }
 
   .akinNum { --w1: 122; font-size: 43vw; left: 1vw; bottom: 6px; }
@@ -240,6 +259,7 @@
 
   .live { font-size: 40vw; bottom: 78px; }
   .tradyon .roleHead { top: 18px; }
+  .tradMetrics { top: 156px; bottom: auto; font-size: 15px; }
   .chartWrap { width: 100%; top: 170px; height: 46%; }
   .bar3 { --s: 8vw; } .b3f { transform: translateZ(4vw); } .b3k { transform: rotateY(180deg) translateZ(4vw); } .b3r { transform: rotateY(90deg) translateZ(4vw); } .b3l { transform: rotateY(-90deg) translateZ(4vw); }
   .bar3 { --bh: calc(var(--h) * 34); }
@@ -252,7 +272,8 @@
   .parcel { --bw: 34vw; --bh: 34vw; --bd: 34vw; }
 
   .gridArt { left: var(--m); width: calc(100vw - 36px); height: calc(var(--h) * 44); top: 18px; }
-  .fieldZero { display: none; }
+  .fieldZero { left: var(--m); bottom: auto; top: calc(var(--h) * 44 + 30px); }
+  .fieldZero b { font-size: 27vw; } .fieldZero span { font-size: 18px; }
   .ring { width: 116vw; height: 116vw; right: -22vw; top: -14vw; }
   .ehrMetric { right: 22vw; top: 51vw; width: 28vw; font-size: 15px; }
   .arcWrap { width: 112vw; height: 112vw; left: -34vw; right: auto; top: -26vw; bottom: auto; }
@@ -271,21 +292,32 @@
   .skillHint { left: var(--m); top: 100px; width: auto; }
   .table { bottom: 4px; }
   .row { display: block; padding: 6px 0 0; }
-  .row h3 { font-size: 17px !important; line-height: 1.2; }
-  .row ul { gap: 0 16px; }
-  .row li button { font-size: 16px !important; min-height: 44px; min-width: 32px; }
+  .row .rowTitle { font-size: 17px !important; line-height: 1.2; }
+  .row ul { gap: 0 14px; }
+  .row .skill { font-size: 16px !important; min-height: 44px; min-width: 44px; }
   .big { inset: 124px 0 auto; height: 112px; }
   .big span { color: #e30613; }
 
   .contactName { top: 18px; font-size: 11.4vw !important; width: auto; right: var(--m); }
   .contactLine { left: var(--m); top: calc(34px + 23vw); width: auto; }
-  .poster .email { --w1: 62; top: 41%; }
+  .poster .email { top: 27%; display: block; font-size: 15vw; }
+  .emailPart { width: max-content; } .ltr, .ltr i { height: 1.75em; } .ltr { --ap: 0.5052em; } .ltr i { line-height: 1.68em; }
   .contactRow { flex-direction: column; align-items: flex-start; gap: 0; bottom: 22px; padding-top: 14px !important; }
-  .contactRow a { min-height: 44px; display: flex; align-items: center; padding: 0; }
+  .contactRow .link { min-height: 44px; display: flex; align-items: center; padding: 0; }
   .poster .copyBtn { min-height: 48px; margin-bottom: 8px; }
 }
+/* phones with their browser bars showing */
 @media (max-width: 760px) and (max-height: 760px) {
-  .row li button { min-height: 34px; } .skillHint { display: none; } .big { inset: 92px 0 auto; height: 70px; }
-  .summary { display: none; } .aboutText p:nth-child(2) { display: none; } .nameCopy p:last-child { display: none; }
+  .row .skill { min-height: 34px; } .skillHint { display: none; } .big { inset: 88px 0 auto; height: 64px; }
+  .summary { display: none; } .poster[data-open] .summary { display: block; }
   .copy .title { font-size: 28px !important; }
+  .nameCopy { bottom: 116px; }
+  .uday { top: 14px; } .rest { top: calc(14px + var(--fs, 60vw) * 1.65); }
+  .aboutTitle { font-size: 18px !important; top: 14px; } .aboutText { top: 176px; gap: 8px; } .aboutText p { padding-top: 0.4em; border-top-width: 4px; }
+  .triWrap { top: 392px; } .tri { --th: calc(var(--h) * 100 - 480px); --tw: 38vw; }
+  .triFace b { font-size: calc(var(--tw) * 0.9 / (var(--len) + 0.12)); } .triFace span { line-height: 1; }
+  .cityBox { --bh: calc(var(--h) * 28); --bw: 27vw; --bd: 27vw; } .cityBox b { font-size: 10vw; }
+  .bar3 { --bh: calc(var(--h) * 26); } .chartWrap { height: 38%; }
+  .parcelWrap { top: 236px; height: 150px; } .parcel { --bw: 24vw; --bh: 24vw; --bd: 24vw; }
+  .poster .email { top: 150px; } .ltr, .ltr i { height: 1.55em; } .ltr { --ap: 0.4475em; } .ltr i { line-height: 1.48em; } .contactName { font-size: 10vw !important; } .contactLine { top: calc(24px + 19vw); }
 }

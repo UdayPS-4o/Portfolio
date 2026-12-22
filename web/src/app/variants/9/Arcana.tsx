@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PERSON } from "../_shared/content";
 import { copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, smooth, span, startLoop } from "../_shared/kit";
-import { CHAPTERS, chapterAt, restAt, STARTS, TOTAL, WORLD } from "./chapters";
+import { CHAPTERS, chapterAt, restAt, STARTS, STOPS, TOTAL, WORLD } from "./chapters";
 import { AboutSheets, ContactSheet, ProjectSheet, RoleSheet, SkillSheet } from "./Readings";
 import type { TableScene } from "./scene";
 import s from "./arcana.module.css";
@@ -31,18 +31,18 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
 
   useEffect(() => {
     const el = root.current!, t = (tl.current = createScrollTimeline({ lambda: 6 })), snd0 = (sound.current = createSound("arcana-sound", 0.55));
-    const sheets = [...el.querySelectorAll<HTMLElement>("[data-sheet]")].map((n) => ({ n, w: sheetWindow(n.dataset.sheet!), o: -1 }));
+    const sheets = [...el.querySelectorAll<HTMLElement>("[data-sheet]")].map((n) => ({ n, w: sheetWindow(n.dataset.sheet!), o: -1, inn: -1, out: -1 }));
     let cur = -1, dead = false; const reduced = prefersReducedMotion();
     el.dataset.live = "";
     const stop = startLoop((dt, time) => {
       const p = t.update(dt), x = p * TOTAL;
       for (const k of sheets) {
         const inn = smooth(span(x, k.w[0], k.w[0] + 0.12)), out = smooth(span(x, k.w[1], k.w[1] + 0.12)), o = reduced ? (x >= k.w[0] && x < k.w[1] + 0.1 ? 1 : 0) : Math.min(1, inn * 9) * Math.min(1, (1 - out) * 6);
-        if (Math.abs(o - k.o) < 0.002) continue; k.o = o;
+        if (Math.abs(o - k.o) < 0.002 && Math.abs(inn - k.inn) < 0.0005 && Math.abs(out - k.out) < 0.0005) continue; k.o = o; k.inn = inn; k.out = out;
         k.n.style.opacity = String(o); k.n.style.visibility = o < 0.02 ? "hidden" : "visible";
         k.n.style.setProperty("--in", String(1 - inn)); k.n.style.setProperty("--out", String(out));
       }
-      const c = chapterAt(p); if (c !== cur) { cur = c; setNow(c); setHint(null); }
+      const c = chapterAt(p); if (c !== cur) { cur = c; setNow(c); setHint(null); setThree(false); }
       scene.current?.frame(dt, time, p);
     });
     if (hasWebGL()) void import("./scene").then(({ createTable }) => {
@@ -55,12 +55,17 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
   const go = useCallback((i: number) => { setMenu(false); setThree(false); tl.current?.goTo(restAt(i)); sound.current?.noise({ freq: 2600, dur: 0.07, gain: 0.25 }); }, []);
   const pick = useCallback((i: number) => { setSuit(i); scene.current?.pickSuit(i); }, []);
   const draw = useCallback(() => { setThree(true); scene.current?.drawThree(true); }, []);
-  useEffect(() => { if (!three) scene.current?.drawThree(false); }, [three]);
+  const back = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!three) { scene.current?.drawThree(false); return; }
+    const was = document.activeElement as HTMLElement | null; back.current = was;
+    return () => { requestAnimationFrame(() => { if (back.current?.isConnected && document.activeElement === document.body) back.current.focus({ preventScroll: true }); }); };
+  }, [three]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape") { setMenu(false); setThree(false); }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const n = chapterAt(tl.current!.target) + (e.key === "ArrowRight" ? 1 : -1); if (n >= 0 && n < CHAPTERS.length) go(n); }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const at = tl.current!.target, r = e.key === "ArrowRight" ? 1 : -1, n = r > 0 ? STOPS.findIndex((q) => q > at + 0.004) : STOPS.findLastIndex((q) => q < at - 0.004); if (n >= 0) { setMenu(false); setThree(false); tl.current?.goTo(STOPS[n]); sound.current?.noise({ freq: 2600, dur: 0.07, gain: 0.25 }); } }
       if (e.key === "f") scene.current?.flip();
       if (e.key === "s") scene.current?.shuffle();
       if (e.key === "3") draw();

@@ -35,6 +35,7 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
   const ac = new AbortController(), on = { signal: ac.signal };
   let W = 1, H = 1, cur = -1, settled = false, manual = 0, dragOff = 0, wallWd = -1, visible: Rig, camE = 0, lastClack = 0, wasAway = false;
   let jump: { from: number; to: number; t: number; dir: number } | null = null;
+  let idle = 0, heading = 1, lastTarget = -1, fingers = 0;
   let solving = 0, solveT = 0, cooldown = 0;
   const tpl: (HTMLTemplateElement | null)[] = STOPS.map(() => null);
   const rigs: Record<"v" | "h", Rig> = { v: { axis: "v", el: $('[data-rig="v"]'), slats: [], apothem: 0 }, h: { axis: "h", el: $('[data-rig="h"]'), slats: [], apothem: 0 } };
@@ -52,6 +53,7 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
       .replace(/ (id|href|target|rel|type|role|tabindex|aria-[a-z]+)="[^"]*"/g, "");
     t = document.createElement("template");
     t.innerHTML = `<div class="${src.className}"${src.hasAttribute("data-open") ? ' data-open=""' : ""}>${html}</div>`;
+    t.content.querySelectorAll("[data-live-only]").forEach((x) => x.remove());
     return (tpl[n] = t);
   }
   function fill(rig: Rig, sl: Slat, slot: number, n: number) {
@@ -123,7 +125,9 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
   function fit() {
     live.querySelectorAll<HTMLElement>("[data-fit]").forEach((el) => {
       el.style.setProperty("--wd", "1"); el.style.fontSize = "100px";
-      const w = el.offsetWidth; el.style.fontSize = `${((W * Number(el.dataset.fit)) / w) * 100}px`; el.style.removeProperty("--wd");
+      const w = el.offsetWidth; let size = ((W * Number(el.dataset.fit)) / w) * 100;
+      if (el.dataset.room && W < 761) size = Math.min(size, (H - Number(el.dataset.room)) / 2); // short phones: leave room for the text below
+      el.style.fontSize = `${size}px`; el.parentElement!.style.setProperty("--fs", `${size}px`); el.style.removeProperty("--wd");
     });
     live.querySelectorAll<HTMLElement>("[data-fith]").forEach((el) => {
       el.style.setProperty("--wd", "1"); el.style.fontSize = "100px"; const w = (el.firstElementChild as HTMLElement).offsetWidth;
@@ -173,8 +177,8 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
       }
       return;
     }
-    if (reduced || touch || !had || dt > 90 || jump || e.pointerType === "touch" || busyTarget(e.target)) return;
-    const v = visible.axis === "v" ? dx / dt : dy / dt, speed = Math.abs(v); if (speed < 0.55) return;
+    if (reduced || touch || !had || dt > 180 || jump || e.pointerType === "touch" || busyTarget(e.target)) return;
+    const v = visible.axis === "v" ? dx / dt : dy / dt, speed = Math.abs(v); if (speed < 0.4) return;
     // every slat the hand passed over, not only the one it stopped on
     const a = visible.axis === "v" ? e.clientX : e.clientY, b = a - (visible.axis === "v" ? dx : dy), lo = Math.min(a, b), hi = Math.max(a, b);
     for (const sl of visible.slats) if (sl.at + sl.size > lo && sl.at < hi) { sl.v += Math.sign(v) * Math.min(4.6, 1.2 + speed * 1.1) * (visible.axis === "v" ? 1 : -1); sl.ring = true; clack(0.35); }
@@ -252,6 +256,7 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
   }, on);
   // Tabbing into a poster that is turned away brings it round.
   live.addEventListener("focusin", (e) => { const n = posters.indexOf((e.target as Element).closest<HTMLElement>("[data-poster]")!); if (n >= 0 && n !== cur && (e.target as Element).matches(":focus-visible")) go(n); }, on);
+  for (const [type, sign] of [["touchstart", 1], ["touchend", 0], ["touchcancel", 0]] as const) window.addEventListener(type, (e) => { fingers = sign || e.touches.length; }, { ...on, passive: true });
   let rs = 0;
   window.addEventListener("resize", () => { clearTimeout(rs); rs = window.setTimeout(() => { const b = stage.getBoundingClientRect(); if (Math.round(b.width) !== W || Math.abs(b.height - H) > 1) { jump = null; solving = 0; build(); } }, 160); }, on);
 
@@ -303,6 +308,9 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
       if (sl.ring && err < 0.02 && local % 1 === 0) { sl.ring = false; clack(0.8); }
       draw(rig, sl);
     }
+    /* A board left half turned finishes its turn, the way the visitor was heading. */
+    if (tl.target !== lastTarget) { if (lastTarget >= 0) heading = tl.target > lastTarget ? 1 : 0; lastTarget = tl.target; idle = 0; }
+    else if (!jump && !down && !fingers && !manual && t > 0 && t < 1 && (idle += dt) > 1.3) { idle = -3; tl.goTo((from + heading) / LAST); }
     const inHold = !jump && (t === 0 || t === 1);
     const ok = inHold && rest && !solving;
     if (cooldown > 0 && (cooldown -= dt) <= 0) for (const sl of rig.slats) for (let q = 0; q < 3; q++) if (sl.has[q] === -2) sl.has[q] = -1;

@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { ABOUT, CAPABILITIES, EDUCATION, PERSON, project, role, SKILLS, type ProjectId, type Role } from "../_shared/content";
-import { CHAPTERS } from "./chapters";
+import { CHAPTERS, mirrored } from "./chapters";
 import s from "./arcana.module.css";
 
 const card = (id: string) => CHAPTERS.find((c) => c.id === id)!;
 export function Sheet({ id, children, wide, page }: { id: string; children: ReactNode; wide?: boolean; page?: string }) {
   return (
-    <section className={`${s.sheet} ${wide ? s.wide : ""}`} data-sheet={page ?? id} aria-label={card(id).about}>
+    <section className={`${s.sheet} ${wide ? s.wide : ""} ${mirrored(CHAPTERS.findIndex((c) => c.id === id)) ? s.left : ""}`} data-sheet={page ?? id} aria-label={card(id).about}>
       <svg className={s.corners} aria-hidden="true" viewBox="0 0 20 20"><path d="M10 0 L13 7 L20 10 L13 13 L10 20 L7 13 L0 10 L7 7Z" /></svg>
       <svg className={s.corners} aria-hidden="true" viewBox="0 0 20 20"><path d="M10 0 L13 7 L20 10 L13 13 L10 20 L7 13 L0 10 L7 7Z" /></svg>
       <div className={s.inner}>{children}</div>

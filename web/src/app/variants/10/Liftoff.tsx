@@ -26,7 +26,7 @@ function RoleSheet({ r, stage }: { r: Role; stage: string }) {
 export default function Liftoff() {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), api = useRef<Liftoff3D | null>(null), snd = useRef<Snd | null>(null);
   const sheets = useRef<Record<string, HTMLElement | null>>({}), marker = useRef<HTMLDivElement>(null), kmA = useRef<HTMLSpanElement>(null), kmB = useRef<HTMLSpanElement>(null), vel = useRef<HTMLSpanElement>(null);
-  const lever = useRef<HTMLDivElement>(null), cross = useRef<HTMLDivElement>(null), cue = useRef<HTMLParagraphElement>(null), flash = useRef<HTMLDivElement>(null);
+  const lever = useRef<HTMLDivElement>(null), cross = useRef<HTMLDivElement>(null), port = useRef<HTMLButtonElement>(null), portDrag = useRef<{ x: number; y: number } | null>(null), cue = useRef<HTMLParagraphElement>(null), flash = useRef<HTMLDivElement>(null);
   const holdSt = useRef({ on: false, t: 0, t0: 0, tick: -1, fired: false, aborted: false }), pilot = useRef<null | { t: number; from: number; to: number; dur: number }>(null), tlRef = useRef<ReturnType<typeof createScrollTimeline> | null>(null);
   const [stop, setStop] = useState(0), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [plan, setPlan] = useState(false);
   const [proj, setProj] = useState<ProjectId>(PROJECTS[0].id), [go, setGo] = useState([false, false, false, false]), [thr, setThr] = useState(75);
@@ -55,7 +55,7 @@ export default function Liftoff() {
           onTile: (item, g) => { setTile(item); setHot(g); api.current?.setHot(g, item); sn.tone(300 + g * 90, { dur: 0.2, type: "triangle", gain: 0.16 }); },
           onKick: () => { sn.noise({ dur: 0.25, freq: 300, gain: 0.4 }); sn.tone(130, { dur: 0.4, to: 60, gain: 0.25 }); },
           onCapture: () => { setDocked(true); sn.noise({ dur: 0.3, freq: 220, type: "lowpass", gain: 0.6 }); [660, 880, 1320].forEach((f, i) => sn.tone(f, { delay: 0.25 + i * 0.13, dur: 0.16, gain: 0.14 })); },
-          onDock: (x, y, ok) => { const c = cross.current; if (c) { c.style.setProperty("--ok", ok.toFixed(2)); c.dataset.near = ok > 0.85 ? "1" : "0"; } },
+          onDock: (x, y, ok) => { const c = cross.current; if (c) { c.style.setProperty("--ok", ok.toFixed(2)); c.dataset.near = ok > 0.85 ? "1" : "0"; } if (port.current) port.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; },
         }, { reduced, touch: isTouch() });
       })().catch((e) => { console.warn("Liftoff scene unavailable", e); setReady(true); });
     } else { cv.style.display = "none"; setReady(true); }
@@ -83,7 +83,7 @@ export default function Liftoff() {
       for (const id in WINDOWS) {
         const n = sheets.current[id]; if (!n) continue; const w = WINDOWS[id], i = smooth(span(p, w[0], w[1])), o = smooth(span(p, w[2], w[3])), vis = i > 0.002 && o < 0.998;
         if (n.dataset.v !== (vis ? "1" : "0")) { n.dataset.v = vis ? "1" : "0"; n.style.visibility = vis ? "visible" : "hidden"; }
-        if (vis) { const over = n.scrollHeight - n.clientHeight; if (over > 2 && id !== "pad") { const st = STOPS.find((x) => x.id === id)!.p, y = Math.round(over * span(p, st + 0.003, Math.min(0.999, w[2] - 0.002))); if (n.dataset.y !== String(y)) { n.dataset.y = String(y); n.scrollTop = y; } }
+        if (vis) { const over = n.scrollHeight - n.clientHeight; if (over > 2 && id !== "pad") { const st = STOPS.find((x) => x.id === id)!.p, y = Math.round(over * span(p, st + 0.002, id === "contact" ? 0.998 : lerp(st, w[2], 0.74))); if (n.dataset.y !== String(y)) { n.dataset.y = String(y); n.scrollTop = y; } if ((n.dataset.more === "1") !== y < over - 4) n.dataset.more = y < over - 4 ? "1" : "0"; } else if (n.dataset.more === "1") n.dataset.more = "0";
           if (reduced) { n.style.opacity = String(Math.min(i, 1 - o)); } else n.style.transform = `translate3d(0,${(-(1 - i) * 112 + o * 112).toFixed(2)}vh,0) rotate(${((1 - i) * -5 + o * 4).toFixed(2)}deg)`; }
       }
       let k = 0; for (let i = 0; i < STOPS.length; i++) if (p >= STOPS[i].p - (i ? (STOPS[i].p - STOPS[i - 1].p) * 0.45 : 0)) k = i;
@@ -92,7 +92,7 @@ export default function Liftoff() {
       let m = 0; for (let i = 0; i < STOPS.length - 1; i++) m += span(p, STOPS[i].p, STOPS[i + 1].p); if (marker.current) marker.current.style.transform = `translateY(${-(m / (STOPS.length - 1)) * 100}%)`;
       const t = telemetry(p), km = t.km < 10 ? t.km.toFixed(1) : Math.round(t.km).toString(), vv = Math.round(t.kmh / 10) * 10 + ""; if (km !== lastKm) { lastKm = km; if (kmA.current) kmA.current.textContent = km; if (kmB.current) kmB.current.textContent = km; } if (vv !== lastV) { lastV = vv; if (vel.current) vel.current.textContent = Number(vv).toLocaleString("en-US"); }
       if (lever.current) { const on = p > 0.25 && p < 0.594 && !(p > 0.35 && p < 0.392); lever.current.dataset.on = on ? "1" : "0"; lever.current.dataset.side = p > 0.392 && p < 0.485 ? "l" : "r"; }
-      if (cross.current) cross.current.dataset.on = p > 0.925 ? "1" : "0"; if (cue.current) cue.current.style.opacity = p < 0.02 ? "1" : "0";
+      if (cross.current) cross.current.dataset.on = p > 0.925 ? "1" : "0"; if (port.current) port.current.style.visibility = p > 0.925 && api.current ? "visible" : "hidden"; if (cue.current) cue.current.style.opacity = p < 0.02 ? "1" : "0";
       el.dataset.dark = p > 0.46 ? "1" : "0"; if (prevP < 0.352 && p >= 0.352) { sn.noise({ dur: 0.6, freq: 500, type: "lowpass", gain: 0.7 }); sn.tone(90, { dur: 0.5, to: 40, gain: 0.4 }); } prevP = p; cut = altitude(p); void cut;
       // engine rumble
       if (sn.on && sn.ctx && sn.out) { if (!engine) { const c = sn.ctx, b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.97 + (Math.random() * 2 - 1) * 0.12; d[i] = l; } const src = c.createBufferSource(); src.buffer = b; src.loop = true; engF = c.createBiquadFilter(); engF.type = "lowpass"; engine = c.createGain(); engine.gain.value = 0; src.connect(engF).connect(engine).connect(sn.out); src.start(); }
@@ -101,12 +101,12 @@ export default function Liftoff() {
     });
     return () => { dead = true; stopLoop(); window.removeEventListener("wheel", cancelPilot); window.removeEventListener("touchmove", cancelPilot); window.removeEventListener("resize", resize); window.removeEventListener("keydown", keys); api.current?.dispose(); api.current = null; sn.dispose(); };
   }, []);
-  const thrRef = useRef(0.75);
+  const thrRef = useRef(0.75), pin = useRef(-1);
 
   const press = () => { const H = holdSt.current; if (H.aborted || H.on) return; H.on = true; H.t = 0; H.t0 = performance.now(); H.tick = -1; };
   const release = () => {
     const H = holdSt.current; if (!H.on) return; H.on = false; H.t = (performance.now() - H.t0) / 1000; const ok = H.t >= 2.1; H.tick = -1; const tl = tlRef.current;
-    if (!ok) { setCount("Hold it a little longer"); window.setTimeout(() => setCount(null), 1600); return; }
+    if (!ok) { setCount("Hold it a little longer"); window.setTimeout(() => setCount(null), 2600); return; }
     setCount(null); if (!tl) return;
     if (prefersReducedMotion()) { tl.goTo(0.2, "auto"); return; }
     tl.goTo(0.184, "auto"); tl.progress = 0.184; pilot.current = { t: 0, from: 0.184, to: 0.296, dur: 11 };
@@ -116,7 +116,7 @@ export default function Liftoff() {
   const choose = (id: ProjectId) => { setProj(id); api.current?.select(id); snd.current?.tone(520, { dur: 0.12, to: 780, gain: 0.12 }); };
   const light = (g: number, item = "") => { setHot(g); setTile(item); api.current?.setHot(g, item); };
   const nudge = (x: number, y: number) => { api.current?.nudge(x * 0.7, y * 0.7); snd.current?.noise({ dur: 0.12, freq: 2600, gain: 0.12 }); };
-  const copy = async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(990, { dur: 0.1, gain: 0.12 }); window.setTimeout(() => setCopied(false), 2000); } };
+  const copy = async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(990, { dur: 0.1, gain: 0.12 }); window.setTimeout(() => setCopied(false), 2600); } };
   const toggleSound = () => { const v = !sound; snd.current?.setOn(v); setSound(v); if (v) snd.current?.tone(1240, { dur: 0.1, gain: 0.1 }); };
   const ref = (id: string) => (n: HTMLElement | null) => { sheets.current[id] = n; };
   const cls = (id: string, extra?: string) => cx(s.sheet, SIDE[id] > 0 && s.right, extra);
@@ -147,7 +147,7 @@ export default function Liftoff() {
 
         <section ref={ref("poll")} className={cls("poll")} aria-labelledby="h-poll">
           <h2 id="h-poll" className={s.h2}>Go / no-go</h2>
-          <p className={s.sub}>What he can take on. Flip each switch to light a floodlight.</p>
+          <p className={s.sub}>What I can take on. Flip each switch to light a floodlight.</p>
           <ul className={s.poll}>{CAPABILITIES.map((c, i) => (
             <li key={c.id}><div><h3>{c.title}</h3><p>{c.body}</p></div>
               <button type="button" role="switch" aria-checked={go[i]} aria-label={`${c.title}: ${go[i] ? "go" : "no-go"}`} className={s.toggle} onClick={() => flip(i)}><i /><b>{go[i] ? "Go" : "Hold"}</b></button></li>))}
@@ -175,11 +175,11 @@ export default function Liftoff() {
             </article>))}
         </section>
 
-        <section ref={ref("skills")} className={cls("skills")} aria-labelledby="h-sk" onPointerLeave={() => light(-1)}>
+        <section ref={ref("skills")} className={cls("skills")} aria-labelledby="h-sk" onPointerLeave={(e) => { if (e.pointerType === "mouse") light(pin.current); }}>
           <h2 id="h-sk" className={s.h2}>Skills</h2>
-          <p className={s.sub}>{tile ? <>Selected tile: <b>{tile}</b></> : "Five wings, one tile per skill. Point at one, or press a tile to flip it."}</p>
+          <p className={s.sub}>{tile ? <>Selected tile: <b>{tile}</b></> : "Five wings, one tile per skill. Pick a group to light its wing, or press a tile to flip it."}</p>
           <ul className={s.wings}>{SKILLS.map((g, i) => (
-            <li key={g.id} data-hot={hot === i}><button type="button" aria-pressed={hot === i} onClick={() => light(hot === i && !tile ? -1 : i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") light(i); }}>{g.title}</button>
+            <li key={g.id} data-hot={hot === i}><button type="button" aria-pressed={hot === i} onClick={() => { pin.current = pin.current === i ? -1 : i; light(pin.current); if (pin.current >= 0) snd.current?.tone(300 + i * 90, { dur: 0.2, type: "triangle", gain: 0.16 }); }} onPointerEnter={(e) => { if (e.pointerType === "mouse") light(i); }}>{g.title}</button>
               <p>{g.items.map((it, k) => <span key={it} data-on={tile === it} onPointerEnter={(e) => { if (e.pointerType === "mouse") light(i, it); }}>{it}{k < g.items.length - 1 ? ", " : ""}</span>)}</p></li>))}
           </ul>
           <p className={s.avail}><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p>
@@ -204,7 +204,13 @@ export default function Liftoff() {
           </div>
         </section>
 
-        <div ref={cross} className={s.cross} data-on="0" data-docked={docked} aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="62" /><circle r="92" strokeDasharray="4 10" /><path d="M-98 0h60M38 0h60M0-98v60M0 38v60M-9 0h18M0-9v18" /></svg></div>
+        <div ref={cross} className={s.cross} data-on="0" data-docked={docked} data-cross="" aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="62" /><circle r="92" strokeDasharray="4 10" /><path d="M-98 0h60M38 0h60M0-98v60M0 38v60M-9 0h18M0-9v18" /></svg></div>
+
+        {!docked && <button ref={port} type="button" data-port="" className={s.port} aria-label="Station port. Drag it onto the crosshair, or move it with the arrow keys"
+          onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ } portDrag.current = { x: e.clientX, y: e.clientY }; api.current?.dragPort(0, 0, true); }}
+          onPointerMove={(e) => { const d = portDrag.current; if (!d) return; api.current?.dragPort(e.clientX - d.x, e.clientY - d.y, true); d.x = e.clientX; d.y = e.clientY; }}
+          onPointerUp={() => { portDrag.current = null; api.current?.dragPort(0, 0, false); }} onPointerCancel={() => { portDrag.current = null; api.current?.dragPort(0, 0, false); }}
+          onKeyDown={(e) => { const d = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (d) { e.preventDefault(); nudge(0, d); } }} />}
 
         <div ref={lever} className={s.lever} data-on="0" data-side="r">
           <label htmlFor="thr">Throttle <b>{thr}%</b></label>

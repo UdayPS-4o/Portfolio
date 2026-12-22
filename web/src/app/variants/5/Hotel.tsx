@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { ABOUT, EDUCATION, HEADLINE_METRICS, PERSON, PROJECTS, ROLES, SKILLS, role } from "../_shared/content";
 import { copyText, hasWebGL } from "../_shared/kit";
 import { STOPS, stopIndex, type Rect, type StopId } from "./scene/plan";
@@ -18,7 +18,8 @@ const label = (id: StopId) => STOPS.find((q) => q.id === id)!.label;
 
 export default function Hotel() {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), frame = useRef<HTMLDivElement>(null), hint = useRef<HTMLDivElement>(null), needle = useRef<SVGGElement>(null), fade = useRef<HTMLDivElement>(null), dlg = useRef<HTMLDialogElement>(null);
-  const eng = useRef<Engine | null>(null), cur = useRef(0);
+  const eng = useRef<Engine | null>(null), cur = useRef(0), want = useRef({ i: 0, t: 0 });
+  const [flip, setFlip] = useState(false), [flat, setFlat] = useState(false);
   const [at, setAt] = useState(0), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [copied, setCopied] = useState(""), [key, setKey] = useState(-1), [guest, setGuest] = useState(""), [note, setNote] = useState("");
 
   const go = useCallback((id: StopId) => {
@@ -40,7 +41,7 @@ export default function Hotel() {
         const side = p < q.a ? 1 : p > q.b ? -1 : 0, seen = v * 2 + side * 8; if (last[i] === seen) return; last[i] = seen; n.style.opacity = String(v); n.style.visibility = v > 0.02 ? "visible" : "hidden"; n.style.setProperty("--off", calm ? "0" : String((1 - v) * side));
       });
       const i = stopIndex(p);
-      if (i !== cur.current) { if (calm) fade.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450 }); cur.current = i; setAt(i); }
+      if (i !== cur.current) { if (calm) fade.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450 }); cur.current = i; setAt(i); setFlip(false); }
       needle.current?.setAttribute("transform", `rotate(${-80 + p * 160} 60 50)`);
     };
     const onFrame = (p: number, r: Rect) => { const f = frame.current!; f.style.width = `${r.w}px`; f.style.height = `${r.h}px`; f.style.transform = `translate(${r.x}px,${r.y}px)`; paint(p); };
@@ -48,7 +49,7 @@ export default function Hotel() {
     const plain = () => { const f = () => { const m = document.documentElement.scrollHeight - innerHeight; paint(m > 0 ? scrollY / m : 0); }; f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); };
     let off = plain();
     (async () => {
-      if (!hasWebGL()) return;
+      if (!hasWebGL()) { setFlat(true); return; }
       const cs = getComputedStyle(el), lime = cs.getPropertyValue("--v5-lime").trim(), jos = cs.getPropertyValue("--v5-jos").trim();
       await Promise.all([document.fonts.load(`40px ${lime}`), document.fonts.load(`40px ${jos}`)]).catch(() => {});
       const { createHotel } = await import("./scene/engine"); if (dead) return;
@@ -61,7 +62,7 @@ export default function Hotel() {
       } });
       setReady(true);
     })();
-    const keys = (e: KeyboardEvent) => { if (e.target instanceof HTMLInputElement || dlg.current?.open || e.metaKey || e.ctrlKey || e.altKey) return; const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); go(STOPS[Math.max(0, Math.min(STOPS.length - 1, cur.current + d))].id); } };
+    const keys = (e: KeyboardEvent) => { if (e.target instanceof HTMLInputElement || dlg.current?.open || e.metaKey || e.ctrlKey || e.altKey) return; const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); const now = performance.now(), from = now - want.current.t < 1500 ? want.current.i : cur.current, i = Math.max(0, Math.min(STOPS.length - 1, from + d)); want.current = { i, t: now }; go(STOPS[i].id); } };
     addEventListener("keydown", keys);
     return () => { dead = true; off(); removeEventListener("keydown", keys); eng.current?.dispose(); eng.current = null; };
   }, [go, say]);
@@ -69,12 +70,16 @@ export default function Hotel() {
   const copy = async (t: string, k: string) => { if (await copyText(t)) { setCopied(k); eng.current?.snd.tone(1200, { dur: 0.1 }); setTimeout(() => setCopied(""), 1800); } };
   const invite = () => { const u = new URL(location.href); u.search = guest.trim() ? `?guest=${encodeURIComponent(guest.trim())}` : ""; u.hash = ""; void copy(u.toString(), "invite"); };
   let ki = -1;
+  /* On phones the two cards of a stop are the two sides of one card. */
+  const turn = (e: MouseEvent<HTMLButtonElement>) => { const p = e.currentTarget.closest("section"), to = e.currentTarget.dataset.turn === "back"; setFlip(to); eng.current?.snd.noise({ freq: 1600, dur: 0.12, gain: 0.12 }); setTimeout(() => p?.querySelector<HTMLElement>(`[data-turn="${to ? "front" : "back"}"]`)?.focus({ preventScroll: true }), 60); };
+  const over = (text: string) => <button className={s.turn} data-turn="back" onClick={turn}>{text}</button>;
+  const back = <button className={s.turn} data-turn="front" onClick={turn}>Turn back</button>;
 
-  const Panel = ({ id, kind, children }: { id: StopId; kind: string; children: ReactNode }) => <section data-panel={id} aria-label={label(id)} className={`${s.panel} ${s[kind]}`}>{children}</section>;
+  const Panel = ({ id, kind, door, children }: { id: StopId; kind: string; door?: boolean; children: ReactNode }) => <section data-panel={id} data-flip={flip || undefined} aria-label={label(id)} data-door={door || undefined} className={`${s.panel} ${s[kind]}`}>{children}</section>;
 
   return (
-    <main ref={root} data-variant="5" className={s.root} style={{ "--matte": STOPS[at].matte, ...(STOPS[at].matte === "#d9a441" ? { "--line": "#6e1423" } : {}) } as CSSProperties}>
-      <noscript><style>{`[data-variant="5"] [data-panel]{position:relative!important;opacity:1!important;visibility:visible!important;inset:auto!important}`}</style></noscript>
+    <main ref={root} data-variant="5" className={s.root} data-flat={flat || undefined} style={{ "--matte": STOPS[at].matte, ...(STOPS[at].matte === "#d9a441" ? { "--line": "#6e1423" } : {}) } as CSSProperties}>
+      <noscript><style>{`[data-variant="5"] [data-panel]{position:relative!important;opacity:1!important;visibility:visible!important;inset:auto!important}[data-variant="5"],[data-variant="5"]>div{height:auto!important;position:static!important;overflow:visible!important}[data-variant="5"] [aria-hidden]{display:none}`}</style></noscript>
       <div className={s.stage} data-dark={["#6e1423", "#4a2d59"].includes(STOPS[at].matte) || undefined}>
         <canvas ref={canvas} aria-hidden="true" className={s.canvas} data-on={ready || undefined} />
         <div className={s.matteHole} ref={frame} data-open={ready || undefined} aria-hidden="true"><i /><i /><i /><i /><b /><b /></div>
@@ -100,8 +105,8 @@ export default function Hotel() {
         {Panel({ id: "lobby", kind: "book", children: <>
           <div className={s.page}><h2>Guest book</h2><p className={s.big}>{PERSON.summary}</p><p>{PERSON.availability}</p>
             <ul className={s.nums}>{HEADLINE_METRICS.slice(0, 2).map((m) => <li key={m.label}><b>{m.value}</b> {m.label}</li>)}</ul>
-            <p className={s.small}><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p></div>
-          <div className={s.page}>{ABOUT.map((t) => <p key={t}>{t}</p>)}</div>
+            <p className={s.small}><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p>{over("Turn the page")}</div>
+          <div className={s.page}>{ABOUT.map((t) => <p key={t}>{t}</p>)}{back}</div>
         </> })}
 
         {Panel({ id: "lift", kind: "sides", children: <>
@@ -112,19 +117,19 @@ export default function Hotel() {
         {[role("delivo"), role("tradyon"), role("akin")].map((r) => <div key={r.id} className={s.contents}>{Panel({ id: r.id, kind: "sides", children: <>
           <article className={s.card}><h2>{r.company}</h2><p className={s.sub}>{r.title}</p><p>{r.start} – {r.end}<br />{r.place} · {r.mode}</p><p>{r.line}</p>
             <ul className={s.metrics}>{r.metrics.map((m) => <li key={m.label}><b>{m.value}</b><span>{m.label}</span></li>)}</ul>
-            <button className={s.play} onClick={() => eng.current?.act(ZONE[r.id], "play")}>{PLAY[r.id]}</button></article>
-          <article className={s.card}><h3>What I did</h3><ul className={s.points}>{r.points.map((t) => <li key={t}>{t}</li>)}</ul><p className={s.stack}>{r.stack.join(" · ")}</p></article>
+            <div className={s.acts}><button className={s.play} onClick={() => eng.current?.act(ZONE[r.id], "play")}>{PLAY[r.id]}</button>{over("What I did")}</div></article>
+          <article className={s.card}><h3>What I did</h3><ul className={s.points}>{r.points.map((t) => <li key={t}>{t}</li>)}</ul><p className={s.stack}>{r.stack.join(" · ")}</p>{back}</article>
         </> })}</div>)}
 
-        {PROJECTS.map((q, i) => <div key={q.id} className={s.contents}>{Panel({ id: q.id, kind: "sides", children: <>
+        {PROJECTS.map((q, i) => <div key={q.id} className={s.contents}>{Panel({ id: q.id, kind: "sides", door: true, children: <>
           <article className={s.card}><h2 className={s.h2s}>{q.title}</h2><p className={s.sub}>{q.client}{q.year ? `, ${q.year}` : ""}</p><p className={s.tag}>{q.tagline}</p>
             <ul className={s.metrics}><li><b>{q.metric.value}</b><span>{q.metric.label}</span></li></ul>
-            <button className={s.play} onClick={() => eng.current?.act(6, "door", i)}>Open or shut the door</button></article>
-          <article className={s.card}><h3>{q.role}</h3><p className={s.sum}>{q.summary}</p><ul className={s.points}>{q.points.map((t) => <li key={t}>{t}</li>)}</ul><p className={s.stack}>{q.stack.join(" · ")}</p></article>
+            <div className={s.acts}><button className={s.play} onClick={() => eng.current?.act(6, "door", i)}>Open or shut the door</button>{over("How it works")}</div></article>
+          <article className={s.card}><h3>{q.role}</h3><p className={s.sum}>{q.summary}</p><ul className={s.points}>{q.points.map((t) => <li key={t}>{t}</li>)}</ul><p className={s.stack}>{q.stack.join(" · ")}</p>{back}</article>
         </> })}</div>)}
 
         {Panel({ id: "keys", kind: "ledger", children: <>
-          <h2>Every key on the wall</h2>
+          <h2>Every key on the wall</h2><p className={s.wide}>Drag the wall sideways, or tap a skill to find its key.</p>
           <div className={s.cols}>{SKILLS.map((g) => <div key={g.id}><h3>{g.title}</h3><ul>{g.items.map((n) => { ki++; const id = ki; return <li key={n}><button data-hot={key === id || undefined} onPointerEnter={() => eng.current?.act(7, "key", id)} onClick={() => eng.current?.act(7, "key", id)}>{n}</button></li>; })}</ul></div>)}</div>
         </> })}
 
@@ -132,7 +137,7 @@ export default function Hotel() {
           <h2>Ring for Uday</h2>
           <p className={s.mail}><a href={PERSON.emailHref}>{PERSON.email}</a><button onClick={() => copy(PERSON.email, "mail")}>{copied === "mail" ? "Copied" : "Copy email"}</button></p>
           <p className={s.avail}>{PERSON.availability} {PERSON.location}.</p>
-          <ul className={s.links}><li><a href={PERSON.phoneHref}>{PERSON.phone}</a></li><li><a href={PERSON.github} target="_blank" rel="noreferrer">GitHub</a></li><li><a href={PERSON.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li><li><a href={PERSON.resume} target="_blank" rel="noreferrer">Resume (PDF)</a></li><li><button onClick={() => eng.current?.act(7, "ring")}>Ring the bell</button></li></ul>
+          <ul className={s.links}><li><a href={PERSON.phoneHref}>{PERSON.phone}</a></li><li><a href={PERSON.github} target="_blank" rel="noreferrer">GitHub</a></li><li><a href={PERSON.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li><li><a href={PERSON.resume} target="_blank" rel="noreferrer">Resume (PDF)</a></li><li className={s.gl}><button onClick={() => eng.current?.act(7, "ring")}>Ring the bell</button></li></ul>
           <div className={s.invite}><label htmlFor="v5-guest">Send a friend here, with their name over the door</label><span><input id="v5-guest" value={guest} maxLength={24} placeholder="Friend’s name" onChange={(e) => setGuest(e.target.value)} /><button onClick={invite}>{copied === "invite" ? "Copied" : "Copy invitation"}</button></span></div>
         </div> })}
 

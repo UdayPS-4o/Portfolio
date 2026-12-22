@@ -39,7 +39,7 @@ export function buildRoom(scene: THREE.Scene, renderer: THREE.WebGLRenderer, fon
   const seg = 420, rows = 14, g = new THREE.CylinderGeometry(14, 14, 15, seg, rows, true), pos = g.attributes.position, col = new Float32Array(pos.count * 3), base = new THREE.Color(), hi = new THREE.Color("#5f8a6c"), lo = new THREE.Color("#0f211b"), warm = new THREE.Color("#b98f4e");
   for (let i = 0; i < pos.count; i++) {
     const X = pos.getX(i), Y = pos.getY(i), Z = pos.getZ(i), a = Math.atan2(Z, X), f = Math.sin(a * 46 + Math.sin(a * 7) * 2.2 + Y * 0.05), f2 = Math.sin(a * 19 + 1.3), R = 14 + f * 0.42 + f2 * 0.3; pos.setX(i, Math.cos(a) * R); pos.setZ(i, Math.sin(a) * R);
-    const v = THREE.MathUtils.clamp(0.42 - f * 0.4 + f2 * 0.1, 0, 1), h = Y + 7.5; base.copy(lo).lerp(hi, v * v * 0.9).lerp(warm, Math.max(0, v - 0.45) * Math.exp(-((h - 3.6) ** 2) / 14) * 0.75).multiplyScalar(0.35 + 0.75 * Math.exp(-((h - 3.2) ** 2) / 26)); col.set([base.r, base.g, base.b], i * 3);
+    const v = THREE.MathUtils.clamp(0.42 - f * 0.4 + f2 * 0.1, 0, 1), h = Y + 7.5; base.copy(lo).lerp(hi, v * v * 0.9).lerp(warm, Math.max(0, v - 0.45) * Math.exp(-((h - 3.6) ** 2) / 14) * 0.75).multiplyScalar(0.35 + 0.75 * Math.exp(-((h - 3.2) ** 2) / 26)).multiplyScalar(0.12 + 0.88 * THREE.MathUtils.smoothstep(h, 0.7, 3.4)); col.set([base.r, base.g, base.b], i * 3);
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3)); const drape = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })); drape.position.y = 6.7; scene.add(drape);
   // gold braid where the drapes meet the table

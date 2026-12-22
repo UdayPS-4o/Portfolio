@@ -62,7 +62,7 @@ export function sign(text: string, font: string, o: { w?: number; h?: number; bg
     if (o.rule !== false) { g.lineWidth = 3; g.strokeRect(9, 9, w - 18, h - 18); g.lineWidth = 1.5; g.strokeRect(16, 16, w - 32, h - 32); }
     let s = o.size ?? h * 0.5; g.textAlign = "center"; g.textBaseline = "middle";
     const lines = text.split("\n");
-    do { g.font = `${s}px ${font}`; s -= 2; } while (s > 8 && Math.max(...lines.map((l) => g.measureText(l).width)) > w - 56);
+    do { g.font = `${s}px ${font}`; s -= 2; } while (s > 8 && (lines.length * s * 1.15 > h - 4 || Math.max(...lines.map((l) => g.measureText(l).width)) > w - 56));
     lines.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * s * 1.15 + s * 0.05));
   });
 }

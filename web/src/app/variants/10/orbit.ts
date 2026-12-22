@@ -83,10 +83,12 @@ export function buildStation(f: Fonts) {
   const pv: THREE.BufferGeometry[] = [], fr: THREE.BufferGeometry[] = []; for (const x of [-10.2, -7.6, 7.6, 10.2]) for (const s of [1, -1]) for (let k = 0; k < 6; k++) { pv.push(box(1.9, 0.82, 0.04, x, 2.85 + s * (1.1 + k * 0.9), -5)); fr.push(box(2.0, 0.05, 0.08, x, 2.85 + s * (0.64 + k * 0.9), -5)); }
   add(g, pv, new THREE.MeshStandardMaterial({ color: "#e08a3c", roughness: 0.35, metalness: 0.3, side: THREE.DoubleSide })); add(g, fr, M.white);
   // port: ring, petals, latches, target cross
-  const ring = mesh(new THREE.TorusGeometry(0.86, 0.12, 14, 56), M.metal); port.add(ring); const inner = mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.2, 40), M.black); inner.rotation.x = Math.PI / 2; inner.position.z = -0.12; port.add(inner);
+  const ring = mesh(new THREE.TorusGeometry(0.86, 0.12, 14, 56), M.metal); port.add(ring); const hatch = new THREE.Group(); hatch.position.set(-0.78, 0, 0.02); port.add(hatch); const inner = mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.06, 40), M.black); inner.rotation.x = Math.PI / 2; inner.position.set(0.78, 0, -0.03); hatch.add(inner);
+  // lit cabin behind the hatch, seen once it swings open
+  const cabin = new THREE.Mesh(new THREE.CircleGeometry(0.8, 40), new THREE.MeshBasicMaterial({ map: T.cabinTexture() })); cabin.position.z = -0.075; port.add(cabin);
   for (let i = 0; i < 3; i++) { const s = new THREE.Shape(); s.moveTo(-0.26, 0); s.lineTo(0.26, 0); s.lineTo(0.13, 0.36); s.lineTo(-0.13, 0.36); const p = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }), M.metal); const a = (i * Math.PI * 2) / 3; p.position.set(Math.sin(a) * 0.8, Math.cos(a) * 0.8, 0.1); p.rotation.set(0.5, 0, -a, "ZYX"); port.add(p); }
   const la: THREE.BufferGeometry[] = []; for (let i = 0; i < 12; i++) { const b = box(0.1, 0.16, 0.14, 0, 1.02, 0); b.rotateZ((i / 12) * 6.283); la.push(b); } port.add(mesh(mergeGeometries(la)!, M.red));
-  const tgt = new THREE.Mesh(mergeGeometries([box(0.62, 0.05, 0.03), box(0.05, 0.62, 0.03)])!, new THREE.MeshBasicMaterial({ color: "#ffffff" })); tgt.position.z = 0.02; port.add(tgt);
-  const tr2 = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.45, 40), new THREE.MeshBasicMaterial({ color: "#ffffff" })); tr2.position.z = 0.02; port.add(tr2);
-  g.add(port); return { group: g, port };
+  const tgt = new THREE.Mesh(mergeGeometries([box(0.62, 0.05, 0.03), box(0.05, 0.62, 0.03)])!, new THREE.MeshBasicMaterial({ color: "#ffffff" })); tgt.position.set(0.78, 0, 0.02); hatch.add(tgt);
+  const tr2 = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.45, 40), new THREE.MeshBasicMaterial({ color: "#ffffff" })); tr2.position.set(0.78, 0, 0.02); hatch.add(tr2);
+  g.add(port); return { group: g, port, hatch };
 }

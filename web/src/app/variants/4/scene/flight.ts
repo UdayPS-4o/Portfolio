@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { clamp, createDprGovernor, damp, isTouch, lerp, prefersReducedMotion, rng, smooth, span } from "../../_shared/kit";
 import { SCENE_IDS, type Place, type SceneId } from "../timeline";
 import * as G from "./glsl";
-import { birdGeometry, noiseTexture, palaceGeometry, SCENES, shrineGeometry, starlingGeometry, type Look } from "./world";
+import { birdGeometry, noiseTexture, palaceGeometry, SCENES, shrineGeometry, starlingGeometry, treeGeometry, type Look } from "./world";
 import { buildForms, formIndex, type Form } from "./shapes";
 
 const TW = 512, FOV = 42;
@@ -11,7 +11,7 @@ export type FlightHooks = { onRush(power: number): void; onPluck(row: number, po
 
 THREE.ColorManagement.enabled = false;
 
-export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: FlightHooks) {
+export function createFlight(canvas: HTMLCanvasElement, grip: HTMLElement, font: string, hooks: FlightHooks) {
   const reduced = prefersReducedMotion(), touch = isTouch();
   // no GPU? fewer, slightly larger birds and no multisampling keep it moving
   const probe = document.createElement("canvas").getContext("webgl2"), dbg = probe?.getExtension("WEBGL_debug_renderer_info");
@@ -63,8 +63,7 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
     p.set([x, z, yaw, R()], i * 4); d.set([w, h, dd, 0], i * 4); if (R() > 0.35) tanks.push([x + (R() - 0.5) * 3, z + (R() - 0.5) * 3, yaw, h]);
   }, 0, cityBox, true); if (m1) mirrors.push(m1);
   field(unit, tanks.length, (i, p, d) => { const t = tanks[i]; p.set([t[0], t[1], t[2], R()], i * 4); d.set([1.4 + R() * 1.6, 1.2 + R() * 1.4, 1.4 + R(), t[3]], i * 4); }, 1, cityBox, false);
-  const crown = keep(new THREE.IcosahedronGeometry(1, 1)); crown.translate(0, 0.75, 0);
-  const m2 = field(crown, touch ? 380 : 620, (i, p, d) => { const s = 2 + R() * 3.4; p.set([R() * 620, R() * 620, R() * 6, R()], i * 4); d.set([s, s * (0.8 + R() * 0.7), s * (0.8 + R() * 0.4), 0], i * 4); }, 2, cityBox, true); if (m2) mirrors.push(m2);
+  const m2 = field(keep(treeGeometry()), touch ? 300 : 460, (i, p, d) => { const s = 2 + R() * 3.4; p.set([R() * 620, R() * 620, R() * 6, R()], i * 4); d.set([s, s * (0.8 + R() * 0.7), s * (0.8 + R() * 0.4), 0], i * 4); }, 2, cityBox, true); if (m2) mirrors.push(m2);
   field(keep(shrineGeometry()), 26, (i, p, d) => { const s = 7 + R() * 9; p.set([R() * 620, R() * 620, R(), R()], i * 4); d.set([s, s * 1.15, s, 0], i * 4); }, 1, cityBox, false);
 
   /* ---- where everything is ---- */
@@ -82,13 +81,17 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
   const pal = field(keep(palaceGeometry()), 1, (_i, p, d) => { p.set([0, 0, 0, 0.3], 0); d.set([1.15, 1.15, 1.15, 0], 0); }, 1, noWrap, true); if (pal) mirrors.push(pal);
   const palAttr = (pal as THREE.Mesh).geometry.getAttribute("iPos") as THREE.InstancedBufferAttribute;
 
+  let floors: Partial<Record<SceneId, number>> = {}; // where each page starts, on phones
   function layout() {
     const f = Ht / 2 / tanF; const sheetW = Math.min(460, W * 0.38) + Math.max(28, W * 0.045);
     let at = new THREE.Vector3(0, 0, 0);
     defs.forEach((s, i) => {
       const id = SCENE_IDS[i];
       let halfPx: number, cx = 0, cy = 0.06;
-      if (portrait) { halfPx = W * 0.47; cy = id === "hero" ? 0.36 : 0.47; }
+      if (portrait) {
+        halfPx = W * 0.47; cy = id === "hero" ? 0.36 : 0.47; const floor = floors[id];
+        if (floor) { const roof = 84, room = Math.max(120, floor - roof); halfPx = Math.min(halfPx, room * 0.82); cy = 1 - (roof + floor - 14) / Ht; } // centred in the sky left above the page
+      }
       else if (s.side === 0) { halfPx = id === "hero" ? Math.min(W * 0.33, Ht * 0.6) : W * 0.42; cy = id === "hero" ? 0.44 : 0; }
       else { halfPx = Math.min((W - sheetW) / 2 - 14, Ht * 0.62); cx = (-s.side * sheetW) / W; }
       const d = clamp((f * 24.5) / halfPx, 40, 260); dist[i] = d; sx[i] = cx; scl[i] = s.scale ?? 1;
@@ -96,7 +99,7 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
       if (i > 0) { const mid = dirOf((defs[i - 1].yaw + s.yaw) / 2); at = P[i - 1].clone().addScaledVector(mid, 58); }
       H[i].set(at.x, s.camY, at.z); P[i].copy(H[i]).addScaledVector(dir, d);
       // formation height comes from tilt; the rest is a lens shift so nothing is skewed
-      const lift = id === "hero" ? (portrait ? 0.02 : 0) : 0.13; P[i].y = s.camY + d * (Math.tan(PITCH) + lift * tanF * 2 * 0.5);
+      const lift = id === "hero" ? (portrait ? -0.25 : 0) : 0.13; P[i].y = s.camY + d * (Math.tan(PITCH) + lift * tanF * 2 * 0.5);
       const ndc = (Math.atan2(P[i].y - s.camY, d) - PITCH) / Math.atan(tanF); sy[i] = cy - ndc;
       if (id === "skills") { sx[i] = 0; sy[i] = 0; }
     });
@@ -177,7 +180,12 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
     sitters.forEach((b) => { if (b.row === row && b.fly < 0) b.hv = 5 + 5 * power * (0.6 + b.seed * 0.6); });
     hooks.onPluck(row, power);
   }
-  function flyOff(id: number) { const b = sitters.find((q) => q.id === id); if (b && b.fly < 0) { b.fly = 0; const w = wires[b.row]; if (w) { w.amp = 0.35; w.t = 0; } } }
+  function flyOff(id: number) {
+    const b = sitters.find((q) => q.id === id); if (!b || b.fly >= 0) return; b.fly = 0;
+    const w = wires[b.row]; if (w) { w.amp = 0.45; w.t = 0; }
+    // the take-off shakes the wire: neighbours hop, the nearest most
+    sitters.forEach((q) => { if (q !== b && q.row === b.row && q.fly < 0) q.hv = 8 / (1 + Math.abs(q.x - b.x) * 0.35); });
+  }
 
   /* ---- pointer ---- */
   const ptr = { x: 0, y: 0, lx: 0, ly: 0, act: 0, seen: false, down: false, mode: "" as "" | "wait" | "gather" | "turn" | "sun", t: 0, sx: 0, sy: 0, vx: 0, vy: 0 };
@@ -189,9 +197,11 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
   const move = (e: PointerEvent) => {
     const [x, y] = toNdc(e); if (!ptr.seen) { ptr.seen = true; sm.forEach((s) => s.set(x, y)); ptr.x = x; ptr.y = y; }
     const dx = x - ptr.x, dy = y - ptr.y; ptr.vx = dx; ptr.vy = dy;
-    if (wireRoot.visible && cur.i === iS && !cur.t && !ptr.down) {
+    if (wireRoot.visible && cur.i === iS && !cur.t && ptr.mode !== "sun" && ptr.mode !== "gather") {
       const a = ptr.y * halfH, b = y * halfH, lo = Math.min(a, b), hi = Math.max(a, b); const u = clamp(x, -1, 1);
       wires.forEach((w, i) => { const wy = wireY(w, u); if (wy > lo && wy < hi && w.t > 0.16) pluck(i, clamp(Math.abs(b - a) / 2.6, 0.2, 1)); });
+      // a finger sliding along a wire strums it: vertical swipes belong to the page
+      if (e.pointerType === "touch" && Math.abs(dx) > Math.abs(dy) && wires.length) { let k = 0; wires.forEach((w, i) => { if (Math.abs(w.y - b) < Math.abs(wires[k].y - b)) k = i; }); if (Math.abs(wires[k].y - b) < 1.6 && wires[k].t > 0.35) pluck(k, 0.6); }
     }
     ptr.x = x; ptr.y = y; if (e.target === canvas || e.pointerType !== "touch") ptr.act = Math.min(1, ptr.act + Math.hypot(dx, dy) * 7);
     if (ptr.mode === "sun") { sunOff.x += dx * tanF * (W / Ht); sunOff.y += dy * tanF; hooks.onSun(); }
@@ -202,11 +212,13 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
   const down = (e: PointerEvent) => {
     const [x, y] = toNdc(e); ptr.x = x; ptr.y = y; if (!ptr.seen || e.pointerType === "touch") { ptr.seen = true; sm.forEach((s) => s.set(x, y)); }
     ptr.down = true; ptr.t = 0; ptr.sx = e.clientX; ptr.sy = e.clientY;
-    ptr.mode = Math.hypot((x - sunAt.sx) * (W / Ht), y - sunAt.sy) < 0.2 ? "sun" : "wait"; canvas.style.cursor = "grabbing";
-    if (ptr.mode === "sun") try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+    ptr.mode = e.currentTarget === grip || Math.hypot((x - sunAt.sx) * (W / Ht), y - sunAt.sy) < 0.2 ? "sun" : "wait"; canvas.style.cursor = "grabbing";
+    if (wireRoot.visible && cur.i === iS && !cur.t && ptr.mode === "wait") wires.forEach((w, q) => { if (Math.abs(wireY(w, clamp(x, -1, 1)) - y * halfH) < (e.pointerType === "touch" ? 0.8 : 0.35)) pluck(q, 0.8); });
+    if (ptr.mode === "sun") try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
   };
   const up = () => { if (ptr.mode === "gather") { ballV = -9; hooks.onGather(false); hooks.onRush(1); } ptr.down = false; ptr.mode = ""; canvas.style.cursor = ""; };
-  window.addEventListener("pointermove", move, { passive: true }); canvas.addEventListener("pointerdown", down); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); window.addEventListener("blur", up);
+  const menu = (e: Event) => { if (touch) e.preventDefault(); }; canvas.addEventListener("contextmenu", menu);
+  window.addEventListener("pointermove", move, { passive: true }); canvas.addEventListener("pointerdown", down); grip.addEventListener("pointerdown", down); grip.addEventListener("contextmenu", menu); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up); window.addEventListener("blur", up);
 
   /* ---- frame ---- */
   const looks = defs.map((d) => d.look), ca = new THREE.Color(), cb = new THREE.Color(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), eul = new THREE.Euler(0, 0, 0, "YXZ");
@@ -264,6 +276,8 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
     const near = t > 0.5 ? j : i; set(B.uCO.value, B.uRO.value, near);
 
     /* hands */
+    grip.style.transform = sunAt.sx > -8 ? `translate(${((sunAt.sx * 0.5 + 0.5) * W).toFixed(1)}px,${((0.5 - sunAt.sy * 0.5) * Ht).toFixed(1)}px)` : "translate(-999px,0)";
+    if (ptr.mode === "sun" && ptr.t > 0.45 && Math.hypot(ptr.x * W - (ptr.sx * 2 - W), ptr.y * Ht - (Ht - ptr.sy * 2)) < 12) { ptr.mode = "gather"; hooks.onGather(true); } // a still hold gathers, even over the sun
     if (ptr.down) { ptr.t += dt; if (ptr.mode === "wait" && ptr.t > 0.24) { ptr.mode = "gather"; hooks.onGather(true); } }
     const want = ptr.mode === "gather" ? 1 : 0; ballV += ((want - ball) * (want ? 34 : 30) - ballV * (want ? 9 : 5.2)) * dt; ball = clamp(ball + ballV * dt, -0.55, 1.05); if (!want && Math.abs(ball) < 0.004 && Math.abs(ballV) < 0.02) ball = ballV = 0; B.uBall.value = ball;
     spinV += (-spin * 5 - spinV * 2.2) * dt * (ptr.mode === "turn" ? 0.3 : 1); spin += spinV * dt; B.uSpin.value = spin; tiltV += (-tilt * 7 - tiltV * 2.6) * dt; tilt = clamp(tilt + tiltV * dt, -0.7, 0.7); B.uTilt.value = tilt;
@@ -302,10 +316,14 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
     renderer.render(scene, cam);
   }
 
-  function resize(w: number, h: number) {
-    W = w; Ht = h; portrait = w / h < 0.8; cam.aspect = w / h; renderer.setPixelRatio(gov.dpr); renderer.setSize(w, h, false); lookKey = ""; layout(); if (lastRows.length) setWires(lastRows);
+  function resize(w: number, h: number, tops: Partial<Record<SceneId, number>> = {}) {
+    floors = tops; W = w; Ht = h; portrait = w / h < 0.8; cam.aspect = w / h; renderer.setPixelRatio(gov.dpr); renderer.setSize(w, h, false); lookKey = ""; layout(); if (lastRows.length) setWires(lastRows);
   }
   const out = { x: 0, y: 0, on: false };
+  // what the hands have done so far, for tests: canvas.probe()
+  Object.assign(canvas, { probe: () => ({ scene: SCENE_IDS[cur.i], t: cur.t, m: cur.m, borrowed: over?.form ?? "", mix: o, ball, mode: ptr.mode, spin, tilt, fear: ptr.act, falcon: falcon.mesh.visible, night: S.uLamps.value,
+    sun: { x: (sunAt.sx * 0.5 + 0.5) * W, y: (0.5 - sunAt.sy * 0.5) * Ht, dx: sunOff.x, dy: sunOff.y },
+    wires: wires.map((w) => ({ y: (0.5 - wireY(w, 0) / halfH / 2) * Ht, shake: w.t < 3 ? w.amp * Math.exp(-w.t * 1.9) : 0 })), birds: sitters.map((b, n) => ({ id: b.id, row: b.row, fly: b.fly, hop: b.hop, yaw: perched.q.getX(n) })) }) });
   const proj = (v: THREE.Vector3) => { v.project(cam); out.x = (v.x * 0.5 + 0.5) * W; out.y = (0.5 - v.y * 0.5) * Ht; out.on = v.z < 1; return out; };
   return {
     frame, resize, setWires, pluck, flyOff,
@@ -315,9 +333,11 @@ export function createFlight(canvas: HTMLCanvasElement, font: string, hooks: Fli
     point(id: SceneId, x: number, y: number) { const q = SCENE_IDS.indexOf(id), a = defs[q].yaw; const cs = Math.cos(spin), sn = Math.sin(spin); const lx = cs * x, lz = -sn * x; return proj(tmp.set(P[q].x + Math.cos(a) * lx - Math.sin(a) * lz, P[q].y + y, P[q].z + Math.sin(a) * lx + Math.cos(a) * lz)); },
     borrow(form: Form, seconds: number) { over = { form, t: 0, dur: seconds }; },
     spin(v: number) { spinV += v; },
+    /** scatter without gathering first */
+    burst(v = 9) { ballV = -v; },
     get contact() { return iC; },
     dispose() {
-      window.removeEventListener("pointermove", move); canvas.removeEventListener("pointerdown", down); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); window.removeEventListener("blur", up);
+      canvas.removeEventListener("contextmenu", menu); window.removeEventListener("pointermove", move); canvas.removeEventListener("pointerdown", down); grip.removeEventListener("pointerdown", down); grip.removeEventListener("contextmenu", menu); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); window.removeEventListener("blur", up);
       wireGeos.forEach((g) => g.dispose()); trash.forEach((x) => x.dispose()); renderer.dispose();
     },
   };

@@ -14,6 +14,7 @@ function Box({ faces, className }: { faces: ReactNode[]; className?: string }) {
   const names = [p.fF, p.fB, p.fR, p.fL, p.fT, p.fD];
   return (
     <div className={cx(p.box, className)} data-solid-body="">
+      <i className={p.plate} />
       {names.map((n, i) => <div key={n} className={cx(p.bf, n)}>{faces[i]}</div>)}
     </div>
   );
@@ -55,7 +56,7 @@ export default function Posters() {
       <Poster id="name" className={p.name}>
         <div className={p.nameTilt}>
           <h1 className={p.h1} aria-label={PERSON.name}>
-            <span className={p.uday} data-type="" data-fit="1.1"><span>{PERSON.first.slice(0, 2)}</span><span>{PERSON.first.slice(2)}</span></span>{" "}
+            <span className={p.uday} data-type="" data-fit="1.1" data-room="258"><span>{PERSON.first.slice(0, 2)}</span><span>{PERSON.first.slice(2)}</span></span>{" "}
             <span className={p.rest} data-type="">Pratap Singh Parihar</span>
           </h1>
         </div>
@@ -70,14 +71,18 @@ export default function Posters() {
       </Poster>
 
       <Poster id="about" className={p.about}>
-        <div className={p.three} data-type="" >{HEADLINE_METRICS[0].value}</div>
-        <p className={p.threeLabel}>{HEADLINE_METRICS[0].label}</p>
+        <div className={p.triWrap} data-solid="" data-rx="-13" data-ry="-43" data-snap="120" data-graphic="" data-cull="" role="img" aria-label={`Three-sided prism: ${HEADLINE_METRICS.slice(0, 3).map((m) => `${m.value} ${m.label}`).join("; ")}. Drag to turn it.`}>
+          <div className={p.tri} data-solid-body="">
+            <i className={p.plate} /><i className={p.triTop} />
+            {HEADLINE_METRICS.slice(0, 3).map((m, i) => <div key={m.label} className={p.triFace} style={v({ "--f": i })}><b style={v({ "--len": m.value.length })}>{m.value}</b><span>{m.label}</span></div>)}
+          </div>
+        </div>
         <h2 className={p.aboutTitle}>{ABOUT[0]}</h2>
         <div className={p.aboutText}><p>{ABOUT[1]}</p><p>{ABOUT[2]}</p>
           <p><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}<br />{EDUCATION.years}</p>
         </div>
         <ul className={cx(p.caps, p.detail)}>
-          {CAPABILITIES.map((c) => <li key={c.id} data-cap=""><h3>{c.title}</h3><p>{c.body}</p></li>)}
+          {CAPABILITIES.map((c) => <li key={c.id} data-cap=""><h3 className={p.capTitle}>{c.title}</h3><p>{c.body}</p></li>)}
         </ul>
         <More />
       </Poster>
@@ -109,7 +114,7 @@ export default function Posters() {
           </div>
         </div>
         <div className={p.detail}><Points items={tradyon.points} /><Stack items={tradyon.stack} /></div>
-        <ul className={p.tradMetrics}>{tradyon.metrics.map((m) => <li key={m.label}><b>{m.value}</b> {m.label}</li>)}</ul>
+        <ul className={p.tradMetrics}>{tradyon.metrics.map((m, i) => <li key={m.label}>{i ? <><b>{m.value}</b> </> : null}{m.label}</li>)}</ul>
         <More />
       </Poster>
 
@@ -186,8 +191,8 @@ export default function Posters() {
         <h2 className={p.skillsTitle} data-type="">Skills</h2>
         <div className={p.table}>
           {SKILLS.map((g) => (
-            <section key={g.id} className={p.row}><h3>{g.title}</h3>
-              <ul>{g.items.map((t) => <li key={t}><button type="button" data-skill={t}>{t}</button></li>)}</ul></section>
+            <section key={g.id} className={p.row}><h3 className={p.rowTitle}>{g.title}</h3>
+              <ul>{g.items.map((t) => <li key={t}><button type="button" className={p.skill} data-skill={t}>{t}</button></li>)}</ul></section>
           ))}
         </div>
         <p className={p.skillHint}><span data-mouse="">Point at a skill to set it full size.</span><span data-touch="">Tap a skill to set it full size.</span></p>
@@ -196,13 +201,18 @@ export default function Posters() {
       <Poster id="contact" className={p.contact}>
         <h2 className={p.contactName}>{PERSON.name}</h2>
         <p className={p.contactLine}>{PERSON.availability} {PERSON.location}.</p>
-        <a className={p.email} data-type="" data-fit="0.92" href={PERSON.emailHref}>{PERSON.email}</a>
+        <a className={p.email} data-type="" data-fit="1" href={PERSON.emailHref} aria-label={PERSON.email}>
+          {[PERSON.email.slice(0, PERSON.email.indexOf("@") + 1), PERSON.email.slice(PERSON.email.indexOf("@") + 1)].map((part) => (
+            <span key={part} className={p.emailPart}>
+              {[...part].map((ch, i) => <span key={i} className={p.ltr} data-ltr=""><i>{ch}</i><i data-c={ch} data-live-only="" /><i data-c={ch} data-live-only="" /></span>)}
+            </span>))}
+        </a>
         <div className={p.contactRow}>
           <button type="button" data-copy={PERSON.email} className={p.copyBtn}>Copy email</button>
-          <a href={PERSON.phoneHref}>{PERSON.phone}</a>
-          <a href={PERSON.github} target="_blank" rel="noreferrer">{PERSON.githubLabel}</a>
-          <a href={PERSON.linkedin} target="_blank" rel="noreferrer">{PERSON.linkedinLabel}</a>
-          <a href={PERSON.resume} target="_blank" rel="noreferrer">Resume (PDF)</a>
+          <a className={p.link} href={PERSON.phoneHref}>{PERSON.phone}</a>
+          <a className={p.link} href={PERSON.github} target="_blank" rel="noreferrer">{PERSON.githubLabel}</a>
+          <a className={p.link} href={PERSON.linkedin} target="_blank" rel="noreferrer">{PERSON.linkedinLabel}</a>
+          <a className={p.link} href={PERSON.resume} target="_blank" rel="noreferrer">Resume (PDF)</a>
         </div>
       </Poster>
     </>

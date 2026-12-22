@@ -5,22 +5,22 @@ import s from "./v4.module.css";
 export type SheetProps = { flipped: string | null; onFlip(id: string): void };
 
 /** A page pegged to the wire. Front holds the headline, back holds the detail. */
-function Sheet({ id, side, front, back, turn, flipped, onFlip }: SheetProps & { id: string; side: "left" | "right"; front: ReactNode; back?: ReactNode; turn?: string }) {
+function Sheet({ id, side, front, back, turn, label, flipped, onFlip }: SheetProps & { id: string; label: string; side: "left" | "right"; front: ReactNode; back?: ReactNode; turn?: string }) {
   const on = flipped === id;
   return (
-    <section className={s.sheet} data-scene={id} data-side={side} aria-label={id}>
+    <section className={s.sheet} data-scene={id} data-side={side} tabIndex={-1} aria-label={label}>
       <div className={s.swing} data-swing="">
         <div className={s.flip} data-flip="" data-on={on || undefined}>
-          <div className={s.page} inert={on}>
+          <div className={s.page} data-face="front" inert={on}>
             <i className={s.string} aria-hidden="true" /><i className={s.string} aria-hidden="true" />
-            {front}
-            {back && <button type="button" className={s.turn} onClick={() => onFlip(id)}>{turn}</button>}
+            <div className={s.body}>{front}</div>
+            {back && <button type="button" data-turn="" className={s.turn} onClick={() => onFlip(id)}>{turn}</button>}
           </div>
           {back && (
-            <div className={`${s.page} ${s.back}`} inert={!on}>
+            <div className={`${s.page} ${s.back}`} data-face="back" inert={!on}>
               <i className={s.string} aria-hidden="true" /><i className={s.string} aria-hidden="true" />
-              {back}
-              <button type="button" className={s.turn} onClick={() => onFlip(id)}>Turn back</button>
+              <div className={s.body}>{back}</div>
+              <button type="button" data-turn="" className={s.turn} onClick={() => onFlip(id)}>Turn back</button>
             </div>
           )}
         </div>
@@ -35,7 +35,7 @@ const Points = ({ list }: { list: string[] }) => <ul className={s.points}>{list.
 
 export function AboutSheet(p: SheetProps) {
   return (
-    <Sheet id="about" side="left" {...p} turn="Turn over for what I do"
+    <Sheet id="about" label="About" side="left" {...p} turn="Turn over for what I do"
       front={<><h2>About</h2><p>{ABOUT[0]}</p><p>{ABOUT[1]}</p><p className={s.quiet}>{ABOUT[2]}</p></>}
       back={<><h3>What I do</h3><dl className={s.caps}>{CAPABILITIES.map((c) => <div key={c.id}><dt>{c.title}</dt><dd>{c.body}</dd></div>)}</dl>
         <p className={s.stack}><b>Education</b> {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p></>} />
@@ -43,14 +43,14 @@ export function AboutSheet(p: SheetProps) {
 }
 export function RoleSheet({ role, side, ...p }: SheetProps & { role: Role; side: "left" | "right" }) {
   return (
-    <Sheet id={role.id} side={side} {...p} turn="Turn over for the work"
+    <Sheet id={role.id} label={role.company} side={side} {...p} turn="Turn over for the work"
       front={<><h2>{role.company}</h2><p className={s.meta}><b>{role.title}</b><br />{role.start} to {role.end}<br />{role.place}, {role.mode.toLowerCase()}</p><p>{role.line}</p><Metrics list={role.metrics} /></>}
       back={<><h3>{role.company}: the work</h3><Points list={role.points} /><p className={s.stack}>{role.stack.join(", ")}</p></>} />
   );
 }
 export function ProjectSheet({ project, side, next, onNext, ...p }: SheetProps & { project: Project; side: "left" | "right"; next: string; onNext(): void }) {
   return (
-    <Sheet id={project.id} side={side} {...p} turn="Turn over for details"
+    <Sheet id={project.id} label={project.title} side={side} {...p} turn="Turn over for details"
       front={<><h2 className={s.long}>{project.title}</h2><p className={s.meta}><b>{project.client}</b>{project.year ? `, ${project.year}` : ""}. {project.role}</p><p>{project.tagline}</p>
         <Metrics list={[project.metric]} /><button type="button" className={s.next} onClick={onNext}>Next: {next}</button></>}
       back={<><h3>{project.short}: how it works</h3><p>{project.summary}</p><Points list={project.points} /><p className={s.stack}>{project.stack.join(", ")}</p></>} />
@@ -58,7 +58,7 @@ export function ProjectSheet({ project, side, next, onNext, ...p }: SheetProps &
 }
 export function ContactSheet({ copied, onCopy, ...p }: SheetProps & { copied: boolean; onCopy(): void }) {
   return (
-    <Sheet id="contact" side="left" {...p}
+    <Sheet id="contact" label="Contact" side="left" {...p}
       front={<><h2>Write to me</h2><p>{PERSON.availability}</p>
         <p className={s.mail}><a href={PERSON.emailHref}>{PERSON.email}</a><button type="button" onClick={onCopy} aria-live="polite">{copied ? "Copied" : "Copy email"}</button></p>
         <ul className={s.links}>

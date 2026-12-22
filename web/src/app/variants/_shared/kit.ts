@@ -27,14 +27,19 @@ export function rng(seed: number) {
 const mq = (q: string) => typeof window !== "undefined" && window.matchMedia(q).matches;
 export const prefersReducedMotion = () => mq("(prefers-reduced-motion: reduce)");
 export const isTouch = () => mq("(hover: none), (pointer: coarse)");
+let webgl: boolean | undefined;
 export function hasWebGL(): boolean {
   if (typeof document === "undefined") return false;
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
+  if (webgl === undefined) {
+    try {
+      const c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+      webgl = !!gl;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext(); // browsers allow only a few at once: give this one back
+    } catch {
+      webgl = false;
+    }
   }
+  return webgl;
 }
 
 /* ------------------------------------------------------- scroll timeline --- */

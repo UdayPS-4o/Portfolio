@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span } from "../../_shared/kit";
 import type { createSound } from "../../_shared/kit";
+import { createReflections } from "../../_shared/three";
 import { C, D, PALETTE, R, V, createKit, woodTexture } from "./lib";
 import { Z, buildRails, createTrack } from "./track";
 import { builders, type Hit, type Pick, type Sfx, type Station } from "./stations";
@@ -34,15 +35,16 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
   const kit = createKit(o.fonts[0], o.fonts[1]), track = createTrack();
 
   /* a bright toy-shop room for reflections */
-  {
+  const env = createReflections(renderer, (pmrem) => {
     const room = new THREE.Scene(), bm = (c: string, i = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) });
     const wall = new THREE.Mesh(new THREE.BoxGeometry(40, 24, 40), new THREE.MeshBasicMaterial({ color: "#7f9488", side: THREE.BackSide })); room.add(wall);
     const put = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); room.add(b); };
     put(40, 0.5, 40, 0, -11, 0, bm("#c89c66")); put(16, 0.5, 12, 0, 11.6, 0, bm("#ffffff", 2.6));
     for (const x of [-11, 0, 11]) put(6, 11, 0.5, x, 2, 19.5, bm("#fffaf0", 4));
     put(3, 7, 3, -14, -7, -12, bm(C.tomato, 1.2)); put(4, 4, 4, 13, -8, -10, bm(C.cobalt, 1.2)); put(3, 9, 3, 16, -6, 6, bm(C.sun, 1.2));
-    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(room, 0.03).texture; pm.dispose();
-  }
+    return pmrem.fromScene(room, 0.03);
+  }, () => [scene]);
+  scene.environment = env.texture;
   const sun = new THREE.DirectionalLight("#ffedcb", 3.1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 5;
   Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 }); scene.add(sun, sun.target, new THREE.HemisphereLight("#eef7ff", "#c98f5a", 0.4));
 
@@ -179,7 +181,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
       canvas.removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", cancel); removeEventListener("resize", resize);
       try { hum?.o.stop(); } catch { /* stopped */ }
       scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); const l = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; l.forEach((k) => { (k as THREE.MeshStandardMaterial).map?.dispose(); k.dispose(); }); });
-      scene.environment?.dispose(); renderer.dispose();
+      env.dispose(); renderer.dispose();
     },
   };
 }

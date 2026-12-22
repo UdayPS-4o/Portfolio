@@ -8,7 +8,7 @@ import { buildBus, buildSatellites, buildStation, type Tile } from "./orbit";
 import { noiseTexture, puffTexture, type Fonts } from "./textures";
 
 type V3 = [number, number, number];
-type Shot = { a: number; b: number; p0: V3; p1: V3; t0: V3; t1: V3; fov: number; side: number; m: number; ground?: number; blend?: boolean };
+type Shot = { a: number; b: number; p0: V3; p1: V3; t0: V3; t1: V3; fov: number; side: number; m: number; ground?: number; blend?: boolean; lev?: boolean; ty?: number };
 /* Every camera. A gap between shots is a cut, like a launch broadcast. m = distance multiplier in portrait. */
 const SHOTS: Shot[] = [
   { a: -1, b: 0.054, p0: [-10, 0.6, 36], p1: [-7, 6, 25], t0: [0.6, 9.3, 0], t1: [0, 12.5, 0], fov: 36, side: -0.9, m: 1.3 },
@@ -16,16 +16,16 @@ const SHOTS: Shot[] = [
   { a: 0.124, b: 0.183, p0: [-8, 2.6, 13], p1: [-5.4, 0.9, 12], t0: [0, 3.4, 0], t1: [0, 2.6, 0], fov: 38, side: 1, m: 1.2 },
   { a: 0.183, b: 0.214, p0: [13, 0.2, 27], p1: [15, 1.4, 31], t0: [0, 7, 0], t1: [0, 11, 0], fov: 42, side: 0, m: 1.3, ground: 1 },
   { a: 0.214, b: 0.245, p0: [2.5, 17.5, 2.7], p1: [-0.4, 18.5, 3.7], t0: [0.7, 3, 0.7], t1: [0.2, 3, 0.4], fov: 62, side: 0, m: 1 },
-  { a: 0.245, b: 0.347, p0: [-10, 1, 31], p1: [12, 15, 30], t0: [0, 7.6, 0], t1: [0, 9, 0], fov: 40, side: -1, m: 1.18 },
+  { a: 0.245, b: 0.347, p0: [-10, 1, 31], p1: [12, 15, 30], t0: [0, 7.6, 0], t1: [0, 9, 0], fov: 40, side: -1, m: 2.4, lev: true, ty: -2.6 },
   { a: 0.347, b: 0.397, p0: [17, 9.4, 17], p1: [12, 12, 17], t0: [0, 8.6, 0], t1: [0, 8, 0], fov: 38, side: 0, m: 1.25 },
-  { a: 0.397, b: 0.485, p0: [-7.5, 16.5, 11], p1: [-4, 18, 12], t0: [0.4, 8.6, 0], t1: [0.4, 8.2, 0], fov: 44, side: 1, m: 1.25 },
-  { a: 0.485, b: 0.6, p0: [8, 13, 19], p1: [-7, 17.5, 18], t0: [0, 12.6, 0], t1: [0, 13.6, 0], fov: 38, side: -1, m: 1.2 },
-  { a: 0.6, b: 0.768, p0: [5, 20.5, 19], p1: [0, 17.6, 14], t0: [0, 16.2, 0], t1: [0, 16.6, 0], fov: 38, side: -1, m: 1.34 },
+  { a: 0.397, b: 0.485, p0: [-7.5, 16.5, 11], p1: [-4, 18, 12], t0: [0.4, 8.6, 0], t1: [0.4, 8.2, 0], fov: 44, side: 1, m: 1.7, lev: true, ty: -0.6 },
+  { a: 0.485, b: 0.6, p0: [8, 13, 19], p1: [-7, 17.5, 18], t0: [0, 12.6, 0], t1: [0, 13.6, 0], fov: 38, side: -1, m: 2.45, lev: true, ty: -2 },
+  { a: 0.6, b: 0.768, p0: [5, 20.5, 19], p1: [0, 17.6, 14], t0: [0, 16.2, 0], t1: [0, 16.6, 0], fov: 38, side: -1, m: 1.62 },
   { a: 0.768, b: 0.89, p0: [-2, 18.4, 18], p1: [2.5, 17.4, 21], t0: [0, 17, 0], t1: [0, 17, 0], fov: 42, side: 1, m: 1.42, blend: true },
   { a: 0.89, b: 2, p0: [0, 17, 10], p1: [0, 17, 10], t0: [0, 17, 0], t1: [0, 17, 0], fov: 40, side: -1, m: 1 },
 ];
 const SKY: [number, string, string][] = [
-  [0, "#ffe2c4", "#f29a78"], [0.17, "#ffe0c6", "#eb9a80"], [0.215, "#fdebd9", "#7fb6dd"], [0.25, "#d9ecf6", "#4c9ddb"], [0.33, "#a6d2f0", "#1f66bd"], [0.41, "#5da3e4", "#0d3c96"], [0.5, "#1d56ad", "#071f5c"], [0.6, "#071533", "#040a1c"], [1, "#050c1e", "#03060f"],
+  [0, "#ffe2c4", "#f29a78"], [0.1825, "#ffe0c6", "#eb9a80"], [0.1835, "#fff0da", "#7dbbe0"], [0.215, "#fdf0e0", "#6fb1df"], [0.25, "#d9ecf6", "#4c9ddb"], [0.33, "#a6d2f0", "#1f66bd"], [0.41, "#5da3e4", "#0d3c96"], [0.5, "#1d56ad", "#071f5c"], [0.6, "#071533", "#040a1c"], [1, "#050c1e", "#03060f"],
 ];
 const SAT_SPOT: V3[] = [[-2.3, 1.9, 0], [2.2, 2.2, -0.6], [2.3, -1.2, 0.2], [-2.4, -1.2, -0.4], [0.1, 3.2, -1.2]];
 
@@ -112,8 +112,8 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
 
   /* ---- state ---- */
   let W = 1, H = 1, portrait = false, throttle = 0.75, yaw = 0, pitch = 0, yv = 0, pv = 0, time = 0, shake = 0, hold = 0, abort = -1, side = -1, lastP = 0;
-  let sel: ProjectId = PROJECTS[0].id, hotGroup = -1, hotItem = "", hover: Tile | null = null, kick = 0, kickV = 0, armOpen = 0, go = [0, 0, 0, 0], goT = [0, 0, 0, 0];
-  let ox = 1.9, oy = -1.25, dvx = 0, dvy = 0, captured = false, capT = 0, aligned = 0;
+  let sel: ProjectId = PROJECTS[0].id, hotGroup = -1, hotItem = "", hover: Tile | null = null, kick = 0, kickV = 0, armOpen = 0, shotI = -1, homing = false, grab = false, go = [0, 0, 0, 0], goT = [0, 0, 0, 0];
+  let ox = 1.35, oy = -1.15, dvx = 0, dvy = 0, captured = false, capT = 0, aligned = 0;
   const cp = new THREE.Vector3(), ct = new THREE.Vector3(), bp = new THREE.Vector3(), bt = new THREE.Vector3(), eul = new THREE.Euler();
   const cA = new THREE.Color(), cB = new THREE.Color();
   const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); renderer.setSize(W, H, false); }, { min: 0.7, max: 1.75 });
@@ -125,9 +125,10 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     const t = clamp((p - Math.max(0, s.a)) / (Math.min(1, s.b) - Math.max(0, s.a))), k = reduced ? 0.5 : smooth(t);
     P.set(lerp(s.p0[0], s.p1[0], k), lerp(s.p0[1], s.p1[1], k), lerp(s.p0[2], s.p1[2], k)); Tt.set(lerp(s.t0[0], s.t1[0], k), lerp(s.t0[1], s.t1[1], k), lerp(s.t0[2], s.t1[2], k));
     if (s.ground) P.y -= alt * 0.72 * s.ground;
-    if (portrait) { P.sub(Tt).multiplyScalar(s.m).add(Tt); }
+    if (portrait) { P.sub(Tt).multiplyScalar(s.m); Tt.y += s.ty ?? 0; P.add(Tt); }
   };
 
+  const unitsPerPx = () => (2 * Math.max(2, cp.z - station.group.position.z) * Math.tan((cam.fov * Math.PI) / 360)) / H;
   /* ---- pointer ---- */
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let drag: null | { x: number; y: number; moved: number; what: string } = null;
   const pick = (e: PointerEvent) => {
@@ -142,7 +143,7 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.what === "orbit") { yv = dx * 0.0055 * 60; pv = dy * 0.003 * 60; yaw += dx * 0.0055; pitch = clamp(pitch + dy * 0.003, -0.35, 0.5); }
-      else if (drag.what === "dock") { if (!captured) { ox -= dx * -0.009; oy -= dy * 0.009; } }
+      else if (drag.what === "dock") { if (!captured) { const u = unitsPerPx(); ox += dx * u; oy -= dy * u; } }
       else { const s = satList.find((x) => x.id === drag!.what)!; s.ry += dx * 0.012; s.rx += dy * 0.012; s.vy = dx * 0.5; s.vx = dy * 0.5; }
     } else if (e.pointerType === "mouse") {
       const h = pick(e); hover = h.tile ?? null; for (const s of satList) s.hov = s.id === h.sat ? 1 : 0; canvas.style.cursor = h.sat || h.tile || h.stage ? "pointer" : "grab";
@@ -173,6 +174,10 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     let fov = S.fov, sd2 = S.side;
     if (S.blend) { const w = smooth(span(p, S.a, S.a + 0.028)); if (w < 1) { const pr = SHOTS[si - 1]; camAt(pr, pr.b, bp, bt, alt); cp.lerpVectors(bp, cp, w); ct.lerpVectors(bt, ct, w); fov = lerp(pr.fov, fov, w); sd2 = lerp(pr.side, sd2, w); } }
     side = sd2;
+    // a cut is the moment to put the camera back; a blend eases it back
+    if (si !== shotI) { if (!drag) { if (S.blend || shotI < 0) { yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); homing = true; } else { yaw = 0; yv = 0; } } shotI = si; } if (homing) { if (drag) homing = false; else { yaw = damp(yaw, 0, 4, dt); yv = 0; if (Math.abs(yaw) < 0.002) homing = false; } }
+    // the abort gag needs headroom for the parachute
+    if (abort >= 0 && p < 0.06) { const w = smooth(Math.min(abort / 0.7, (5 - abort) / 0.9)) * amb; cp.sub(ct).multiplyScalar(1 + 0.3 * w); ct.y += 5.5 * w; cp.add(ct); }
     // user orbit with spring back on scroll
     if (!drag) { yaw += yv * dt; pitch = clamp(pitch + pv * dt, -0.35, 0.5); yv = damp(yv, 0, 3, dt); pv = damp(pv, 0, 4, dt); pitch = damp(pitch, 0, 0.8, dt); }
     const docking = p > 0.89; if (!docking) { v.copy(cp).sub(ct); const el = eul.set(0, -yaw, 0); v.applyEuler(el); v.y += pitch * v.length() * (cp.y - (S.ground ? -alt : 0) < 3 ? Math.max(0, pitch) : 1) * 0.9; cp.copy(ct).add(v); }
@@ -181,7 +186,7 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     cp.x += Math.sin(time * 47) * shake; cp.y += Math.sin(time * 61 + 1) * shake;
     cam.position.copy(cp); cam.fov = portrait ? Math.min(66, fov * 1.22) : fov; cam.aspect = W / H; cam.lookAt(ct);
     // slide the frame so the subject sits in the free part of the picture
-    if (portrait) cam.setViewOffset(W, H, 0, Math.round(H * (p < 0.055 ? -0.14 : S.side === 0 ? 0 : 0.27)), W, H); else cam.setViewOffset(W, H, Math.round(W * 0.2 * sd2), 0, W, H);
+    if (portrait) cam.setViewOffset(W, H, S.lev ? Math.round(W * -0.2) : 0, Math.round(H * (p < 0.055 ? -0.165 : S.side === 0 ? 0 : 0.27)), W, H); else cam.setViewOffset(W, H, Math.round(W * (docking ? -0.145 : 0.2 * sd2)), 0, W, H);
     cam.updateProjectionMatrix(); q.copy(cam.quaternion); sky.position.copy(cp); stars.position.copy(cp);
 
     // pad
@@ -194,8 +199,8 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     // vehicle
     vehicle.visible = p < 0.89; vehicle.position.y = hop; const sway = amb * th.s1 * climb; rk.root.rotation.y = -0.27 * (1 - smooth(span(p, 0.05, 0.12))); vehicle.rotation.set(Math.sin(time * 0.9) * 0.006 * sway, 0, Math.sin(time * 0.7) * 0.008 * sway - smooth(span(p, 0.25, 0.34)) * 0.06);
     const flame = (m: THREE.Mesh, pw: number, len: number, wd: number) => { m.visible = pw > 0.01; const u = (m.material as THREE.ShaderMaterial).uniforms; u.t.value = time * amb; u.power.value = pw; m.scale.set(wd, len, wd); };
-    flame(rk.p1, Math.max(th.s1, pre * 0.75, abort >= 0 && abort < 0.8 ? 0.8 : 0), Math.max(th.s1 * lerp(0.75, 1.25, climb) * lerp(0.5, 1.2, throttle), 0.15 + pre * 0.2), lerp(0.8, 1.9, space + climb * 0.3)); flame(rk.p2, th.s2, lerp(0.5, 1.15, throttle), lerp(0.6, 1.05, throttle));
-    const vc = plateau(p, 0.278, 0.292, 0.31, 0.325) * (0.85 + Math.sin(time * 13) * 0.12 * amb); flame(cone, vc, 1, 1 + Math.sin(time * 9) * 0.03 * amb);
+    flame(rk.p1, Math.max(th.s1, pre * 0.75, abort >= 0 && abort < 0.8 ? 0.8 : 0), Math.max(th.s1 * lerp(0.75, 1.25, climb) * lerp(0.5, 1.2, throttle), 0.15 + pre * 0.2), lerp(0.8, 1.9, space + climb * 0.3)); flame(rk.p2, th.s2, lerp(0.5, 1.15, throttle), lerp(0.6, 1.05, throttle)); flame(rk.core, th.s2 * 1.25, lerp(0.4, 1.35, throttle) * (1 + Math.sin(time * 31) * 0.03 * amb), lerp(0.8, 1.1, throttle));
+    const vc = plateau(p, 0.278, 0.292, 0.31, 0.325) * (0.85 + Math.sin(time * 13) * 0.12 * amb); flame(cone, vc * 2.1, 1, 1 + Math.sin(time * 9) * 0.03 * amb);
     // separation
     const sep = span(p, 0.352, 0.485); kick += kickV * dt; kickV = damp(kickV, 0, 0.35, dt); rk.stage1.visible = p < 0.49; const se = sep * sep;
     rk.stage1.position.set(-sep * 1.6 + se * 5.5, -sep * 5 - se * 14, -se * 34); rk.stage1.rotation.set(se * 3.2 + kick * 0.7, 0, sep * 1.1 + se * 2.5 + kick * 0.25);
@@ -222,20 +227,20 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     // satellites
     const dep = span(p, 0.618, 0.668), stow = smooth(span(p, 0.762, 0.79));
     satList.forEach((s, i) => { const o = smooth(clamp(dep * 1.7 - i * 0.16)), on = s.id === sel; s.g.visible = dep > 0 && stow < 1; if (!s.g.visible) return; s.sel = damp(s.sel, on ? 1 : 0, 5, dt); if (!(drag && drag.what === s.id)) { s.vy = damp(s.vy, 0.35 * amb, 1.4, dt); s.vx = damp(s.vx, 0, 2, dt); s.ry += s.vy * dt; s.rx += s.vx * dt; s.rx = damp(s.rx, 0.22, 0.7, dt); }
-      const px = portrait ? 0.62 : 1, bob = Math.sin(time * 0.6 + i * 2) * 0.12 * amb; s.g.position.set(lerp(s.spot[0] * px, 0, s.sel) * o * (1 + stow * 4), 16.9 + bob + lerp(s.spot[1] * (portrait ? 0.8 : 1), 0.1, s.sel) * o * (1 + stow * 4), lerp(s.spot[2], 4, s.sel) * o); s.g.rotation.set(s.rx, s.ry, 0); s.g.scale.setScalar((0.25 + 0.75 * o) * (1 + s.hov * 0.1) * lerp(1.02, 1.22, s.sel) * (1 - stow));
+      const px = portrait ? 0.86 : 1, bob = Math.sin(time * 0.6 + i * 2) * 0.12 * amb; s.g.position.set(lerp(s.spot[0] * px * (portrait ? 1.3 : 1), 0, s.sel) * o * (1 + stow * 4), 16.9 + bob + lerp(s.spot[1] * (portrait ? 0.8 : 1), 0.1, s.sel) * o * (1 + stow * 4), lerp(s.spot[2], portrait ? 2.6 : 4, s.sel) * o); s.g.rotation.set(s.rx, s.ry, 0); s.g.scale.setScalar((0.25 + 0.75 * o) * (1 + s.hov * 0.1) * lerp(1.02, 1.22, s.sel) * (1 - stow));
       const spin = s.g.getObjectByName("spin"); if (spin) spin.rotation.z += dt * 0.4 * amb; });
     // bus and wings
-    bus.group.visible = p > 0.598 && p < 0.895; { const up2 = smooth(span(p, 0.752, 0.785)); bus.group.position.set(0, lerp(15.5 - smooth(span(p, 0.61, 0.66)) * 2.3, 16.95, up2), 0); } const un = smooth(span(p, 0.775, 0.822)); bus.unfold(un); bus.group.rotation.set((1 - smooth(span(p, 0.752, 0.785))) * -1.35 - 0.12 + Math.sin(time * 0.35) * 0.05 * amb, Math.sin(time * 0.27) * 0.12 * amb, time * 0.012 * amb * (1 - un)); bus.group.scale.setScalar(portrait ? 0.86 : 0.79);
+    bus.group.visible = p > 0.598 && p < 0.895; { const up2 = smooth(span(p, 0.752, 0.785)); bus.group.position.set(0, lerp(15.5 - smooth(span(p, 0.61, 0.66)) * 2.3, 16.95, up2), 0); } const un = smooth(span(p, 0.775, 0.822)); bus.unfold(un); bus.group.rotation.set((1 - smooth(span(p, 0.752, 0.785))) * -1.35 - 0.12 + Math.sin(time * 0.35) * 0.05 * amb, Math.sin(time * 0.27) * 0.12 * amb, time * 0.012 * amb * (1 - un)); bus.group.scale.setScalar(portrait ? 0.64 : 0.79);
     if (un > 0) for (const w of bus.wings) for (const t of w.tiles) { const h = hover === t || t.item === hotItem ? 1 : 0, gH = hotGroup === t.group ? 1 : 0; t.lift = damp(t.lift, h ? 1.1 : gH * 0.35, 9, dt); t.flip = damp(t.flip, 0, 3.5, dt); t.hot = damp(t.hot, h ? 1 : gH * 0.75, 9, dt); t.mesh.scale.setScalar(1 + t.lift * 0.12); }
     bus.wings.forEach((w, i) => { w.mat.emissiveIntensity = damp(w.mat.emissiveIntensity, hotGroup === i ? 0.95 : hotGroup >= 0 ? 0.1 : 0.32, 6, dt); });
 
     // docking
     station.group.visible = p > 0.885; if (station.group.visible) {
       const ap = smooth(span(p, 0.89, 0.93)); if (!captured) { ox = clamp(ox + dvx * dt, -3.2, 3.2); oy = clamp(oy + dvy * dt, -2.6, 2.6); dvx = damp(dvx, 0, 1.6, dt); dvy = damp(dvy, 0, 1.6, dt);
-        const off = Math.hypot(ox, oy); aligned = off < 0.22 && p > 0.92 && !drag ? aligned + dt : 0; if (off < 0.5 && !drag) { ox = damp(ox, 0, 1.6, dt); oy = damp(oy, 0, 1.6, dt); } if (aligned > 0.55) { captured = true; capT = 0; hooks.onCapture(); }
-        hooks.onDock(ox, oy, clamp(1 - off / 2.4)); } else { capT += dt; ox = damp(ox, 0, 8, dt); oy = damp(oy, 0, 8, dt); }
+        const off = Math.hypot(ox, oy); aligned = off < 0.22 && p > 0.92 && !drag && !grab ? aligned + dt : 0; if (off < 0.5 && !drag && !grab) { ox = damp(ox, 0, 1.6, dt); oy = damp(oy, 0, 1.6, dt); } if (aligned > 0.55) { captured = true; capT = 0; hooks.onCapture(); }
+        v2.copy(station.group.position).project(cam); hooks.onDock((v2.x * 0.5 + 0.5) * W, (0.5 - v2.y * 0.5) * H, clamp(1 - off / 2.4)); } else { capT += dt; ox = damp(ox, 0, 8, dt); oy = damp(oy, 0, 8, dt); }
       const near = captured ? 1 - Math.exp(-3 * capT) * Math.cos(8 * capT) : 0, wob = captured ? 0 : 0.05 * amb;
-      station.group.position.set(ox + Math.sin(time * 0.7) * wob, 17 + oy + Math.cos(time * 0.55) * wob, lerp(-46, portrait ? -4.4 : -2.2, ap) + near * (portrait ? 3 : 2.6)); station.group.rotation.z = lerp(0.5, 0, ap) + (ox * 0.02); station.port.rotation.z = captured ? damp(station.port.rotation.z, Math.PI / 6, 3, dt) : 0;
+      station.group.position.set(ox + Math.sin(time * 0.7) * wob, 17 + oy + Math.cos(time * 0.55) * wob, lerp(-46, portrait ? -4.4 : -2.2, ap) + near * (portrait ? 3 : 2.6)); station.group.rotation.z = lerp(0.5, 0, ap) + (ox * 0.02); station.hatch.rotation.y = damp(station.hatch.rotation.y, captured && capT > 0.7 ? -2.15 : 0, 3.2, dt); station.port.rotation.z = captured ? damp(station.port.rotation.z, Math.PI / 6, 3, dt) : 0;
     }
     renderer.shadowMap.autoUpdate = p < 0.36 || p > 0.6; renderer.render(scene, cam);
   }
@@ -246,7 +251,8 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     render, resize,
     setThrottle(n: number) { throttle = n; }, setHold(n: number) { hold = n; }, abort() { abort = 0; }, get aborting() { return abort >= 0; },
     select(id: ProjectId) { sel = id; const s = satList.find((x) => x.id === id); if (s) s.vy += 5; }, setHot(g: number, item = "") { hotGroup = g; hotItem = item; }, setGo(i: number, on: boolean) { goT[i] = on ? 1 : 0; },
-    nudge(x: number, y: number) { if (!captured) { dvx = clamp(dvx + x, -2.4, 2.4); dvy = clamp(dvy + y, -2.4, 2.4); } }, undock() { captured = false; aligned = 0; ox = -1.7; oy = 1.1; dvx = dvy = 0; }, relax() { yv *= 0.5; }, recentre() { yaw = damp(yaw, 0, 6, 0.1); },
+    dragPort(dx: number, dy: number, on: boolean) { grab = on; if (!captured) { const u = unitsPerPx(); ox += dx * u; oy -= dy * u; dvx = dvy = 0; } },
+    nudge(x: number, y: number) { if (!captured) { dvx = clamp(dvx + x, -2.4, 2.4); dvy = clamp(dvy + y, -2.4, 2.4); } }, undock() { captured = false; aligned = 0; ox = -1.35; oy = 1.1; dvx = dvy = 0; },
     dispose() { cancelAnimationFrame(raf); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up);
       const seen = new Set<THREE.Texture>(); scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); const ms = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; for (const x of ms) { const t = (x as THREE.MeshStandardMaterial).map; if (t) seen.add(t); x.dispose(); } }); seen.forEach((t) => t.dispose()); eU.map.value.dispose(); env.dispose(); renderer.dispose(); },
   };

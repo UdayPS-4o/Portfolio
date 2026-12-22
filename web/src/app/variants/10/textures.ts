@@ -161,3 +161,12 @@ export function stationTexture(f: Fonts) {
     g.font = `700 74px ${f.worm}`; g.textAlign = "center"; for (const x of [256, 768]) g.fillText("CONTACT", x, 330);
   });
 }
+
+/** The lit cabin behind the docking hatch: rings running back to a bright window. */
+export function cabinTexture() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!;
+  const rings: [number, string][] = [[128, "#7d5a3c"], [118, "#c98f58"], [104, "#f2c98d"], [100, "#a76f43"], [88, "#f6d6a2"], [74, "#fc3d21"], [68, "#ffe6bd"], [54, "#d79a5f"], [50, "#fff2d8"], [30, "#ffffff"]];
+  for (const [r, col] of rings) { g.fillStyle = col; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); }
+  g.strokeStyle = "rgba(90,50,20,.35)"; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.39; g.beginPath(); g.moveTo(128 + Math.cos(a) * 52, 128 + Math.sin(a) * 52); g.lineTo(128 + Math.cos(a) * 126, 128 + Math.sin(a) * 126); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}

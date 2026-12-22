@@ -99,8 +99,10 @@ export function buildRocket(f: Fonts) {
   });
   const p1 = plume(0.95, 1.7, 13, 0, "#fff6d8", "#ff6a1f"); p1.position.y = -0.1; stage1.add(p1);
   const p2 = plume(0.5, 3.4, 9, 1, "#ffffff", "#7fb4ff"); p2.position.y = 9.2; stage2.add(p2);
+  // a hot inner core so the vacuum burn reads against the Earth
+  const core = plume(0.44, 0.95, 5.6, 0, "#fffaf0", "#ff7a32"); core.position.y = 9.24; stage2.add(core);
   root.add(stage1, stage2);
-  return { root, stage1, stage2, halves, gridFins, p1, p2 };
+  return { root, stage1, stage2, halves, gridFins, p1, p2, core };
 }
 
 /** Pad, tower, clamps, horizon furniture. */
@@ -145,7 +147,7 @@ export function buildPad() {
   // water tower, tanks and assembly building
   const wt = mesh(new THREE.SphereGeometry(1.7, 24, 16), M.white); wt.position.set(21, 6.8, -26); g.add(wt);
   flat([0, 1, 2, 3].map((i) => strut(V(21 + Math.cos(i * 1.57) * 2, -3, -26 + Math.sin(i * 1.57) * 2), V(21 + Math.cos(i * 1.57) * 1.1, 6, -26 + Math.sin(i * 1.57) * 1.1), 0.16)), M.white);
-  const tk = [0, 1].map((i) => { const c = new THREE.SphereGeometry(2, 24, 16); c.translate(-30 - i * 6, -1, -40); return c; }); flat(tk, M.white);
+  const tk = [0, 1].map((i) => { const c = new THREE.SphereGeometry(2, 24, 16); c.translate(44 + i * 6, -1, -62); return c; }); flat(tk, M.white);
   flat([box(26, 24, 18, 78, 9, -120), box(12, 9, 12, 58, 1, -116)], M.concrete); flat([box(4, 20, 0.4, 72, 7, -110.8), box(4, 20, 0.4, 84, 7, -110.8)], M.black);
   flat([box(5, 5, 0.3, 78, 15, -110.7)], M.red);
   const fence: THREE.BufferGeometry[] = []; for (let i = 0; i < 40; i++) fence.push(box(0.07, 1.4, 0.07, -39 + i * 2, -2.5, 17)); fence.push(box(80, 0.05, 0.05, 0, -1.9, 17), box(80, 0.05, 0.05, 0, -2.4, 17)); flat(fence, M.grey);

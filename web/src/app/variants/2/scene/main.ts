@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { clamp, createDprGovernor, damp, lerp, smooth, span, type createSound } from "../../_shared/kit";
+import { createReflections } from "../../_shared/three";
 import { buildTruck } from "./truck";
 import { buildWorld, ground } from "./world";
 import { C, HUES, canvas, sign, type Fonts } from "./paint";
@@ -31,7 +32,7 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.8, 900); scene.fog = new THREE.Fog("#ffe9b0", 60, 330);
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(renderer), 0.04); scene.environment = env.texture; pm.dispose();
+  const env = createReflections(renderer, (p) => p.fromScene(new RoomEnvironment(renderer), 0.04), () => [scene]); scene.environment = env.texture;
   const W = buildWorld(f), T = buildTruck(f); scene.add(W.root, T.root);
   T.root.traverse((x) => { const m = (x as THREE.Mesh).material; for (const k of Array.isArray(m) ? m : m ? [m] : []) if (k instanceof THREE.MeshStandardMaterial) k.envMapIntensity = k.metalness > 0.5 ? 1.1 : 0.28; });
   const hemi = new THREE.HemisphereLight("#fff", "#d8a060", 1.7), key = new THREE.DirectionalLight("#fff", 2.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;

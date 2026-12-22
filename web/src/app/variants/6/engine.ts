@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PERSON } from "../_shared/content";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span } from "../_shared/kit";
+import { createReflections } from "../_shared/three";
 import { BRASS, DARKSTEEL, RUBBER, STEEL, YEL, buildBag, strangerBag, type Bag, type Item } from "./bags";
 import { N, STOPS } from "./manifest";
 import { Kit, U, decal, patchReal, realMat, xrayMat, type Mat } from "./xray";
@@ -28,7 +29,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   renderer.shadowMap.enabled = !soft; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.LinearToneMapping; renderer.toneMappingExposure = 0.74;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 90);
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env.texture; pm.dispose();
+  const env = createReflections(renderer, (p) => p.fromScene(new RoomEnvironment(), 0.04), () => [scene]); scene.environment = env.texture;
   scene.add(new THREE.HemisphereLight("#eaf4ff", "#9a9184", 0.55));
   const sun = new THREE.DirectionalLight("#fff1d8", 2.5); sun.position.set(-7, 11, 7); sun.target.position.set(-1.5, 1, 0); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -6, near: 1, far: 30 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;

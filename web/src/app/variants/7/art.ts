@@ -118,9 +118,12 @@ export function createArt(live: HTMLElement, o: Opts) {
     const home = () => (innerWidth < 760 ? 760 : 500); x = tx = home();
     const p = svg.closest<HTMLElement>("[data-poster]")!;
     p.addEventListener("pointermove", (e) => { const [ax, ay] = local(e, svg, 1000, 600); if ((e.target as Element).closest("[data-graphic]")) { tx = clamp(ax, 60, innerWidth < 760 ? 940 : 560); ty = clamp(ay, 180, 460); mx = ax; } else mx = -99; }, on);
-    p.addEventListener("pointerleave", () => { tx = home(); ty = 330; mx = -99; }, on);
+    let linger = 0; // a finger always leaves: keep the lanes where it steered them for a moment
+    p.addEventListener("pointerleave", (e) => { linger = e.pointerType === "mouse" ? 0.01 : 2.4; mx = -99; }, on);
+    p.addEventListener("pointerdown", () => { linger = 0; }, on);
     svg.addEventListener("pointerdown", () => { bump = 0; o.sound.noise({ dur: 0.3, freq: 300, to: 2400, gain: 0.2 }); }, on);
     pieces.push({ poster: poster(svg), update: (dt, time) => {
+      if (linger > 0 && (linger -= dt) <= 0) { tx = home(); ty = 330; }
       const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; for (let q = 0; q < n; q++) { vx += ((tx - x) * 60 - vx * 9) * h; x += vx * h; } y = damp(y, ty, 6, dt); if (bump > -50) bump = bump > 60 ? -99 : bump + dt * 60;
       const amb = o.reduced ? 0 : time, k = `${x.toFixed(1)}|${y.toFixed(1)}|${bump}|${mx.toFixed(0)}`; if (k === key && o.reduced) return; key = k;
       lanes.forEach((l, i) => {
@@ -147,6 +150,30 @@ export function createArt(live: HTMLElement, o: Opts) {
       const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; for (let q = 0; q < n; q++) { v += ((1 - sc) * 240 - v * 14) * h; sc += v * h; } if (o.reduced) sc = 1; w = damp(w, 100, 10, dt);
       const tr = `scale(${sc.toFixed(3)},1)`; if (big.style.transform !== tr) big.style.transform = tr;
     } });
+  }
+
+  /* --- contact: every letter of the address is a three-sided slat ------------ */
+  const mail = live.querySelector<HTMLElement>("[data-fit][href]");
+  if (mail) {
+    const cells = [...mail.querySelectorAll<HTMLElement>("[data-ltr]")].map((el) => ({ el, a: 0, v: 0, goal: 0, wait: 0, home: 0, key: "" }));
+    const turn = (i: number, by: number, wait = 0) => { const c = cells[i]; if (!c) return; c.goal += by; c.wait = Math.max(c.wait, wait); c.home = 2.6 + wait; };
+    let lastAt = -1;
+    mail.addEventListener("pointermove", (e) => {
+      const i = cells.findIndex((c) => c.el.contains(e.target as Node)); if (i < 0 || i === lastAt) return;
+      const from = lastAt < 0 ? i : lastAt, dir = i >= from ? 1 : -1; // a fast hand turns every letter it passed
+      for (let k = lastAt < 0 ? i : from + dir; dir > 0 ? k <= i : k >= i; k += dir) turn(k, 1);
+      lastAt = i; o.sound.tone(240 + i * 28, { dur: 0.05, type: "square", gain: 0.05 });
+    }, on);
+    mail.addEventListener("pointerleave", () => { lastAt = -1; }, on);
+    mail.addEventListener("focus", () => { if (mail.matches(":focus-visible")) cells.forEach((_, i) => turn(i, 1, i * 0.035)); }, on);
+    pieces.push({ poster: "contact", enter: () => { if (!o.reduced) cells.forEach((c, i) => { c.goal = c.a = 0; turn(i, 3, 0.15 + i * 0.06); }); }, update: (dt) => cells.forEach((c) => {
+      if (c.wait > 0) c.wait -= dt; else {
+        if (c.home > 0 && (c.home -= dt) <= 0) c.goal = Math.ceil(c.goal / 3) * 3;
+        if (o.reduced) { c.a = c.goal; } else { const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let q = 0; q < n; q++) { c.v += ((c.goal - c.a) * 130 - c.v * 13) * h; c.a += c.v * h; } }
+        if (Math.abs(c.goal - c.a) < 0.001 && Math.abs(c.v) < 0.01) { c.v = 0; c.a = c.goal = c.goal % 3; }
+      }
+      const k = `translateZ(calc(var(--ap) * -1)) rotateX(${(-120 * c.a).toFixed(1)}deg)`; if (k !== c.key) { c.key = k; c.el.style.transform = k; }
+    }) });
   }
 
   let current = "";

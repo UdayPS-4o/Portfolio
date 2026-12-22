@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { clamp, createDprGovernor, createScrollTimeline, damp, lerp, smooth, startLoop } from "../../_shared/kit";
+import { createReflections } from "../../_shared/three";
 import { atom } from "./atom"; import { chip } from "./chip"; import { city } from "./city"; import { desk } from "./desk"; import { earth } from "./earth"; import { india } from "./india"; import { phone } from "./phone"; import { wire } from "./wire";
 import { EXP, HOLD, LAST, depthAt } from "../journey";
 import type { Ctx, World } from "./util";
@@ -18,9 +19,9 @@ function softwareGL() { try { const g = document.createElement("canvas").getCont
 export function createEngine(o: { canvas: HTMLCanvasElement; stage: HTMLElement; frames: HTMLElement[]; tagEls: Record<string, HTMLElement>; ctx: Ctx; onFrame(f: Frame): void }): Engine {
   const { canvas, ctx } = o, soft = softwareGL(), renderer = new THREE.WebGLRenderer({ canvas, antialias: !soft, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = true;
-  const pm = new THREE.PMREMGenerator(renderer), envT = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose();
   const makers = [earth, india, city, desk, phone, chip, wire, atom], worlds: (World | null)[] = makers.map(() => null), suns: (THREE.DirectionalLight | null)[] = makers.map(() => null);
-  const get = (i: number): World => { const k = i % 8; let w = worlds[k]; if (!w) { w = worlds[k] = makers[k](ctx); if (k > 0) { w.scene.traverse((m) => { const mt = (m as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (mt && !Array.isArray(mt) && mt.isMeshStandardMaterial && (mt.metalness > 0.2 || mt.roughness < 0.25)) { mt.envMap = envT; mt.envMapIntensity = mt.metalness > 0.2 ? 0.7 : 0.25; } const l = m as THREE.DirectionalLight; if (l.isDirectionalLight && l.castShadow) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; suns[k] = l; } }); } } return w; };
+  const env = createReflections(renderer, (p) => p.fromScene(new RoomEnvironment(renderer), 0.04), () => worlds.flatMap((w) => (w ? [w.scene] : [])));
+  const get = (i: number): World => { const k = i % 8; let w = worlds[k]; if (!w) { w = worlds[k] = makers[k](ctx); if (k > 0) { w.scene.traverse((m) => { const mt = (m as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (mt && !Array.isArray(mt) && mt.isMeshStandardMaterial && (mt.metalness > 0.2 || mt.roughness < 0.25)) { mt.envMap = env.texture; mt.envMapIntensity = mt.metalness > 0.2 ? 0.7 : 0.25; } const l = m as THREE.DirectionalLight; if (l.isDirectionalLight && l.castShadow) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; suns[k] = l; } }); } } return w; };
   const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 90), A = new THREE.Matrix4(); cam.up.set(0, 1, 0);
   let W = 1, H = 1, portrait = false, base = 1;
   const tl = createScrollTimeline({ lambda: 6 }), gov = createDprGovernor((d) => { renderer.setPixelRatio(d); renderer.setSize(W, H, false); }, soft ? { max: 0.8, min: 0.55 } : { max: 1.75 });
@@ -83,6 +84,6 @@ export function createEngine(o: { canvas: HTMLCanvasElement; stage: HTMLElement;
     goTo: (s) => tl.goTo(HOLD(s)), select: (s, id) => get(s).select?.(id),
     probe: (s) => { const w = setCam(s, layer(s)); return (w.probe?.() ?? []).map((q) => { v.copy(q.p).project(cam); return { id: q.id, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, s: q.s }; }); },
     dispose() { stop(); clearInterval(idle); window.removeEventListener("resize", size); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pmv); window.removeEventListener("pointerup", pu); window.removeEventListener("pointercancel", pu);
-      for (const w of worlds) w?.scene.traverse((m) => { const q = m as THREE.Mesh; q.geometry?.dispose(); for (const mt of ([] as THREE.Material[]).concat(q.material ?? [])) { for (const x of Object.values(mt)) if (x instanceof THREE.Texture) x.dispose(); mt.dispose(); } }); envT.dispose(); renderer.dispose(); },
+      for (const w of worlds) w?.scene.traverse((m) => { const q = m as THREE.Mesh; q.geometry?.dispose(); for (const mt of ([] as THREE.Material[]).concat(q.material ?? [])) { for (const x of Object.values(mt)) if (x instanceof THREE.Texture) x.dispose(); mt.dispose(); } }); env.dispose(); renderer.dispose(); },
   };
 }

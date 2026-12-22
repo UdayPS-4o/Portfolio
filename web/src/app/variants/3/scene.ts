@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { clamp, createDprGovernor, createSound, damp, lerp, plateau, rng, smooth, span } from "../_shared/kit";
+import { createReflections, warmUp } from "../_shared/three";
 import { CALLOUTS } from "./callouts";
 import { buildParts, SCREW_POS, type Pick } from "./parts";
 import { drawScreen, type ScreenMode } from "./screen";
@@ -31,12 +32,12 @@ const spring = (x = 0) => ({ x, v: 0, to: x, k: 170, c: 14 });
 type Sp = ReturnType<typeof spring>;
 const step = (s: Sp, dt: number) => { const n = dt > 0.03 ? 3 : 1, h = dt / n; for (let i = 0; i < n; i++) { s.v += (-(s.x - s.to) * s.k - s.v * s.c) * h; s.x += s.v * h; } };
 
-function studioEnv(r: THREE.WebGLRenderer) {
+function studioEnv(p: THREE.PMREMGenerator) {
   const s = new THREE.Scene(); s.background = new THREE.Color("#8d8b86");
   const box = (w: number, h: number, i: number, x: number, y: number, z: number, c = "#ffffff") => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
   box(14, 10, 5.5, 0, 14, 2); box(3, 14, 7, -13, 3, 6); box(3, 14, 5, 13, 3, 4); box(1.2, 12, 8, 6, 4, 13); box(10, 3, 4, -4, 5, -13); box(2, 12, 5, -9, 2, -11);
   box(9, 14, 0.04, -13, 0, -4); box(8, 14, 0.05, 12, -2, -6); box(5, 12, 0.05, -2, 0, 15); box(26, 26, 0.55, 0, -12, 0, "#e8dcc4");
-  const p = new THREE.PMREMGenerator(r); const t = p.fromScene(s, 0.02); p.dispose();
+  const t = p.fromScene(s, 0.02);
   s.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
   return t;
 }
@@ -48,7 +49,7 @@ export function createScene(o: SceneOpts) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !weak, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.98;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; let tick = 0;
-  const scene = new THREE.Scene(); const env = studioEnv(renderer); scene.environment = env.texture;
+  const scene = new THREE.Scene(); const env = createReflections(renderer, studioEnv, () => [scene]); scene.environment = env.texture;
   const FOV = 26, T = Math.tan((FOV * Math.PI) / 360);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.4, 120);
   const P = buildParts(o.sans, o.mono);
@@ -282,6 +283,7 @@ export function createScene(o: SceneOpts) {
   Object.assign(canvas, { __probe: probe, __pick: pickAt });
 
   return {
+    /** resolves once every shader is compiled */ ready: warmUp(renderer, scene, camera),
     frame, resize: size,
     /** text folded or unfolded: glide the camera to the new free area */ refit() { regionsTo = o.regions(); },
     get explode() { return eShown; },

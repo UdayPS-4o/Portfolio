@@ -118,3 +118,10 @@ export function shrineGeometry(): THREE.BufferGeometry {
   for (const a of [-1, 1]) for (const b of [-1, 1]) p.push(dome(0.13, a * 0.42, 0.55, b * 0.42));
   return mergeGeometries(p)!;
 }
+
+/** Two leafy lobes on a trunk; the outline is feathered in the shader. */
+export function treeGeometry(): THREE.BufferGeometry {
+  const lobe = (r: number, x: number, y: number, z: number) => { const g = new THREE.IcosahedronGeometry(r, 1); g.deleteAttribute("uv"); g.translate(x, y, z); return g; };
+  const trunk = new THREE.CylinderGeometry(0.06, 0.12, 0.8, 5, 1, true).toNonIndexed(); trunk.deleteAttribute("uv"); trunk.translate(0, 0.4, 0);
+  return mergeGeometries([lobe(0.78, -0.22, 1.25, 0.1), lobe(0.62, 0.46, 1.0, -0.12), trunk])!;
+}

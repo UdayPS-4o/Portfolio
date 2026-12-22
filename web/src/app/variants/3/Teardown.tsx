@@ -90,7 +90,7 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
       const mod = await import("./scene"); try { await Promise.all([document.fonts.load(`800 40px ${sans}`), document.fonts.load(`500 40px ${mono}`)]); await document.fonts.ready; } catch { /* system font is fine */ }
       if (dead) return; measure();
       const poly = Array.from(co.current!.querySelectorAll("polyline")), dots = Array.from(co.current!.querySelectorAll("circle")), labs = Array.from(labels.current!.children) as HTMLElement[];
-      try { scene.current = mod.createScene({ canvas: canvas.current!, sans, mono, reduced, sound, regions: measure, goTo: jump, onEgg: () => setEgg(true), onSkill: setSay, onScrews: () => {}, callouts: poly.map((g, n) => ({ g, dot: dots[n], label: labs[n] })) }); setReady(true); } catch (e) { console.warn("Teardown: 3D view unavailable", e); setGl(false); }
+      try { const made = mod.createScene({ canvas: canvas.current!, sans, mono, reduced, sound, regions: measure, goTo: jump, onEgg: () => setEgg(true), onSkill: setSay, onScrews: () => {}, callouts: poly.map((g, n) => ({ g, dot: dots[n], label: labs[n] })) }); await made.ready; if (dead) return made.dispose(); scene.current = made; setReady(true); } catch (e) { console.warn("Teardown: 3D view unavailable", e); setGl(false); }
     })();
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setEgg(false); }; addEventListener("keydown", esc);
     return () => { dead = true; stop(); sl.removeEventListener("input", onSl); removeEventListener("resize", onRs); removeEventListener("keydown", esc); scene.current?.dispose(); scene.current = null; sound.dispose(); };

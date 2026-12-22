@@ -3,7 +3,7 @@ import { HEADLINE_METRICS, project, role, SKILLS, type Metric } from "../_shared
 import { clamp, createDprGovernor, damp, lerp, prefersReducedMotion, rng, smooth, span, type createSound } from "../_shared/kit";
 import { backPlate, blankPlate, majorPlate, numberPlate, suitPlate } from "./art";
 import { cardMaterial, CH, CW, plateTexture, shared } from "./cardMaterial";
-import { CHAPTERS, chapterAt, FIRST, LAST, MINOR, restAt, SPREAD, STARTS, TOTAL, WORLD } from "./chapters";
+import { CHAPTERS, chapterAt, FIRST, LAST, MINOR, mirrored, restAt, SPREAD, STARTS, TOTAL, WORLD } from "./chapters";
 import type { Fonts, Plate } from "./engrave";
 import { buildRoom } from "./table";
 
@@ -49,8 +49,8 @@ export async function createTable(o: Opts): Promise<TableScene> {
   const geo = new THREE.PlaneGeometry(CW, CH, 14, 22), low = new THREE.PlaneGeometry(CW, CH, 2, 5);
   const heap = new THREE.InstancedMesh(low, cardMaterial(backT, backT), N); heap.castShadow = true; heap.frustumCulled = false; heap.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(heap);
   const mk = (f: THREE.Texture) => { const m = new THREE.Mesh(geo, cardMaterial(f, backT)); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; };
-  type Card = { m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; slot: number; lift: number; num: THREE.Texture | null; pose: Pose };
-  const card = (slot: number): Card => ({ m: mk(backT), slot, lift: 0, num: null, pose: new Pose() });
+  type Card = { m: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; slot: number; lift: number; fx: number; num: THREE.Texture | null; pose: Pose };
+  const card = (slot: number): Card => ({ m: mk(backT), slot, lift: 0, fx: 0, num: null, pose: new Pose() });
   const majors: Card[] = CHAPTERS.map((c, i) => (i >= FIRST && i <= LAST) || i === WORLD ? card(4 + i * 3.6) : null as unknown as Card);
   const suits = SKILLS.map((_, i) => card(10.5 + i * 7)), blank = card(30.5);
 
@@ -75,11 +75,12 @@ export async function createTable(o: Opts): Promise<TableScene> {
 
   /* ---- interaction state ---- */
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 }; let rx = 0, ry = 0, spin = 0, spinV = 0, spinX = 0, spinXV = 0, goal = 0, bend = 0, drag: null | { x: number; y: number; t: number; moved: number; what: "card" | "fan" | "deck" | "none" } = null;
-  let fan = 0.05, fanV = 0, fanGoal = 0.19, active = 0, hover = -1, three = 0, threeOn = false, shufT = 1, lidA = -2.1, lidGoal = -2.1, boxHits = 0, cur = 0, whirl = 0, whirlV = 0;
+  let fan = 0.05, fanV = 0, fanGoal = 0.17, active = 0, hover = -1, peek = -1, three = 0, threeOn = false, shufT = 1, lidA = -2.1, lidGoal = -2.1, boxHits = 0, cur = 0, whirl = 0, whirlV = 0;
   let from = Array.from({ length: N }, (_, i) => i), to = from.slice();
   const ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   const cast = (e: PointerEvent, list: THREE.Object3D[]) => { const b = renderer.domElement.getBoundingClientRect(); nd.set(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); ray.setFromCamera(nd, camera); return ray.intersectObjects(list, false)[0]?.object ?? null; };
   const flick = (g = 0.35) => { sound.noise({ freq: 3400, to: 900, dur: 0.09, gain: g }); sound.noise({ freq: 700, dur: 0.05, gain: g * 0.6, delay: 0.05 }); };
+  const did = (s: string) => { host.dataset.did = s; }; // last thing the hand did, for tests
   const held = () => (cur === WORLD || (cur >= FIRST && cur <= LAST) ? majors[cur] : null);
   const targets: THREE.Object3D[] = [...room.candles.map((c) => c.hit), ...room.coins, room.shell];
   const what = (e: PointerEvent) => {
@@ -97,28 +98,27 @@ export async function createTable(o: Opts): Promise<TableScene> {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = Math.max(8, e.timeStamp - drag.t) / 1000; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp;
       if (drag.what === "card") { spin += dx * 0.011; spinV = clamp((dx * 0.011) / dt, -26, 26); if (e.pointerType === "mouse") { spinX = clamp(spinX + dy * 0.006, -0.9, 0.9); } }
-      if (drag.what === "fan") { fanGoal = clamp(fanGoal + dx * 0.0012, 0.04, 0.4); }
-      if (drag.what === "deck") { const d = dx * 0.005; whirl += d; whirlV = clamp(d / dt, -9, 9); if (Math.abs(d) > 0.03) flick(0.1); }
+      if (drag.what === "fan") { fanGoal = clamp(fanGoal + dx * 0.0012, 0.04, 0.4); did("fan"); }
+      if (drag.what === "deck") { const d = dx * 0.005; whirl += d; whirlV = clamp(d / dt, -9, 9); did("whirl"); if (Math.abs(d) > 0.03) flick(0.1); }
       return;
     }
     if (e.pointerType !== "mouse" || e.target !== renderer.domElement || e.timeStamp - lastCheck < 60) return; lastCheck = e.timeStamp;
     const w = what(e); renderer.domElement.style.cursor = !w ? (cur < SPREAD ? "grab" : "") : w.kind === "card" || w.kind === "fan" ? "grab" : "pointer";
-    hover = w?.kind === "laid" ? w.i : -1;
-    if (w?.kind === "fan" && w.i !== active) { active = w.i; o.suit(active); flick(0.12); }
-    say(!w ? "" : w.kind === "laid" ? `${CHAPTERS[w.i].card}: ${CHAPTERS[w.i].about}` : w.kind === "candle" ? (room.candles[w.i].want ? "Snuff the candle" : "Light the candle") : w.kind === "coin" ? "Toss the coin" : w.kind === "box" ? "Shuffle the deck" : "");
+    hover = w?.kind === "laid" ? w.i : -1; const pk = w?.kind === "fan" ? w.i : -1; if (pk !== peek) { peek = pk; if (pk >= 0) flick(0.12); }
+    say(!w ? "" : w.kind === "laid" ? `${CHAPTERS[w.i].card}: ${CHAPTERS[w.i].about}` : w.kind === "fan" ? (w.i === active ? "Click for the next suit" : `Bring ${SKILLS[w.i].title} to the front`) : w.kind === "candle" ? (room.candles[w.i].want ? "Snuff the candle" : "Light the candle") : w.kind === "coin" ? "Toss the coin" : w.kind === "box" ? "Shuffle the deck" : "");
   };
   const down = (e: PointerEvent) => { const w = what(e); drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0, what: w?.kind === "card" ? "card" : w?.kind === "fan" ? "fan" : cur < SPREAD ? "deck" : "none" }; if (drag.what !== "none") renderer.domElement.setPointerCapture(e.pointerId); };
   const askTilt = () => { const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined; D?.requestPermission?.().catch(() => 0); };
-  const flip = () => { goal += Math.PI; spinV += 7; flick(0.5); };
-  const shuffle = () => { from = to.slice(); for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [to[i], to[j]] = [to[j], to[i]]; } shufT = 0; for (let i = 0; i < 14; i++) sound.noise({ freq: 2200 + Math.random() * 1800, dur: 0.05, gain: 0.3, delay: i * 0.045 }); };
+  const flip = () => { goal += Math.PI; spinV += 7; flick(0.5); did("flip"); };
+  const shuffle = () => { from = to.slice(); for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [to[i], to[j]] = [to[j], to[i]]; } shufT = 0; lidGoal = -2.9; did("shuffle"); for (let i = 0; i < 14; i++) sound.noise({ freq: 2200 + Math.random() * 1800, dur: 0.05, gain: 0.3, delay: i * 0.045 }); };
   const up = (e: PointerEvent) => {
     const d = drag; drag = null; if (!d) return;
-    if (d.what === "card") { if (d.moved < 7) { askTilt(); flip(); } else { goal = Math.round((spin + spinV * 0.32) / Math.PI) * Math.PI; if (Math.abs(spinV) > 5) flick(0.5); } return; }
+    if (d.what === "card") { if (d.moved < 7) { askTilt(); flip(); } else { goal = Math.round((spin + spinV * 0.32) / Math.PI) * Math.PI; did("spin"); if (Math.abs(spinV) > 5) flick(0.5); } return; }
     if (d.moved > 9) return; const w = what(e); if (!w) return;
-    if (w.kind === "fan") { active = w.i; o.suit(w.i); flick(); }
+    if (w.kind === "fan") { active = w.i === active ? (active + 1) % suits.length : w.i; o.suit(active); fanV += 1.6; flick(); did(`suit ${active}`); }
     if (w.kind === "laid") o.goTo(w.i);
-    if (w.kind === "candle") { const c = room.candles[w.i]; c.want = c.want ? 0 : 1; if (c.want) sound.noise({ freq: 5200, dur: 0.25, gain: 0.2 }); else sound.noise({ freq: 900, to: 300, dur: 0.3, gain: 0.3 }); say(""); }
-    if (w.kind === "coin") { const u = room.coins[w.i].userData; u.v = 5.2; u.spin = 17 + Math.random() * 9; for (const [f, t] of [[2100, 0], [3150, 0.01], [2100, 1.05], [2600, 1.2]]) sound.tone(f, { dur: 0.35, gain: 0.08, delay: t }); }
+    if (w.kind === "candle") { const c = room.candles[w.i]; c.want = c.want ? 0 : 1; did(c.want ? "light" : "snuff"); if (c.want) sound.noise({ freq: 5200, dur: 0.25, gain: 0.2 }); else sound.noise({ freq: 900, to: 300, dur: 0.3, gain: 0.3 }); say(""); }
+    if (w.kind === "coin") { const u = room.coins[w.i].userData; did("coin"); u.v = 5.2; u.spin = 17 + Math.random() * 9; for (const [f, t] of [[2100, 0], [3150, 0.01], [2100, 1.05], [2600, 1.2]]) sound.tone(f, { dur: 0.35, gain: 0.08, delay: t }); }
     if (w.kind === "box") { shuffle(); lidGoal = -2.9; if (++boxHits === 3) { boxHits = 0; threeOn = true; o.three(); } }
   };
   const cancel = () => { if (drag?.what === "card") goal = Math.round(spin / Math.PI) * Math.PI; drag = null; };
@@ -143,13 +143,14 @@ export async function createTable(o: Opts): Promise<TableScene> {
   };
   const local = (x: number, y: number, z: number, out: Pose) => { out.p.set(x, y, z).applyQuaternion(camera.quaternion).add(camera.position); out.q.copy(camera.quaternion); return out; };
   const visH = (d: number) => 2 * d * Math.tan((camera.fov * Math.PI) / 360);
-  const read = (out: Pose, live: boolean) => {
+  const DROP = 0.075; // on phones the table sits lower while reading, so the box stays behind the sheet
+  const read = (out: Pose, live: boolean, side = 1) => {
     const d = 4.3, h = visH(d), w = h * camera.aspect;
-    if (portrait) { local(0, h * 0.327, -d, out); out.s = Math.min((h * 0.3) / CH, w * 0.6); }
-    else { local(-w * 0.268, h * 0.035, -d, out); out.s = Math.min((h * 0.78) / CH, w * 0.335); }
-    if (live) twist(out); return out;
+    if (portrait) { local(0, h * (0.342 + DROP), -d, out); out.s = Math.min((h * 0.285) / CH, w * 0.6); }
+    else { local(-w * 0.268 * side, h * 0.035, -d, out); out.s = Math.min((h * 0.78) / CH, w * 0.335); }
+    if (live) twist(out, side); return out;
   };
-  const twist = (out: Pose) => { e1.set(rx + spinX, ry + spin + (portrait ? 0 : 0.1), 0, "XYZ"); out.q.multiply(q1.setFromEuler(e1)); };
+  const twist = (out: Pose, side = 1) => { e1.set(rx + spinX, ry + spin + (portrait ? 0 : 0.1 * side), 0, "XYZ"); out.q.multiply(q1.setFromEuler(e1)); };
   const lay = (i: number, out: Pose) => { const a = i * STEP, s = Math.sin(a), c = Math.cos(a), up = majors[i].lift; out.p.set(s * 3.12, 0.03 + up * 0.55, c * 3.12); M.makeBasis(v1.set(c, 0, -s), v2.set(-s, 0, -c), UPY); out.q.setFromRotationMatrix(M); out.q.multiply(q1.setFromAxisAngle(RX, up * 0.35)); out.s = 1.16; return out; };
   const put = (c: Card, p: Pose) => { c.m.position.copy(p.p); c.m.quaternion.copy(p.q); c.m.scale.setScalar(p.s); };
 
@@ -157,7 +158,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
   const frame = (dt: number, time: number, pIn: number) => {
     if (dead) return;
     let p = pIn; if (reduced) p = restAt(chapterAt(pIn));
-    P0 = p; const x = p * TOTAL; const c = chapterAt(p); if (c !== cur) { cur = c; spin = spinV = spinX = goal = 0; hover = -1; if (started) flick(0.4); }
+    P0 = p; const x = p * TOTAL; const c = chapterAt(p); if (c !== cur) { cur = c; spin = spinV = spinX = goal = 0; hover = peek = -1; if (started) flick(0.4); }
     clock = reduced ? 3 : time; 
 
     /* camera */
@@ -165,10 +166,10 @@ export async function createTable(o: Opts): Promise<TableScene> {
     const over = smooth(span(x, STARTS[SPREAD] - 0.36, STARTS[SPREAD] + 0.16)), fin = smooth(span(x, STARTS[WORLD] - 0.3, STARTS[WORLD] + 0.2)), open = smooth(span(x, 0.1, STARTS[1] + 0.05));
     ptr.x = damp(ptr.x, ptr.tx, 5, dt); ptr.y = damp(ptr.y, ptr.ty, 5, dt);
     const drift = (x - STARTS[cur]) * 0.13, az = Math.min(ci, 11) * STEP + drift * (1 - over) + (reduced ? 0 : ptr.x * 0.035) + fin * 0.35 - 0.0 * STEP;
-    const el = lerp(lerp(0.17, 0.25, open), 1.562, over) + ptr.y * 0.02 * (1 - over), far = portrait ? lerp(25.5, 18.5, fin) : lerp(13.7, 13.3, fin), dist = lerp(lerp(portrait ? 13.6 : 7.3, 7.9, open), far, over);
-    const ty = lerp(lerp(portrait ? 1.9 : 1.98, 1.8, open), 0, over);
+    const el = lerp(lerp(0.17, 0.25, open), 1.562 - fin * (portrait ? 0.5 : 0.78), over) + ptr.y * 0.02 * (1 - over + fin), far = portrait ? lerp(25.5, 19, fin) : lerp(13.7, 12.2, fin), dist = lerp(lerp(portrait ? 13.6 : 7.3, 7.9, open), far, over);
+    const ty = lerp(lerp(portrait ? 1.9 : 1.98, 1.8, open), fin * (portrait ? 0 : 0.6), over);
     camera.position.set(Math.sin(az) * Math.cos(el) * dist, ty + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist); camera.lookAt(0, ty, 0);
-    const ox = portrait ? 0 : lerp(-0.215 * (1 - open), 0.215, over), oy = portrait ? lerp(0.325 * (1 - open), 0.29, over) : 0;
+    const ox = portrait ? 0 : lerp(-0.215 * (1 - open), 0.215, over), oy = portrait ? lerp(lerp(0.325, -DROP, open), 0.29, over) : 0;
     camera.setViewOffset(vw, vh, ox * vw, oy * vh, vw, vh); camera.updateMatrixWorld();
     camXZ.set(camera.position.x, 0, camera.position.z); if (over > 0) camXZ.multiplyScalar(1).add(v1.set(Math.sin(az), 0, Math.cos(az)).multiplyScalar(over * 5));
 
@@ -199,13 +200,13 @@ export async function createTable(o: Opts): Promise<TableScene> {
       if (a <= 0) k.pose.copy(slot(k.slot, A));
       else if (b >= 1) lay(i, k.pose);
       else {
-        if (isW) { B.p.set(0, 2.75, 0); B.q.copy(camera.quaternion); B.s = 1.62; if (mine) twist(B); } else read(B, mine);
+        if (isW) { B.p.set(Math.sin(az) * 1.5, portrait ? 2.5 : 2.15, Math.cos(az) * 1.5); B.q.copy(camera.quaternion); B.s = portrait ? 1.62 : 1.85; if (mine) twist(B); } else read(B, mine, mirrored(i) ? -1 : 1);
         if (b > 0) { lay(i, Cc); k.pose.mix(B, Cc, b); k.pose.p.addScaledVector(UPY, Math.sin(b * Math.PI) * 0.7); k.pose.q.multiply(q1.setFromAxisAngle(RX, Math.sin(b * Math.PI) * 0.5 - (b < 1 ? b * PI2 : 0))); }
         else { slot(k.slot, A); k.pose.mix(A, B, a); if (!isW) { const z = Math.sin(a * Math.PI); k.pose.p.addScaledVector(UPY, z * 0.5); } k.pose.q.multiply(q1.setFromAxisAngle(UPY, (1 - a) * PI2 * 1.5)); }
       }
       const turn = Math.sin(a * Math.PI) + Math.sin(b * Math.PI);
       u.uBend.value = 0.1 + turn * 0.55 + (mine ? bend : 0) - (b >= 1 ? 0.07 : 0); u.uLift.value.set(0.3 + k.lift * 0.6, (b >= 1 ? 0.3 + k.lift * 0.6 : -0.12)); u.uGlow.value = k.lift; u.uBack.value = !isW && a > 0.97 && b < 0.5 && k.num ? k.num : backT;
-      if (three > 0 && (i === 2 || i === 4)) { deal(i === 2 ? -1 : 0, B); k.pose.mix(A.copy(k.pose), B, smooth(three)); }
+      if (three > 0 && (i === 2 || i === 4)) { deal(i === 2 ? -1 : 0, B); k.pose.mix(A.copy(k.pose), B, smooth(three)); } else if (three > 0 && mine) k.pose.s *= 1 - smooth(three) * 0.999; // the held card steps aside
       put(k, k.pose);
     }
     if (three > 0.001) { slot(0, A); deal(1, B); blank.pose.mix(A, B, smooth(three)); blank.pose.q.multiply(q1.setFromAxisAngle(UPY, (1 - smooth(three)) * PI2)); put(blank, blank.pose); blank.m.visible = true; } else blank.m.visible = false;
@@ -215,12 +216,12 @@ export async function createTable(o: Opts): Promise<TableScene> {
     suits.forEach((k, i) => {
       const a = smooth(span(x, sa - 0.42 + i * 0.05, sa + i * 0.05)), b = smooth(span(x, se - 0.46 + i * 0.04, se - 0.12 + i * 0.04)); slot(k.slot, A);
       if (a <= 0 || b >= 1) { k.pose.copy(A); } else {
-        const d = 4.5, h = visH(d), w = h * camera.aspect, size = portrait ? Math.min((h * 0.27) / CH, w * 0.4) : Math.min((h * 0.44) / CH, w * 0.182), up = i === active ? 1 : 0; k.lift = damp(k.lift, up, 11, dt);
-        const an = -(i - 2) * fan * 1.15, L = size * CH * 1.25, cx = portrait ? 0 : -w * 0.268, cy = portrait ? h * 0.32 : h * 0.06;
-        local(cx - Math.sin(an) * L, cy + (Math.cos(an) - 1) * L + k.lift * size * 0.16, -d + i * 0.045 + k.lift * 0.42, B); B.s = size * (1 + k.lift * 0.07); e1.set(rx * 0.7, ry * 0.7 + 0.06, an, "XYZ"); B.q.multiply(q1.setFromEuler(e1));
+        const d = 4.5, h = visH(d), w = h * camera.aspect, size = portrait ? Math.min((h * 0.27) / CH, w * 0.4) : Math.min((h * 0.44) / CH, w * 0.182), front = i === active; k.lift = damp(k.lift, front ? 1 : 0, 9, dt); k.fx = damp(k.fx, front ? 0 : ((i < active ? i : i - 1) - 1.5) * 1.42, 9, dt);
+        const nudge = i === peek && !front ? 1 : 0, an = -k.fx * fan * 1.15, L = size * CH * 1.25, cx = portrait ? 0 : -w * 0.268, cy = portrait ? h * (0.255 + DROP) : h * 0.075;
+        local(cx - Math.sin(an) * L, cy + (Math.cos(an) - 1) * L - k.lift * size * (portrait ? 0 : 0.1) + nudge * size * 0.1, -d + i * 0.05 + k.lift * 0.45, B); B.s = size * (0.94 + k.lift * 0.2); e1.set(rx * 0.7, ry * 0.7 + 0.06, an, "XYZ"); B.q.multiply(q1.setFromEuler(e1));
         if (b > 0) { k.pose.mix(B, A, b); k.pose.q.multiply(q1.setFromAxisAngle(UPY, b * PI2)); } else { k.pose.mix(A, B, a); k.pose.q.multiply(q1.setFromAxisAngle(UPY, (1 - a) * PI2)); }
       }
-      k.m.material.uniforms.uBend.value = 0.12 + Math.sin(a * Math.PI) * 0.5 + fanV * 0.12; k.m.material.uniforms.uLift.value.set(0.3, 0.3 + k.lift * 0.3); put(k, k.pose);
+      k.m.material.uniforms.uBend.value = 0.12 + Math.sin(a * Math.PI) * 0.5 + fanV * 0.12; k.m.material.uniforms.uLift.value.set(0.1, i === peek ? 0.3 : 0.1); k.m.material.uniforms.uGlow.value = i === peek && i !== active ? 0.7 : 0; if (three > 0) k.pose.s *= 1 - smooth(three) * 0.999; put(k, k.pose);
     });
 
     for (const m of room.coins) { const u = m.userData; if (u.v !== 0 || m.position.y > 0.025) { u.v -= 9.8 * sub; m.position.y += u.v * sub; u.turn += u.spin * sub; if (m.position.y <= 0.024) { m.position.y = 0.024; if (Math.abs(u.v) > 1) { u.v = -u.v * 0.3; u.spin *= 0.5; } else { u.v = 0; u.turn = Math.round(u.turn / Math.PI) * Math.PI; } } m.rotation.x = u.turn; } }
