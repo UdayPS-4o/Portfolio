@@ -81,7 +81,7 @@ export function buildWorld(f: Fonts) {
     for (const s of [-1, 1]) { box(g, 1.1, 6.4, 1.1, M.cream, s * 6.5, 3.1, 0); for (let i = 0; i < 5; i++) box(g, 1.2, 0.42, 1.2, hue[(i + 1) % 5], s * 6.5, 0.5 + i * 1.3, 0, false); }
     const mg = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.2, 0), M.gold, 96); for (let i = 0; i < 96; i++) { const k = (i / 16) | 0, t = (i % 16) / 16; mg.setMatrixAt(i, m4.makeTranslation(-6 + (k + t) * 2, 6.05 - Math.sin(t * Math.PI) * 0.75, 0.3)); mg.setColorAt(i, col.set(i % 2 ? "#ff8a00" : "#ffd000")); } g.add(mg);
     // km stone
-    const kg = at(st.d + (front ? -1.5 : -5), ro.id === "delivo" ? -5.9 : ro.id === "tradyon" ? 6.1 : 6.2, 0, front ? 0 : Math.PI), sh = new THREE.Shape(); sh.moveTo(-0.6, 0); sh.lineTo(-0.6, 1.3); sh.absarc(0, 1.3, 0.6, Math.PI, 0, true); sh.lineTo(0.6, 0);
+    const kg = at(st.d + (ro.id === "delivo" ? 3 : ro.id === "akin" ? 4 : -5), ro.id === "akin" ? -6.1 : 6.1, 0, front ? 0 : Math.PI), sh = new THREE.Shape(); sh.moveTo(-0.6, 0); sh.lineTo(-0.6, 1.3); sh.absarc(0, 1.3, 0.6, Math.PI, 0, true); sh.lineTo(0.6, 0);
     const kG = new THREE.ExtrudeGeometry(sh, { depth: 0.35, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2 }); const u = kG.attributes.uv, p = kG.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i) / 1.28 + 0.5, p.getY(i) / 1.92);
     const km = new THREE.Mesh(kG, [lam("#fff", stoneArt(f, ro.company, yrs[ro.id])), M.gold]); km.castShadow = true; km.scale.setScalar(1.25); km.userData.act = "ring" + bells.length; hits.push(km); kg.add(km); bells.push({ o: km, a: 0, v: 0 });
   }
@@ -118,6 +118,7 @@ export function buildWorld(f: Fonts) {
   /* a cow or two */
   for (const [d, o, yw] of [[102, 9.5, 2.4], [250, -9, 1], [598, -8.4, 0.6], [688, 8, 2.2]] as const) { const g = at(d, o, 0, yw); g.position.y = ground(d, o); const cw = o > 0 ? M.cream : lam("#c98a5a"); box(g, 0.8, 0.8, 1.7, cw, 0, 1.15, 0); box(g, 0.44, 0.5, 0.62, cw, 0, 1.6, -1.1); box(g, 0.3, 0.3, 0.5, M.wood, 0, 1.65, 0.1, false); for (const x of [-0.28, 0.28]) { for (const z of [-0.65, 0.65]) box(g, 0.18, 0.8, 0.18, cw, x, 0.4, z); const h = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.4, 6), M.pink); h.position.set(x * 0.7, 2, -1); h.rotation.z = -x; g.add(h); } const gl = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.09, 6, 14), M.gold); gl.position.set(0, 1.45, -0.72); g.add(gl); }
   mergeStatic(root, new Set<THREE.Object3D>([terr, gate, ...swingers.map((x) => x.o), ...bells.map((b) => b.o)]), 90);
+  for (const g of [gate, ...swingers.map((x) => x.o)]) mergeStatic(g, new Set(), 0, true);
   return { root, flowers, fl, FN, swingers, bells, strings, LN, gate, clouds, hits, far, water: root.getObjectByName("water") as THREE.Mesh, win };
 }
 export const clamp01 = clamp;

@@ -39,7 +39,7 @@ export default function Client({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), mini = useRef<HTMLSpanElement>(null);
   const boards = useRef<(HTMLElement | null)[]>([]);
   const api = useRef<SceneApi | null>(null), line = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null);
-  const [near, setNear] = useState(0), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [copied, setCopied] = useState(false), [pick, setPick] = useState(-1);
+  const [near, setNear] = useState(0), [flat, setFlat] = useState(false), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [copied, setCopied] = useState(false), [pick, setPick] = useState(-1);
   const [st, setSt] = useState<SceneState>({ doors: false, lights: false, dancing: false });
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function Client({ fonts }: { fonts: string }) {
       api.current?.frame(dt, t, p, tl.velocity);
     });
     (async () => {
-      if (!hasWebGL() || !cv.current || !root.current) return;
+      if (!hasWebGL()) { setFlat(true); return; } if (!cv.current || !root.current) return;
       const cs = getComputedStyle(root.current), fam = (n: string) => cs.getPropertyValue(n).trim();
       const f = { shri: fam("--f-shri"), yatra: fam("--f-yatra"), mukta: fam("--f-mukta") };
       const ok = (x: Promise<unknown>) => x.catch(() => undefined);
@@ -70,14 +70,14 @@ export default function Client({ fonts }: { fonts: string }) {
       const a = await m.createScene(cv.current, f, so, { reduced, onState: setSt, onPick: setPick });
       if (dead) return a.dispose();
       api.current = a; setReady(true);
-    })().catch((e) => console.warn("Scene did not start", e));
+    })().catch((e) => { setFlat(true); console.warn("Scene did not start", e); });
     return () => { dead = true; stop(); api.current?.dispose(); api.current = null; so.dispose(); };
   }, []);
 
   const go = useCallback((i: number) => line.current?.goTo(STOPS[Math.max(0, Math.min(STOPS.length - 1, i))].p), []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const k = e.key.toLowerCase();
       if (k === "h") api.current?.horn(); if (k === "l") api.current?.lights(); if (k === "o") api.current?.doors();
       if (e.key === "ArrowRight") go(near + 1); if (e.key === "ArrowLeft") go(near - 1); if (e.key === "Escape") { api.current?.pick(-1); setPick(-1); }
@@ -86,7 +86,7 @@ export default function Client({ fonts }: { fonts: string }) {
   }, [go, near]);
 
   const toggleSound = () => { const v = !sound; snd.current?.setOn(v); setSound(v); if (v) snd.current?.tone(660, { dur: 0.2, gain: 0.2, delay: 0.05 }); };
-  const copy = async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(990, { dur: 0.25, gain: 0.2 }); window.setTimeout(() => setCopied(false), 2200); } };
+  const copy = async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(990, { dur: 0.25, gain: 0.2 }); window.setTimeout(() => setCopied(false), 3200); } else { const link = root.current?.querySelector("#contact a"); if (link) window.getSelection()?.selectAllChildren(link); } };
   const choose = (i: number) => { const n = pick === i ? -1 : i; setPick(n); api.current?.pick(n); };
 
   const Board = (i: number, children: ReactNode, cls = "") => (
@@ -97,7 +97,7 @@ export default function Client({ fonts }: { fonts: string }) {
   const nav = STOPS.map((x, i) => ({ ...x, i })).filter((x, i) => i === 0 || STOPS[i - 1].group !== x.group);
 
   return (
-    <main ref={root} className={`${fonts} ${s.root}`} data-variant="2" data-ready={ready || undefined}>
+    <main ref={root} className={`${fonts} ${s.root}`} data-variant="2" data-ready={ready || undefined} data-flat={flat || undefined}>
       <div className={s.track} aria-hidden="true" />
       <canvas ref={cv} className={s.canvas} aria-hidden="true" />
       <div className={s.stage}>

@@ -13,6 +13,8 @@ const ICON: Record<string, string> = {
   ehr: "M5 9h14l2 11H3zM9 9V6h6v3M12 12v5M9.5 14.5h5", ecommerce: "M5 8h14l1 12H4zM9 11V6a3 3 0 0 1 6 0v5", ticketing: "M3 7h18v13H3zM3 11h18M7 9v4M17 9v4", copytrading: "M3 7h18v12H3zM15 11h6v4h-6z", skills: "M2 10h20l-2 9H4zM7 10V7h4v3M14 10V6h3v4", contact: "M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM15 7v10",
 };
 
+const Key = ({ l, v, act }: { l: string; v: boolean; act(): void }) => <button type="button" className={s.key} aria-pressed={v} onClick={act}><i aria-hidden="true" />{l}</button>;
+
 export default function Scan({ font }: { font: string }) {
   const cv = useRef<HTMLCanvasElement>(null), label = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), marker = useRef<HTMLElement>(null), list = useRef<HTMLOListElement>(null), egg = useRef<HTMLDivElement>(null);
   const eng = useRef<Engine | null>(null), tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null), speed = useRef(0);
@@ -26,10 +28,10 @@ export default function Scan({ font }: { font: string }) {
 
   useEffect(() => {
     const t = (tl.current = createScrollTimeline({ lambda: 6 })), S = (snd.current = createSound("v6-sound", 0.5));
-    let dead = false, last = -1, carry = 0, rollT = 0;
+    let dead = false, goal = 0, goalT = -1e9, last = -1, carry = 0, rollT = 0;
     const L = ring.current!, lens = { x: 0, y: 0, r: 0, tr: 0, free: false };
     // until someone grabs it, the lens rests somewhere worth looking at
-    const home = (i: number, k: number) => { const p = innerWidth / innerHeight < 0.85, hx = innerWidth * (p ? (i === 0 ? 0.3 : 0.17) : i === 0 ? 0.31 : 0.125), hy = innerHeight * (p ? (i === 0 ? 0.42 : 0.36) : i === 0 ? 0.42 : 0.57); lens.x += (hx - lens.x) * k; lens.y += (hy - lens.y) * k; lens.tr = p ? 48 : clamp(innerHeight * 0.108, 66, 100); };
+    const home = (i: number, k: number) => { const p = innerWidth / innerHeight < 0.85, q = eng.current?.spot(i), hx = clamp(q?.x ?? innerWidth * 0.3, 58, innerWidth * (p ? 0.85 : 0.6)), hy = clamp(q?.y ?? innerHeight * 0.42, p ? 116 : 170, innerHeight * (p ? (i ? 0.36 : 0.46) : 0.68)); lens.x += (hx - lens.x) * k; lens.y += (hy - lens.y) * k; lens.tr = p ? 48 : clamp(innerHeight * 0.108, 66, 100); };
     home(0, 1);
     const wh = () => { lens.x = clamp(lens.x, 30, window.innerWidth - 30); lens.y = clamp(lens.y, 60, window.innerHeight - 40); };
     window.addEventListener("resize", wh);
@@ -60,9 +62,9 @@ export default function Scan({ font }: { font: string }) {
       if (e) { if (!lens.free) home(near, prefersReducedMotion() ? 1 : 1 - Math.exp(-5 * dt)); lens.r += (lens.tr - lens.r) * (1 - Math.exp(-7 * dt)); e.lens.x = lens.x; e.lens.y = lens.y; e.lens.r = lens.r; L.style.transform = `translate3d(${lens.x}px,${lens.y}px,0)`; L.style.setProperty("--r", `${lens.r}px`); e.frame(dt, time, p); }
     });
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setMenu(false); setDesk(false); setOpen(false); eng.current?.pick(Math.max(1, last), null); setScreening(0); return; }
+      if (e.key === "Escape") { setMenu(false); setDesk(false); setOpen(false); eng.current?.pick(Math.max(1, last), null); eng.current?.peek(Math.max(1, last), null); setPk(null); setHov(null); setScreening(0); return; }
       const el = e.target as HTMLElement; if (e.altKey || e.metaKey || e.ctrlKey || el.closest("[data-keys]")) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); go(Math.round(t.target * (N - 1)) + (e.key === "ArrowRight" ? 1 : -1)); }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const now = performance.now(), from = now - goalT < 1200 ? goal : Math.round(t.target * (N - 1)); goal = clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, N - 1); goalT = now; go(goal); }
     };
     window.addEventListener("keydown", key);
     return () => { dead = true; stop(); window.removeEventListener("keydown", key); window.removeEventListener("resize", wh); eng.current?.dispose(); eng.current = null; S.dispose(); };
@@ -96,7 +98,6 @@ export default function Scan({ font }: { font: string }) {
 
   const f = hov ?? pk, thing = f ? STOPS[f.stop].things.find((t) => t.id === f.id) : null;
   const flip = (m: Partial<typeof mode>) => { setMode((o) => ({ ...o, ...m })); click(); };
-  const Key = ({ l, v, act }: { l: string; v: boolean; act(): void }) => <button type="button" className={s.key} aria-pressed={v} onClick={act}><i aria-hidden="true" />{l}</button>;
 
   return (
     <div className={s.root} data-variant="6" data-gl={ready ? "on" : failed ? "off" : "wait"} data-invert={mode.invert}>
@@ -107,7 +108,7 @@ export default function Scan({ font }: { font: string }) {
         <i ref={marker} className={s.marker} aria-hidden="true" />
       </nav>
 
-      <Panels on={on} open={open} setOpen={setOpen} picked={pk?.id ?? null} pick={(id) => { eng.current?.pick(on, id); if (!eng.current) setPk(id ? { stop: on, id } : null); }} peek={(id) => eng.current?.peek(on, id)} go={go} copy={copy} copied={copied} />
+      <Panels on={on} open={open} setOpen={setOpen} picked={pk?.id ?? null} noGl={failed} pick={(id) => { setOpen(false); eng.current?.pick(on, id); if (!eng.current) setPk(id ? { stop: on, id } : null); }} peek={(id) => eng.current?.peek(on, id)} go={go} copy={copy} copied={copied} />
 
       <div ref={label} className={s.label} data-on={!!thing && ready} data-pin={!!pk} role="status">{thing && <div><b>{thing.name}</b>{pk && !(hov && hov.id !== pk.id) && <p>{thing.note}</p>}</div>}</div>
 

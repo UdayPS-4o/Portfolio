@@ -49,7 +49,7 @@ export default function Machine({ fonts }: { fonts: string }) {
 
   const toggleSound = () => { const v = !sound; snd.current?.setOn(v); setSound(v); if (v) snd.current?.tone(784, { dur: 0.4, gain: 0.2 }); };
   const copy = <button type="button" className={s.copy} onClick={async () => { if (await copyText(PERSON.email)) { setCopied(true); setTimeout(() => setCopied(false), 1800); } }}>{copied ? "Copied" : "Copy email"}</button>;
-  const play = (i: number) => { if (i === 10) engine.current?.drop(); else engine.current?.poke(i); };
+  const play = (i: number) => engine.current?.poke(i);
 
   return (
     <div ref={root} data-variant="8" className={`${s.root} ${fonts}`} data-flat={flat || undefined} data-ready={ready || undefined}>
@@ -64,7 +64,7 @@ export default function Machine({ fonts }: { fonts: string }) {
               <span className={s.rods} aria-hidden="true" />
               <div className={s.board}><i className={s.screws} aria-hidden="true" />
                 <div className={s.body}>{p}</div>
-                {!flat && <div className={s.play}><button type="button" onClick={() => play(i)}>{PLAY[i].do}</button><span>{i === 0 ? "Scroll to roll the marble." : PLAY[i].hint}</span></div>}
+                {!flat && <div className={s.play}><button type="button" onClick={() => play(i)}>{PLAY[i].do}</button><span>{PLAY[i].hint}</span></div>}
               </div>
             </section>
           ))}

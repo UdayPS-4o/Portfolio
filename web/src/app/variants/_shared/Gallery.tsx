@@ -9,6 +9,7 @@ import s from "./gallery.module.css";
 const COUNT = VARIANTS.length;
 const KEY = "udayps:variant-shortlist";
 const STEP = 34; // degrees between neighbours on the ring
+const TALL = "(max-width: 900px) and (orientation: portrait)"; // tall phone cards; same query as gallery.module.css
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const GROUND = VARIANTS.map((v) => rgb(v.ground));
@@ -65,6 +66,10 @@ export default function Gallery() {
       tx = (e.clientX / window.innerWidth) * 2 - 1;
       ty = (e.clientY / window.innerHeight) * 2 - 1;
     };
+    let cardWidth = 0, tall = false;
+    const measure = () => { cardWidth = cards.current[0]?.offsetWidth ?? 0; tall = window.matchMedia(TALL).matches; };
+    measure();
+    window.addEventListener("resize", measure);
     window.addEventListener("pointermove", move, { passive: true });
     const stop = startLoop((dt) => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -81,7 +86,8 @@ export default function Gallery() {
       el.style.setProperty("--ink", `rgb(${blend(INK, at)})`);
       el.style.setProperty("--text", luma(g) > 0.45 ? "#141416" : "#ffffff");
       const width = window.innerWidth;
-      const radius = width < 760 ? width * 1.15 : Math.min(width * 0.92, 1500);
+      // On phones the ring is sized from the card, so the neighbours always peek in.
+      const radius = tall ? cardWidth * 1.62 : Math.min(width * 0.92, 1500);
       for (let i = 0; i < COUNT; i++) {
         const c = cards.current[i];
         if (!c) continue;
@@ -99,7 +105,7 @@ export default function Gallery() {
       const near = clamp(Math.round(at), 0, COUNT - 1);
       if (near !== shown) { shown = near; setActive(near); }
     });
-    return () => { stop(); window.removeEventListener("pointermove", move); };
+    return () => { stop(); window.removeEventListener("pointermove", move); window.removeEventListener("resize", measure); };
   }, [flat]);
 
   useEffect(() => {
@@ -144,12 +150,16 @@ export default function Gallery() {
                 onFocus={() => { if (!flat && i !== active) goTo(i); }}
                 onClick={(e) => { if (!flat && i !== active) { e.preventDefault(); goTo(i); } }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/variants/previews/${x.n}.webp`} alt="" width={1280} height={720} draggable={false}
-                  loading={i < 3 ? "eager" : "lazy"}
-                  onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
-                />
+                {/* Upright phones and tablets get a tall picture of the phone version, everything else the desktop frame. */}
+                <picture>
+                  <source media={TALL} srcSet={`/variants/previews/${x.n}-phone.webp`} width={585} height={1140} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/variants/previews/${x.n}.webp`} alt="" width={1440} height={810} draggable={false}
+                    loading={i < 3 ? "eager" : "lazy"}
+                    onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+                  />
+                </picture>
               </a>
               <div className={s.flatText}>
                 <h2>{x.name}</h2>

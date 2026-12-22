@@ -20,6 +20,8 @@ export type World = {
   move?(ray: THREE.Raycaster, dx: number, dy: number): void;
   up?(moved: number): void;
   select?(id: string): void;
+  /** Named things you can grab, in world space, with a number that changes when they react. The interaction tests aim with it. */
+  probe?(): { id: string; p: THREE.Vector3; s: number }[];
   tags?: { id: string; pos: THREE.Vector3; show: boolean }[];
 };
 export const canvas = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {

@@ -34,7 +34,7 @@ export function earth(ctx: Ctx): World {
         const al = Math.abs(lat);
         const dry = clamp(1 - Math.abs(al - 23) / 13) * (lon > -20 && lon < 75 ? 1 : 0.45) + (n - 0.5) * 1.3;
         const ice = smooth((al - 60 + (n - 0.5) * 26) / 12), hi = clamp((noise(x / 14 + 40, y / 14, 4) - 0.55) * 3);
-        const him = lon > 72 && lon < 100 && lat > 27 && lat < 37 ? 0.75 * n + 0.25 : 0;
+        const him = lon > 68 && lon < 104 ? clamp((n - 0.3) * 3.2) * smooth((1 - Math.abs(lat - (28.2 + Math.pow(Math.max(0, 90 - lon) / 18, 1.5) * 7.4)) / 4.2) * 1.5) * smooth((lon - 69) / 5) * smooth((103 - lon) / 7) : 0;
         let r = 88, gg = 138, b = 74; const t = clamp(dry);
         r += (226 - r) * t; gg += (180 - gg) * t; b += (104 - b) * t;
         r -= hi * 34; gg -= hi * 30; b -= hi * 22;
@@ -124,6 +124,7 @@ export function earth(ctx: Ctx): World {
     down(ray) { const h = pick(ray); if (h) { world.select!(h); return true; } if (!ray.intersectObject(ball).length) return false; drag = true; vx = vy = 0; goY = null; return true; },
     move(_r, dx, dy) { if (!drag) return; const k = 0.0042; ry += dx * k; rx = clamp(rx + dy * k, -1, 1); vy = vy * 0.6 + dx * k * 60 * 0.4; vx = vx * 0.6 + dy * k * 60 * 0.4; },
     up() { drag = false; vy = clamp(vy, -9, 9); vx = clamp(vx, -4, 4); },
+    probe: () => [{ id: "globe", p: new THREE.Vector3(-0.9, -1.3, 1.2), s: ry }, ...tags.filter((a) => a.show).map((a) => ({ id: `pin:${a.id}`, p: a.pos.clone(), s: hot === a.id ? 1 : 0 }))],
     select(id) {
       const [lon, lat] = CITIES[id]; const y = ((75.86 - lon) * Math.PI) / 180; goY = y + Math.round((ry - y) / (Math.PI * 2)) * Math.PI * 2; goX = ((lat - 22.72) * Math.PI) / 180; vy = vx = 0; hot = id;
       const p = pins.find((x) => x.id === id); if (p) p.v += 9; ctx.sfx.pop(); ctx.emit("city", id);

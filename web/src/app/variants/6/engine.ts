@@ -36,7 +36,6 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   const beacon = new THREE.PointLight("#ff7a1a", 0, 9, 1.6); beacon.position.set(-0.6, 4.9, 1.3); scene.add(beacon);
   const shared = { real: realMat(), xray: xrayMat() }, shells = { real: realMat(), xray: xrayMat() };
   shared.real.side = shared.xray.side = THREE.FrontSide; // closed solids: one layer is enough, and far cheaper
-  const portrait = window.innerWidth / window.innerHeight < 0.85;
 
   const cvs = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")!); return c; };
   const std = (tex: THREE.Texture | null, p: THREE.MeshStandardMaterialParameters) => patchReal(new THREE.MeshStandardMaterial({ map: tex, ...p }), false);
@@ -82,8 +81,8 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   for (let i = 0; i < 15; i++) { const x = -30 + i * 4 + 1.6; for (const z of [-1.2, 1.2]) bk.box(0.12, 0.6, 0.12, [x, 0.3, z], { ...DARKSTEEL, k: 0.4 }).box(0.34, 0.04, 0.26, [x, 0.02, z], DARKSTEEL); bk.box(0.07, 0.07, 2.4, [x, 0.2, 0], { ...STEEL, k: 0.35 }); }
   for (const x of [-10, 4.6, 12]) bk.box(0.8, 0.44, 0.7, [x, 0.3, 0.35], { c: "#3fa34d", x: "g", k: 0.35, r: 0.5 }, 0.05).cyl(0.16, 0.16, 0.7, [x, 0.3, 0.35], { ...DARKSTEEL, x: "d", k: 0.7 }, [0, 0, Math.PI / 2]).tor(0.2, 0.05, [x + 0.46, 0.34, 0.35], BRASS, [0, Math.PI / 2, 0]);
   add(bk);
-  const rk = new Kit(); rk.cyl(0.17, 0.17, 2.7, [0, 0, 0], { ...STEEL, k: 0.3 }, [Math.PI / 2, 0, 0], 14).cyl(0.045, 0.045, 3.0, [0, 0, 0], { ...DARKSTEEL, x: "d", k: 0.5 }, [Math.PI / 2, 0, 0], 8);
-  for (let i = 0; i < 3; i++) rk.cyl(0.03, 0.03, 2.78, [Math.cos(i * 2.094) * 0.1, Math.sin(i * 2.094) * 0.1, 0], { ...DARKSTEEL, c: "#ffcc00", k: 0.5, m: 0.1 }, [Math.PI / 2, 0, 0], 6);
+  const rk = new Kit(); rk.cyl(0.17, 0.17, 2.7, [0, 0, 0], { ...STEEL, k: 0.1 }, [Math.PI / 2, 0, 0], 14).cyl(0.045, 0.045, 3.0, [0, 0, 0], { ...DARKSTEEL, x: "m", k: 0.22 }, [Math.PI / 2, 0, 0], 8);
+  for (let i = 0; i < 3; i++) rk.cyl(0.03, 0.03, 2.78, [Math.cos(i * 2.094) * 0.1, Math.sin(i * 2.094) * 0.1, 0], { ...DARKSTEEL, c: "#ffcc00", k: 0.14, m: 0.1 }, [Math.PI / 2, 0, 0], 6);
   const rg = rk.geo(), RN = 58, roll = [new THREE.InstancedMesh(rg, shared.real, RN), new THREE.InstancedMesh(rg, shared.xray, RN)];
   roll[1].renderOrder = 5; roll.forEach((m) => { m.frustumCulled = false; scene.add(m); });
   const M = new THREE.Matrix4();
@@ -115,8 +114,9 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   });
 
   /* ---- the sign: solid on the left, wires and tubes on the right ---- */
-  const lines = portrait ? ["Uday", "Pratap Singh", "Parihar"] : [PERSON.name], sw = portrait ? 3.5 : 9.4, sh = portrait ? 2.35 : 1.16, sy = H + 1.02 + sh / 2 + (portrait ? 0.35 : 0.42);
-  const sign = new THREE.Group(); sign.position.set(portrait ? 0 : 0.95, sy, 1.9); scene.add(sign);
+  const makeSign = (portrait: boolean) => {
+  const lines = portrait ? ["Uday", "Pratap Singh", "Parihar"] : [PERSON.name], sw = portrait ? 4.1 : 9.4, sh = portrait ? 2.35 : 1.16, sy = H + 1.02 + sh / 2 + (portrait ? 0 : 0.42);
+  const sign = new THREE.Group(); sign.position.set(portrait ? -0.55 : 0.95, sy, 1.9); scene.add(sign);
   const sk = new Kit(); sk.box(sw, sh, 0.34, [0, 0, 0], { ...YEL, k: 0.22 }, 0.06).box(sw + 0.08, 0.07, 0.4, [0, sh / 2, 0], { ...DARKSTEEL, k: 0.35 }).box(sw + 0.08, 0.07, 0.4, [0, -sh / 2, 0], { ...DARKSTEEL, k: 0.35 });
   for (const y of [-0.28, 0.28]) sk.cyl(0.05, 0.05, sw * 0.94, [0, y * sh, -0.04], { c: "#ffffff", x: "g", k: 0.4 }, [0, 0, Math.PI / 2], 10);
   for (let i = 0; i < 8; i++) sk.box(0.34, 0.16, 0.12, [-sw / 2 + 0.6 + i * (sw - 1.2) / 7, 0, -0.06], { ...DARKSTEEL, x: "d", k: 0.35 });
@@ -124,7 +124,9 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   const sd = sk.duo(shared); sign.add(sd.group);
   const pxw = 2048, pxh = Math.round((pxw * sh) / sw);
   const txt = decal(cvs(pxw, pxh, (g) => { g.fillStyle = "#14171a"; g.textBaseline = "middle"; g.textAlign = "center"; let fs = pxh / lines.length * 0.86; g.font = `700 ${fs}px ${o.font}`; const w = Math.max(...lines.map((l) => g.measureText(l).width)); fs *= Math.min(1, (pxw * 0.93) / w); g.font = `700 ${fs}px ${o.font}`; lines.forEach((l, i) => g.fillText(l, pxw / 2, pxh * ((i + 0.55) / lines.length))); }), sw, sh, "d", 1.15);
-  txt.position.z = 0.178; sign.add(txt);
+  txt.position.z = 0.178; sign.add(txt); return sign;
+  };
+  const signs = [makeSign(false), makeSign(true)];
 
   /* ---- bags ---- */
   const bags: (Bag & { yaw: number; vyaw: number; bob: number })[] = [];
@@ -145,11 +147,11 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   const holdPose = (k: number): Pose => {
     const p = W / Hh < 0.85, b = (d: number) => d * (p ? 1.72 : 1);
     const T: Pose[] = [
-      { x: p ? 0 : 1.45, y: p ? 4.8 : 3.95, z: 0, az: 0.16, el: 0.03, d: p ? 17.5 : 13.6 },
-      { x: HX, y: 2.35, z: 0, az: 0.28, el: 0.12, d: b(7.6) }, { x: HX, y: 2.1, z: 0, az: -0.42, el: 0.3, d: b(7.9) }, { x: HX, y: 2.1, z: 0, az: 0.42, el: 0.08, d: b(7.8) },
-      { x: HX, y: 2.35, z: 0, az: -0.3, el: 0.04, d: b(7.9) }, { x: HX, y: 1.95, z: 0, az: 0.5, el: 0.36, d: b(7.4) }, { x: HX, y: 2.15, z: 0, az: -0.36, el: 0.1, d: b(7.6) },
-      { x: HX, y: 2.25, z: 0, az: 0.36, el: 0.2, d: b(7.9) }, { x: HX, y: 2.0, z: 0, az: -0.5, el: 0.22, d: b(7.8) }, { x: HX, y: 1.95, z: 0, az: 0.3, el: 0.05, d: b(7.1) },
-      { x: 5.0, y: 1.1, z: 0.1, az: p ? 1.25 : -0.5, el: p ? 0.95 : 0.85, d: p ? 18 : 11.8 }, { x: HX, y: 1.25, z: 0, az: 0.42, el: 0.62, d: b(7.6) },
+      { x: p ? 0 : 1.45, y: p ? 4.3 : 3.95, z: 0, az: -0.2, el: 0.03, d: p ? 19.6 : 13.6 },
+      { x: HX, y: p ? 2.15 : 2.35, z: 0, az: 0.02, el: 0.12, d: b(p ? 8.4 : 7.6) }, { x: HX, y: 2.1, z: 0, az: -0.42, el: 0.3, d: b(7.9) }, { x: HX, y: 2.1, z: 0, az: 0.05, el: 0.2, d: b(7.8) },
+      { x: HX, y: 2.35, z: 0, az: -0.3, el: 0.04, d: b(7.9) }, { x: HX, y: 1.95, z: 0, az: 0.34, el: 0.6, d: b(7.8) }, { x: HX, y: 2.15, z: 0, az: -0.36, el: 0.1, d: b(7.6) },
+      { x: HX, y: 2.25, z: 0, az: 0.03, el: 0.3, d: b(7.9) }, { x: HX, y: 2.0, z: 0, az: -0.5, el: 0.22, d: b(7.8) }, { x: HX, y: 1.95, z: 0, az: 0.06, el: 0.44, d: b(7.3) },
+      { x: 5.0, y: 1.1, z: 0.1, az: p ? 1.25 : -0.5, el: p ? 0.95 : 0.85, d: p ? 18 : 11.8 }, { x: p ? HX : HX + 0.1, y: p ? 1.3 : 0.95, z: 0, az: p ? -0.3 : -0.34, el: 0.66, d: b(p ? 7.2 : 7.4) },
     ];
     return T[k];
   };
@@ -167,7 +169,9 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
     cur.az += Math.max(-0.25, Math.min(0.25, loc)) * (near === 0 ? 0.35 : 1.15) * (1 - Math.abs(clamp(Math.abs(loc) * 2) ** 4));
     return lerp(offsetAt(k), offsetAt(k + 1), smooth(span(f, 0.16, 0.86)));
   };
-  const V = new THREE.Vector3(), B3 = new THREE.Box3();
+  /** Exit plane: far away for most of the ride. At the trays it stands between the third and fourth, at the end everything is out of the scanner and solid again. */
+  const exitAt = (s: number) => (s < 10 ? lerp(34, 5.72, smooth(span(s, 9.3, 9.9))) : lerp(5.72, 0.9, smooth(span(s, 10.15, 10.8))));
+  const V = new THREE.Vector3(), SP = new THREE.Vector3(), B3 = new THREE.Box3();
   const pickAt = (x: number, y: number): Item | "lamp" | null => {
     // undo the view offset: NDC on the shifted camera is already handled by projectionMatrix
     nd.set((x / W) * 2 - 1, -(y / Hh) * 2 + 1); ray.setFromCamera(nd, cam);
@@ -199,11 +203,18 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
     peek(stopI: number, id: string | null) { const b = bags[stopI]; setHover(id && b ? b.items.find((i) => i.id === id) ?? null : null); },
     setMode(m: Partial<Mode>) { Object.assign(mode, m); press = 1; },
     ready: () => loaded >= N - 1,
+    /** Where the lens rests at stop k, in canvas pixels: on the edge of the bag, so it always shows the other world. */
+    spot(k: number) {
+      const b = bags[Math.max(1, k)]; if (!b) return null;
+      if (k === 0) SP.set(-1.05, TOP + (W / Hh < 0.85 ? 1.6 : 2.1), 0.4); else if (k === 10) SP.set(b.group.position.x - 1.45, TOP + 0.3, 0.1); else if (k === 11) SP.set(b.group.position.x - 0.9, TOP + 0.2, 0.1); else SP.set(b.group.position.x - b.half * 0.9, TOP + b.height * 0.6, 0.3);
+      SP.project(cam); return { x: (SP.x * 0.5 + 0.5) * W, y: (-SP.y * 0.5 + 0.5) * Hh };
+    },
     frame(dt: number, time: number, progress: number) {
       if (loaded < N - 1) { loaded++; makeBag(loaded); if (loaded === N - 1) renderer.compile(scene, cam); }
       gov.sample(dt);
       const s0 = progress * (N - 1), s = o.reduced ? Math.round(s0) : s0, ns = Math.round(s);
       if (ns !== stop) { stop = ns; pin(null); setHover(null); }
+      const exit = exitAt(s); U.uExit.value = exit; signs[0].visible = s < 1.5 && W / Hh >= 0.85; signs[1].visible = s < 1.5 && W / Hh < 0.85;
       const B = solve(s), port = W / Hh < 0.85, dB = B - prevB; prevB = B;
       zoom = damp(zoom, mode.zoom && stop > 0 ? 0.68 : 1, 7, dt);
       // belt, rollers
@@ -220,7 +231,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
         b.group.position.x = x; b.spin.rotation.z = -b.bob * 0.6;
         if (!(ptr.down && ptr.moved && i === Math.max(1, stop))) { b.yaw += b.vyaw * dt * 0.4; b.vyaw = damp(b.vyaw, 0, 3.2, dt); b.yaw = damp(b.yaw, i === stop ? Math.round(b.yaw / (Math.PI * 2)) * Math.PI * 2 : 0, 0.55, dt); }
         b.spin.rotation.y = b.yaw + (i === stop && ptr.in && !ptr.down && !o.reduced ? par.x * 0.08 : 0);
-        const showR = x - b.half * 1.2 < 0 || lensOn, showX = x + b.half * 1.2 > 0 || lensOn;
+        const showR = x - b.half * 1.2 < 0 || x + b.half * 1.2 > exit || lensOn, showX = (x + b.half * 1.2 > 0 && x - b.half * 1.2 < exit) || lensOn;
         b.spin.children.forEach((c) => { c.children[0].visible = showR; c.children[1].visible = showX; });
         for (const it of b.items) {
           const on = it === hover || it === pinned; it.lift = damp(it.lift, on ? 1 : 0, 10, dt); it.hi(it.lift);
@@ -254,7 +265,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
       if (ptr.dirty && ptr.in && !ptr.down) { ptr.dirty = false; const h = pickAt(ptr.x, ptr.y); setHover(h === "lamp" ? null : h); if (h === "lamp") canvas.style.cursor = "pointer"; }
       // leader label follows the object
       const f = hover ?? pinned;
-      if (f) { B3.setFromObject(f.xray); B3.getCenter(V); V.y = B3.max.y - 0.04; V.project(cam); o.label.style.transform = `translate3d(${clamp((V.x * 0.5 + 0.5) * W, 70, W - 70).toFixed(1)}px, ${Math.max(120, (-V.y * 0.5 + 0.5) * Hh).toFixed(1)}px, 0)`; }
+      if (f) { B3.setFromObject(f.xray); B3.getCenter(V); V.y = B3.max.y - 0.04; V.project(cam); const box = o.label.firstElementChild as HTMLElement | null, bw = box?.offsetWidth ?? 0, bh = box?.offsetHeight ?? 0, x = clamp((V.x * 0.5 + 0.5) * W, 20, W - 20), edge = port ? W - 10 : Math.max(bw + 20, W * 0.6); o.label.style.transform = `translate3d(${x.toFixed(1)}px, ${Math.max(112 + bh, (-V.y * 0.5 + 0.5) * Hh).toFixed(1)}px, 0)`; o.label.style.setProperty("--sx", `${clamp(x - 34, 10, Math.max(10, edge - bw)) - x}px`); }
       renderer.render(scene, cam); first = false;
     },
     dispose() {

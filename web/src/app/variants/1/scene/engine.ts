@@ -6,9 +6,9 @@ import { EXP, HOLD, LAST, depthAt } from "../journey";
 import type { Ctx, World } from "./util";
 
 export type Frame = { depth: number; stop: number; progress: number; metres: number };
-export type Engine = { goTo(stop: number): void; select(stop: number, id: string): void; dispose(): void };
+export type Engine = { goTo(stop: number): void; select(stop: number, id: string): void; probe(stop: number): { id: string; x: number; y: number; s: number }[]; dispose(): void };
 /** Where the reticle rests at each stop, in screen halves from the centre: [desktop x, y], phones use [0, MY]. */
-const OFF: [number, number][] = [[0.4, 0], [-0.32, 0.02], [0.32, 0], [-0.3, 0], [0.32, 0], [-0.32, 0], [0.32, 0], [-0.32, 0.02], [0.4, 0]];
+const OFF: [number, number][] = [[0.4, 0], [-0.32, 0.02], [0.32, 0], [-0.3, 0], [0.4, 0], [-0.32, 0], [0.32, 0], [-0.32, 0.02], [0.4, 0]];
 
 const MY = [0.4, 0.42, 0.4, 0.42, 0.52, 0.47, 0.54, 0.42, 0.4];
 
@@ -81,6 +81,7 @@ export function createEngine(o: { canvas: HTMLCanvasElement; stage: HTMLElement;
   const stop = startLoop(frame); let warm = 0; const idle = window.setInterval(() => { while (warm < 8 && worlds[warm]) warm++; if (warm >= 8) return clearInterval(idle); const w = get(warm); renderer.compile(w.scene, cam); }, 350);
   return {
     goTo: (s) => tl.goTo(HOLD(s)), select: (s, id) => get(s).select?.(id),
+    probe: (s) => { const w = setCam(s, layer(s)); return (w.probe?.() ?? []).map((q) => { v.copy(q.p).project(cam); return { id: q.id, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, s: q.s }; }); },
     dispose() { stop(); clearInterval(idle); window.removeEventListener("resize", size); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pmv); window.removeEventListener("pointerup", pu); window.removeEventListener("pointercancel", pu);
       for (const w of worlds) w?.scene.traverse((m) => { const q = m as THREE.Mesh; q.geometry?.dispose(); for (const mt of ([] as THREE.Material[]).concat(q.material ?? [])) { for (const x of Object.values(mt)) if (x instanceof THREE.Texture) x.dispose(); mt.dispose(); } }); envT.dispose(); renderer.dispose(); },
   };

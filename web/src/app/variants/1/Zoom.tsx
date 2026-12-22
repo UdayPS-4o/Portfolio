@@ -49,7 +49,7 @@ export default function Zoom({ fonts }: { fonts: string }) {
       if (f.stop !== cur) { cur = f.stop; el.dataset.stop = String(cur); setStop(cur); if (cur === LAST && ++loops) setFalls(loops); }
       cards.forEach((c, i) => {
         const r = f.depth - i, inn = clamp((r + 0.2) / 0.13), out = clamp((0.2 - r) / 0.11), a = Math.min(inn, out), on = a > 0.01;
-        c.style.visibility = on ? "visible" : "hidden"; if (!on) return; c.style.opacity = String(a); c.style.pointerEvents = a > 0.6 ? "auto" : "none";
+        c.style.visibility = on ? "visible" : "hidden"; if (!on) { c.style.opacity = "0"; return; } c.style.opacity = String(a); c.style.pointerEvents = a > 0.6 ? "auto" : "none";
         const z = reduced ? 1 : Math.pow(10, (Math.abs(r) < 0.075 ? 0 : (Math.abs(r) - 0.075) * Math.sign(r)) * 0.9); c.style.setProperty("--z", z.toFixed(4));
       });
       for (const l of lists) { if (Math.abs(f.depth - l.i) > 0.3) continue; const n = Math.min(l.items.length - 1, Math.floor(clamp((holdAt(f.progress, l.i) - 0.02) / 0.9) * l.items.length)); if (n !== l.auto) { l.auto = n; show(l, n); } }
@@ -65,7 +65,7 @@ export default function Zoom({ fonts }: { fonts: string }) {
         font: getComputedStyle(el).getPropertyValue("--jost") || "sans-serif", touch: isTouch(), reduced,
         sfx: { tick: () => sound.tone(1900, { dur: 0.03, type: "square", gain: 0.05 }), pop: () => sound.tone(320, { dur: 0.12, to: 640, gain: 0.16 }), thud: () => { sound.tone(130, { dur: 0.16, to: 60, gain: 0.35 }); sound.noise({ dur: 0.06, freq: 700, gain: 0.12 }); }, whoosh: () => sound.noise({ dur: 0.3, freq: 500, to: 2400, gain: 0.12 }), ping: (f = 520) => sound.tone(f, { dur: 0.5, gain: 0.12 }) },
         emit: (t, v) => { if (t === "project") setProj(v); if (t === "skill") setGroup(v); if (t === "phone") setPtab(v); if (t === "link") { const h = HREF[v]; if (v === "Email") void copy(); else if (h.startsWith("tel:")) window.location.href = h; else window.open(h, "_blank", "noopener"); } },
-      } }); setGl("on");
+      } }); (cv.current as HTMLCanvasElement & { probe?: Engine["probe"] }).probe = engine.current.probe; setGl("on");
     }).catch(fail);
     return () => { dead = true; taps.forEach((f) => f()); cancelAnimationFrame(raf); engine.current?.dispose(); engine.current = null; sound.dispose(); };
   }, [copy]);
@@ -93,7 +93,7 @@ export default function Zoom({ fonts }: { fonts: string }) {
             <p>{PERSON.summary}</p>
             <p className={s.avail}>{PERSON.availability}</p>
             <div className={s.row}><button type="button" className={s.go} onClick={() => goTo(1)}>Scroll to fall in<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2.4" /></svg></button><button type="button" className={s.ghost} onClick={() => goTo(7)}>Contact</button></div>
-            <p className={s.hint}>Drag the globe to spin it. The pins are the four cities with Akin events.</p>
+            <p className={s.hint}>Drag the globe to spin it. <span>The pins are the four cities with Akin events.</span></p>
           </section>
           <section data-card="1" data-side="r" className={`${s.card} ${s.chart}`} aria-label="Delivo"><RoleCard r={role("delivo")} /><p className={s.hint}>Press a depot to send out a batch of parcels.</p></section>
           <section data-card="2" data-side="l" className={`${s.card} ${s.sign}`} aria-label="About and education">
@@ -102,7 +102,7 @@ export default function Zoom({ fonts }: { fonts: string }) {
             <div hidden={tab !== 0} className={s.pane}><div className={s.paras} data-steps="" data-now="1" data-of={ABOUT.length}>{ABOUT.map((a, i) => <p key={a} data-on={i === 0 ? "" : undefined}>{a}</p>)}</div></div>
             <dl hidden={tab !== 1} className={`${s.pane} ${s.caps}`}>{CAPABILITIES.map((c) => <div key={c.id}><dt>{c.title}</dt><dd>{c.body}</dd></div>)}</dl>
             <div hidden={tab !== 2} className={s.pane}><h3>{EDUCATION.school}</h3><p>{EDUCATION.degree}</p><p>{EDUCATION.place}, {EDUCATION.years}</p><ul className={s.nums}>{HEADLINE_METRICS.slice(0, 2).map((m) => <li key={m.label}><b>{m.value}</b> {m.label}</li>)}</ul></div>
-            <p className={s.hint}>Press the rooftops. Pull a kite.</p>
+            <p className={s.hint}>Press the palace or the rooftops. Pull a kite.</p>
           </section>
           <section data-card="3" data-side="r" className={`${s.card} ${s.paper}`} aria-label="Tradyon"><RoleCard r={role("tradyon")} /><p className={s.hint}>Slide things around the desk. Click the laptop for another chart.</p></section>
           <section data-card="4" data-side="l" className={`${s.card} ${s.app}`} aria-label="Akin"><RoleCard r={role("akin")} />

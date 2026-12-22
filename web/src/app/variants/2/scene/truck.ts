@@ -143,7 +143,8 @@ export function buildTruck(f: Fonts) {
   for (const s of [-1, 1]) { const g = new THREE.CylinderGeometry(0.18, 1.7, 11, 20, 1, true); g.translate(0, -5.5, 0); const b = add(g, beamM, s * 0.88, 1.42, cz - 1.25, body, false); b.rotation.x = Math.PI / 2 - 0.04; b.rotation.y = 0; }
 
   mergeStatic(body, new Set<THREE.Object3D>([...doors, ...pins, ...horns, ...swings.map((s) => s.pivot), ...loads.map((l) => l.grp)]));
-  for (const g of [...wheels, ...pins, ...swings.map((s) => s.pivot)]) mergeStatic(g, new Set());
+  for (const g of [...wheels, ...pins, ...doors, ...loads.map((l) => l.grp), ...swings.map((s) => s.pivot)]) mergeStatic(g, new Set(), 0, true);
+  for (const g of horns) mergeStatic(g, new Set([g.userData.bulb as THREE.Object3D]), 0, true);
 
   return { root, body, wheels, doors, doorMat, tailA, tailB, loads, swings, pins, horns, bulbs, bulbCount: bl.length, spot, beamM, lamp: M.lamp, tail: M.tail, hits };
 }

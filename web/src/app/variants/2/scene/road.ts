@@ -19,15 +19,15 @@ const c = (az: number, dist: number, h: number, lx: number, ly: number, lz: numb
 
 export const STOPS: Stop[] = [
   { id: "start", label: "Start", group: "start", p: 0, d: 24, hold: 0.026, cam: c(-0.36, 12.2, 2.7, 0.5, 2.75, 0, 1) },
-  { id: "about", label: "About", group: "about", p: 0.105, d: 92, hold: 0.02, cam: c(1.36, 11.2, 2.6, 0, 2.7, 0.3, -1) },
-  { id: "delivo", label: "Delivo", group: "delivo", p: 0.2, d: 166, hold: 0.021, cam: c(0.42, 16.5, 5.6, 0, 3.3, -6, 1) },
+  { id: "about", label: "About", group: "about", p: 0.105, d: 92, hold: 0.02, cam: c(1.36, 14.6, 2.7, 0, 2.6, 0.3, -1.5) },
+  { id: "delivo", label: "Delivo", group: "delivo", p: 0.2, d: 166, hold: 0.021, cam: c(0.15, 17.5, 6.6, 2.9, 3.1, -6, 1) },
   { id: "tradyon", label: "Tradyon", group: "tradyon", p: 0.295, d: 266, hold: 0.021, cam: c(2.55, 13.5, 2.6, 0, 3.2, 1.5, -1) },
-  { id: "akin", label: "Akin", group: "akin", p: 0.39, d: 362, hold: 0.021, cam: c(-0.5, 16.5, 4.4, 0, 3.5, -6, 1) },
-  { id: "fieldops", label: "Projects", group: "projects", p: 0.475, d: 440, hold: 0.017, cam: c(0.17, 20, 4.6, 4.4, 4.3, -8, 1) },
-  { id: "ehr", label: "EHR", group: "projects", p: 0.545, d: 484, hold: 0.017, cam: c(-0.2, 19.5, 2.8, -2.6, 4.6, -8, -1) },
-  { id: "ecommerce", label: "Checkout", group: "projects", p: 0.615, d: 528, hold: 0.017, cam: c(0.13, 19.5, 7.4, 4.4, 3.9, -8, 1) },
-  { id: "ticketing", label: "Ticketing", group: "projects", p: 0.685, d: 572, hold: 0.017, cam: c(-0.26, 19, 4.4, -2.6, 4.4, -8, -1) },
-  { id: "copytrading", label: "Copy trading", group: "projects", p: 0.755, d: 616, hold: 0.017, cam: c(0.22, 19, 2.6, 4.2, 4.6, -8, 1) },
+  { id: "akin", label: "Akin", group: "akin", p: 0.39, d: 362, hold: 0.021, cam: c(-0.5, 16.5, 4.2, 0, 3.6, -6, 1) },
+  { id: "fieldops", label: "Projects", group: "projects", p: 0.475, d: 440, hold: 0.017, cam: c(-0.12, 20, 4.4, 4.9, 4.1, -7, 1) },
+  { id: "ehr", label: "EHR", group: "projects", p: 0.545, d: 484, hold: 0.017, cam: c(0.04, 18.5, 1.9, -3.9, 4.8, -7, -1) },
+  { id: "ecommerce", label: "Checkout", group: "projects", p: 0.615, d: 528, hold: 0.017, cam: c(-0.12, 20, 10.5, 5.6, 3.6, -7, 1) },
+  { id: "ticketing", label: "Ticketing", group: "projects", p: 0.685, d: 572, hold: 0.017, cam: c(0.2, 18.5, 5.4, -4.5, 4.2, -7, -1) },
+  { id: "copytrading", label: "Copy trading", group: "projects", p: 0.755, d: 616, hold: 0.017, cam: c(-0.2, 19.5, 2.1, 5.2, 4.7, -7, 1) },
   { id: "skills", label: "Skills", group: "skills", p: 0.865, d: 700, hold: 0.03, cam: c(0.2, 9.2, 3.1, 0, 2.45, 2, -1) },
   { id: "contact", label: "Contact", group: "contact", p: 1, d: 792, hold: 0.045, cam: c(-0.3, 14.5, 3.9, 0, 3.5, -3, 1) },
 ];

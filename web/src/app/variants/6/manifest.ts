@@ -26,7 +26,7 @@ export const STOPS: Stop[] = [
       { id: "parcels", name: "Parcels", note: del.metrics.map(m).join(", ") + "." },
       { id: "scanner", name: "Barcode scanner", note: del.points[1] },
       { id: "tablet", name: "Dashboard tablet", note: del.points[2] },
-      { id: "lock", name: "Padlock", note: "Auth and role-based access, part of the full stack he owned as first engineer." },
+      { id: "lock", name: "Padlock", note: "Auth and role-based access, part of the full stack I owned as first engineer." },
     ],
   },
   {

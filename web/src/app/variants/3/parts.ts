@@ -248,7 +248,7 @@ export function buildParts(sans: string, mono: string) {
   const boxes = [ // x, y (top left), w, h, skill index
     [-3.3, 2.6, 3.25, 1.78, 0], [0.05, 2.6, 3.25, 1.78, 1], [-3.3, 0.72, 2.3, 1.32, 2], [-0.9, 0.72, 4.2, 1.32, 3], [-3.3, -0.7, 6.6, 1.3, 4],
   ] as const;
-  const trayM = new THREE.MeshStandardMaterial({ color: "#2b2e32", roughness: 0.55, metalness: 0.15 }), padM = new THREE.MeshStandardMaterial({ color: "#3c4146", roughness: 0.85 });
+  const trayM = new THREE.MeshStandardMaterial({ color: "#83878a", roughness: 0.42, metalness: 0.7 }), padM = new THREE.MeshStandardMaterial({ color: "#1b1e21", roughness: 0.9 });
   const ts = rrShape(TW, TH, 0.2);
   for (const [x, y, w, h] of boxes) { const r = rrShape(w, h, 0.09, THREE.Path) as unknown as THREE.Path; const off = new THREE.Path(r.getPoints(6).map((p) => new THREE.Vector2(p.x + x + w / 2, p.y + y - h / 2))); ts.holes.push(off); }
   const gut = new THREE.Path(rrShape(6.6, 0.5, 0.1).getPoints(6).map((p) => new THREE.Vector2(p.x, p.y - 2.37))); ts.holes.push(gut);
@@ -256,7 +256,7 @@ export function buildParts(sans: string, mono: string) {
   const tf = cap(new THREE.Mesh(new RoundedBoxGeometry(TW - 0.04, TH - 0.04, 0.08, 3, 0.03), padM)); tf.position.z = -0.12; bin.add(tm, tf);
   const chips: { g: THREE.Group; x: number; y: number; name: string; gi: number }[] = [];
   const mc = document.createElement("canvas").getContext("2d")!; mc.font = `700 100px ${sans}`;
-  const bodies = [M.dark, M.cream, M.copper, M.steel, M.amber]; const inks = ["#f5f0e2", "#17191c", "#17191c", "#17191c", "#17191c"];
+  const greenM = new THREE.MeshStandardMaterial({ color: "#07402f", roughness: 0.5, metalness: 0.05 }); const bodies = [greenM, M.cream, M.copper, M.steel, M.amber]; const inks = ["#f5f0e2", "#17191c", "#17191c", "#17191c", "#17191c"];
   for (const [bx, by, bw, , gi] of boxes) {
     const lt = canvasTex(512, 64, (c) => { c.fillStyle = "#f5f0e2"; c.font = `600 44px ${sans}`; c.textBaseline = "middle"; c.fillText(SKILLS[gi].title, 4, 34); });
     const lp = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.275), new THREE.MeshBasicMaterial({ map: lt, transparent: true })); lp.position.set(bx + 1.22, by - 0.18, -0.07); bin.add(lp);

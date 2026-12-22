@@ -36,7 +36,7 @@ const PROJ_ROT: [number, number, number][] = [[-0.5, 0.42, 0.1], [-0.62, -0.3, -
 export const STOPS: Stop[] = [
   { id: "phone", at: 0, side: 0, paper: GREY, ink: DARK, yaw: -0.42, pitch: 0.1, explode: 0, stack: [3.6, 6.7], fit: [1, 1], rot: [0, 0, 0], anchor: [0, 0, 0] },
   { id: "about", at: 1.25, side: 1, paper: GREY, ink: DARK, yaw: -0.95, pitch: 0.22, explode: 0.62, stack: [8.4, 7.6], fit: [1, 1], rot: [0, 0, 0], anchor: [0, 0, 0] },
-  { id: "akin", at: 2.5, side: -1, paper: SILVER, ink: DARK, yaw: 0.95, pitch: 0.16, explode: 1, stack: [10.5, 9], focus: "display", fit: [3.6, 6.3], rot: [0.02, 0.36, -0.03], anchor: [0, 0, 0] },
+  { id: "akin", at: 2.5, side: -1, paper: SILVER, ink: DARK, yaw: 0.95, pitch: 0.16, explode: 1, stack: [10.5, 9], focus: "display", fit: [3.6, 6.8], rot: [0.02, 0.36, -0.03], anchor: [0, -0.32, 0] },
   { id: "delivo", at: 3.75, side: 1, paper: AMBER, ink: DARK, yaw: -0.8, pitch: 0.32, explode: 1, stack: [11, 10], focus: "battery", fit: [3.3, 4.9], rot: [-0.32, -0.5, 0.16], anchor: [0, 0, 0] },
   { id: "tradyon", at: 5, side: -1, paper: COPPER, ink: DARK, yaw: 1.3, pitch: 0.2, explode: 1, stack: [11, 9.5], focus: "flex", fit: [3.7, 4.4], rot: [-0.12, 0.48, 0.02], anchor: [0, 0.75, 0] },
   { id: "projects", at: 6.1, side: 1, paper: GREEN, ink: LIGHT, yaw: -0.5, pitch: 0.5, explode: 1, stack: [13, 11], focus: "board", fit: [6.3, 3.8], rot: [-0.62, -0.28, 0.12], anchor: [0, 0, 0] },
@@ -44,7 +44,7 @@ export const STOPS: Stop[] = [
     id: `project-${p.id}`, at: PROJ_AT[i], side: 1, paper: GREEN, ink: LIGHT, yaw: -0.5 + i * 0.12, pitch: 0.5, explode: 1, stack: [13, 11],
     focus: "board", fit: [2.7, 2.5], rot: PROJ_ROT[i], anchor: [CHIPS[i].x, CHIPS[i].y + 0.22, 0.25],
   })),
-  { id: "skills", at: 11.4, side: -1, paper: CREAM, ink: DARK, yaw: 0.4, pitch: 0.9, explode: 1, stack: [15, 13], focus: "tray", fit: [7.7, 6.5], rot: [-0.42, 0.2, -0.03], anchor: [0, 0, 0] },
+  { id: "skills", at: 11.4, side: -1, paper: CREAM, ink: DARK, yaw: 0.4, pitch: 0.9, explode: 1, stack: [15, 13], focus: "tray", fit: [7.3, 6.0], rot: [-0.24, 0.17, -0.02], anchor: [0, 0, 0] },
   { id: "contact", at: 12.7, side: 1, paper: SILVER, ink: DARK, yaw: 2.35, pitch: 0.18, explode: 0.8, stack: [10.5, 9], focus: "back", fit: [3.7, 6.8], rot: [0.04, 2.8, 0.05], anchor: [0, 0, 0] },
   { id: "ringing", at: 14, side: 1, paper: GREY, ink: DARK, yaw: -0.26, pitch: 0.04, explode: 0, stack: [3.6, 6.9], fit: [1, 1], rot: [0, 0, 0], anchor: [0, 0, 0] },
 ];

@@ -69,23 +69,24 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
 
   /* state */
   const st: SceneState = { doors: false, lights: false, dancing: false };
-  let doorK = 0, doorV = 0, orbAz = 0, orbH = 0, tAz = 0, tH = 0, drag = 0, lastTouch = -9, lx0 = 0, ly0 = 0, moved = 0, prevD = 24, speed = 0, roll = 0, bob = 0, bobV = 0, hornT = -9, danceT = -99, streak = 0, tm = 0, w = 1, h = 1, lightK = 0, autoDoors = false, beep = 0, manualLights = false;
+  let doorK = 0, doorV = 0, orbAz = 0, orbH = 0, tAz = 0, tH = 0, drag = 0, lastTouch = -9, lx0 = 0, ly0 = 0, moved = 0, prevD = 24, speed = 0, roll = 0, bob = 0, bobV = 0, hornT = -9, danceT = -99, streak = 0, tm = 0, w = 1, h = 1, lightK = 0, autoDoors = false, beep = 0, manualLights = false, acts = 0;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), tmp = new THREE.Vector3(), look = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3(), col = new THREE.Color(), hits = [...T.hits, ...W.hits], bloom = new Float32Array(W.FN), bv = new Float32Array(W.FN), base: THREE.Matrix4[] = [];
   for (let i = 0; i < W.FN; i++) { const m = new THREE.Matrix4(); W.flowers.getMatrixAt(i, m); base.push(m); }
   let shadowN = 0; renderer.shadowMap.autoUpdate = false;
   const emit = () => o.onState({ ...st });
 
   const horn = () => {
-    streak = tm - hornT < 1.6 ? streak + 1 : 1; hornT = tm; bobV += 1.6; pop.visible = true;
+    streak = tm - hornT < 1.6 ? streak + 1 : 1; cv.dataset.honks = String(streak); hornT = tm; bobV += 1.6; pop.visible = true;
     const seq = [[392, 0, 0.16], [523, 0.17, 0.12], [659, 0.3, 0.12], [784, 0.43, 0.2], [659, 0.65, 0.1], [784, 0.76, 0.42]];
     for (const [fr, d, l] of seq) { snd.tone(fr, { type: "sawtooth", gain: 0.11, dur: l, delay: d, attack: 0.02 }); snd.tone(fr * 1.26, { type: "square", gain: 0.05, dur: l, delay: d, attack: 0.02 }); snd.tone(fr / 2, { type: "sawtooth", gain: 0.06, dur: l, delay: d }); }
     for (let i = 0; i < BN; i++) if (!bird[i * 7 + 6]) { const s = i % 2 ? 1 : -1; bird[i * 7 + 3] = s * (3 + (i % 5)); bird[i * 7 + 4] = 4 + (i % 7) * 0.7; bird[i * 7 + 5] = -3 - (i % 4) * 1.6; bird[i * 7 + 6] = 0.01; }
-    if (streak >= 7) { streak = 0; danceT = tm; st.dancing = true; emit(); for (let i = 0; i < 16; i++) { snd.tone([392, 523, 440, 587][i % 4], { type: "square", gain: 0.07, dur: 0.16, delay: 0.9 + i * 0.28 }); snd.noise({ freq: i % 2 ? 2400 : 160, gain: 0.3, dur: 0.12, delay: 0.9 + i * 0.28 }); } }
+    if (streak >= 7) { streak = 0; danceT = tm; st.dancing = true; cv.dataset.dance = "1"; emit(); for (let i = 0; i < 16; i++) { snd.tone([392, 523, 440, 587][i % 4], { type: "square", gain: 0.07, dur: 0.16, delay: 0.9 + i * 0.28 }); snd.noise({ freq: i % 2 ? 2400 : 160, gain: 0.3, dur: 0.12, delay: 0.9 + i * 0.28 }); } }
   };
   const lights = () => { st.lights = !st.lights; manualLights = true; snd.tone(st.lights ? 900 : 600, { type: "square", dur: 0.03, gain: 0.12 }); emit(); };
   const doors = () => { st.doors = !st.doors; snd.noise({ freq: 300, to: 90, dur: 0.35, gain: 0.35 }); snd.tone(140, { to: 70, type: "sawtooth", dur: 0.25, gain: 0.08 }); emit(); };
   const pick = (i: number) => { T.loads.forEach((l, k) => { l.t = k === i ? 1 : 0; }); if (i >= 0) { snd.noise({ freq: 220, dur: 0.12, gain: 0.3 }); if (!st.doors) { st.doors = true; emit(); } } };
   const act = (a: string) => {
+    cv.dataset.act = `${a} ${++acts}`;
     if (a === "horn") horn(); else if (a === "lights") lights(); else if (a === "doors") doors();
     else if (a.startsWith("load")) { const i = +a.slice(4), on = T.loads[i].t === 1; pick(on ? -1 : i); o.onPick(on ? -1 : i); }
     else if (a.startsWith("ring")) { W.bells[+a.slice(4)].v += 9; for (const [fr, g] of [[880, 0.25], [1320, 0.14], [2217, 0.08]]) snd.tone(fr, { dur: 1.3, gain: g }); }
@@ -96,6 +97,10 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
   /* pointer */
   const setNdc = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
   const hit = () => { ray.setFromCamera(ndc, cam); const x = ray.intersectObjects(hits, false)[0]; return x && x.distance < 45 ? (x.object.userData.act as string) : ""; };
+  /** Screen point where a clickable part of the scene can be hit right now (used by the interaction tests). */
+  const locate = (name: string) => { const r = cv.getBoundingClientRect(), keep = ndc.clone(); let best: number[] | null = null, bd = 1e9; const pts: number[][] = []; for (const g of [30, 11]) if (!pts.length) for (let y = 12; y < r.height; y += g) for (let x = 8; x < r.width; x += g) { if (document.elementFromPoint(x, y) !== cv) continue; ndc.set((x / r.width) * 2 - 1, 1 - (y / r.height) * 2); if (hit().startsWith(name)) pts.push([x, y]); } ndc.copy(keep); if (!pts.length) return null; const mx = pts.reduce((a, b) => a + b[0], 0) / pts.length, my = pts.reduce((a, b) => a + b[1], 0) / pts.length; for (const q of pts) { const e = Math.hypot(q[0] - mx, q[1] - my); if (e < bd) { bd = e; best = q; } } return best; };
+  const bloomSpot = () => { const r = cv.getBoundingClientRect(); let best: number[] | null = null, bd = 1e9; for (let i = 0; i < W.FN; i++) { tmp.set(W.fl[i * 4], W.fl[i * 4 + 1], W.fl[i * 4 + 2]); const far = tmp.distanceTo(cam.position); if (far > 40 || far < 6) continue; tmp.project(cam); const x = ((tmp.x + 1) / 2) * r.width, y = ((1 - tmp.y) / 2) * r.height; if (tmp.z < 1 && far < bd && document.elementFromPoint(x, y) === cv) { bd = far; best = [x, y]; } } return best; };
+  Object.assign(cv, { locate, bloomSpot });
   const down = (e: PointerEvent) => { drag = 1; moved = 0; lx0 = e.clientX; ly0 = e.clientY; setNdc(e); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } cv.style.cursor = "grabbing"; };
   const move = (e: PointerEvent) => { setNdc(e); if (drag) { const dx = e.clientX - lx0, dy = e.clientY - ly0; lx0 = e.clientX; ly0 = e.clientY; moved += Math.abs(dx) + Math.abs(dy); tAz -= dx * 0.0075; if (e.pointerType === "mouse") tH = clamp(tH + dy * 0.02, -2.4, 7); lastTouch = tm; for (const s of T.swings) s.w += dx * 0.012 * s.k; } else if (e.pointerType === "mouse") cv.style.cursor = hit() ? "pointer" : "grab"; };
   const up = () => { if (drag && moved < 7) { const a = hit(); if (a) act(a); } drag = 0; cv.style.cursor = "grab"; };
@@ -114,8 +119,8 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
   };
 
   const frame = (dt: number, _t: number, pin: number, vel: number) => {
-    if (!o.reduced || tm - hornT < 3) tm += dt; else tm += dt * 0.0001; if (!o.reduced) gov.sample(dt);
-    const portrait = h > w, night = phase(pin); sample(pin);
+    if (!o.reduced || tm - hornT < 3 || st.dancing || tm - lastTouch < 5) tm += dt; else tm += dt * 0.0001; if (!o.reduced) gov.sample(dt);
+    const portrait = h > w, night = phase(pin), was = cur.near; sample(pin); if (o.reduced && was !== cur.near) tAz = tH = orbAz = orbH = 0;
     /* truck on the road */
     const d = cur.d, rawV = dt > 0 ? (d - prevD) / dt : 0, dd = d - prevD; prevD = d; const v = clamp(rawV, -60, 60), acc = clamp((v - speed) / Math.max(dt, 0.008), -160, 160); speed = damp(speed, v, 10, dt); roll += dd / 0.58;
     const lane = -1.9, a = heading(d), px = roadX(d) + Math.cos(a) * lane, pz = -d - Math.sin(a) * lane, py = roadY(d);
@@ -123,16 +128,16 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
     for (const g of T.wheels) g.rotation.x = -roll;
     const jolt = o.reduced ? 0 : (Math.sin(d * 1.9) * 0.5 + Math.sin(d * 4.7) * 0.5) * Math.min(1, Math.abs(speed) / 25);
     bobV += (-bob * 130 - bobV * 9 + jolt * 14) * dt; bob += bobV * dt; bob = clamp(bob, -0.2, 0.2);
-    const dk = tm - danceT, dance = dk < 6.5 ? smooth(span(dk, 0, 0.4)) * (1 - smooth(span(dk, 5.9, 6.5))) : 0; if (st.dancing && dk >= 6.5) { st.dancing = false; emit(); }
-    const idle = o.reduced ? 0 : Math.sin(tm * 31) * 0.0022;
-    T.body.position.y = bob * 0.55 + idle + dance * Math.abs(Math.sin(dk * 11.2)) * 0.42; T.body.rotation.x = clamp(-acc * 0.0004, -0.03, 0.03) + bob * 0.09; T.body.rotation.z = jolt * 0.012 + dance * Math.sin(dk * 11.2) * 0.13; T.root.rotation.y += dance * Math.sin(dk * 5.6) * 0.42;
+    const dk = tm - danceT, dance = dk < 6.5 ? smooth(span(dk, 0, 0.4)) * (1 - smooth(span(dk, 5.9, 6.5))) : 0; if (st.dancing && dk >= 6.5) { st.dancing = false; cv.dataset.dance = "0"; emit(); }
+    const sway2 = o.reduced ? dance * 0.12 : dance; const idle = o.reduced ? 0 : Math.sin(tm * 31) * 0.0022;
+    T.body.position.y = bob * 0.55 + idle + sway2 * Math.abs(Math.sin(dk * 11.2)) * 0.42; T.body.rotation.x = clamp(-acc * 0.0004, -0.03, 0.03) + bob * 0.09; T.body.rotation.z = jolt * 0.012 + sway2 * Math.sin(dk * 11.2) * 0.13; T.root.rotation.y += sway2 * Math.sin(dk * 5.6) * 0.42;
     for (const s of T.swings) { const n = 2, sd = Math.min(dt, 0.05) / n; for (let k = 0; k < n; k++) { s.v += (-(9.8 / s.len) * Math.sin(s.a) - s.v * 1.7 + clamp(acc, -60, 60) * 0.12 * s.k + jolt * 5) * sd; s.w += (-(9.8 / s.len) * Math.sin(s.b) - s.w * 1.7 + jolt * 3 + dance * Math.sin(dk * 11) * 40) * sd; s.a = clamp(s.a + s.v * sd, -1.1, 1.1); s.b = clamp(s.b + s.w * sd, -1.1, 1.1); } s.pivot.rotation.set(s.a, 0, s.b); }
     for (let i = 0; i < 4; i++) T.pins[i].rotation.z += (i < 2 ? -1 : 1) * dt * (o.reduced ? 0 : 1.2 + Math.abs(speed) * 0.7 + dance * 14);
     const sq = Math.max(0, 1 - (tm - hornT) * 3); for (const g of T.horns) { const b = g.userData.bulb as THREE.Mesh; b.scale.set(1 - sq * 0.35, 1 - sq * 0.35, 1.25 + sq * 0.2); g.scale.setScalar(1 + Math.sin((tm - hornT) * 40) * 0.07 * sq); }
     /* doors, loads, lamps */
     const want = pin > 0.838 && pin < 0.9; if (want !== autoDoors) { autoDoors = want; if (st.doors !== want) doors(); if (!want) { pick(-1); o.onPick(-1); } }
     T.doorMat.map = pin > 0.905 ? T.tailB : T.tailA;
-    doorV += ((st.doors ? 1 : 0) - doorK) * 42 * dt - doorV * 6.5 * dt; doorK = o.reduced ? (st.doors ? 1 : 0) : clamp(doorK + doorV * dt, 0, 1.12); T.doors[0].rotation.y = -doorK * 2.35; T.doors[1].rotation.y = doorK * 2.35; for (const l of T.loads) l.art.emissiveIntensity = doorK * night * 0.45;
+    doorV += ((st.doors ? 1 : 0) - doorK) * 42 * dt - doorV * 6.5 * dt; doorK = o.reduced ? (st.doors ? 1 : 0) : clamp(doorK + doorV * dt, 0, 1.12); T.doors[0].rotation.y = -doorK * 2.35; T.doors[1].rotation.y = doorK * 2.35; for (const l of T.loads) { l.art.emissiveIntensity = doorK * night * 0.45; l.grp.visible = doorK > 0.004; }
     for (const l of T.loads) { l.v += ((l.t - l.k) * 90 - l.v * 9) * dt; l.k = o.reduced ? l.t : l.k + l.v * dt; l.grp.position.set(l.x, l.y + l.k * 0.18, l.z + l.k * 1.05); l.grp.rotation.set(-l.k * 0.1, Math.sin(l.k * 3) * 0.12, 0); l.grp.scale.setScalar(1 + l.k * 0.1); }
     const auto = night > 0.4; if (!manualLights && st.lights !== auto) { st.lights = auto; emit(); } lightK = damp(lightK, st.lights ? 1 : 0, 14, dt); T.spot.intensity = lightK * 260; T.spot.visible = lightK > 0.01; T.beamM.uniforms.k.value = lightK * (0.35 + night * 0.65); T.lamp.color.setRGB(lerp(0.7, 1, lightK), lerp(0.66, 0.95, lightK), lerp(0.55, 0.72, lightK));
     T.tail.color.setRGB(speed < 0.4 ? 1 : 0.55, 0.05, 0.04);
@@ -143,14 +148,14 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
     for (const b of W.bells) { b.v += (-b.a * 260 - b.v * 4) * dt; b.a = clamp(b.a + b.v * dt, -0.5, 0.5); b.o.rotation.z = b.a; }
     /* birds */
     if (d > birdHome + 34 || d < birdHome - 30 || (bird[6] > 5 && tm - hornT > 5)) settle(d + 6);
-    for (let i = 0; i < BN; i++) { const k = i * 7, on = bird[k + 6]; if (on) { bird[k + 6] += dt; bird[k] += bird[k + 3] * dt; bird[k + 1] += bird[k + 4] * dt; bird[k + 2] += bird[k + 5] * dt; } const hop = on ? 0 : Math.max(0, Math.sin(tm * 5 + i * 2)) * 0.07; tmp.set(bird[k], bird[k + 1] + hop, bird[k + 2]); q.setFromEuler(eu.set(on ? 0.3 : 0, on ? Math.atan2(-bird[k + 3], -bird[k + 5]) : i, 0)); bBody.setMatrixAt(i, m4.compose(tmp, q, sc.set(1, 1, 1))); bWing.setMatrixAt(i, m4.compose(tmp, q, sc.set(on ? 0.35 + 0.65 * Math.abs(Math.sin(tm * 17 + i)) : 0.3, 1, 1))); }
+    for (let i = 0; i < BN; i++) { const k = i * 7, on = bird[k + 6]; if (on) { bird[k + 6] += dt; bird[k] += bird[k + 3] * dt; bird[k + 1] += bird[k + 4] * dt; bird[k + 2] += bird[k + 5] * dt; } const hop = on ? 0 : Math.max(0, Math.sin(tm * 5 + i * 2)) * 0.07; tmp.set(bird[k], bird[k + 1] + hop, bird[k + 2]); q.setFromEuler(eu.set(on ? 0.3 : 0, on ? Math.atan2(-bird[k + 3], -bird[k + 5]) : i, 0)); bBody.setMatrixAt(i, m4.compose(tmp, q, sc.setScalar(1.7))); bWing.setMatrixAt(i, m4.compose(tmp, q, sc.set(1.7 * (on ? 0.35 + 0.65 * Math.abs(Math.sin(tm * 17 + i)) : 0.3), 1.7, 1.7))); }
     bBody.instanceMatrix.needsUpdate = bWing.instanceMatrix.needsUpdate = true;
     /* dust */
     if (!o.reduced && Math.abs(speed) > 5) for (let k = 0; k < 2; k++) { di = (di + 1) % DN; const s = k ? 1 : -1; tmp.set(s * 1.15, 0.25, speed > 0 ? 3.9 : -3.4).applyMatrix4(T.root.matrixWorld); dp[di * 3] = tmp.x; dp[di * 3 + 1] = tmp.y; dp[di * 3 + 2] = tmp.z; dl[di] = 1; }
     for (let i = 0; i < DN; i++) if (dl[i] > 0) { dl[i] -= dt * 1.1; dp[i * 3 + 1] += dt * 0.9; } dg.attributes.position.needsUpdate = dg.attributes.life.needsUpdate = true; dm.uniforms.c.value.copy(U.low.value).multiplyScalar(0.95);
     if (vel < -0.004 && tm - beep > 0.55) { beep = tm; snd.tone(1040, { type: "square", dur: 0.22, gain: 0.07 }); }
     /* flowers under the pointer */
-    ray.setFromCamera(ndc, cam); let dirty = false; for (let i = 0; i < W.FN; i++) { if (Math.abs(W.fl[i * 4 + 3] - d) > 42) continue; tmp.set(W.fl[i * 4], W.fl[i * 4 + 1], W.fl[i * 4 + 2]); const on = ray.ray.distanceSqToPoint(tmp) < 0.8 ? 1 : 0; if (!on && Math.abs(bloom[i]) < 0.002 && Math.abs(bv[i]) < 0.01) continue; bv[i] += ((on - bloom[i]) * 110 - bv[i] * 8) * dt; bloom[i] += bv[i] * dt; m4.copy(base[i]).scale(sc.setScalar(1 + Math.max(-0.3, bloom[i]) * 1.5)); W.flowers.setMatrixAt(i, m4); dirty = true; } if (dirty) W.flowers.instanceMatrix.needsUpdate = true;
+    ray.setFromCamera(ndc, cam); let dirty = false, top = 0; for (let i = 0; i < W.FN; i++) { if (Math.abs(W.fl[i * 4 + 3] - d) > 42) continue; tmp.set(W.fl[i * 4], W.fl[i * 4 + 1], W.fl[i * 4 + 2]); const on = ray.ray.distanceSqToPoint(tmp) < 0.8 ? 1 : 0; if (!on && Math.abs(bloom[i]) < 0.002 && Math.abs(bv[i]) < 0.01) continue; bv[i] += ((on - bloom[i]) * 110 - bv[i] * 8) * dt; bloom[i] += bv[i] * dt; top = Math.max(top, bloom[i]); m4.copy(base[i]).scale(sc.setScalar(1 + Math.max(-0.3, bloom[i]) * 1.5)); W.flowers.setMatrixAt(i, m4); dirty = true; } if (dirty) { W.flowers.instanceMatrix.needsUpdate = true; cv.dataset.bloom = top.toFixed(2); }
     /* chase camera */
     if (!drag && (cur.travel > 0.08 || tm - lastTouch > 4)) { tAz = damp(tAz, 0, 2.4, dt); tH = damp(tH, 0, 2.4, dt); } orbAz = damp(orbAz, tAz, 9, dt); orbH = damp(orbH, tH, 9, dt);
     const fit = portrait ? 1.34 + Math.max(0, 0.5 - w / h) * 1.5 : clamp(1.5 / (w / h), 0.96, 1.3), az = cur.az + orbAz + a, dist = cur.dist * fit; cam.fov = portrait ? 52 : 40;
@@ -160,7 +165,7 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
     if (portrait) cam.setViewOffset(w, h, 0, h * 0.235, w, h); else cam.setViewOffset(w, h, -cur.side * w * (w < 1100 ? 0.2 : 0.165), 0, w, h);
     sky.position.copy(cam.position); for (const c of W.far) c.o.visible = Math.abs(c.d + cam.position.z) < 360;
     tmp.set(lerp(-9, 8, smooth(span(pin, 0.18, 0.3))), 17, 13); if (cur.near === 3) tmp.z = -13; key.target.position.set(px, py, pz); key.position.copy(key.target.position).add(tmp);
-    const pk = tm - hornT; if (pk < 1.5) { const s = (1 + Math.exp(-pk * 6) * Math.sin(pk * 26) * 0.5) * smooth(span(pk, 0, 0.08)) * (1 - smooth(span(pk, 1.1, 1.5))); pop.position.set(px, py + 4.35 + pk * 0.35, pz); pop.scale.set(3.9 * s, 1.63 * s, 1); } else pop.visible = false;
+    const pk = tm - hornT; if (pk < 1.5) { const s = (1 + Math.exp(-pk * 6) * Math.sin(pk * 26) * 0.5) * smooth(span(pk, 0, 0.08)) * (1 - smooth(span(pk, 1.1, 1.5))); pop.position.set(px, py + (portrait ? 3.1 : 4.35) + pk * 0.35, pz); pop.scale.set(3.9 * s, 1.63 * s, 1); } else pop.visible = false;
     if (Math.abs(dd) > 0.0005 || dance > 0 || doorK > 0.01 || shadowN++ % 12 === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, cam);
   };

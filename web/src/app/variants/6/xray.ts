@@ -3,14 +3,14 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /** Two worlds occupy the same space. A fragment belongs to the X-ray world when it is
- *  right of the portal plane (x > 0), and the lens swaps the two. */
+ *  between the portal plane (x = 0) and the exit plane (x = uExit), and the lens swaps the two. */
 export const U = {
   uLens: { value: new THREE.Vector3(-999, -999, 0) },
-  uOrg: { value: 1 }, uMet: { value: 1 }, uBW: { value: 0 }, uTime: { value: 0 }, uLine: { value: 1 },
+  uOrg: { value: 1 }, uMet: { value: 1 }, uBW: { value: 0 }, uTime: { value: 0 }, uLine: { value: 1 }, uExit: { value: 60 },
 };
 const MASK = /* glsl */ `
-uniform vec3 uLens; varying vec3 vWP;
-bool scanned(){ return (vWP.x > 0.0) != (distance(gl_FragCoord.xy, uLens.xy) < uLens.z); }
+uniform vec3 uLens; uniform float uExit; varying vec3 vWP;
+bool scanned(){ return (vWP.x > 0.0 && vWP.x < uExit) != (distance(gl_FragCoord.xy, uLens.xy) < uLens.z); }
 `;
 const WP = /* glsl */ `
 vec4 wp6 = vec4(position,1.0);
@@ -30,14 +30,14 @@ export function patchReal(mat: THREE.MeshStandardMaterial, rm: boolean) {
   const uHi = { value: 0 };
   mat.userData.uHi = uHi;
   mat.onBeforeCompile = (s) => {
-    s.uniforms.uLens = U.uLens; s.uniforms.uHi = uHi;
+    s.uniforms.uLens = U.uLens; s.uniforms.uExit = U.uExit; s.uniforms.uHi = uHi;
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vWP;${rm ? "attribute vec2 aRM; varying vec2 vRM;" : ""}`)
       .replace("#include <project_vertex>", `#include <project_vertex>\n${WP}${rm ? "vRM=aRM;" : ""}`);
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>\nuniform float uHi;${MASK}${rm ? "varying vec2 vRM;" : ""}`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\nif (scanned()) discard;`)
-      .replace("#include <dithering_fragment>", `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0,0.36,0.08), step(abs(vWP.x),0.022)*0.95);\ngl_FragColor.rgb += uHi*vec3(.22,.16,0.);`);
+      .replace("#include <dithering_fragment>", `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0,0.36,0.08), step(min(abs(vWP.x),abs(vWP.x-uExit)),0.022)*0.95);\ngl_FragColor.rgb += uHi*vec3(.22,.16,0.);`);
     if (rm) s.fragmentShader = s.fragmentShader
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vRM.x;")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vRM.y;");

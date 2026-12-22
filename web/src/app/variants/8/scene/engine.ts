@@ -3,7 +3,7 @@ import { clamp, createDprGovernor, damp, lerp, rng, smooth, span } from "../../_
 import type { createSound } from "../../_shared/kit";
 import { C, D, PALETTE, R, V, createKit, woodTexture } from "./lib";
 import { Z, buildRails, createTrack } from "./track";
-import { builders, type Hit, type Pegs, type Pick, type Sfx, type Station } from "./stations";
+import { builders, type Hit, type Pick, type Sfx, type Station } from "./stations";
 
 export const HOLD = 0.32;
 const N = 12;
@@ -18,9 +18,9 @@ const CAMS: Cam[] = [
   { at: [0.8, 5, 0], az: 0.36, el: 0.1, d: 25, w: 16, h: 12 },
   { at: [0, 5.2, 0], az: -0.34, el: 0.08, d: 24, w: 15, h: 12 },
   { at: [0, 3.8, 0.5], az: 0.3, el: 0.62, d: 26, w: 18, h: 11 },
-  { at: [0, 5.2, -1], az: -0.46, el: 0.12, d: 25, w: 13, h: 13 },
-  { at: [0.2, 3.3, 0], az: 0.4, el: 0.3, d: 23, w: 17, h: 9 },
-  { at: [0, 7.9, 0], az: -0.16, el: 0.04, d: 29, w: 19.5, h: 15.5 },
+  { at: [0, 5.2, -1], az: -0.24, el: 0.12, d: 25, w: 13, h: 13 },
+  { at: [0.8, 4.3, 0], az: 0.3, el: 0.22, d: 23, w: 15.6, h: 10 },
+  { at: [0, 7.9, 0], az: -0.1, el: 0.04, d: 29, w: 18.8, h: 15 },
   { at: [0.4, 6.8, 0], az: 0.2, el: 0.1, d: 29, w: 16, h: 14 },
 ];
 const TERRACE = ["#e2b77c", "#a3c2b4", "#ecd2a0", "#eeb85c", "#b3cdc0", "#dcb27a", "#5f86cf", "#e9c890", "#e2694f", "#a9c6b9", "#e8cd9c", "#f1bf46"];
@@ -72,7 +72,9 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
     const bn = new THREE.InstancedMesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), 12 * 15); let c = 0;
     for (let i = 0; i < 12; i++) { const pts: THREE.Vector3[] = []; for (let k = 0; k < 15; k++) { const f = k / 14, x = i * D - 14 + f * 28, y = track.T[i] + 15.5 - Math.sin(f * Math.PI) * 3 - (1 - Math.abs(f * 2 - 1)) * 0.4; pts.push(V(x, y, -17)); m4.makeTranslation(x, y, -17); bn.setMatrixAt(c, m4); bn.setColorAt(c++, col.set(PALETTE[k % 5])); } const s = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.05, 5), kit.mats.cream); world.add(s); }
     bn.frustumCulled = false; bn.castShadow = true; world.add(bn);
-    const mk = (g: THREE.BufferGeometry, n: number, f: (k: number, x: number, z: number, y: number) => void) => { const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.42 }), n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; for (let k = 0; k < n; k++) { const i = k % 12, rear = r() < 0.72, x = i * D + (r() - 0.5) * 26, z = rear ? -9.5 - r() * 7.5 : 12 + r() * 5; f(k, x, z, track.T[i]); if (!rear) { const e5 = m4.elements; for (let j = 0; j < 11; j++) e5[j] *= 0.45; e5[13] = track.T[i] + (e5[13] - track.T[i]) * 0.45; } im.setMatrixAt(k, m4); im.setColorAt(k, col.set(PALETTE[Math.floor(r() * 5)])); } world.add(im); };
+    const mk = (g: THREE.BufferGeometry, n: number, f: (k: number, x: number, z: number, y: number) => void) => { const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.42 }), n); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; for (let k = 0; k < n; k++) { const i = k % 12, rear = r() < 0.72, x = i * D + (r() - 0.5) * 26, z = rear ? -9.5 - r() * 7.5 : 12 + r() * 5; f(k, x, z, track.T[i]); if (!rear) { const e5 = m4.elements; for (let j = 0; j < 11; j++) e5[j] *= 0.45; e5[13] = track.T[i] + (e5[13] - track.T[i]) * 0.45; } // keep the space around the seesaws and in front of every sign clear
+      if ((i === 9 && Math.abs(x - i * D) < 11) || (!rear && (i === 4 || i === 9))) m4.makeScale(0, 0, 0);
+      im.setMatrixAt(k, m4); im.setColorAt(k, col.set(PALETTE[Math.floor(r() * 5)])); } world.add(im); };
     mk(new THREE.BoxGeometry(1, 1, 1), 84, (_k, x, z, y) => { const s = 1 + r() * 2.2, h = z > 0 ? 1.1 : s * (0.7 + r()); q.setFromEuler(e.set(0, r() * 1.4, 0)); m4.compose(V(x, y + h / 2, z), q, V(s, h, z > 0 ? 1.1 : s)); });
     mk(new THREE.SphereGeometry(1, 22, 16), 40, (_k, x, z, y) => { const s = 0.45 + r() * 0.75; m4.compose(V(x, y + s, z), q.identity(), V(s, s, s)); });
     mk(new THREE.ConeGeometry(1, 2, 28), 30, (_k, x, z, y) => { const s = 0.6 + r() * 1; m4.compose(V(x, y + s, z), q.identity(), V(s, s, s)); });
@@ -106,15 +108,20 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
 
   /* ------------------------------------------------------------ pointer --- */
   const ray = new THREE.Raycaster(), m2 = new THREE.Vector2(), look = { x: 0, y: 0, tx: 0, ty: 0 }; let near = 0, held: Pick | null = null, hov: Pick | null = null, lx = 0, ly = 0, moved = 0, px = -1, py = -1, dirty = false;
-  const hit = (x: number, y: number): [Pick, Hit] | null => {
+  const cast = (x: number, y: number): [Pick, Hit] | null => {
     const r = canvas.getBoundingClientRect(); m2.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(m2, camera);
     const c = picks.filter((p) => p.i === near), h = ray.intersectObjects(c.map((p) => p.obj), true)[0]; if (!h) return null;
     for (let n: THREE.Object3D | null = h.object; n; n = n.parent) { const p = c.find((k) => k.obj === n); if (p) return [p, { point: h.point, object: h.object }]; } return null;
   };
-  const down = (e: PointerEvent) => { const h = hit(e.clientX, e.clientY); if (!h) return; held = h[0]; lx = e.clientX; ly = e.clientY; moved = 0; try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ } held.down?.(h[1]); o.onCursor("grabbing"); };
-  const move = (e: PointerEvent) => { look.tx = (e.clientX / innerWidth) * 2 - 1; look.ty = (e.clientY / innerHeight) * 2 - 1; px = e.clientX; py = e.clientY; dirty = e.pointerType === "mouse"; if (held) { const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; moved += Math.abs(dx) + Math.abs(dy); held.drag?.(dx, dy, 0); } };
-  const up = () => { if (!held) return; held.up?.(moved > 6); held = null; o.onCursor(""); };
-  canvas.addEventListener("pointerdown", down); addEventListener("pointermove", move, { passive: true }); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  /** Forgiving aim: a near miss on a thin part still counts. */
+  const hit = (x: number, y: number, slack = 0) => { let h = cast(x, y); for (let k = 0; !h && slack && k < 8; k++) h = cast(x + Math.cos(k * 0.7854) * slack, y + Math.sin(k * 0.7854) * slack); return h; };
+  /* A finger may be starting a scroll: parts that only react to a tap wait until it lifts without moving. */
+  let tap: Hit | null = null, sweep = false;
+  const down = (e: PointerEvent) => { const h = hit(e.clientX, e.clientY, e.pointerType === "touch" ? 16 : 7); if (!h) return; held = h[0]; tap = null; if (e.pointerType === "touch" && !held.drag) { tap = h[1]; lx = e.clientX; ly = e.clientY; moved = 0; return; } lx = e.clientX; ly = e.clientY; moved = 0; try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ } held.down?.(h[1]); o.onCursor("grabbing"); };
+  const move = (e: PointerEvent) => { look.tx = (e.clientX / innerWidth) * 2 - 1; look.ty = (e.clientY / innerHeight) * 2 - 1; px = e.clientX; py = e.clientY; dirty = e.pointerType === "mouse"; if (held) { const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (held.hover) { sweep = true; if (moved > 10) tap = null; } held.drag?.(dx, dy, 0); } };
+  const release = (cancelled: boolean) => { if (!held) return; if (tap && !cancelled && moved < 12) held.down?.(tap); held.up?.(moved > 6, cancelled); held = null; tap = null; sweep = false; o.onCursor(""); };
+  const up = () => release(false), cancel = () => release(true);
+  canvas.addEventListener("pointerdown", down); addEventListener("pointermove", move, { passive: true }); addEventListener("pointerup", up); addEventListener("pointercancel", cancel);
 
   /* ------------------------------------------------------------- camera --- */
   let W = 1, H = 1, portrait = false;
@@ -152,14 +159,24 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
     camera.updateProjectionMatrix();
     const dist = camP.distanceTo(camL); fog.near = dist * 1.9; fog.far = dist * 6;
     sun.target.position.set(Math.round(camL.x * 2) / 2, camL.y - 2, 0); sun.position.set(sun.target.position.x - 13, camL.y + 26, 21);
+    if (sweep && held) { sweep = false; const h = hit(px, py), p = h?.[0]; if (p?.hover && (p !== hov || i === 7)) { hov = p; p.hover(h![1]); } }
     if (dirty && !held) { dirty = false; const h = px >= 0 && document.elementFromPoint(px, py) === canvas ? hit(px, py) : null; const p = h?.[0] ?? null; if (p?.hover && (p !== hov || p.cursor === "pointer")) { if (p !== hov || i === 7) p.hover(h![1]); } if (p !== hov) { hov = p; o.onCursor(p?.cursor ?? ""); } }
     if (S.on && S.ctx && S.out) { if (!hum) { const os = S.ctx.createOscillator(), g = S.ctx.createGain(); os.type = "triangle"; g.gain.value = 0; os.connect(g).connect(S.out); os.start(); hum = { o: os, g }; } hum.o.frequency.setTargetAtTime(70 + Math.min(vel, 60) * 3, S.ctx.currentTime, 0.08); hum.g.gain.setTargetAtTime(track.onRail(s) ? Math.min(0.12, vel * 0.006) : 0, S.ctx.currentTime, 0.05); }
     renderer.render(scene, camera); gov.sample(dt);
   }
+  /** Where on screen a visitor can actually touch part k of contraption i (null when something hides it). */
+  const box3 = new THREE.Box3();
+  const find = (i: number, k: number): [number, number] | null => {
+    const want = st[i].picks[k]?.obj; if (!want || i !== near) return null; box3.setFromObject(want); let x0 = 1e4, x1 = -1e4, y0 = 1e4, y1 = -1e4; const c = V();
+    for (let j = 0; j < 8; j++) { c.set(j & 1 ? box3.max.x : box3.min.x, j & 2 ? box3.max.y : box3.min.y, j & 4 ? box3.max.z : box3.min.z).project(camera); const x = (c.x * 0.5 + 0.5) * W, y = (0.5 - c.y * 0.5) * H; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (const f of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9]) for (const e of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9]) { const x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * f; if (x > 4 && y > 4 && x < W - 4 && y < H - 4 && document.elementFromPoint(x, y) === canvas && hit(x, y)?.[0].obj === want) return [Math.round(x), Math.round(y)]; }
+    return null;
+  };
+  Object.assign(canvas, { machine: { find, probe: (i: number) => [...(st[i].probe?.() ?? [])], parts: (i: number) => st[i].picks.length } });
   return {
-    frame, drop: () => (st[10] as Pegs).drop(), poke: (i: number) => { const p = st[i].picks[0]; const c = V(); p.obj.getWorldPosition(c); p.down?.({ point: c, object: p.obj }); p.up?.(false); },
+    frame, poke: (i: number) => { const k = st[i]; if (k.play) k.play(); else k.picks[0].down?.({ point: k.g.position, object: k.g }); },
     dispose() {
-      canvas.removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); removeEventListener("resize", resize);
+      canvas.removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", cancel); removeEventListener("resize", resize);
       try { hum?.o.stop(); } catch { /* stopped */ }
       scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); const l = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; l.forEach((k) => { (k as THREE.MeshStandardMaterial).map?.dispose(); k.dispose(); }); });
       scene.environment?.dispose(); renderer.dispose();

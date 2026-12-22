@@ -29,6 +29,7 @@ export function phone(ctx: Ctx): World {
       body.rotation.set((rx + Math.sin(t * 0.6) * 0.02) * (1 - lock), (ry + Math.cos(t * 0.5) * 0.025) * (1 - lock), 0); body.position.z = 0.4 + press + (drag ? 0.25 : 0) + Math.abs(rx) * 1.2;
       for (const s of stubs) { s.a += ((s === stub ? 0.4 : 0) - s.a) * Math.min(1, dt * 12); if (s !== stub) { s.vx *= Math.exp(-4 * dt); s.vy *= Math.exp(-4 * dt); s.m.position.x = clamp(s.m.position.x + s.vx * dt, -5.4, 5.4); s.m.position.y = clamp(s.m.position.y + s.vy * dt, -3, 3.4); } s.m.position.z = 0.06 + s.a; }
     },
+    probe: () => [{ id: "screen", p: scr.localToWorld(new THREE.Vector3(0.7, 1.4, 0)), s: ry }, { id: "tab", p: scr.localToWorld(new THREE.Vector3(1.05, -2.5, 0)), s: TABS.indexOf(tab) }, ...stubs.map((a, i) => ({ id: `stub:${i}`, p: a.m.position.clone(), s: a.m.position.x + a.m.position.y }))],
     hover(ray) { const h = ray.intersectObjects([scr, ...stubs.map((s) => s.m)])[0]; return !h ? null : h.object === scr ? "pointer" : "grab"; },
     down(ray) {
       const h = ray.intersectObjects([...body.children, ...stubs.map((s) => s.m)])[0]; if (!h) return false; const s = stubs.find((q) => q.m === h.object); if (s) { stub = s; onPlane(ray, 0.4, w); of.copy(s.m.position).sub(w); ctx.sfx.tick(); return true; }

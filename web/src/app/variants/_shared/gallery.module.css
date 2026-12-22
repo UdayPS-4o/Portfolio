@@ -65,7 +65,7 @@
   justify-content: space-between;
   gap: 28px;
 }
-.title { animation: rise 0.55s cubic-bezier(0.2, 0.9, 0.2, 1); }
+.title { min-width: 0; animation: rise 0.55s cubic-bezier(0.2, 0.9, 0.2, 1); }
 .title h2 {
   margin: 0;
   color: var(--ink);
@@ -75,7 +75,8 @@
   letter-spacing: -0.045em;
   text-wrap: balance;
 }
-@media (min-width: 761px) { .title h2 { white-space: nowrap; } }
+@media (min-width: 1001px) { .title h2 { white-space: nowrap; } }
+@media (max-height: 480px) { .title h2 { font-size: 30px; } }
 .title p { margin: 12px 0 0; font-size: clamp(16px, 1.35vw, 20px); }
 @keyframes rise { from { transform: translateY(26px); opacity: 0; } }
 
@@ -83,7 +84,8 @@
 .open, .pick {
   font: 700 17px/1 var(--face);
   min-height: 48px;
-  padding: 0 22px;
+  padding: 0 clamp(14px, 5vw, 22px);
+  white-space: nowrap;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
@@ -147,10 +149,11 @@
 }
 .index button:hover span, .index button:focus-visible span { opacity: 1; transform: translate(0, -50%); }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) and (orientation: portrait) {
   .head { flex-direction: column; gap: 6px; padding-right: 0; }
   .head p { text-align: left; font-size: 16px; }
-  .card { width: 82vw; top: 42%; aspect-ratio: 4 / 3; }
+  /* Tall cards that fill whatever the heading and the buttons leave free. */
+  .card { --free: calc(100svh - 342px); width: auto; height: var(--free); top: calc(122px + var(--free) / 2); aspect-ratio: 39 / 76; }
   .foot { flex-direction: column; align-items: flex-start; gap: 18px; }
   .index { right: 2px; }
   .index button { height: 32px; }
@@ -162,8 +165,9 @@
 .root[data-flat] .stage { position: static; height: auto; overflow: visible; perspective: none; padding: clamp(20px, 4vw, 56px); }
 .root[data-flat] .head { position: static; margin-bottom: 40px; }
 .root[data-flat] .ring { position: static; display: grid; gap: 48px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.root[data-flat] .card { position: static; width: auto; aspect-ratio: auto; transform: none; }
+.root[data-flat] .card { position: static; width: auto; height: auto; aspect-ratio: auto; transform: none; }
 .root[data-flat] .card a { position: relative; inset: auto; aspect-ratio: 16 / 9; }
+@media (max-width: 900px) and (orientation: portrait) { .root[data-flat] .card a { aspect-ratio: 39 / 60; } .root[data-flat] .card img { object-position: 50% 0; } }
 .root[data-flat] .flatText { display: block; margin-top: 14px; }
 .root[data-flat] .flatText h2 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .root[data-flat] .flatText p { margin: 4px 0 0; font-size: 17px; }

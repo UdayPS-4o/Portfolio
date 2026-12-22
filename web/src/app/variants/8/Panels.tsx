@@ -5,10 +5,10 @@ import s from "./machine.module.css";
 export const STOPS = ["Start", "About", "Delivo", "Tradyon", "Akin", "Field ops", "EHR", "Ticketing", "Checkout", "Copy trading", "Skills", "Contact"];
 /** The control under each sign works the contraption without a pointer. */
 export const PLAY: { do: string; hint: string }[] = [
-  { do: "Pull the plunger", hint: "Drag the red knob, or tap a letter block." },
+  { do: "Pull the plunger", hint: "Or scroll to roll the marble." },
   { do: "Drop a spare marble", hint: "Or tap the funnel." },
   { do: "Stamp a parcel", hint: "Tap any parcel to make it jump." },
-  { do: "Play a note", hint: "Run your pointer along the bars." },
+  { do: "Play the chart", hint: "Or run along the bars yourself." },
   { do: "Try a door", hint: "Tap the doors to open and close them." },
   { do: "Crank the gears", hint: "Drag any gear. Fling it." },
   { do: "Push a pin", hint: "Tap the pins, or the shackle." },

@@ -63,13 +63,15 @@ export function createScene(o: SceneOpts) {
   // soft shadow card that separates the presented part from what waits behind it
   const sc = document.createElement("canvas"); sc.width = sc.height = 128; const sx = sc.getContext("2d")!; const sg = sx.createRadialGradient(64, 64, 4, 64, 64, 64); sg.addColorStop(0, "rgba(0,0,0,.85)"); sg.addColorStop(0.5, "rgba(0,0,0,.42)"); sg.addColorStop(1, "rgba(0,0,0,0)"); sx.fillStyle = sg; sx.fillRect(0, 0, 128, 128);
   const softT = new THREE.CanvasTexture(sc); const soft = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: softT, transparent: true, depthWrite: false, opacity: 0 })); soft.renderOrder = -1; scene.add(soft);
+  // the ring, drawn as sound leaving the phone
+  const RN = 4; const waves = Array.from({ length: RN }, () => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 96), new THREE.MeshBasicMaterial({ color: "#dd9a00", transparent: true, opacity: 0, depthWrite: false })); m.visible = false; m.renderOrder = -1; scene.add(m); return m; }); let ringK = 0;
   // dust in the light
   const DN = 110, r = rng(3), dp = new Float32Array(DN * 3); for (let i = 0; i < DN; i++) { dp[i * 3] = (r() - 0.5) * 9; dp[i * 3 + 1] = (r() - 0.5) * 6; dp[i * 3 + 2] = -8 - r() * 8; }
   const dg = new THREE.BufferGeometry(); dg.setAttribute("position", new THREE.BufferAttribute(dp, 3)); const dust = new THREE.Points(dg, new THREE.PointsMaterial({ map: softT, color: "#fffdf4", size: 0.05, transparent: true, opacity: 0.7, depthWrite: false })); dust.material.map = null; scene.add(dust);
 
   /* ----------------------------------------------------------- state --- */
-  let VW = 1, VH = 1; let regions: Region[] = [];
-  const size = () => { VW = window.innerWidth; VH = window.innerHeight; camera.aspect = VW / VH; renderer.setSize(VW, VH, false); regions = o.regions(); };
+  let VW = 1, VH = 1; let regions: Region[] = [], regionsTo: Region[] = [];
+  const size = () => { VW = window.innerWidth; VH = window.innerHeight; camera.aspect = VW / VH; renderer.setSize(VW, VH, false); regionsTo = o.regions(); regions = regionsTo.map((q) => ({ ...q })); };
   const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); renderer.setSize(window.innerWidth, window.innerHeight, false); }, { min: weak ? 0.55 : 0.75, max: weak ? 0.85 : 1.75 });
   size();
 
@@ -111,13 +113,14 @@ export function createScene(o: SceneOpts) {
     else if (grab.kind === "swipe") { page = clamp(grab.p0 - (e.clientX - grab.x) / Math.min(260, VW * 0.5), -0.25, 2.25); pageTo = page; }
     else if (grab.kind === "plug") { plug.x.to = plug.x.x = clamp((e.clientX - grab.x) * 0.008, -1, 1); plug.y.to = plug.y.x = clamp(-(e.clientY - grab.y) * 0.008, -0.6, 0.7); const d = Math.hypot(plug.x.x, plug.y.x); plug.z.to = 0.25 + d * 0.6; if (d > 0.3 && !plug.off) { plug.off = true; sound.noise({ dur: 0.05, freq: 1800, gain: 0.35 }); sound.tone(320, { dur: 0.08, to: 140, gain: 0.15 }); } }
   };
-  const up = () => {
-    canvas.style.cursor = ""; const g = grab; grab = null; if (!g) return; const p = g.pick, tap = g.moved < 8;
-    if (g.kind === "swipe") { pageTo = tap ? (Math.round(page) + 1) % 3 : clamp(Math.round(page + (g.x - g.lx > 40 ? 0.35 : g.lx - g.x > 40 ? -0.35 : 0)), 0, 2); sound.noise({ dur: 0.09, freq: 900, to: 2400, gain: 0.1 }); }
+  const up = (e: PointerEvent) => {
+    // a cancelled touch is the page scrolling, never a tap
+    canvas.style.cursor = ""; const g = grab; grab = null; if (!g) return; const p = g.pick, gone = e.type === "pointercancel", tap = !gone && g.moved < 8;
+    if (g.kind === "swipe") { pageTo = gone ? Math.round(g.p0) : tap ? (Math.round(page) + 1) % 3 : clamp(Math.round(page + (g.x - g.lx > 40 ? 0.35 : g.lx - g.x > 40 ? -0.35 : 0)), 0, 2); sound.noise({ dur: 0.09, freq: 900, to: 2400, gain: 0.1 }); }
     if (g.kind === "plug") { plug.t = 0.9; plug.x.k = plug.y.k = 170; }
     if (p?.kind === "cell") { cellS[p.i].to = 0; cellS[p.i].v = 7; sound.tone(240 + p.i * 45, { dur: 0.3, type: "triangle", gain: 0.2 }); }
     if (p?.kind === "skill") { chipS[p.i].to = 0; chipS[p.i].v = 9; sound.tone(520 + (p.i % 9) * 60, { dur: 0.12, type: "triangle", gain: 0.16 }); if (tap) o.onSkill(P.chips[p.i].name); }
-    if (p?.kind === "button") { btn.to = 0; awakeTo = awakeTo ? 0 : 1; }
+    if (p?.kind === "button") { btn.to = 0; if (!gone) awakeTo = awakeTo ? 0 : 1; }
     if (p?.kind === "screen" && STOPS[stopIx].id === "ringing" && tap) (document.querySelector("[data-ring-mail]") as HTMLAnchorElement | null)?.click();
     if (p?.kind === "can" && tap) { const cur = STOPS[stopIx].id.startsWith("project-") ? stopIx - STOPS.findIndex((s) => s.id === "projects") - 1 : -1; if (cur === p.i) { lidUser[p.i] = (lidUser[p.i] ?? 1) ? 0 : 1; sound.tone(700, { dur: 0.15, to: 300, type: "triangle", gain: 0.14 }); } else o.goTo(STOPS[STOPS.findIndex((s) => s.id === "projects") + 1 + p.i].id); }
   };
@@ -150,7 +153,7 @@ export function createScene(o: SceneOpts) {
   let disposed = false;
   /** a = timeline position in viewport heights */
   function frame(dt: number, t: number, p: number, vel: number) {
-    if (disposed) return; gov.sample(dt); const a = p * TOTAL; axis = a;
+    if (disposed) return; gov.sample(dt); for (let n = 0; n < regions.length; n++) { const g = regions[n], to = regionsTo[n]; g.cx = damp(g.cx, to.cx, 7, dt); g.cy = damp(g.cy, to.cy, 7, dt); g.fw = damp(g.fw, to.fw, 7, dt); g.fh = damp(g.fh, to.fh, 7, dt); } const a = p * TOTAL; axis = a;
     let i = 0; while (i < STOPS.length - 2 && a >= STOPS[i + 1].at) i++;
     const A = STOPS[i], B = STOPS[i + 1], k = clamp((a - A.at) / (B.at - A.at)); const ke = reduced ? (k < 0.5 ? 0 : 1) : smooth(span(k, 0.22, 0.82));
     stopIx = k < 0.5 ? i : i + 1; near = Math.abs(k < 0.5 ? k : 1 - k); const S = STOPS[stopIx]; const ra = regions[i], rb = regions[i + 1]; if (!ra || !rb) return;
@@ -162,7 +165,7 @@ export function createScene(o: SceneOpts) {
 
     // camera
     const yaw = lerp(A.yaw, B.yaw, ke), pitch = lerp(A.pitch, B.pitch, ke);
-    const dA = fitD(A.stack[0], A.stack[1], ra) * (A.focus ? 1.25 : 1), dB = fitD(B.stack[0], B.stack[1], rb) * (B.focus ? 1.25 : 1), dist = lerp(dA, dB, ke);
+    const dA = fitD(A.stack[0], A.stack[1], ra) * (A.focus ? 1.25 : 1), dB = fitD(B.stack[0], B.stack[1], rb) * (B.focus ? 1.25 : 1), over = 1 + 0.62 * Math.max(0, eNow - lerp(A.explode, B.explode, ke)) * (1 - (A.focus ? 1 - ke : 0)) * (1 - (B.focus ? ke : 0)), dist = lerp(dA, dB, ke) * over;
     eul.set(-pitch, yaw, 0, "YXZ"); camQ.setFromEuler(eul); eul.order = "XYZ"; camera.quaternion.copy(camQ); camera.position.set(0, 0, dist).applyQuaternion(camQ);
     const cx = lerp(ra.cx, rb.cx, ke), cy = lerp(ra.cy, rb.cy, ke); camera.setViewOffset(VW, VH, (0.5 - cx) * VW, (0.5 - cy) * VH, VW, VH); camera.updateMatrixWorld();
 
@@ -171,6 +174,9 @@ export function createScene(o: SceneOpts) {
     q1.copy(camQ).invert(); stackQ.copy(camQ).multiply(uq).multiply(q1);
     const bob = Math.sin(t * 0.9) * 0.05 * idle;
     const ringing = S.id === "ringing" && near < 0.3 ? 1 : 0; buzz += dt; const br = buzz % 2.4; const shake = ringing && !reduced && br < 0.9 ? Math.sin(t * 92) * 0.012 : 0; if (ringing && br < dt * 1.5) { sound.tone(880, { dur: 0.35, type: "triangle", gain: 0.12 }); sound.tone(1175, { dur: 0.35, type: "triangle", gain: 0.12, delay: 0.2 }); sound.tone(70, { dur: 0.8, type: "sawtooth", gain: 0.05 }); }
+
+    ringK = damp(ringK, ringing, 3.5, dt);
+    for (let n = 0; n < RN; n++) { const m = waves[n]; m.visible = ringK > 0.02; if (!m.visible) continue; const q = reduced ? (n + 0.6) / RN : (buzz / 2.4 + n / RN) % 1, sz = 2.3 + (1 - Math.pow(1 - q, 1.7)) * (VW < 800 ? 2.1 : 5.4); m.scale.set(sz, sz, 1 + q); m.quaternion.copy(camQ); m.position.set(0, 0, -1.1).applyQuaternion(camQ); (m.material as THREE.MeshBasicMaterial).opacity = ringK * Math.min(1, q * 6) * Math.pow(1 - q, 1.4) * 0.95; }
 
     let fw = 0; fpos.set(0, 0, 0); let fsize = 9;
     for (const id of ORDER) {
@@ -199,8 +205,8 @@ export function createScene(o: SceneOpts) {
     // light rig rides with the camera, like a photographer's
     v.set(-0.5, 0.72, 0.62).applyQuaternion(camQ); key.target.position.copy(homeP.set(0, 0, 0).lerp(fpos, fw)); key.target.updateMatrixWorld(); key.position.copy(key.target.position).addScaledVector(v, 22);
     const half = lerp(6.8, fsize * 0.72, smooth(fw)); const cam = key.shadow.camera; if (Math.abs(cam.right - half) > 0.05) { cam.left = cam.bottom = -half; cam.right = cam.top = half; cam.near = 1; cam.far = 44; cam.updateProjectionMatrix(); }
-    v.set(0, 0, -1).applyQuaternion(camQ); wall.position.copy(camera.position).addScaledVector(v, dist + lerp(1.9, 5.4, clamp(eNow * 1.3))); wall.quaternion.copy(camQ); (wall.material as THREE.ShadowMaterial).opacity = 0.22 * (1 - fw * 0.92);
-    const F = STOPS[A.focus && (!B.focus || ke < 0.5) ? i : i + 1]; soft.visible = fw > 0.02; soft.position.copy(fpos).addScaledVector(v, 2.2).add(v2.set(0.5, -0.5, 0).applyQuaternion(camQ)); soft.quaternion.copy(camQ); soft.scale.set(F.fit[0] * 1.9, F.fit[1] * 1.6, 1); (soft.material as THREE.MeshBasicMaterial).opacity = fw * 0.5;
+    v.set(0, 0, -1).applyQuaternion(camQ); wall.position.copy(camera.position).addScaledVector(v, dist + lerp(1.9, 5.4, clamp(eNow * 1.3))); wall.quaternion.copy(camQ); (wall.material as THREE.ShadowMaterial).opacity = 0.2 * (1 - fw * 0.92) * (1 - smooth(span(eNow, 0.02, 0.22))); const pool = smooth(span(eNow, 0.1, 0.5)) * (1 - fw);
+    const F = STOPS[A.focus && (!B.focus || ke < 0.5) ? i : i + 1]; soft.visible = fw > 0.02 || pool > 0.02; soft.position.copy(fpos).addScaledVector(v, 2.2).add(v2.set(0.5, -0.5, 0).applyQuaternion(camQ)); soft.quaternion.copy(camQ); soft.scale.set(lerp(12, F.fit[0] * 1.9, fw), lerp(4.2, F.fit[1] * 1.6, fw), 1); if (pool > 0.02) soft.position.addScaledVector(v, 3 * (1 - fw)).add(v2.set(0, -4.1 * (1 - fw), 0).applyQuaternion(camQ)); (soft.material as THREE.MeshBasicMaterial).opacity = fw * 0.5 + pool * 0.34;
     c1.set(A.paper).lerp(col.set(B.paper), ke); hemi.groundColor.copy(c1); hemi.color.set("#ffffff").lerp(c1, 0.3);
     dust.position.copy(camera.position); dust.quaternion.copy(camQ); if (!reduced) { for (let n = 0; n < DN; n++) { dp[n * 3 + 1] += dt * 0.05; dp[n * 3] += Math.sin(t * 0.3 + n) * dt * 0.04; if (dp[n * 3 + 1] > 3) dp[n * 3 + 1] = -3; } dg.attributes.position.needsUpdate = true; }
 
@@ -221,7 +227,7 @@ export function createScene(o: SceneOpts) {
 
     // display
     mode = a > 13 ? "ring" : a > 1.6 ? "akin" : "lock"; if (grab?.kind !== "swipe") page = damp(page, pageTo, 9, dt); awake = damp(awake, awakeTo, 9, dt); (P.screen.material as THREE.MeshBasicMaterial).color.setScalar(0.05 + 0.95 * awake);
-    const showing = a < 3.6 || a > 12.9; const keyS = mode + page.toFixed(2); if (showing && (t - lastDraw > (reduced ? 1 : 0.1) || keyS !== drawnKey)) { lastDraw = t; drawnKey = keyS; drawScreen(P.sctx, o.sans, mode, page, t, ringing); P.stex.needsUpdate = true; }
+    const showing = a < 3.6 || a > 12.9; const keyS = mode + page.toFixed(2); if (showing && (t - lastDraw > (reduced ? 1 : 0.1) || keyS !== drawnKey)) { lastDraw = t; drawnKey = keyS; drawScreen(P.sctx, o.sans, mode, page, reduced ? 4 : t, ringing); P.stex.needsUpdate = true; }
     step(btn, dt); P.sideB.position.x = 1.58 - btn.x * 0.05;
 
     // battery
@@ -238,7 +244,7 @@ export function createScene(o: SceneOpts) {
     // logic board
     if (a > 5.2 && a < 11.3) {
       const pi0 = STOPS.findIndex((s) => s.id === "projects") + 1;
-      for (let n = 0; n < 5; n++) { const at = STOPS[pi0 + n].at, is = Math.abs(a - at) < 0.36; if (Math.abs(a - at) > 0.6) lidUser[n] = null; const hov = hover?.kind === "can" && hover.i === n; const to = is ? lidUser[n] ?? 1 : hov ? 0.1 : 0; const l = lidS[n]; if (l.to !== to && Math.abs(l.to - to) > 0.5) sound.noise({ dur: 0.07, freq: to ? 2600 : 1300, gain: 0.2 }); l.to = to; step(l, dt); if (reduced) l.x = to; P.cans[n].lid.rotation.x = -Math.max(0, l.x) * 1.95; P.cans[n].guts.visible = l.x > 0.03; if (l.x > 0.03) animateGuts(n, t); }
+      for (let n = 0; n < 5; n++) { const at = STOPS[pi0 + n].at, is = Math.abs(a - at) < 0.36; if (Math.abs(a - at) > 0.6) lidUser[n] = null; const hov = hover?.kind === "can" && hover.i === n; const to = is ? lidUser[n] ?? 1 : hov ? 0.1 : 0; const l = lidS[n]; if (l.to !== to && Math.abs(l.to - to) > 0.5) sound.noise({ dur: 0.07, freq: to ? 2600 : 1300, gain: 0.2 }); l.to = to; step(l, dt); if (reduced) l.x = to; P.cans[n].lid.rotation.x = -Math.max(0, l.x) * 1.95; P.cans[n].guts.visible = l.x > 0.03; if (l.x > 0.03) animateGuts(n, reduced ? 1.3 : t); }
     }
 
     // tray: chips hop, loose screws roll with the tilt
@@ -255,16 +261,29 @@ export function createScene(o: SceneOpts) {
     /* ------------------------------------------------------- callouts --- */
     const list = CALLOUTS[S.id] ?? []; const show = reduced ? 1 : smooth(1 - span(near, 0.12, 0.24)); const mob = VW < 800;
     for (let n = 0; n < o.callouts.length; n++) {
-      const el = o.callouts[n], c = list[n]; if (!c || show < 0.01 || (mob && (n > 0 || c.m === false)) || (userE !== null && !S.focus && S.id !== "about")) { el.label.style.opacity = "0"; el.g.style.opacity = "0"; el.dot.style.opacity = "0"; continue; }
-      const obj = c.on === "tray" ? P.bin : c.on === "screw" ? P.screws[c.i ?? 0] : c.on === "conn" ? P.conn : c.on === "land" ? P.land : layers[c.on as L]; v.set(c.p[0], c.p[1], c.p[2]).applyMatrix4(obj.matrixWorld).project(camera);
-      const x = (v.x * 0.5 + 0.5) * VW, y = (-v.y * 0.5 + 0.5) * VH; const lw = el.label.offsetWidth || 120; const f = mob && !c.m ? 0.55 : 1, off = (mob && c.m) || c.d, right = off[0] > 0; let ex = x + off[0] * f, ey = y + off[1] * f; ex = right ? Math.min(ex, VW - lw - (mob ? 10 : 84)) : Math.max(ex, lw + 12); ey = clamp(ey, mob ? 74 : 24, VH - 110); const ex0 = ex - (right ? 16 : -16);
-      if (el.label.textContent !== c.t) el.label.textContent = c.t; el.g.setAttribute("points", `${x.toFixed(1)},${y.toFixed(1)} ${ex0.toFixed(1)},${ey.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`); const len = Math.hypot(ex0 - x, ey - y) + 18; el.g.style.strokeDasharray = `${len}`; el.g.style.strokeDashoffset = `${len * (1 - show)}`;
+      const el = o.callouts[n], c = list[n]; if (!c || show < 0.01 || (mob && (n > 0 || c.m === false)) || (n > 0 && S.id === "phone" && VH < 690) || (userE !== null && !S.focus && S.id !== "about")) { el.label.style.opacity = "0"; el.g.style.opacity = "0"; el.dot.style.opacity = "0"; continue; }
+      const txt = mob && c.tm ? c.tm : c.t; const obj = c.on === "tray" ? P.bin : c.on === "screw" ? P.screws[c.i ?? 0] : c.on === "conn" ? P.conn : c.on === "land" ? P.land : layers[c.on as L]; v.set(c.p[0], c.p[1], c.p[2]).applyMatrix4(obj.matrixWorld).project(camera);
+      const x = (v.x * 0.5 + 0.5) * VW, y = (-v.y * 0.5 + 0.5) * VH; if (el.label.textContent !== txt) el.label.textContent = txt; const lw = el.label.offsetWidth || 120; const f = mob && !c.m ? 0.55 : 1, off = (mob && c.m) || c.d, G = regions[stopIx], lo = mob ? 12 : S.side > 0 ? (G.cx - G.fw / 2) * VW - 30 : 12, hi = mob ? VW - 10 : S.side < 0 ? (G.cx + G.fw / 2) * VW + 20 : VW - 84; let right = off[0] > 0, ex = x + off[0] * f, ey = y + off[1] * f;
+      // no room before the text column: put the label on the other side of the part
+      if (right && ex + lw > hi + 24 && x - Math.abs(off[0]) * f - lw > lo) { right = false; ex = x - Math.abs(off[0]) * f; }
+      ex = right ? Math.min(ex, hi - lw) : Math.max(ex, lo + lw); ey = clamp(ey, mob ? 74 : 24, VH - 110); const ex0 = ex - (right ? 16 : -16);
+      el.g.setAttribute("points", `${x.toFixed(1)},${y.toFixed(1)} ${ex0.toFixed(1)},${ey.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`); const len = Math.hypot(ex0 - x, ey - y) + 18; el.g.style.strokeDasharray = `${len}`; el.g.style.strokeDashoffset = `${len * (1 - show)}`;
       el.g.style.opacity = "1"; el.dot.style.opacity = "1"; el.dot.setAttribute("cx", x.toFixed(1)); el.dot.setAttribute("cy", y.toFixed(1)); el.label.style.opacity = String(smooth((show - 0.6) / 0.4)); el.label.style.transform = `translate(${(right ? ex + 5 : ex - lw - 5).toFixed(1)}px, ${(ey - 14).toFixed(1)}px)`;
     }
   }
 
+  /** Screen position of a part and the state behind it, read by the interaction tests. */
+  const probe = (kind: string, i = 0) => {
+    const ob = kind === "screw" ? P.screws[i] : kind === "cell" ? P.cells[i].body : kind === "can" ? P.cans[i].g : kind === "skill" ? P.chips[i].g : kind === "button" ? P.sideB : kind === "connector" ? P.conn : kind === "tray" ? P.bin : P.screen;
+    v.setFromMatrixPosition(ob.matrixWorld).project(camera); const x = (v.x * 0.5 + 0.5) * VW, y = (-v.y * 0.5 + 0.5) * VH;
+    return { x, y, hit: (cast(x, y)?.userData.pick as Pick | undefined)?.kind ?? null, rotY: rot.y, page, awake, unscrew: [...unscrew], out: [...out], egg, cell: cellS.map((q) => q.x), lid: lidS.map((q) => q.x), chip: chipS.map((q) => q.x), rollers: P.rollers.map((q) => q.x), plugged: !plug.off, explode: eShown, stop: STOPS[stopIx].id };
+  };
+  const pickAt = (x: number, y: number) => { const q = cast(x, y)?.userData.pick as Pick | undefined; return q ? q.kind + ("i" in q ? q.i : "") : null; };
+  Object.assign(canvas, { __probe: probe, __pick: pickAt });
+
   return {
     frame, resize: size,
+    /** text folded or unfolded: glide the camera to the new free area */ refit() { regionsTo = o.regions(); },
     get explode() { return eShown; },
     setExplode(x: number) { userE = clamp(x); userEAt = axis; },
     skillPop(name: string) { const ix = P.chips.findIndex((c) => c.name === name); if (ix >= 0) { chipS[ix].v = 8; sound.tone(520 + (ix % 9) * 60, { dur: 0.1, type: "triangle", gain: 0.12 }); } },

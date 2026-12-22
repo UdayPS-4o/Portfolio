@@ -55,6 +55,7 @@ export function chip(ctx: Ctx): World {
       }
       o.rotation.set(0, 0, 0); for (let i = 0; i < PN; i++) { const b = blocks[i % 5], on = b.id === sel, u = (t * (on ? 0.7 : 0.25) + i / PN) % 1; b.c.getPoint(u, v); o.position.copy(v); o.scale.setScalar(on ? 1.5 : 0.7); o.updateMatrix(); pulses.setMatrixAt(i, o.matrix); } pulses.instanceMatrix.needsUpdate = true; via.scale.setScalar(1 + Math.sin(t * 3) * 0.04);
     },
+    probe: () => blocks.map((b) => ({ id: b.id, p: b.g.position.clone().setZ(b.g.position.z + 0.34), s: b.z })),
     hover(ray) { const h = pick(ray); if (h && h !== hot) ctx.sfx.tick(); hot = h; return h ? "pointer" : null; },
     down(ray) { const h = pick(ray); if (!h) return false; W.select!(h); return true; },
     select(id) { const b = blocks.find((x) => x.id === id); if (!b) return; sel = id; b.v += 4; ctx.sfx.pop(); ctx.sfx.ping(330 + blocks.indexOf(b) * 70); ctx.emit("project", id); },

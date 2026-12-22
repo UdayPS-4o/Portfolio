@@ -5,10 +5,11 @@ import { BAR, FUNNEL, LOOP_R } from "./track";
 import { C, Kit, Spring, V, PALETTE } from "./lib";
 
 export type Hit = { point: THREE.Vector3; object: THREE.Object3D; instance?: number };
-export type Pick = { obj: THREE.Object3D; cursor?: string; down?: (h: Hit) => void; drag?: (dx: number, dy: number, wx: number) => void; up?: (moved: boolean) => void; hover?: (h: Hit | null) => void };
+export type Pick = { obj: THREE.Object3D; cursor?: string; down?: (h: Hit) => void; drag?: (dx: number, dy: number, wx: number) => void; up?: (moved: boolean, cancelled?: boolean) => void; hover?: (h: Hit | null) => void };
 export type Ctx = { kit: Kit; sfx: Sfx; burst: (p: THREE.Vector3, n: number, power?: number) => void; launch: () => void; say: (s: string) => void };
 export type Sfx = { knock: (f?: number, g?: number) => void; note: (i: number) => void; bell: () => void; tick: () => void; thud: () => void; pop: () => void };
-export type Station = { g: THREE.Group; picks: Pick[]; update: (q: number, dt: number, t: number, live: boolean) => void };
+/** `play` is what the button on the sign does. `probe` reports how far each moving part is from rest. */
+export type Station = { g: THREE.Group; picks: Pick[]; play?: () => void; probe?: () => number[]; update: (q: number, dt: number, t: number, live: boolean) => void };
 
 const back = (t: number) => { const x = clamp(t) - 1; return 1 + 2.4 * x * x * x + 1.4 * x * x; };
 const { PI } = Math;
@@ -42,12 +43,13 @@ function start({ kit, sfx, launch }: Ctx): Station {
   const knob = add(ball(0.72, mats.tomato), pl, -2.7, 0, 0);
   const sp = spring(0.42, 9, 0.065, mats.steel); sp.rotation.z = -PI / 2; add(sp, g, -7.4, 1.9, 5);
   const pull = new Spring(0, 0, 420, 14); let held = false;
-  picks.push({ obj: pl, cursor: "grab", down: () => { held = true; sfx.tick(); }, drag: (dx) => { pull.target = clamp(pull.target - dx * 0.025, 0, 1.6); }, up: (moved) => { held = false; if (!moved) pull.x = 1.4; pull.target = 0; sfx.thud(); launch(); } });
-  void knob;
+  const fire = () => { held = false; if (pull.x < 1.1) pull.x = 1.4; pull.target = 0; sfx.thud(); launch(); };
+  picks.push({ obj: pl, cursor: "grab", down: () => { held = true; sfx.tick(); }, drag: (dx) => { pull.target = clamp(pull.target - dx * 0.025, 0, 1.6); }, up: (_moved, cancelled) => { if (cancelled) { held = false; pull.target = 0; } else fire(); } });
+  void knob; const grip = add(box(5.6, 1.9, 1.9, mats.birch), pl, -0.8, 0, 0); grip.visible = false; // a generous handle for fingers
   // dominoes run beside the first rail
   const dom: THREE.Group[] = [];
   for (let k = 0; k < 17; k++) { const h = new THREE.Group(); add(h, g, -3.6 + k * 0.78, 0, 7.6 + Math.sin(k * 0.45) * 0.5); add(box(0.2, 1.5, 0.8, [mats.tomato, mats.sun, mats.cobalt, mats.cream, mats.green][k % 5], 0.05), h, 0.1, 0.75, 0); dom.push(h); }
-  return { g, picks, update(q, dt) {
+  return { g, picks, play: fire, probe: () => [pull.x, ...blocks.map((b) => b.rot.target)], update(q, dt) {
     const x = pull.step(dt) + (q < 0.12 && !held ? Math.sin(span(q, 0, 0.1) * PI) * 0.8 : 0);
     pl.position.x = px - x; sp.scale.y = Math.max(0.3, 2 - x); pl.children[2].scale.setScalar(held ? 1.08 : 1);
     blocks.forEach((b) => { b.o.position.y = b.y + Math.max(0, b.s.step(dt)); b.o.rotation.y = b.rot.step(dt); });
@@ -71,7 +73,7 @@ function funnel({ kit, sfx }: Ctx): Station {
   const spare: { m: THREE.Mesh; t: number }[] = []; for (let k = 0; k < 8; k++) { const m = add(ball(0.36, [mats.cobalt, mats.cream, mats.green, mats.tomato][k % 4]), g); m.visible = false; spare.push({ m, t: 9 }); }
   let n = 0;
   const drop = () => { const s = spare[n++ % 8]; s.t = 0; s.m.visible = true; sfx.knock(520); };
-  return { g, picks: [{ obj: inside, cursor: "pointer", down: drop }, { obj: rim, cursor: "pointer", down: drop }], update(_q, dt) {
+  return { g, play: drop, probe: () => [spare.filter((s) => s.m.visible).length], picks: [{ obj: inside, cursor: "pointer", down: drop }, { obj: rim, cursor: "pointer", down: drop }], update(_q, dt) {
     spare.forEach((s, k) => { if (!s.m.visible) return; s.t += dt * 0.28; const f = s.t; if (f > 1.25) { s.m.visible = false; return; }
       const r = 4.8 - 4 * Math.pow(Math.min(f, 1), 0.9), a = k + 22 * Math.pow(Math.min(f, 1), 1.35);
       s.m.position.set(Math.cos(a) * r, f < 1 ? FUNNEL(r) + 0.36 : FUNNEL(0.8) - (f - 1) * 22, Math.sin(a) * r); });
@@ -110,7 +112,7 @@ function delivo({ kit, sfx, burst }: Ctx): Station {
   const slam = new Spring(0, 0, 260, 10); let lastK = -99;
   const picks: Pick[] = [{ obj: press, cursor: "pointer", down: () => { slam.kick(-34); sfx.thud(); burst(g.localToWorld(V(-2, top + 1.8, 0)), 8, 0.4); } }];
   par.forEach((p) => picks.push({ obj: p.o, cursor: "pointer", down: () => { p.s.kick(12); sfx.knock(230); } }));
-  return { g, picks, update(q, dt, t) {
+  return { g, picks, probe: () => [slam.x, ...par.map((p) => p.s.x)], update(q, dt, t) {
     const adv = q * 13 + t * 0.35; let near = 9;
     rollers.forEach((r) => (r.rotation.y = -adv * 3));
     par.forEach((p, k) => {
@@ -138,15 +140,19 @@ function tradyon({ kit, sfx }: Ctx): Station {
     const len = 2.6 + k * 0.85 + (k % 3) * 0.35; add(box(1.45, 0.34, len, cols[k], 0.12), o, 0, -0.17, 0);
     for (const z of [-0.36, 0.36]) add(cyl(0.12, 0.12, 0.14, mats.chrome, 12), o, 0, 0.04, z * len * 0.98);
     const b = { o, s: new Spring(0, 0, 420, 13), len }; bars.push(b);
-    const hit = () => { b.s.kick(-9); sfx.note(k); };
+    const hit = () => strike(k);
     picks.push({ obj: o, cursor: "pointer", down: hit, hover: (h) => { if (h) hit(); } });
     add(box(0.5, BAR.top(k) - 0.34, 0.5, mats.birch), g, BAR.x(k), (BAR.top(k) - 0.34) / 2, 0);
   }
+  function strike(k: number) { bars[k].s.kick(-13); total[k]++; sfx.note(k); }
   for (const s of [-1, 1]) { const rail = add(box(14.4, 0.32, 0.36, mats.birch), g, 0, 3.72, s * 1.15); rail.rotation.z = -Math.atan(0.6 / 1.8); }
   add(label(role("tradyon").company, 5, 1.4, { bg: C.tomato, fg: C.cream }), g, 3.6, 7.6, -4.4); add(box(5.4, 1.75, 0.3, mats.birch), g, 3.6, 7.6, -4.62); for (const x of [1.7, 5.5]) add(cyl(0.1, 0.1, 7.6, mats.steel), g, x, 3.8, -4.7);
   // mallets
   for (const [x, z, r] of [[-3.5, 6.2, 0.5], [-1.5, 6.6, 0.75]] as const) { const m = new THREE.Group(); add(m, g, x, 0.45, z); m.rotation.y = r; const st = cyl(0.12, 0.12, 5, mats.pale); st.rotation.z = PI / 2; m.add(st); add(kit.ball(0.45, x < -2 ? mats.tomato : mats.cobalt), m, 2.6, 0, 0); }
-  return { g, picks, update(q, dt, _t, live) {
+  // the button plays the whole chart, low to high
+  let run = -1; const total = bars.map(() => 0);
+  return { g, picks, play: () => { run = 0; }, probe: () => total, update(q, dt, _t, live) {
+    if (run >= 0) { const a = Math.floor(run / 0.13); run += dt; const b = Math.floor(run / 0.13); for (let j = a === 0 && run === dt ? 0 : a + 1; j <= b; j++) if (j < 8) strike(j); if (b >= 8) run = -1; }
     const k = Math.round((q * 1.12 - 0.02) * 8.4 - 0.6);
     if (live && k !== last && k >= 0 && k < 8) { bars[k].s.kick(-8); sfx.note(k); } last = k;
     bars.forEach((b, j) => { b.o.position.y = BAR.top(j) + b.s.step(dt) * 0.35; b.o.scale.z = 0.35 + 0.65 * back(span(q, j * 0.1 - 0.05, j * 0.1 + 0.14)); });
@@ -175,7 +181,8 @@ function akin({ kit, sfx, burst }: Ctx): Station {
     picks.push({ obj: h, cursor: "pointer", down: () => { d.flip = !d.flip; sfx.knock(d.flip ? 260 : 180); if (s.target < 0.5) burst(h.localToWorld(V(0, 3, 2)), 14, 0.7); } });
     return d;
   });
-  return { g, picks, update(q, dt, t) {
+  let next = 0;
+  return { g, picks, play: () => picks[next++ % picks.length].down?.({ point: g.position, object: g }), probe: () => doors.map((d) => d.s.x), update(q, dt, t) {
     doors.forEach((d, k) => {
       const open = q > 0.1 + k * 0.17 ? 1 : 0; d.s.target = d.flip ? 1 - open : open; if (open !== d.was) { d.was = open; sfx.knock(200 + k * 50); }
       const x = d.s.step(dt); d.hinge.rotation.y = -x * 1.95;
@@ -199,7 +206,7 @@ function gears({ kit, sfx }: Ctx): Station {
   let off = 0, vel = 0, held = false, tick = 0;
   const turn = (s: number): Pick => ({ obj: s > 0 ? a : b, cursor: "grab", down: () => { held = true; vel = 0; }, drag: (dx, dy) => { const d = (dx * 0.006 + dy * 0.003) * s; off -= d; vel = -d * 40; }, up: (m) => { held = false; if (!m) vel = -3 * s; } });
   const pc = { ...turn(-1), obj: c };
-  return { g, picks: [turn(1), turn(-1), pc], update(q, dt) {
+  return { g, picks: [turn(1), turn(-1), pc], play: () => { vel = -4; sfx.thud(); }, probe: () => [off], update(q, dt) {
     if (!held) { off += vel * dt; vel *= Math.exp(-1.1 * dt); }
     const w = off - q * 3.2; a.rotation.z = w; b.rotation.z = -w * 1.5 + PI / 12; c.rotation.z = w * 2.25 + 0.15;
     const n = Math.floor((w * 18) / 6.283); if (n !== tick) { tick = n; sfx.tick(); }
@@ -228,7 +235,8 @@ function lock({ kit, sfx }: Ctx): Station {
   });
   const shackle = new Spring(0, 0, 130, 8); let open = 0;
   picks.push({ obj: sh, cursor: "pointer", down: () => { shackle.kick(9); sfx.thud(); } });
-  return { g, picks, update(q, dt) {
+  let next = 0;
+  return { g, picks, play: () => { picks[next++ % pins.length].down?.({ point: g.position, object: g }); }, probe: () => [...pins.map((o) => o.s.x), shackle.x], update(q, dt) {
     pins.forEach((o, k) => {
       const at = 0.04 + (k + 1.35) * 0.142, set = q > at ? 1 : 0, pass = Math.max(0, 1 - Math.abs(q - at) / 0.06);
       const rest = 2.55 + (k % 2) * 0.1, goal = 4.4 - 0.28 - o.l; // coloured halves meet at the shear line
@@ -248,15 +256,15 @@ function lanes({ kit, sfx }: Ctx): Station {
   const board = add(box(W + 0.8, 0.4, 11.4, mats.birch), tilt, 0, 0, 0);
   const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.3, 9), mats.pale, N + 1), m4 = new THREE.Matrix4();
   for (let k = 0; k <= N; k++) { m4.makeTranslation(-W / 2 + (k / N) * W, 0.3, 0.2); wall.setMatrixAt(k, m4); } wall.castShadow = wall.receiveShadow = true; tilt.add(wall);
-  const strip = new THREE.InstancedMesh(new THREE.BoxGeometry(W / N - 0.05, 0.03, 9), new THREE.MeshStandardMaterial({ roughness: 0.4 }), N), col = new THREE.Color();
-  for (let k = 0; k < N; k++) { m4.makeTranslation(-W / 2 + ((k + 0.5) / N) * W, 0.21, 0.2); strip.setMatrixAt(k, m4); strip.setColorAt(k, col.set(PALETTE[Math.floor(k / 10)])); } strip.receiveShadow = true; tilt.add(strip);
+  const pale = new THREE.Color(C.cream), strip = new THREE.InstancedMesh(new THREE.BoxGeometry(W / N - 0.05, 0.03, 9), new THREE.MeshStandardMaterial({ roughness: 0.4 }), N), col = new THREE.Color();
+  for (let k = 0; k < N; k++) { m4.makeTranslation(-W / 2 + ((k + 0.5) / N) * W, 0.21, 0.2); strip.setMatrixAt(k, m4); strip.setColorAt(k, col.set(PALETTE[Math.floor(k / 10)]).lerp(pale, 0.42)); } strip.receiveShadow = true; tilt.add(strip);
   for (const x of [-W / 2 - 0.3, W / 2 + 0.3]) add(box(0.35, 0.9, 11.4, mats.cobalt), tilt, x, 0.25, 0);
   for (const x of [-6.6, 6.6]) { add(box(0.6, 6.6, 0.6, mats.birch), g, x, 3.3, -4); add(box(0.6, 1.7, 0.6, mats.birch), g, x, 0.85, 4); }
   const gate = new THREE.Group(); add(gate, tilt, 0, 0.9, -4.5); add(box(W + 1.4, 0.3, 0.3, mats.tomato), gate, 0, 0, 0); add(kit.label("Release all 50", 4, 0.8, { bg: C.tomato, fg: C.cream }), gate, 0, 0.75, 0.05); add(box(4.3, 1, 0.2, mats.tomato), gate, 0, 0.75, -0.08);
-  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.135, 14, 10), new THREE.MeshStandardMaterial({ color: C.tomato, roughness: 0.18 }), N); im.castShadow = true; im.frustumCulled = false; tilt.add(im);
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshStandardMaterial({ color: C.tomato, roughness: 0.18 }), N); im.castShadow = true; im.frustumCulled = false; tilt.add(im);
   const off = Array.from({ length: N }, () => r()), hop = new Float32Array(N), hv = new Float32Array(N); let replay = 9; const lift = new Spring(0, 0, 120, 9);
   const go = () => { replay = 0; lift.kick(16); sfx.thud(); for (let k = 0; k < 12; k++) sfx.tick(); };
-  return { g, picks: [{ obj: gate, cursor: "pointer", down: go }, { obj: board, cursor: "pointer", hover: (h) => { if (!h) return; const x = tilt.worldToLocal(h.point.clone()).x, k = Math.floor(((x + W / 2) / W) * N); for (let j = k - 2; j <= k + 2; j++) if (j >= 0 && j < N && hop[j] <= 0.02) hv[j] = 4.2 - Math.abs(j - k) * 0.8; }, down: go }], update(q, dt) {
+  return { g, play: go, probe: () => [replay, hop.reduce((a, x) => a + (x > 0.01 ? 1 : 0), 0)], picks: [{ obj: gate, cursor: "pointer", down: go }, { obj: board, cursor: "pointer", hover: (h) => { if (!h) return; const x = tilt.worldToLocal(h.point.clone()).x, k = Math.floor(((x + W / 2) / W) * N); for (let j = k - 2; j <= k + 2; j++) if (j >= 0 && j < N && hop[j] <= 0.02) hv[j] = 4.2 - Math.abs(j - k) * 0.8; }, down: go }], update(q, dt) {
     replay += dt * 0.55; gate.position.y = 0.9 + Math.max(0, lift.step(dt)) + (q > 0.16 ? 0.35 : 0);
     const f0 = replay < 1.25 ? replay : span(q, 0.16, 0.78) * 1.25;
     for (let k = 0; k < N; k++) {
@@ -277,9 +285,9 @@ function loop({ kit, sfx }: Ctx): Station {
   const face = canvas(1024, 1024, (c) => {
     c.fillStyle = C.cream; c.fillRect(0, 0, 1024, 1024); c.translate(512, 512);
     c.fillStyle = C.sun; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 440, -PI / 2, -PI / 2 + PI * 1.0); c.fill();
-    c.fillStyle = C.cream; c.beginPath(); c.arc(0, 0, 330, 0, 7); c.fill();
+    c.fillStyle = C.cream; c.beginPath(); c.arc(0, 0, 345, 0, 7); c.fill();
     c.fillStyle = "#23262b"; for (let k = 0; k < 40; k++) { c.save(); c.rotate((k / 40) * 2 * PI); c.fillRect(-(k % 10 ? 3 : 8), -478, k % 10 ? 6 : 16, k % 10 ? 34 : 62); c.restore(); }
-    c.font = `110px ${kit.display}`; c.textAlign = "center"; c.textBaseline = "middle"; [[0, -360, "0"], [365, 0, "1"], [0, 365, "2"], [-365, 0, "3"]].forEach(([x, y, s]) => c.fillText(String(s), +x, +y)); c.font = `58px ${kit.display}`; c.fillText("seconds", 0, 160);
+    c.font = `150px ${kit.display}`; c.textAlign = "center"; c.textBaseline = "middle"; [[0, -215, "0"], [225, 0, "1"], [0, 225, "2"], [-225, 0, "3"]].forEach(([x, y, s]) => c.fillText(String(s), +x, +y)); c.font = `50px ${kit.display}`; c.fillText("seconds", 0, 118);
   });
   const rimM = mesh(new THREE.TorusGeometry(5, 0.45, 16, 80), mats.tomato); w.add(rimM); const bk = cyl(5, 5, 0.9, mats.steel, 64); bk.rotation.x = PI / 2; add(bk, w, 0, 0, -0.5);
   add(mesh(new THREE.CircleGeometry(4.95, 64), new THREE.MeshStandardMaterial({ map: face, roughness: 0.5 })), w, 0, 0, -0.02);
@@ -290,7 +298,7 @@ function loop({ kit, sfx }: Ctx): Station {
   for (const x of [-2, 2]) { void x; }
   const sp = new Spring(0, 0, 90, 8), cr = new Spring(0, 0, 400, 14); let run = -1;
   const press = () => { cr.kick(-14); run = 0; sfx.tick(); };
-  return { g, picks: [{ obj: w, cursor: "pointer", down: press }], update(q, dt) {
+  return { g, play: press, probe: () => [run, hand.rotation.z], picks: [{ obj: w, cursor: "pointer", down: press }], update(q, dt) {
     let s = span(q, 0.24, 0.7) * 1.9; if (run >= 0) { run += dt; s = Math.min(run, 1.9); if (run > 3) run = -1; if (Math.floor(run * 5) !== Math.floor((run - dt) * 5)) sfx.tick(); }
     sp.target = Math.floor(s * 10 + 0.001) / 10; hand.rotation.z = -(sp.step(dt) / 4) * 2 * PI; crown.position.y = 5.9 + cr.step(dt) * 0.4; w.rotation.z = Math.sin(sp.v * 0.2) * 0.01; void LOOP_R;
   } };
@@ -307,17 +315,20 @@ function seesaws({ kit, sfx }: Ctx): Station {
     return { p, wt, bl, s: new Spring(0.3, 0.3, 60, 6.5), air: 0, av: 0 };
   };
   const A = mk(-3.6, 1, mats.cobalt, mats.sun, "Target", C.cobalt), B = mk(4.1, -2.6, mats.tomato, mats.sun, "Copier", C.tomato);
-  let side = 0, qSide = 0, cue = -1, cueS = 0; const link: THREE.Mesh[] = [];
-  for (let k = 0; k < 9; k++) link.push(add(ball(0.13, mats.steel), g, -3.6 + k * 0.96, 5.6 + Math.sin((k / 8) * PI) * 1.6, 1 - k * 0.45));
-  const pulse = add(ball(0.32, mats.sun), g);
+  let side = 0, qSide = 0, cue = -1, cueS = 0; 
+  // a rainbow of three painted wires joins the pivots; the signal runs along the top one
+  const arch = (h: number) => new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, k) => { const f = k / 12; return V(-3.6 + f * 7.7, 3.2 + Math.pow(Math.sin(f * PI), 0.72) * h, 0.6 - f * 3.2); }));
+  const top = arch(5.4); ([[top, mats.cobalt], [arch(4.75), mats.sun], [arch(4.1), mats.tomato]] as const).forEach(([c, m]) => g.add(mesh(new THREE.TubeGeometry(c, 60, 0.17, 10), m)));
+  for (const [x, z, m] of [[-3.6, 0.6, mats.cobalt], [4.1, -2.6, mats.tomato]] as const) add(ball(0.5, m), g, x, 3.25, z);
+  const pulse = add(ball(0.46, mats.cream), g);
   const flip = () => { side ^= 1; hit(A); cue = 0; };
   const hit = (s: typeof A) => { s.av = 6.5; sfx.knock(s === A ? 240 : 320, 0.3); };
-  return { g, picks: [{ obj: A.p, cursor: "pointer", down: flip }, { obj: B.p, cursor: "pointer", down: flip }], update(q, dt) {
+  return { g, play: flip, probe: () => [A.p.rotation.z, B.p.rotation.z], picks: [{ obj: A.p, cursor: "pointer", down: flip }, { obj: B.p, cursor: "pointer", down: flip }], update(q, dt) {
     const n = Math.floor(q * 4.6); if (n !== qSide) { qSide = n; flip(); }
     if (cue >= 0) { cue += dt; if (cue > 0.55) { cue = -1; cueS = side; hit(B); } }
     A.s.target = side ? -0.3 : 0.3; B.s.target = cueS ? 0.3 : -0.3; // mirrored
     for (const o of [A, B]) { o.p.rotation.z = o.s.step(dt); o.av -= 18 * dt; o.air = Math.max(0, o.air + o.av * dt); const up = o.s.target > 0; o.bl.position.y = 0.9 + (up ? o.air : 0); o.wt.position.y = 0.86 + (up ? 0 : o.air); o.wt.rotation.z = up ? 0 : o.air * 0.5; }
-    const f = cue >= 0 ? cue / 0.55 : side === cueS ? 1 : 0, k = f * 8, j = Math.min(7, Math.floor(k)); pulse.position.copy(link[j].position).lerp(link[j + 1].position, k - j); pulse.visible = cue >= 0;
+    const f = cue >= 0 ? cue / 0.55 : side === cueS ? 1 : 0; top.getPoint(clamp(f), pulse.position); pulse.position.y += 0.3; pulse.scale.setScalar(cue >= 0 ? 1.25 : 0.8);
   } };
 }
 
@@ -327,12 +338,19 @@ export const SKILL_COLORS = [C.tomato, C.cobalt, "#2f8565", "#c98a00", "#8a4b2a"
 function pegs({ kit, sfx, burst, say }: Ctx): Pegs {
   const { mats, add, box, canvas } = kit, g = new THREE.Group(), BW = 18, BH = 13.4, Y0 = 1.2, cw = BW / 5, PR = 0.24, BR = 0.3;
   const pp: { x: number; y: number; c: number; s: number }[] = [];
-  SKILLS.forEach((grp, c) => { const n = grp.items.length, h = (BH - 4.2) / n; grp.items.forEach((_, k) => pp.push({ x: (c + 0.5) * cw + (k % 2 ? 0.72 : -0.72), y: BH - 1.75 - (k + 0.5) * h, c, s: 0 })); });
+  SKILLS.forEach((grp, c) => { const n = grp.items.length, h = (BH - 4.2) / n; grp.items.forEach((_, k) => pp.push({ x: (c + 0.5) * cw + (k % 2 ? 0.72 : -0.72), y: BH - 1.35 - (k + 0.5) * h, c, s: 0 })); });
   const tex = canvas(2048, Math.round((2048 * BH) / BW), (x) => {
     const u = 2048 / BW, H = x.canvas.height; x.fillStyle = "#f6e6c8"; x.fillRect(0, 0, 2048, H);
     const tint = ["#f6cfc3", "#c9d6f3", "#c8e3d6", "#f9e2a6", "#e8cdb8"];
     SKILLS.forEach((grp, c) => { x.fillStyle = tint[c]; x.fillRect(c * cw * u + 5, 0, cw * u - 10, H); x.fillStyle = SKILL_COLORS[c]; x.fillRect(c * cw * u + 5, 0, cw * u - 10, 128); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; let px = 58; x.font = `${px}px ${kit.display}`; const mw = x.measureText(grp.title).width; if (mw > cw * u - 40) px *= (cw * u - 40) / mw; x.font = `${px}px ${kit.display}`; x.fillText(grp.title, (c + 0.5) * cw * u, 68); });
-    let j = 0; SKILLS.forEach((grp, c) => grp.items.forEach((it) => { const p = pp[j++]; x.fillStyle = "#23262b"; let px = 41; x.font = `700 ${px}px ${kit.text}`; const words = it.length > 17 ? [it.slice(0, it.lastIndexOf(" ")), it.slice(it.lastIndexOf(" ") + 1)] : [it]; const mw = Math.max(...words.map((w) => x.measureText(w).width)); if (mw > cw * u - 30) { px *= (cw * u - 30) / mw; x.font = `700 ${px}px ${kit.text}`; } words.forEach((w, l) => { const half = x.measureText(w).width / 2, cx = clamp(p.x * u, c * cw * u + half + 14, (c + 1) * cw * u - half - 14); x.fillText(w, cx, H - p.y * u + 52 + l * px); }); }));
+    // each skill is printed on its own cream plate under its peg
+    let j = 0; SKILLS.forEach((grp, c) => grp.items.forEach((it) => {
+      const p = pp[j++], room = cw * u - 56; let px = 58; x.font = `700 ${px}px ${kit.text}`; const cut = it.lastIndexOf(" "), words = it.length > 13 && cut > 0 ? [it.slice(0, cut), it.slice(cut + 1)] : [it];
+      if (words.length > 1) px = 50; x.font = `700 ${px}px ${kit.text}`; let mw = Math.max(...words.map((w) => x.measureText(w).width)); if (mw > room) { px *= room / mw; x.font = `700 ${px}px ${kit.text}`; mw = room; }
+      const half = mw / 2 + 18, cx = clamp(p.x * u, c * cw * u + half + 12, (c + 1) * cw * u - half - 12), top = H - p.y * u + 32, h = words.length * px * 1.02 + 18;
+      x.fillStyle = "rgba(90,55,15,.28)"; x.beginPath(); x.roundRect(cx - half, top + 6, half * 2, h, 14); x.fill(); x.fillStyle = "#fffaf0"; x.beginPath(); x.roundRect(cx - half, top, half * 2, h, 14); x.fill();
+      x.fillStyle = "#23262b"; words.forEach((w, l) => x.fillText(w, cx, top + 9 + px * (0.55 + l * 1.02)));
+    }));
   });
   const board = add(new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })), g, 0, Y0 + BH / 2, 0.06); board.receiveShadow = true;
   add(box(BW + 0.9, BH + 0.9, 0.5, mats.birch), g, 0, Y0 + BH / 2, -0.25);
@@ -358,7 +376,7 @@ function pegs({ kit, sfx, burst, say }: Ctx): Pegs {
       for (const p of pp) { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy), m = BR + PR; if (d < m && d > 0) { const nx = dx / d, ny = dy / d; o.x = p.x + nx * m; o.y = p.y + ny * m; const v = o.vx * nx + o.vy * ny; if (v < 0) { o.vx -= 1.55 * v * nx; o.vy -= 1.55 * v * ny; o.vx += (Math.random() - 0.5) * 0.5; if (v < -1.2) { p.s = 1; sfx.knock(700 + p.c * 130, 0.1); } } } } }
     for (let i = 0; i < MAX; i++) if (b[i].on) for (let j = i + 1; j < MAX; j++) if (b[j].on) { const o = b[i], p = b[j], dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d < BR * 2 && d > 0) { const nx = dx / d, ny = dy / d, e = (BR * 2 - d) / 2; o.x -= nx * e; o.y -= ny * e; p.x += nx * e; p.y += ny * e; const v = (p.vx - o.vx) * nx + (p.vy - o.vy) * ny; if (v < 0) { const f = v * 0.65; o.vx += f * nx; o.vy += f * ny; p.vx -= f * nx; p.vy -= f * ny; } } }
   };
-  return { g, drop, picks: [{ obj: board, cursor: "crosshair", down: (h) => drop(g.worldToLocal(h.point.clone()).x + BW / 2) }], update(_q, dt, _t, live) {
+  return { g, drop, play: () => drop(), probe: () => [count, b.filter((o) => o.on).length], picks: [{ obj: board, cursor: "crosshair", down: (h) => drop(g.worldToLocal(h.point.clone()).x + BW / 2) }], update(_q, dt, _t, live) {
     if (live) { acc = Math.min(acc + dt, 0.1); while (acc > 0) { sub(1 / 120); acc -= 1 / 120; } }
     b.forEach((o, k) => { const s = o.on ? 1 : 0.0001; m4.makeScale(s, s, s); m4.setPosition(o.x - BW / 2, o.y + Y0, 0.55); bi.setMatrixAt(k, m4); }); bi.instanceMatrix.needsUpdate = true;
     pp.forEach((p, k) => { p.s *= Math.exp(-7 * dt); const s = 1 + p.s * 0.5; m4.makeScale(s, s, 1); m4.setPosition(p.x - BW / 2, p.y + Y0, 0.5); pi.setMatrixAt(k, m4); }); pi.instanceMatrix.needsUpdate = true;
@@ -383,7 +401,7 @@ function bell({ kit, sfx, burst }: Ctx): Station {
   const sw = new Spring(0, 0, 26, 0.9), clp = new Spring(0, 0, 40, 1.4), fl = new Spring(0, 0, 60, 6.5), lv = new Spring(0, 0, 90, 9); let rung = false;
   const ring = (v: number) => { sw.kick(v); clp.kick(-v * 1.5); sfx.bell(); };
   let held = false;
-  return { g, picks: [{ obj: piv, cursor: "grab", down: () => { held = true; }, drag: (dx) => { sw.x = clamp(sw.x + dx * 0.006, -0.8, 0.8); sw.v = 0; }, up: (m) => { held = false; if (m) { sfx.bell(); clp.kick(5); } else ring(2.6); } }, { obj: flag, cursor: "pointer", down: () => { fl.kick(-6); sfx.pop(); burst(g.localToWorld(V(-1, 11, -1)), 30, 1); } }], update(q, dt, t) {
+  return { g, play: () => ring(2.6), probe: () => [piv.rotation.z, flag.position.y], picks: [{ obj: piv, cursor: "grab", down: () => { held = true; }, drag: (dx) => { sw.x = clamp(sw.x + dx * 0.006, -0.8, 0.8); sw.v = 0; }, up: (m) => { held = false; if (m) { sfx.bell(); clp.kick(5); } else ring(2.6); } }, { obj: flag, cursor: "pointer", down: () => { fl.kick(-6); sfx.pop(); burst(g.localToWorld(V(-1, 11, -1)), 30, 1); } }], update(q, dt, t) {
     const hit = q > 0.55; if (hit !== rung) { rung = hit; if (hit) { ring(2.4); burst(g.localToWorld(V(4, 6, 2)), 60, 1.4); } }
     lv.target = hit ? -0.35 : 0; lev.rotation.z = lv.step(dt); piv.rotation.z = held ? sw.x : sw.step(dt); cl.rotation.z = clp.step(dt) * 0.4;
     fl.target = hit ? 1 : 0; flag.position.y = 2.4 + fl.step(dt) * 8.4;

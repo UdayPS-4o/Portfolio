@@ -1,8 +1,8 @@
 :global(html):has(.root), :global(body):has(.root) { background: #d4d2ca; color: #17191c; }
 .root ::selection { background: #dd9a00; color: #17191c; }
 .root { --paper: #d4d2ca; --ink: #17191c; --inv: #d4d2ca; position: relative; font-family: var(--v3-sans), sans-serif; color: var(--ink); background: var(--paper); font-size: 17px; line-height: 1.5; }
-.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: radial-gradient(90% 75% at 50% 36%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, transparent 62%, rgba(0, 0, 0, 0.1)), var(--paper); }
-.canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; opacity: 0; transition: opacity 0.7s; }
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: radial-gradient(90% 75% at 50% 36%, rgba(255, 255, 255, var(--glow, 0.5)), rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, transparent 62%, rgba(0, 0, 0, 0.1)), var(--paper); }
+.canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; opacity: 0; transition: opacity 0.7s; }
 .on { opacity: 1; }
 .name { position: absolute; left: 0; right: 0; top: 17vh; margin: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 21vw; font-weight: 800; font-size: 10.3vw; line-height: 0.98; letter-spacing: -0.045em; color: #17191c; }
 .name span { white-space: nowrap; }
@@ -71,6 +71,7 @@
 .links li { display: flex; min-height: 44px; align-items: center; border-top: 1px solid rgba(23, 25, 28, 0.25); }
 .links span { width: 96px; flex: none; font-weight: 700; }
 .links a { color: inherit; padding: 9px 0; text-underline-offset: 3px; }
+.more { display: none; }
 .again { all: unset; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 
 .rail, .tool { background: color-mix(in srgb, var(--paper) 88%, transparent); border-radius: 10px; }
@@ -106,6 +107,11 @@
   .name span:nth-child(2)::after { content: "\A"; }
   .panel { left: 18px; right: 18px; width: auto; top: auto; bottom: 74px; translate: none; }
   .hero { display: block; }
+  .fold:not(.open) { display: none; }
+  .more { font: 700 16px/1 var(--v3-sans), sans-serif; display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px 0 13px; margin: 2px 0 6px; border: 2px solid var(--ink); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; transition: transform 0.12s; }
+  .more:active { transform: scale(0.96); }
+  .more span { width: 14px; height: 14px; background: linear-gradient(currentColor, currentColor) 50% / 14px 2.5px no-repeat, linear-gradient(currentColor, currentColor) 50% / 2.5px 14px no-repeat; transition: rotate 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); }
+  .more[aria-expanded="true"] span { rotate: 180deg; background-size: 14px 2.5px, 0 0; }
   .headline { font-size: 23px; margin-bottom: 8px; }
   .summary { margin-bottom: 8px; }
   .h2 { font-size: 36px; margin-bottom: 8px; }

@@ -3,7 +3,7 @@ import { ABOUT, EDUCATION, HEADLINE_METRICS, PERSON, SKILLS, project, role, type
 import { STOPS } from "./manifest";
 import s from "./scan.module.css";
 
-type Act = { on: number; open: boolean; setOpen(v: boolean): void; picked: string | null; pick(id: string | null): void; peek(id: string | null): void; go(i: number): void; copy(): void; copied: boolean };
+type Act = { on: number; open: boolean; setOpen(v: boolean): void; picked: string | null; pick(id: string | null): void; peek(id: string | null): void; go(i: number): void; copy(): void; copied: boolean; noGl: boolean };
 
 /** Decorative bars, widths taken from the letters of the label. */
 export function Bars({ text }: { text: string }) {
@@ -22,6 +22,7 @@ function Inside({ i, a }: { i: number; a: Act }) {
       <ul>{STOPS[i].things.map((t) => (
         <li key={t.id}><button type="button" aria-pressed={a.picked === t.id} onClick={() => a.pick(a.picked === t.id ? null : t.id)} onPointerEnter={(e) => e.pointerType === "mouse" && a.peek(t.id)} onPointerLeave={() => a.peek(null)} onFocus={() => a.peek(t.id)} onBlur={() => a.peek(null)}>{t.name}</button></li>
       ))}</ul>
+      {a.noGl && a.picked && STOPS[i].things.some((t) => t.id === a.picked) && <p className={s.note} role="status">{STOPS[i].things.find((t) => t.id === a.picked)!.note}</p>}
     </div>
   );
 }
@@ -72,7 +73,7 @@ export default function Panels(a: Act) {
         <p className={s.cue}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16M5 12l7 7 7-7" /></svg>Scroll to run the belt</p>
       </section>
 
-      <Tag i={1} a={a} moreLabel="Read more about him" head={<header><h2>About {PERSON.first}</h2><p className={s.sub}><b>{PERSON.location}</b></p></header>}
+      <Tag i={1} a={a} moreLabel="Read more about me" head={<header><h2>About {PERSON.first}</h2><p className={s.sub}><b>{PERSON.location}</b></p></header>}
         more={<><p>{ABOUT[1]}</p><p>{ABOUT[2]}</p><p className={s.edu}><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p></>}>
         <p className={s.line}>{ABOUT[0]}</p>
         <Metrics m={HEADLINE_METRICS.slice(0, 2)} />

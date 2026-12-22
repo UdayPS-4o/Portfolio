@@ -65,6 +65,7 @@ export function india(ctx: Ctx): World {
       boats.forEach((b, i) => { const a = t * 0.05 + i * 0.9, e = i % 2 ? 1 : -1; b.position.set(e > 0 ? 3.2 + Math.sin(a) * 1 + i * 0.12 : -3 - i * 0.3 + Math.sin(a) * 0.7, -2.2 + Math.cos(a) * 1.3 - i * 0.1, 0.01 + Math.sin(t * 1.3 + i) * 0.012); b.rotation.z = Math.atan2(-Math.sin(a) * 1.3, Math.cos(a)); });
     },
     hover(ray) { const h = pick(ray); if (h !== hot && h >= 0) ctx.sfx.tick(); hot = h; return h >= 0 ? "pointer" : null; },
+    probe: () => pts.map((p, i) => ({ id: `depot:${i}`, p: p.clone().setZ(p.z + 0.08), s: st.filter((a) => a.on).length })),
     down(ray) {
       const h = pick(ray); if (h < 0) return false; vel[h] -= 9; ctx.sfx.thud(); let n = 0;
       const out = lanes.map((l, i) => (l.a === h || l.b === h ? i : -1)).filter((i) => i >= 0);
