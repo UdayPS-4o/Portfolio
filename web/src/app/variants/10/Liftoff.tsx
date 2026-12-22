@@ -26,7 +26,7 @@ function RoleSheet({ r, stage }: { r: Role; stage: string }) {
 export default function Liftoff() {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), api = useRef<Liftoff3D | null>(null), snd = useRef<Snd | null>(null);
   const sheets = useRef<Record<string, HTMLElement | null>>({}), marker = useRef<HTMLDivElement>(null), kmA = useRef<HTMLSpanElement>(null), kmB = useRef<HTMLSpanElement>(null), vel = useRef<HTMLSpanElement>(null);
-  const lever = useRef<HTMLDivElement>(null), cross = useRef<HTMLDivElement>(null), port = useRef<HTMLButtonElement>(null), portDrag = useRef<{ x: number; y: number } | null>(null), cue = useRef<HTMLParagraphElement>(null), flash = useRef<HTMLDivElement>(null);
+  const lever = useRef<HTMLDivElement>(null), cross = useRef<HTMLDivElement>(null), port = useRef<HTMLButtonElement>(null), portDrag = useRef<{ x: number; y: number } | null>(null), cue = useRef<HTMLParagraphElement>(null), dockCtl = useRef<HTMLDivElement>(null), refocus = useRef(false), flash = useRef<HTMLDivElement>(null);
   const holdSt = useRef({ on: false, t: 0, t0: 0, tick: -1, fired: false, aborted: false }), pilot = useRef<null | { t: number; from: number; to: number; dur: number }>(null), tlRef = useRef<ReturnType<typeof createScrollTimeline> | null>(null);
   const [stop, setStop] = useState(0), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [plan, setPlan] = useState(false);
   const [proj, setProj] = useState<ProjectId>(PROJECTS[0].id), [go, setGo] = useState([false, false, false, false]), [thr, setThr] = useState(75);
@@ -53,7 +53,7 @@ export default function Liftoff() {
           onSelect: (id) => { setProj(id); sn.tone(520, { dur: 0.12, to: 780, gain: 0.12 }); },
           onTile: (item, g) => { setTile(item); setHot(g); api.current?.setHot(g, item); sn.tone(300 + g * 90, { dur: 0.2, type: "triangle", gain: 0.16 }); },
           onKick: () => { sn.noise({ dur: 0.25, freq: 300, gain: 0.4 }); sn.tone(130, { dur: 0.4, to: 60, gain: 0.25 }); },
-          onCapture: () => { setDocked(true); sn.noise({ dur: 0.3, freq: 220, type: "lowpass", gain: 0.6 }); [660, 880, 1320].forEach((f, i) => sn.tone(f, { delay: 0.25 + i * 0.13, dur: 0.16, gain: 0.14 })); },
+          onCapture: () => { const a = document.activeElement; refocus.current = !!a && (a === port.current || !!dockCtl.current?.contains(a)); setDocked(true); sn.noise({ dur: 0.3, freq: 220, type: "lowpass", gain: 0.6 }); [660, 880, 1320].forEach((f, i) => sn.tone(f, { delay: 0.25 + i * 0.13, dur: 0.16, gain: 0.14 })); },
           onDock: (x, y, ok) => { const c = cross.current; if (c) { c.style.setProperty("--ok", ok.toFixed(2)); c.dataset.near = ok > 0.85 ? "1" : "0"; } if (port.current) port.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; },
         }, { reduced, touch: isTouch() });
         await made.ready; if (dead) return made.dispose();
@@ -103,6 +103,8 @@ export default function Liftoff() {
     return () => { dead = true; stopLoop(); window.removeEventListener("wheel", cancelPilot); window.removeEventListener("touchmove", cancelPilot); window.removeEventListener("resize", resize); window.removeEventListener("keydown", keys); api.current?.dispose(); api.current = null; sn.dispose(); };
   }, []);
   const thrRef = useRef(0.75), pin = useRef(-1);
+  // docking swaps the controls, so hand keyboard focus to the ones that took their place
+  useEffect(() => { if (refocus.current) { refocus.current = false; dockCtl.current?.querySelector("button")?.focus({ preventScroll: true }); } }, [docked]);
 
   const press = () => { const H = holdSt.current; if (H.aborted || H.on) return; H.on = true; H.t = 0; H.t0 = performance.now(); H.tick = -1; };
   const release = () => {
@@ -160,7 +162,7 @@ export default function Liftoff() {
         <section ref={ref("tradyon")} className={cls("tradyon")} aria-label="Tradyon"><RoleSheet r={role("tradyon")} stage="Interstage, a short precise burn" /></section>
         <section ref={ref("akin")} className={cls("akin")} aria-label="Akin"><RoleSheet r={role("akin")} stage="Second stage, burning now" /></section>
 
-        <section ref={ref("projects")} className={cls("projects")} aria-labelledby="h-proj">
+        <section ref={ref("projects")} className={cls("projects", s.projects)} aria-labelledby="h-proj">
           <h2 id="h-proj" className={s.h2}>Projects</h2>
           <div className={s.tabs} role="group" aria-label="Choose a satellite">{PROJECTS.map((p) => (
             <button key={p.id} type="button" aria-pressed={proj === p.id} onClick={() => choose(p.id)}><span className={s.full}>{p.title}</span><span className={s.short}>{p.short}</span><em>{p.client}</em></button>))}
@@ -178,9 +180,9 @@ export default function Liftoff() {
 
         <section ref={ref("skills")} className={cls("skills")} aria-labelledby="h-sk" onPointerLeave={(e) => { if (e.pointerType === "mouse") light(pin.current); }}>
           <h2 id="h-sk" className={s.h2}>Skills</h2>
-          <p className={s.sub}>{tile ? <>Selected tile: <b>{tile}</b></> : "Five wings, one tile per skill. Pick a group to light its wing, or press a tile to flip it."}</p>
+          <p className={s.sub}>{tile ? <>Selected tile: <b>{tile}</b></> : "Five wings, one tile per skill. Pick a group to bring its wing closer, or press a tile to flip it."}</p>
           <ul className={s.wings}>{SKILLS.map((g, i) => (
-            <li key={g.id} data-hot={hot === i}><button type="button" aria-pressed={hot === i} onClick={() => { pin.current = pin.current === i ? -1 : i; light(pin.current); if (pin.current >= 0) snd.current?.tone(300 + i * 90, { dur: 0.2, type: "triangle", gain: 0.16 }); }} onPointerEnter={(e) => { if (e.pointerType === "mouse") light(i); }}>{g.title}</button>
+            <li key={g.id} data-hot={hot === i}><button type="button" aria-pressed={hot === i} onClick={() => { pin.current = pin.current === i ? -1 : i; api.current?.setPin(pin.current); light(pin.current); if (pin.current >= 0) snd.current?.tone(300 + i * 90, { dur: 0.2, type: "triangle", gain: 0.16 }); }} onPointerEnter={(e) => { if (e.pointerType === "mouse") light(i); }}>{g.title}</button>
               <p>{g.items.map((it, k) => <span key={it} data-on={tile === it} onPointerEnter={(e) => { if (e.pointerType === "mouse") light(i, it); }}>{it}{k < g.items.length - 1 ? ", " : ""}</span>)}</p></li>))}
           </ul>
           <p className={s.avail}><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p>
@@ -196,9 +198,9 @@ export default function Liftoff() {
             <li><span>LinkedIn</span><a href={PERSON.linkedin} target="_blank" rel="noreferrer">{PERSON.linkedinLabel}</a></li>
             <li><span>Resume</span><a href={PERSON.resume} target="_blank" rel="noreferrer">Open the PDF</a></li>
           </ul>
-          <div className={s.dockCtl}>
+          <div ref={dockCtl} className={s.dockCtl}>
             <p>{docked ? "Soft capture. The hatch is open." : "Dock by hand: drag the port onto the crosshair, or use the arrows."}</p>
-            {docked ? <button type="button" className={s.plain} onClick={() => { api.current?.undock(); setDocked(false); }}>Undock and try again</button> :
+            {docked ? <button type="button" className={s.plain} onClick={() => { refocus.current = true; api.current?.undock(); setDocked(false); }}>Undock and try again</button> :
               <div className={s.dpad} role="group" aria-label="Docking thrusters" onKeyDown={(e) => { const d = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (d) { e.preventDefault(); nudge(0, d); } }}>
                 {([["Move port left", -1, 0, 180], ["Move port up", 0, 1, -90], ["Move port down", 0, -1, 90], ["Move port right", 1, 0, 0]] as const).map(([l, x, y, a]) => <button key={l} type="button" aria-label={l} onClick={() => nudge(x, y)}><svg viewBox="0 0 20 20" style={{ rotate: `${a}deg` }} aria-hidden="true"><path d="M5 3l10 7-10 7z" /></svg></button>)}
               </div>}

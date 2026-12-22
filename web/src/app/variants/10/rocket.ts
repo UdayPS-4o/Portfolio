@@ -58,18 +58,57 @@ export function plume(r0: number, r1: number, len: number, vac: number, hot: str
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; return o;
 }
 
+/* The engine flame. One quad that turns around the thrust axis to face the camera, so it stays round from any side.
+   air: 1 at sea level (tight, shock diamonds) .. 0 in vacuum (wide, thin). Output is premultiplied: bright parts cover the sky, edges only add light. */
+const BURN_V = `varying vec2 q; uniform float wide; void main(){ vec4 o=modelViewMatrix*vec4(0.,position.y,0.,1.); vec3 ax=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 sd=normalize(cross(ax,normalize(-o.xyz))+vec3(1e-4,0.,0.)); float k=length((modelMatrix*vec4(1.,0.,0.,0.)).xyz); q=vec2(position.x*2.,-position.y); o.xyz+=sd*position.x*2.*wide*k; gl_Position=projectionMatrix*o; }`;
+const BURN_F = `varying vec2 q; uniform float t; uniform float power; uniform float air; uniform float wide; uniform float r0; uniform float cells;
+float h(vec2 p){ return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5); }
+float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){ float d=clamp(q.y,0.,1.), x=q.x*wide;
+ float w1=n(vec2(x*2.2/r0*.6+3.,d*9.-t*7.)), w2=n(vec2(x*5./r0*.6,d*24.-t*15.));
+ float turb=(w1*.65+w2*.35-.5);
+ float rs=r0*(1.+.55*sin(min(d*2.4,1.57))+d*.5), rv=r0*(1.+5.2*pow(d,.62));
+ float r=mix(rv,rs,air); float s=abs(x+turb*r*.5*d)/r;
+ float body=1.-smoothstep(mix(.1,.42,air),1.02+turb*.35,s);
+ float tail=pow(1.-d,mix(1.6,.85,air)); tail*=smoothstep(0.,.35,(1.-d)+turb*1.1*air);
+ float core=(1.-smoothstep(.0,.78-d*.35,abs(x)/(r0*(1.+.35*d))))*pow(1.-d,mix(5.,1.7,air));
+ float u=fract(d*cells+.12), m=1.-abs(2.*u-1.), sx=abs(x)/r0;
+ float dia=smoothstep(0.,.3,m*.82-sx)*exp(-d*mix(9.,3.1,air))*step(.02,d);
+ float disk=smoothstep(.16,0.,abs(u-.0)+abs(sx)*.1)*smoothstep(.62,.3,sx)*exp(-d*mix(9.,3.4,air));
+ float heat=clamp(core*1.05+dia*.95+disk*.7,0.,1.);
+ vec3 rim=mix(vec3(1.,.36,.1),vec3(1.,.27,.05),air), mid=mix(vec3(1.,.66,.34),vec3(1.,.63,.16),air);
+ vec3 c=mix(rim,mid,smoothstep(.25,.95,body*tail)); c=mix(c,vec3(1.,.93,.72),smoothstep(.2,.62,heat)); c=mix(c,vec3(1.),smoothstep(.6,1.,heat));
+ heat*=smoothstep(1.,.8,abs(q.x)); body*=smoothstep(1.,.75,abs(q.x));
+ float a=clamp(body*tail*mix(.62,1.05,air)+heat,0.,1.)*clamp(power,0.,1.)*(.94+.06*sin(t*41.));
+ gl_FragColor=vec4(c*a,a*mix(.72,.88,max(air,heat))); }`;
+export function burner(r0: number, len: number, wide: number, cells: number) {
+  const g = new THREE.PlaneGeometry(1, 1, 1, 12); g.translate(0, -0.5, 0);
+  const m = new THREE.ShaderMaterial({ vertexShader: BURN_V, fragmentShader: BURN_F, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { t: { value: 0 }, power: { value: 0 }, air: { value: 1 }, wide: { value: wide }, r0: { value: r0 }, cells: { value: cells } } });
+  const o = new THREE.Mesh(g, m); o.scale.y = len; o.userData.len = len; o.frustumCulled = false; o.visible = false; o.renderOrder = 3; return o;
+}
+/** Soft light around a hot point: additive, always facing the camera. */
+export function glow(size: number, color: string) {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color).convertLinearToSRGB() }, k: { value: 0 }, size: { value: size } },
+    vertexShader: "varying vec2 q; uniform float size; void main(){ q=position.xy*2.; vec4 o=modelViewMatrix*vec4(0.,0.,0.,1.); o.xy+=position.xy*size; gl_Position=projectionMatrix*o; }",
+    fragmentShader: "varying vec2 q; uniform vec3 c; uniform float k; void main(){ float r=length(q); float a=pow(max(0.,1.-r),2.6)+.5*pow(max(0.,1.-r*2.4),2.); gl_FragColor=vec4(c*a*k,1.); }" });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); o.frustumCulled = false; o.visible = false; o.renderOrder = 4; return o;
+}
+
 /** The vehicle. y = 0 is the engine plane, about 20 units tall. */
 export function buildRocket(f: Fonts) {
   const root = new THREE.Group(), stage1 = new THREE.Group(), stage2 = new THREE.Group();
   const paint = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0.04 });
 
+  // bells glow from the lip upwards while they burn
+  const heat = T.heatTexture(), hotBell = () => Object.assign(M.bell.clone(), { emissive: new THREE.Color("#ffffff"), emissiveMap: heat, emissiveIntensity: 0 }), bell1 = hotBell(), bell2 = hotBell();
   // --- first stage, 1.3 .. 9.3
   const b1 = mesh(new THREE.CylinderGeometry(1, 1, 8, 56, 1, true), paint(T.stage1Texture(f))); b1.position.y = 5.3; b1.rotation.y = Math.PI; stage1.add(b1);
   const skirt = mesh(new THREE.CylinderGeometry(1, 1.16, 0.7, 48), M.black); skirt.position.y = 1.05; stage1.add(skirt);
   const plate = mesh(new THREE.CylinderGeometry(1.1, 1.0, 0.16, 48), M.metal); plate.position.y = 0.66; stage1.add(plate);
   const bells: THREE.BufferGeometry[] = [], rings: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 5; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4, r = i === 4 ? 0 : 0.66; for (const [src, dst] of [[bell(0.36, 0.86), bells], [bellRings(0.36, 0.86), rings]] as const) { src.translate(Math.cos(a) * r, 0.62, Math.sin(a) * r); dst.push(src); } }
-  stage1.add(mesh(mergeGeometries(bells)!, M.bell), mesh(mergeGeometries(rings)!, M.metal));
+  stage1.add(mesh(mergeGeometries(bells)!, bell1), mesh(mergeGeometries(rings)!, M.metal));
   // fins
   const fs = new THREE.Shape(); fs.moveTo(0, 0); fs.lineTo(0.95, -0.55); fs.lineTo(0.95, 0.25); fs.lineTo(0, 1.9);
   const fg = new THREE.ExtrudeGeometry(fs, { depth: 0.07, bevelEnabled: false }); fg.translate(1.0, 0.85, -0.035);
@@ -83,7 +122,7 @@ export function buildRocket(f: Fonts) {
   // --- second stage 10.6 .. 14.6
   const b2 = mesh(new THREE.CylinderGeometry(1, 1, 4, 56, 1, true), paint(T.stage2Texture(f))); b2.position.y = 12.6; b2.rotation.y = Math.PI; stage2.add(b2);
   const dome = mesh(new THREE.SphereGeometry(1, 36, 12, 0, 7, Math.PI / 2, Math.PI / 2), M.metal); dome.scale.y = 0.4; dome.position.y = 10.6; stage2.add(dome);
-  const vb = mesh(bell(0.56, 1.15), M.bell), vr = mesh(bellRings(0.56, 1.15), M.metal); vb.position.y = vr.position.y = 10.3; stage2.add(vb, vr);
+  const vb = mesh(bell(0.56, 1.15), bell2), vr = mesh(bellRings(0.56, 1.15), M.metal); vb.position.y = vr.position.y = 10.3; stage2.add(vb, vr);
   const top = mesh(new THREE.CylinderGeometry(1.06, 1.0, 0.16, 48), M.metal); top.position.y = 14.62; stage2.add(top);
   const tanks: THREE.BufferGeometry[] = []; for (let i = 0; i < 8; i++) { const g = new THREE.SphereGeometry(0.15, 12, 10); g.translate(Math.cos((i / 8) * 6.283) * 0.72, 10.32, Math.sin((i / 8) * 6.283) * 0.72); tanks.push(g); } stage2.add(mesh(mergeGeometries(tanks)!, M.gold));
   // cold gas pods
@@ -97,12 +136,11 @@ export function buildRocket(f: Fonts) {
     const inner = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: "#c9b27c", roughness: 0.6, side: THREE.BackSide }));
     o.add(inner); piv.add(o); piv.position.y = 14.7; stage2.add(piv); return piv;
   });
-  const p1 = plume(0.95, 1.7, 13, 0, "#fff6d8", "#ff6a1f"); p1.position.y = -0.1; stage1.add(p1);
-  const p2 = plume(0.5, 3.4, 9, 1, "#ffffff", "#7fb4ff"); p2.position.y = 9.2; stage2.add(p2);
-  // a hot inner core so the vacuum burn reads against the Earth
-  const core = plume(0.44, 0.95, 5.6, 0, "#fffaf0", "#ff7a32"); core.position.y = 9.24; stage2.add(core);
+  const p1 = burner(0.98, 17, 5.5, 6); p1.position.y = -0.12; stage1.add(p1);
+  const p2 = burner(0.46, 9, 4.6, 5); p2.position.y = 9.22; stage2.add(p2);
+  const g1 = glow(15, "#ff7a2a"), g2 = glow(5.5, "#ff8a40"); g1.position.y = -0.9; g2.position.y = 9; stage1.add(g1); stage2.add(g2);
   root.add(stage1, stage2);
-  return { root, stage1, stage2, halves, gridFins, p1, p2, core };
+  return { root, stage1, stage2, halves, gridFins, p1, p2, g1, g2, bell1, bell2 };
 }
 
 /** Pad, tower, clamps, horizon furniture. */
@@ -110,6 +148,10 @@ export function buildPad() {
   const g = new THREE.Group();
   const ground = new THREE.Mesh(new THREE.CircleGeometry(700, 48), new THREE.MeshStandardMaterial({ map: T.groundTexture(), roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -3.2; ground.receiveShadow = true; g.add(ground);
+  // the launch site itself, drawn sharp enough for the camera that looks straight down on it
+  const near = new THREE.Mesh(new THREE.CircleGeometry(130, 64), new THREE.MeshStandardMaterial({ map: T.siteTexture(), roughness: 1, transparent: true })); near.rotation.x = -Math.PI / 2; near.position.y = -3.17; near.receiveShadow = true; near.renderOrder = -5; near.material.polygonOffset = true; near.material.polygonOffsetFactor = -1; near.material.polygonOffsetUnits = -6; g.add(near);
+  // firelight thrown on the pad
+  const burn = new THREE.Mesh(new THREE.CircleGeometry(30, 40), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: "varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 q; uniform float k; void main(){ float r=length(q); gl_FragColor=vec4(vec3(1.,.45,.12)*pow(max(0.,1.-r),2.)*k,1.); }" })); burn.rotation.x = -Math.PI / 2; burn.position.y = -2.6; burn.visible = false; g.add(burn);
   const deck = mergeGeometries([box(4.6, 2.2, 16, -4.1, -2, 0), box(4.6, 2.2, 16, 4.1, -2, 0), box(12.8, 1.6, 4, 0, -2.4, -7), box(24, 0.7, 24, 0, -3, 0)])!;
   g.add(mesh(deck, M.concrete));
   const flat = (a: THREE.BufferGeometry[], m: THREE.Material) => { const o = mesh(mergeGeometries(a)!, m); g.add(o); return o; };
@@ -128,7 +170,7 @@ export function buildPad() {
     tw.push(strut(V(X + x, y, Z + z), V(X + x2, y, Z + z2), 0.11));
     if (i < L) tw.push(strut(V(X + (i % 2 ? x : x2), y, Z + (i % 2 ? z : z2)), V(X + (i % 2 ? x2 : x), y + H, Z + (i % 2 ? z2 : z)), 0.075));
   }
-  tw.push(box(0.12, 3, 0.12, X, -1 + L * H + 1.5, Z)); flat(tw, M.red);
+  tw.push(box(0.1, 1.7, 0.1, X, -1 + L * H + 0.85, Z)); flat(tw, M.red);
   const floors: THREE.BufferGeometry[] = []; for (let i = 1; i <= L; i += 2) floors.push(box(2.6, 0.07, 2.6, X, -1 + i * H, Z)); floors.push(box(0.9, L * H, 0.9, X, -1 + (L * H) / 2, Z)); flat(floors, M.grey);
   // swing arms
   const arms: THREE.Group[] = [];
@@ -147,9 +189,10 @@ export function buildPad() {
   // water tower, tanks and assembly building
   const wt = mesh(new THREE.SphereGeometry(1.7, 24, 16), M.white); wt.position.set(21, 6.8, -26); g.add(wt);
   flat([0, 1, 2, 3].map((i) => strut(V(21 + Math.cos(i * 1.57) * 2, -3, -26 + Math.sin(i * 1.57) * 2), V(21 + Math.cos(i * 1.57) * 1.1, 6, -26 + Math.sin(i * 1.57) * 1.1), 0.16)), M.white);
-  const tk = [0, 1].map((i) => { const c = new THREE.SphereGeometry(2, 24, 16); c.translate(44 + i * 6, -1, -62); return c; }); flat(tk, M.white);
+  // propellant tanks, far out by the assembly building so they never sit behind the button
+  const tk = [0, 1].flatMap((i) => { const x = 46 + i * 7, z = -112, c = new THREE.SphereGeometry(2.6, 24, 16); c.translate(x, 1.4, z); const b = new THREE.CylinderGeometry(2.72, 2.72, 0.3, 24); b.translate(x, 1.4, z); return [c, b, ...[0, 1, 2, 3].map((k) => strut(V(x + Math.cos(k * 1.57 + 0.6) * 2.5, -3.2, z + Math.sin(k * 1.57 + 0.6) * 2.5), V(x + Math.cos(k * 1.57 + 0.6) * 2.3, 1.2, z + Math.sin(k * 1.57 + 0.6) * 2.3), 0.22))]; }); flat(tk.map((p) => (p.index ? p.toNonIndexed() : p)), M.white);
   flat([box(26, 24, 18, 78, 9, -120), box(12, 9, 12, 58, 1, -116)], M.concrete); flat([box(4, 20, 0.4, 72, 7, -110.8), box(4, 20, 0.4, 84, 7, -110.8)], M.black);
   flat([box(5, 5, 0.3, 78, 15, -110.7)], M.red);
   const fence: THREE.BufferGeometry[] = []; for (let i = 0; i < 40; i++) fence.push(box(0.07, 1.4, 0.07, -39 + i * 2, -2.5, 17)); fence.push(box(80, 0.05, 0.05, 0, -1.9, 17), box(80, 0.05, 0.05, 0, -2.4, 17)); flat(fence, M.grey);
-  return { group: g, arms, clamps, lamps };
+  return { group: g, arms, clamps, lamps, burn };
 }

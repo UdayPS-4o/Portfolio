@@ -120,6 +120,49 @@ export function groundTexture() {
     g.lineWidth = 3; g.beginPath(); g.arc(512, 512, 62, 0, 7); g.moveTo(450, 512); g.lineTo(150, 620); g.lineTo(0, 610); g.stroke();
   });
 }
+/** The site from above: pad, crawlerway, roads, scrub, ponds. 260 units across, laid over the wide ground. */
+export function siteTexture() {
+  const r = rng(91), N = 2048;
+  return make(N, N, (g) => {
+    const C = N / 2, U = N / 260; g.fillStyle = "#c9b08a"; g.fillRect(0, 0, N, N);
+    for (let i = 0; i < 260; i++) { g.fillStyle = ["rgba(122,132,82,.2)", "rgba(168,146,100,.28)", "rgba(96,116,84,.18)"][i % 3]; const s = 60 + r() * 190; g.beginPath(); g.ellipse(r() * N, r() * N, s, s * (0.35 + r() * 0.5), r() * 3, 0, 7); g.fill(); }
+    // ponds with a pale shore
+    for (let i = 0; i < 15; i++) { const a = r() * 6.283, d = 420 + r() * 560, x = C + Math.cos(a) * d, y = C + Math.sin(a) * d, w = 40 + r() * 90, ang = r() * 3; for (const [k, c] of [[1.16, "#e9d9b6"], [1, "#6fa3b4"], [0.72, "#5b93a8"]] as const) { g.fillStyle = c; g.beginPath(); for (let j = 0; j <= 28; j++) { const t = (j / 28) * 6.283, q = k * (1 + 0.16 * Math.sin(t * 3 + i) + 0.09 * Math.sin(t * 5 + i * 2)), px = Math.cos(t) * w * q, py = Math.sin(t) * w * 0.55 * q; g.lineTo(x + px * Math.cos(ang) - py * Math.sin(ang), y + px * Math.sin(ang) + py * Math.cos(ang)); } g.fill(); } }
+    // scrub: small bushes, each with a shadow
+    for (let i = 0; i < 5200; i++) { const a = r() * 6.283, d = 190 + Math.sqrt(r()) * 850, x = C + Math.cos(a) * d, y = C + Math.sin(a) * d, s = 1.6 + r() * 5; g.fillStyle = "rgba(70,60,40,.28)"; g.beginPath(); g.arc(x + s * 0.5, y + s * 0.5, s, 0, 7); g.fill(); g.fillStyle = ["#7d8a56", "#8f935c", "#69794e", "#a19a62"][i % 4]; g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+    // roads and the crawlerway
+    const road = (w: number, c: string, pts: number[][]) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = "round"; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(C + x * U, C + y * U) : g.moveTo(C + x * U, C + y * U))); g.stroke(); };
+    const crawl = [[0, 8], [5, 60], [12, 85], [40, 130]], west = [[-24, 0], [-60, 12], [-130, 38]], east = [[24, -4], [70, -30], [130, -34]];
+    for (const p of [west, east]) { road(26, "#b39b76", p); road(20, "#8d8781", p); road(1.6, "#efe9dc", p); }
+    road(76, "#b8a27d", crawl); road(66, "#dccfb8", crawl); road(4, "#bfae90", crawl);
+    g.strokeStyle = "#b39b76"; g.lineWidth = 24; g.beginPath(); g.arc(C, C, 27 * U, 0, 7); g.stroke(); g.strokeStyle = "#8d8781"; g.lineWidth = 18; g.beginPath(); g.arc(C, C, 27 * U, 0, 7); g.stroke(); g.strokeStyle = "#efe9dc"; g.lineWidth = 1.6; g.beginPath(); g.arc(C, C, 27 * U, 0, 7); g.stroke();
+    // apron with slab joints and scorch
+    g.fillStyle = "#d9cfbe"; g.beginPath(); g.arc(C, C, 21 * U, 0, 7); g.fill(); g.strokeStyle = "rgba(110,96,76,.45)"; g.lineWidth = 1.5; for (let i = -20; i <= 20; i += 4) { const h = Math.sqrt(441 - i * i) * U; g.beginPath(); g.moveTo(C + i * U, C - h); g.lineTo(C + i * U, C + h); g.moveTo(C - h, C + i * U); g.lineTo(C + h, C + i * U); g.stroke(); }
+    const sc = g.createRadialGradient(C, C, 0, C, C, 20 * U); sc.addColorStop(0, "rgba(60,44,34,.55)"); sc.addColorStop(1, "rgba(60,44,34,0)"); g.fillStyle = sc; g.fillRect(0, 0, N, N);
+    // service buildings and parking
+    for (const [x, y, w, h, c] of [[-46, -12, 14, 8, "#ece6da"], [-46, -2, 9, 5, "#e2d4bf"], [48, 6, 12, 16, "#ece6da"], [50, 26, 8, 8, "#dcd3c4"], [-30, 44, 16, 6, "#ece6da"], [66, -14, 10, 7, "#ece6da"]] as const) { g.fillStyle = "rgba(60,48,36,.4)"; g.fillRect(C + (x + 1.6) * U, C + (y + 1.6) * U, w * U, h * U); g.fillStyle = c; g.fillRect(C + x * U, C + y * U, w * U, h * U); g.strokeStyle = "rgba(40,30,20,.35)"; g.lineWidth = 2; g.strokeRect(C + x * U + 5, C + y * U + 5, w * U - 10, h * U - 10); }
+    // feather into the wide ground
+    g.globalCompositeOperation = "destination-in"; const e = g.createRadialGradient(C, C, N * 0.36, C, C, N * 0.5); e.addColorStop(0, "#000"); e.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = e; g.fillRect(0, 0, N, N);
+  });
+}
+/** Heat on an engine bell: white at the lip, dark at the throat. */
+export const heatTexture = () => make(4, 128, (g, w, h) => { const e = g.createLinearGradient(0, 0, 0, h); e.addColorStop(0, "#ffd9a0"); e.addColorStop(0.25, "#ff8a30"); e.addColorStop(0.7, "#c22d08"); e.addColorStop(1, "#200400"); g.fillStyle = e; g.fillRect(0, 0, w, h); });
+/** Crinkled gold foil. */
+export const foilTexture = () => make(256, 256, (g, w, h) => { const r = rng(6); g.fillStyle = "#d99a34"; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h, s = 8 + r() * 34; g.fillStyle = ["rgba(255,226,150,.55)", "rgba(120,66,12,.4)", "rgba(240,176,70,.6)", "rgba(255,246,214,.5)", "rgba(168,98,24,.45)"][i % 5]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * s * 2, y + (r() - 0.5) * s * 2); g.lineTo(x + (r() - 0.5) * s * 2, y + (r() - 0.5) * s * 2); g.fill(); } });
+/** Solar cells with silver contact lines. */
+export const cellTexture = (base: string, hi: string, line: string, nx: number, ny: number) => make(256, 256, (g, w, h) => { const r = rng(15), cw = w / nx, ch = h / ny; g.fillStyle = line; g.fillRect(0, 0, w, h); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const e = g.createLinearGradient(i * cw, j * ch, (i + 1) * cw, (j + 1) * ch); e.addColorStop(0, hi); e.addColorStop(0.35 + r() * 0.4, base); e.addColorStop(1, base); g.fillStyle = e; g.fillRect(i * cw + 2, j * ch + 2, cw - 4, ch - 4); g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(i * cw + cw * 0.33, j * ch + 2, 1, ch - 4); g.fillRect(i * cw + cw * 0.66, j * ch + 2, 1, ch - 4); } });
+/** A name plate screwed to a satellite. */
+export const plateTexture = (label: string, f: Fonts) => make(512, 128, (g, w, h) => { g.fillStyle = WHITE; g.fillRect(0, 0, w, h); g.fillStyle = RED; g.fillRect(0, 0, w, 16); g.fillStyle = "#9a9da1"; for (const x of [16, w - 16]) { g.beginPath(); g.arc(x, h / 2 + 8, 6, 0, 7); g.fill(); } g.fillStyle = BLACK; g.textAlign = "center"; g.textBaseline = "middle"; let s = 74; do { s -= 2; g.font = `800 ${s}px ${f.sans}`; } while (g.measureText(label).width > w - 76); g.fillText(label, w / 2, h / 2 + 11); });
+/** An old green table on a CRT, or a phone order list. Shapes only, no words. */
+export const screenTexture = (phone: boolean) => make(phone ? 128 : 256, phone ? 256 : 180, (g, w, h) => { const r = rng(phone ? 3 : 8); g.fillStyle = phone ? "#f7f7f5" : "#0d2a1c"; g.fillRect(0, 0, w, h); if (phone) { g.fillStyle = RED; g.fillRect(0, 0, w, 44); g.fillStyle = "#fff"; g.fillRect(14, 18, 60, 9); for (let i = 0; i < 4; i++) { g.fillStyle = "#dfe1e2"; g.fillRect(12, 58 + i * 40, w - 24, 32); g.fillStyle = BLACK; g.fillRect(20, 66 + i * 40, 34 + r() * 40, 6); g.fillStyle = "#8a8d90"; g.fillRect(20, 78 + i * 40, 26 + r() * 40, 5); } g.fillStyle = BLACK; g.fillRect(12, 220, w - 24, 24); } else { g.fillStyle = "#58e08a"; g.fillRect(12, 12, w - 24, 16); for (let i = 0; i < 8; i++) { g.fillStyle = i === 3 ? "#eafff1" : "#3fae69"; for (const [x, m] of [[12, 40], [70, 60], [150, 34], [200, 40]]) g.fillRect(x, 42 + i * 16, m * (0.5 + r() * 0.5), 7); } } });
+/** Launch smoke: a crisp cauliflower head, lit from above. */
+export function billowTexture() {
+  const r = rng(21);
+  return make(256, 256, (g, w, h) => {
+    const bl = Array.from({ length: 64 }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * 74; return { x: w / 2 + Math.cos(a) * d, y: h / 2 + Math.sin(a) * d * 0.9, R: 22 + r() * 30 }; }).sort((a, b) => b.R - a.R || a.y - b.y);
+    for (const b of bl) { const lit = 1 - Math.max(0, Math.min(1, (b.y - 60) / 150)), e = g.createRadialGradient(b.x - b.R * 0.25, b.y - b.R * 0.4, b.R * 0.05, b.x, b.y, b.R), hi = Math.round(226 + lit * 29), lo = Math.round(186 + lit * 50); e.addColorStop(0, `rgba(${hi},${hi},${hi},.8)`); e.addColorStop(0.55, `rgba(${(hi + lo) >> 1},${(hi + lo) >> 1},${(hi + lo) >> 1},.5)`); e.addColorStop(1, `rgba(${lo},${lo},${lo},0)`); g.fillStyle = e; g.fillRect(b.x - b.R, b.y - b.R, b.R * 2, b.R * 2); }
+  });
+}
 /** Tileable fractal noise; the earth shader builds sea, land and weather from it. */
 export function noiseTexture() {
   const N = 256, out = new Uint8Array(N * N * 4), r = rng(404), acc = new Float32Array(N * N * 2);
@@ -135,14 +178,14 @@ export function tileAtlas(f: Fonts) {
     const cw = w / 6, ch = h / 6;
     flat.forEach(({ it }, i) => {
       const x = (i % 6) * cw, y = Math.floor(i / 6) * ch;
-      g.fillStyle = "#12356f"; g.fillRect(x, y, cw, ch);
+      const gr = g.createLinearGradient(x, y, x + cw, y + ch); gr.addColorStop(0, "#2f6fd0"); gr.addColorStop(0.45, "#1b4796"); gr.addColorStop(1, "#143a80"); g.fillStyle = gr; g.fillRect(x, y, cw, ch);
       g.strokeStyle = "rgba(140,180,235,.4)"; g.lineWidth = 1.5;
       for (let k = 1; k < 8; k++) { g.beginPath(); g.moveTo(x + (k * cw) / 8, y); g.lineTo(x + (k * cw) / 8, y + ch); g.stroke(); }
       for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(x, y + (k * ch) / 4); g.lineTo(x + cw, y + (k * ch) / 4); g.stroke(); }
       g.strokeStyle = "#dfe3e8"; g.lineWidth = 9; g.strokeRect(x + 4, y + 4, cw - 8, ch - 8);
       let size = 54; const words = it.replace(" reverse engineering", " RE").replace("React Native (Expo)", "React Native");
       do { size -= 2; g.font = `700 ${size}px ${f.sans}`; } while (g.measureText(words).width > cw - 44);
-      g.fillStyle = "#12356f"; const tw = g.measureText(words).width; g.fillRect(x + cw / 2 - tw / 2 - 8, y + ch / 2 - size * 0.6, tw + 16, size * 1.2);
+      g.fillStyle = "#163f88"; const tw = g.measureText(words).width; g.fillRect(x + cw / 2 - tw / 2 - 8, y + ch / 2 - size * 0.6, tw + 16, size * 1.2);
       g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(words, x + cw / 2, y + ch / 2 + 3);
     });
   });
