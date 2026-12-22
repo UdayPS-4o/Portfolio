@@ -26,26 +26,31 @@ const TINT: Record<Cls, [number, number, number]> = {
 };
 const CI: Record<Cls, number> = { o: 0, g: 0.4, m: 1, d: 1 };
 
-export function patchReal(mat: THREE.MeshStandardMaterial, rm: boolean) {
+/** cut: outer skins. Over a scanned bag the lens saws the near half of the skin away, so the real contents show inside. */
+const CUT = /* glsl */ `
+float lens6 = distance(gl_FragCoord.xy, uLens.xy) / max(uLens.z, 1.0);
+bool near6 = vWP.x > 0.0 && vWP.x < uExit && dot(vWP - vBag, cameraPosition - vBag) > 0.0;
+if (near6 && lens6 < 0.82) discard;`;
+export function patchReal(mat: THREE.MeshStandardMaterial, rm: boolean, cut = false) {
   const uHi = { value: 0 };
   mat.userData.uHi = uHi;
   mat.onBeforeCompile = (s) => {
     s.uniforms.uLens = U.uLens; s.uniforms.uExit = U.uExit; s.uniforms.uHi = uHi;
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vWP;${rm ? "attribute vec2 aRM; varying vec2 vRM;" : ""}`)
-      .replace("#include <project_vertex>", `#include <project_vertex>\n${WP}${rm ? "vRM=aRM;" : ""}`);
+      .replace("#include <common>", `#include <common>\nvarying vec3 vWP;${cut ? "varying vec3 vBag;" : ""}${rm ? "attribute vec2 aRM; varying vec2 vRM;" : ""}`)
+      .replace("#include <project_vertex>", `#include <project_vertex>\n${WP}${rm ? "vRM=aRM;" : ""}${cut ? "vBag = modelMatrix[3].xyz + vec3(0.0,0.9,0.0);" : ""}`);
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform float uHi;${MASK}${rm ? "varying vec2 vRM;" : ""}`)
-      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\nif (scanned()) discard;`)
-      .replace("#include <dithering_fragment>", `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0,0.36,0.08), step(min(abs(vWP.x),abs(vWP.x-uExit)),0.022)*0.95);\ngl_FragColor.rgb += uHi*vec3(.22,.16,0.);`);
+      .replace("#include <common>", `#include <common>\nuniform float uHi;${MASK}${rm ? "varying vec2 vRM;" : ""}${cut ? "varying vec3 vBag;" : ""}`)
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\nif (scanned()) discard;${cut ? CUT : ""}`)
+      .replace("#include <dithering_fragment>", `gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0,0.36,0.08), step(min(abs(vWP.x),abs(vWP.x-uExit)),0.022)*0.95);\ngl_FragColor.rgb += uHi*vec3(.22,.16,0.);${cut ? "if (near6 && lens6 < 0.86) gl_FragColor.rgb = vec3(1.0,0.36,0.08);" : ""}`);
     if (rm) s.fragmentShader = s.fragmentShader
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vRM.x;")
       .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vRM.y;");
   };
-  mat.customProgramCacheKey = () => (rm ? "v6rm" : "v6");
+  mat.customProgramCacheKey = () => (rm ? "v6rm" : "v6") + (cut ? "cut" : "");
   return mat;
 }
-export const realMat = () => patchReal(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.9 }), true);
+export const realMat = (cut = false) => patchReal(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, envMapIntensity: 0.9 }), true, cut);
 
 const mult = {
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending,

@@ -65,10 +65,10 @@ export function createTrack() {
 }
 export type Track = ReturnType<typeof createTrack>;
 
-/** Two steel rails, cross ties, and posts that stand on the terraces. */
-export function buildRails(track: Track, steel: THREE.Material, wood: THREE.Material) {
+/** Two polished steel rails on wooden ties, and turned posts that stand on the terraces. */
+export function buildRails(track: Track, steel: THREE.Material, tie: THREE.Material, wood: THREE.Material) {
   const g = new THREE.Group(), pos: number[] = [], nor: number[] = [], idx: number[] = [];
-  const p = V(), t = V(), u = V(), s = V(), nrm = V(), SEG = 6, r = 0.075, ds = 0.3;
+  const p = V(), t = V(), u = V(), s = V(), nrm = V(), SEG = 8, r = 0.07, ds = 0.3;
   const ties: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [], feet: THREE.Matrix4[] = [];
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), mb = new THREE.Matrix4();
   let prev = false, k = 0;
@@ -84,7 +84,7 @@ export function buildRails(track: Track, steel: THREE.Material, wood: THREE.Mate
     if (prev) for (let side = 0; side < 2; side++) for (let j = 0; j < SEG; j++) {
       const c = base + side * SEG, o = c - SEG * 2, j2 = (j + 1) % SEG; idx.push(o + j, o + j2, c + j, c + j, o + j2, c + j2);
     }
-    if (k % 4 === 0) { mb.makeBasis(s, u, t); q.setFromRotationMatrix(mb); ties.push(mtx.compose(p.clone().addScaledVector(u, -0.64), q, V(1, 1, 1)).clone()); }
+    if (k % 4 === 0) { mb.makeBasis(s, u, t); q.setFromRotationMatrix(mb); ties.push(mtx.compose(p.clone().addScaledVector(u, -0.66), q, V(1, 1, 1)).clone()); }
     if (k % 20 === 10 && u.y > 0.75) {
       const st = Math.max(0, Math.min(11, Math.round(p.x / D))), y0 = track.T[st], h = p.y - 0.66 - y0;
       if (h > 0.2 && !(st === 10 && h > 9)) { posts.push(new THREE.Matrix4().compose(V(p.x, y0 + h / 2, p.z), new THREE.Quaternion(), V(1, h, 1))); feet.push(new THREE.Matrix4().makeTranslation(p.x, y0 + 0.1, p.z)); }
@@ -95,8 +95,8 @@ export function buildRails(track: Track, steel: THREE.Material, wood: THREE.Mate
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx);
   const rails = new THREE.Mesh(geo, steel); rails.castShadow = true; g.add(rails);
   const inst = (geom: THREE.BufferGeometry, m: THREE.Material, list: THREE.Matrix4[]) => { const I = new THREE.InstancedMesh(geom, m, list.length); list.forEach((x, j) => I.setMatrixAt(j, x)); I.castShadow = true; I.receiveShadow = true; I.frustumCulled = false; g.add(I); };
-  inst(new THREE.BoxGeometry(0.95, 0.09, 0.16), steel, ties);
-  inst(new THREE.CylinderGeometry(0.08, 0.08, 1, 8), steel, posts);
+  inst(new THREE.BoxGeometry(1.12, 0.15, 0.3), tie, ties);
+  inst(new THREE.CylinderGeometry(0.12, 0.15, 1, 12), wood, posts);
   inst(new THREE.CylinderGeometry(0.42, 0.5, 0.2, 20), wood, feet);
   return g;
 }

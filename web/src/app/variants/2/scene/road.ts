@@ -21,7 +21,7 @@ export const STOPS: Stop[] = [
   { id: "start", label: "Start", group: "start", p: 0, d: 24, hold: 0.026, cam: c(-0.36, 12.2, 2.7, 0.5, 2.75, 0, 1) },
   { id: "about", label: "About", group: "about", p: 0.105, d: 92, hold: 0.02, cam: c(1.36, 14.6, 2.7, 0, 2.6, 0.3, -1.5) },
   { id: "delivo", label: "Delivo", group: "delivo", p: 0.2, d: 166, hold: 0.021, cam: c(0.15, 17.5, 6.6, 2.9, 3.1, -6, 1) },
-  { id: "tradyon", label: "Tradyon", group: "tradyon", p: 0.295, d: 266, hold: 0.021, cam: c(2.55, 13.5, 2.6, 0, 3.2, 1.5, -1) },
+  { id: "tradyon", label: "Tradyon", group: "tradyon", p: 0.295, d: 266, hold: 0.021, cam: c(2.84, 18.8, 2.6, 1.6, 4.4, 1.5, -1) },
   { id: "akin", label: "Akin", group: "akin", p: 0.39, d: 362, hold: 0.021, cam: c(-0.5, 16.5, 4.2, 0, 3.6, -6, 1) },
   { id: "fieldops", label: "Projects", group: "projects", p: 0.475, d: 440, hold: 0.017, cam: c(-0.12, 20, 4.4, 4.9, 4.1, -7, 1) },
   { id: "ehr", label: "EHR", group: "projects", p: 0.545, d: 484, hold: 0.017, cam: c(0.04, 18.5, 1.9, -3.9, 4.8, -7, -1) },

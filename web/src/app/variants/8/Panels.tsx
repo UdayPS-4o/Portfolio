@@ -27,7 +27,7 @@ const RolePanel = ({ id }: { id: Role["id"] }) => { const r = role(id); return (
   <h2>{r.company}</h2><p className={s.sub}>{r.title}</p><p className={s.meta}>{r.start} to {r.end}. {r.place}, {r.mode.toLowerCase()}.</p>
   <p>{r.line}</p><Metrics m={r.metrics} /><More label="What I did there" points={r.points} stack={r.stack} /></>); };
 const ProjectPanel = ({ id }: { id: ProjectId }) => { const p = project(id); return (<>
-  <h2>{p.title}</h2><p className={s.sub}>{p.client}{p.year ? `, ${p.year}` : ""}</p><p className={s.meta}>{p.role}</p>
+  <h2>{p.title}</h2><div className={s.who}><p className={s.sub}>{p.client}{p.year ? `, ${p.year}` : ""}</p><p className={s.meta}>{p.role}</p></div>
   <Metrics m={[p.metric]} /><p>{p.summary}</p><More label="How it works" points={p.points} stack={p.stack} /></>); };
 
 export function panels(copy: ReactNode): ReactNode[] {

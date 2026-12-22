@@ -13,6 +13,8 @@ type Pose = { x: number; y: number; z: number; az: number; el: number; d: number
 const D = 9, HX = 3.5, TOP = 1.02;
 const hx = (k: number) => (k === 10 ? 5.0 : HX);
 const offsetAt = (k: number) => (k === 0 ? D - 0.1 : hx(k) + k * D);
+/** What the lens lies on at each stop: the thing in the bag most worth seeing for real. */
+const LOOK: Record<string, string> = { about: "tools", delivo: "tablet", tradyon: "globe", akin: "bell", fieldops: "floppy", ehr: "lock", ecommerce: "watch", ticketing: "tickets", copytrading: "coins", skills: "backend", contact: "phone" };
 const DENSE = new Set(["tools", "lock", "scanner", "chain", "turnstile", "watch"]);
 
 export type Engine = ReturnType<typeof createEngine>;
@@ -20,12 +22,14 @@ export type Engine = ReturnType<typeof createEngine>;
 export function createEngine(canvas: HTMLCanvasElement, o: {
   font: string; reduced: boolean;
   onHover(p: Picked): void; onPick(p: Picked): void; onLamp(): void;
-  label: HTMLElement; thud(kind: "roll" | "clink" | "curtain" | "alarm" | "pick"): void;
+  label: HTMLElement; /** left edge of the open card, in pixels */ edge(): number; thud(kind: "roll" | "clink" | "curtain" | "alarm" | "pick"): void;
 }) {
   // CPU rendering gets a lighter tier: fewer pixels, no shadow pass
   const soft = (() => { const g = document.createElement("canvas").getContext("webgl"), x = g?.getExtension("WEBGL_debug_renderer_info"), n = g && x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ""; g?.getExtension("WEBGL_lose_context")?.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n); })();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !soft, powerPreference: "high-performance" });
-  renderer.setClearColor("#fdfefe", 1);
+  // three.js forgets the clear colour when the graphics context is lost, and the X-ray world is multiplied onto it
+  const paper = () => renderer.setClearColor("#fdfefe", 1);
+  paper(); canvas.addEventListener("webglcontextrestored", paper);
   renderer.shadowMap.enabled = !soft; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.LinearToneMapping; renderer.toneMappingExposure = 0.74;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 90);
@@ -35,7 +39,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -6, near: 1, far: 30 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun, sun.target);
   const beacon = new THREE.PointLight("#ff7a1a", 0, 9, 1.6); beacon.position.set(-0.6, 4.9, 1.3); scene.add(beacon);
-  const shared = { real: realMat(), xray: xrayMat() }, shells = { real: realMat(), xray: xrayMat() };
+  const shared = { real: realMat(), xray: xrayMat() }, shells = { real: realMat(true), xray: xrayMat() };
   shared.real.side = shared.xray.side = THREE.FrontSide; // closed solids: one layer is enough, and far cheaper
 
   const cvs = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")!); return c; };
@@ -132,7 +136,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   /* ---- bags ---- */
   const bags: (Bag & { yaw: number; vyaw: number; bob: number })[] = [];
   let loaded = 1;
-  const makeBag = (i: number) => { const b = Object.assign(buildBag(STOPS[i].id, shells), { yaw: 0, vyaw: 0, bob: 0 }); b.group.position.y = TOP; b.group.visible = false; scene.add(b.group); bags[i] = b; };
+  const makeBag = (i: number) => { const b = Object.assign(buildBag(STOPS[i].id, shells, o.font), { yaw: 0, vyaw: 0, bob: 0 }); b.group.position.y = TOP; b.group.visible = false; scene.add(b.group); bags[i] = b; };
   makeBag(1);
 
   /* ---- state ---- */
@@ -152,7 +156,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
       { x: HX, y: p ? 2.15 : 2.35, z: 0, az: 0.02, el: 0.12, d: b(p ? 8.4 : 7.6) }, { x: HX, y: 2.1, z: 0, az: -0.42, el: 0.3, d: b(7.9) }, { x: HX, y: 2.1, z: 0, az: 0.05, el: 0.2, d: b(7.8) },
       { x: HX, y: 2.35, z: 0, az: -0.3, el: 0.04, d: b(7.9) }, { x: HX, y: 1.95, z: 0, az: 0.34, el: 0.6, d: b(7.8) }, { x: HX, y: 2.15, z: 0, az: -0.36, el: 0.1, d: b(7.6) },
       { x: HX, y: 2.25, z: 0, az: 0.03, el: 0.3, d: b(7.9) }, { x: HX, y: 2.0, z: 0, az: -0.5, el: 0.22, d: b(7.8) }, { x: HX, y: 1.95, z: 0, az: 0.06, el: 0.44, d: b(7.3) },
-      { x: 5.0, y: 1.1, z: 0.1, az: p ? 1.25 : -0.5, el: p ? 0.95 : 0.85, d: p ? 18 : 11.8 }, { x: p ? HX : HX + 0.1, y: p ? 1.3 : 0.95, z: 0, az: p ? -0.3 : -0.34, el: 0.66, d: b(p ? 7.2 : 7.4) },
+      { x: p ? 5.0 : 5.3, y: 1.1, z: 0.1, az: p ? 1.25 : -0.5, el: p ? 0.95 : 0.85, d: p ? 18 : 12.7 }, { x: p ? HX : HX + 0.1, y: p ? 1.3 : 0.95, z: 0, az: p ? -0.3 : -0.34, el: 0.66, d: b(p ? 7.2 : 7.4) },
     ];
     return T[k];
   };
@@ -173,14 +177,19 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   /** Exit plane: far away for most of the ride. At the trays it stands between the third and fourth, at the end everything is out of the scanner and solid again. */
   const exitAt = (s: number) => (s < 10 ? lerp(34, 5.72, smooth(span(s, 9.3, 9.9))) : lerp(5.72, 0.9, smooth(span(s, 10.15, 10.8))));
   const V = new THREE.Vector3(), SP = new THREE.Vector3(), B3 = new THREE.Box3();
-  const pickAt = (x: number, y: number): Item | "lamp" | null => {
+  const pickAt = (x: number, y: number, reach = [8, 16]): Item | "lamp" | null => {
     // undo the view offset: NDC on the shifted camera is already handled by projectionMatrix
     nd.set((x / W) * 2 - 1, -(y / Hh) * 2 + 1); ray.setFromCamera(nd, cam);
     if (ray.intersectObject(lamp, false).length) return "lamp";
     const b = bags[Math.max(1, stop)]; if (!b || !b.group.visible) return null;
-    const h = ray.intersectObjects(b.items.map((i) => i.xray), false)[0];
-    if (!h) return null;
-    return h.object.userData.item as Item;
+    const list = b.items.map((i) => i.xray), hit = ray.intersectObjects(list, false)[0];
+    if (hit) return hit.object.userData.item as Item;
+    // thin things are hard to hit, and a press on the skin of the bag should never be dead: take the nearest thing
+    for (const r of reach) for (let a = 0; a < 8; a++) {
+      nd.set(((x + Math.cos(a * 0.785) * r) / W) * 2 - 1, -((y + Math.sin(a * 0.785) * r) / Hh) * 2 + 1); ray.setFromCamera(nd, cam);
+      const h = ray.intersectObjects(list, false)[0]; if (h) return h.object.userData.item as Item;
+    }
+    return null;
   };
   const idOf = (it: Item | null): Picked => (it ? { stop: Math.max(1, stop), id: it.id } : null);
   const setHover = (it: Item | null) => { if (it === hover) return; hover = it; canvas.style.cursor = it ? "pointer" : "grab"; o.onHover(idOf(it)); if (it && DENSE.has(it.id)) { alarm = 1; o.thud("alarm"); } };
@@ -191,7 +200,8 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
     pos(e); ptr.in = true; ptr.dirty = true;
     if (ptr.down) { if (Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) > 6) { ptr.moved = true; canvas.style.cursor = "grabbing"; } if (ptr.moved) { const b = bags[Math.max(1, stop)]; if (b) { const dx = (ptr.x - ptr.lx) * 0.011; b.yaw += dx; b.vyaw = dx * 40; } } ptr.lx = ptr.x; }
   };
-  const up = (e: PointerEvent) => { if (!ptr.down) return; pos(e); ptr.down = false; canvas.style.cursor = "grab"; if (!ptr.moved) { const h = pickAt(ptr.x, ptr.y); if (h === "lamp") { api.flash(); o.onLamp(); } else pin(h === pinned ? null : h); } };
+  const tap = (x: number, y: number, touch: boolean) => { const h = pickAt(x, y, touch ? [12, 24, 36, 52] : [8, 16, 30, 46, 62]); if (h === "lamp") { api.flash(); o.onLamp(); } else pin(h === pinned ? null : h); };
+  const up = (e: PointerEvent) => { if (!ptr.down) return; pos(e); ptr.down = false; canvas.style.cursor = "grab"; if (!ptr.moved) tap(ptr.x, ptr.y, e.pointerType === "touch"); };
   const leave = () => { ptr.in = false; setHover(null); };
   const cancel = () => { ptr.down = false; };
   canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", cancel); canvas.addEventListener("pointerleave", leave);
@@ -199,17 +209,20 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   let curtainWas = false, shiftX = 0, shiftY = 0, first = true;
   const api = {
     /** resolves once every shader is compiled */ compiled: warmUp(renderer, scene, cam),
-    mode, lens,
+    mode, lens, /** a press on the lens that does not move it picks what lies under it */ tap,
+    hoverAt(x: number, y: number) { ptr.x = x; ptr.y = y; ptr.in = ptr.dirty = true; }, leave,
     flash() { lampForce = 2.4; alarm = 1; o.thud("alarm"); },
     pick(stopI: number, id: string | null) { const b = bags[stopI]; pin(id && b ? b.items.find((i) => i.id === id) ?? null : null); },
     peek(stopI: number, id: string | null) { const b = bags[stopI]; setHover(id && b ? b.items.find((i) => i.id === id) ?? null : null); },
     setMode(m: Partial<Mode>) { Object.assign(mode, m); press = 1; },
     ready: () => loaded >= N - 1,
-    /** Where the lens rests at stop k, in canvas pixels: on the edge of the bag, so it always shows the other world. */
-    spot(k: number) {
-      const b = bags[Math.max(1, k)]; if (!b) return null;
-      if (k === 0) SP.set(-1.05, TOP + (W / Hh < 0.85 ? 1.6 : 2.1), 0.4); else if (k === 10) SP.set(b.group.position.x - 1.45, TOP + 0.3, 0.1); else if (k === 11) SP.set(b.group.position.x - 0.9, TOP + 0.2, 0.1); else SP.set(b.group.position.x - b.half * 0.9, TOP + b.height * 0.6, 0.3);
-      SP.project(cam); return { x: (SP.x * 0.5 + 0.5) * W, y: (-SP.y * 0.5 + 0.5) * Hh };
+    /** Where the lens rests at stop k, in canvas pixels: on the housing at first, to show the tube inside, then on something in the bag. */
+    spot(k: number): { x: number; y: number } | null {
+      const b = bags[Math.max(1, k)], it = b?.items.find((i) => i.id === LOOK[STOPS[k].id]);
+      if (k === 0) SP.set(-1.0, H + 0.42, 1.6); else if (!b || !it) return null; else { SP.copy(it.xray.geometry.boundingSphere!.center).add(b.group.position); if (k === 9) SP.y -= 0.22; if (k === 1) { SP.x += 0.1; SP.y += 0.1; } }
+      SP.project(cam);
+      if (k > 0 && k < N - 1 && k < loaded && SP.x > (W / Hh < 0.85 ? 0.8 : 0.34)) return api.spot(k + 1); // this bag has left: look into the one coming through the portal
+      return { x: (SP.x * 0.5 + 0.5) * W, y: (-SP.y * 0.5 + 0.5) * Hh };
     },
     frame(dt: number, time: number, progress: number) {
       if (loaded < N - 1) { loaded++; makeBag(loaded); if (loaded === N - 1) renderer.compile(scene, cam); }
@@ -267,11 +280,11 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
       if (ptr.dirty && ptr.in && !ptr.down) { ptr.dirty = false; const h = pickAt(ptr.x, ptr.y); setHover(h === "lamp" ? null : h); if (h === "lamp") canvas.style.cursor = "pointer"; }
       // leader label follows the object
       const f = hover ?? pinned;
-      if (f) { B3.setFromObject(f.xray); B3.getCenter(V); V.y = B3.max.y - 0.04; V.project(cam); const box = o.label.firstElementChild as HTMLElement | null, bw = box?.offsetWidth ?? 0, bh = box?.offsetHeight ?? 0, x = clamp((V.x * 0.5 + 0.5) * W, 20, W - 20), edge = port ? W - 10 : Math.max(bw + 20, W * 0.6); o.label.style.transform = `translate3d(${x.toFixed(1)}px, ${Math.max(112 + bh, (-V.y * 0.5 + 0.5) * Hh).toFixed(1)}px, 0)`; o.label.style.setProperty("--sx", `${clamp(x - 34, 10, Math.max(10, edge - bw)) - x}px`); }
+      if (f) { B3.setFromObject(f.xray); B3.getCenter(V); V.y = B3.max.y - 0.04; V.project(cam); const box = o.label.firstElementChild as HTMLElement | null, bw = box?.offsetWidth ?? 0, bh = box?.offsetHeight ?? 0, x = clamp((V.x * 0.5 + 0.5) * W, 20, W - 20), edge = port ? W - 10 : Math.max(bw + 20, o.edge() - 14); o.label.style.transform = `translate3d(${x.toFixed(1)}px, ${Math.max(112 + bh, (-V.y * 0.5 + 0.5) * Hh).toFixed(1)}px, 0)`; o.label.style.setProperty("--sx", `${clamp(x - 34, 10, Math.max(10, edge - bw)) - x}px`); }
       renderer.render(scene, cam); first = false;
     },
     dispose() {
-      ro.disconnect(); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("pointerleave", leave);
+      ro.disconnect(); canvas.removeEventListener("webglcontextrestored", paper); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("pointerleave", leave);
       scene.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { const t = (x as THREE.MeshStandardMaterial).map; t?.dispose?.(); x.dispose(); }); });
       [floorT, skyT, beltT].forEach((t) => t.dispose()); env.dispose(); renderer.dispose();
     },

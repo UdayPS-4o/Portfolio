@@ -49,7 +49,7 @@ export function createKit(display: string, text: string) {
     return m;
   };
   const mats = {
-    birch: new THREE.MeshStandardMaterial({ map: birchT, roughness: 0.62 }),
+    birch: new THREE.MeshStandardMaterial({ map: birchT, roughness: 0.62 }), rail: new THREE.MeshStandardMaterial({ color: "#a9b4bb", roughness: 0.3, metalness: 0.42 }),
     pale: new THREE.MeshStandardMaterial({ map: paleT, roughness: 0.6 }),
     oak: new THREE.MeshStandardMaterial({ map: oakT, roughness: 0.7 }),
     steel: paint(C.steel, 0.32, 0.65), brass: paint(C.brass, 0.24, 0.85), chrome: paint("#cfd4d6", 0.18, 0.9),

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeStatic } from "./merge";
 import { SKILLS } from "../../_shared/content";
-import { C, HUES, crownArt, doorArt, hubArt, sackArt, sideArt, stripArt, tailArt, type Fonts } from "./paint";
+import { C, HUES, crownArt, doorArt, hubArt, plankArt, sackArt, sideArt, stripArt, tailArt, type Fonts } from "./paint";
 
 const std = (color: string, rough = 0.55, metal = 0, map?: THREE.Texture) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, map: map ?? null });
 
@@ -24,6 +24,7 @@ export function buildTruck(f: Fonts) {
   const strip = (bg: string, rep: number) => { const t = stripArt(bg); t.repeat.set(rep, 1); return std("#fff", 0.55, 0, t); };
   const hits: THREE.Object3D[] = [];
   const act = (o: THREE.Object3D, name: string) => { o.userData.act = name; hits.push(o); return o; };
+  const inLamp = new THREE.MeshBasicMaterial({ color: "#ffe9b0" });
 
   // chassis
   box(1.1, 0.24, 8.2, M.dark, 0, 0.86, 0.2);
@@ -32,10 +33,11 @@ export function buildTruck(f: Fonts) {
   box(2.74, 0.36, 5.7, [sBlue, sBlue, M.dark, M.dark, sPink, sPink], 0, 1.06, 1.42);
   // cargo body
   const side = sideArt(f), sideMat = std("#fff", 0.5, 0, side), Z0 = -1.35, Z1 = 4.2, L = Z1 - Z0, H = 2.75, Y = 1.24, W = 2.7;
+  const inside = std("#fff", 0.75, 0, plankArt(false)), back = std("#fff", 0.75, 0, plankArt(true)); inside.emissive.set("#ffb060"); inside.emissiveMap = inside.map; inside.emissiveIntensity = 0; back.emissive.set("#ffb060"); back.emissiveMap = back.map; back.emissiveIntensity = 0;
   box(W, 0.1, L, M.wood, 0, Y + 0.05, (Z0 + Z1) / 2);
-  box(0.09, H, L, [sideMat, M.wood, M.gold, M.gold, M.gold, M.gold], W / 2, Y + H / 2, (Z0 + Z1) / 2);
-  box(0.09, H, L, [M.wood, sideMat, M.gold, M.gold, M.gold, M.gold], -W / 2, Y + H / 2, (Z0 + Z1) / 2);
-  box(W, H, 0.09, M.wood, 0, Y + H / 2, Z0);
+  box(0.09, H, L, [sideMat, inside, M.gold, M.gold, M.gold, M.gold], W / 2, Y + H / 2, (Z0 + Z1) / 2);
+  box(0.09, H, L, [inside, sideMat, M.gold, M.gold, M.gold, M.gold], -W / 2, Y + H / 2, (Z0 + Z1) / 2);
+  box(W, H, 0.09, [M.wood, M.wood, M.wood, M.wood, back, M.wood], 0, Y + H / 2, Z0);
   box(W + 0.1, 0.1, L + 0.05, M.red, 0, Y + H + 0.05, (Z0 + Z1) / 2);
   // tarpaulin load on the roof, roped down
   const tarp = add(new RoundedBoxGeometry(W - 0.25, 0.85, L - 0.7, 3, 0.36), M.canvas, 0, Y + H + 0.42, (Z0 + Z1) / 2);
@@ -49,13 +51,15 @@ export function buildTruck(f: Fonts) {
   beads.forEach((b, i) => { im.setMatrixAt(i, m4.makeTranslation(b[0], b[1], b[2])); im.setColorAt(i, col.set(HUES[b[3]])); }); im.castShadow = true; im.frustumCulled = false; body.add(im);
   // rear doors: one painting split over two leaves
   const tailA = tailArt(f, false), tailB = tailArt(f, true), doorMat = std("#fff", 0.5, 0, tailA), doors: THREE.Group[] = [];
+  doorMat.emissive.set("#ffe3b8"); doorMat.emissiveMap = tailA; doorMat.emissiveIntensity = 0;
   for (const s of [-1, 1]) {
     const piv = new THREE.Group(); piv.position.set(s * (W / 2), Y, Z1 + 0.02); body.add(piv);
     const g = new THREE.BoxGeometry(W / 2, H, 0.08), uv = g.attributes.uv; for (let i = 16; i < 20; i++) uv.setX(i, uv.getX(i) * 0.5 + (s < 0 ? 0 : 0.5));
-    const leaf = add(g, [M.gold, M.gold, M.gold, M.gold, doorMat, M.wood], -s * W / 4, H / 2, 0, piv); act(leaf, "doors");
+    const leaf = add(g, [M.gold, M.gold, M.gold, M.gold, doorMat, inside], -s * W / 4, H / 2, 0, piv); act(leaf, "doors");
     for (const y of [0.6, H - 0.6]) add(new THREE.CylinderGeometry(0.05, 0.05, 0.22, 8), M.chrome, 0, y, 0.05, piv, false);
     add(new THREE.TorusGeometry(0.09, 0.022, 6, 14), M.chrome, -s * (W / 2 - 0.14), H * 0.27, 0.07, piv, false); doors.push(piv);
   }
+  for (let i = 0; i < 9; i++) add(new THREE.SphereGeometry(0.06, 8, 6), inLamp, -1.15 + i * 0.2875, Y + H - 0.16 - Math.sin((i / 8) * Math.PI) * 0.16, Z1 - 0.35, body, false);
   // sacks and crates: one per skill group
   const loads = SKILLS.map((g, i) => {
     const art = std("#fff", 0.85, 0, sackArt(f, g.title, i)), crate = i % 2 === 1, s = i < 3 ? 0.8 : 0.98, grp = new THREE.Group();
@@ -146,5 +150,5 @@ export function buildTruck(f: Fonts) {
   for (const g of [...wheels, ...pins, ...doors, ...loads.map((l) => l.grp), ...swings.map((s) => s.pivot)]) mergeStatic(g, new Set(), 0, true);
   for (const g of horns) mergeStatic(g, new Set([g.userData.bulb as THREE.Object3D]), 0, true);
 
-  return { root, body, wheels, doors, doorMat, tailA, tailB, loads, swings, pins, horns, bulbs, bulbCount: bl.length, spot, beamM, lamp: M.lamp, tail: M.tail, hits };
+  return { inside, back, root, body, wheels, doors, doorMat, tailA, tailB, loads, swings, pins, horns, bulbs, bulbCount: bl.length, spot, beamM, lamp: M.lamp, tail: M.tail, hits };
 }

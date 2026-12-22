@@ -137,6 +137,13 @@ export const stripArt = (bg = C.blue) => { const t = canvas(512, 128, (g, w, h) 
 export const hubArt = () => canvas(256, 256, (g) => { g.fillStyle = "#26242b"; g.fillRect(0, 0, 256, 256); disc(g, 128, 128, 84, C.cream); disc(g, 128, 128, 78, C.red); flower(g, 128, 128, 70, 8, C.gold, C.green, C.cream); });
 export const doorArt = (f: Fonts) => canvas(512, 512, (g, w, h) => { g.fillStyle = C.green; g.fillRect(0, 0, w, h); burst(g, 256, 256, 200, 12, "#0a9e4a", C.green); lotus(g, 256, 250, 120); sign(g, "शुभ लाभ", 256, 400, 76, f.yatra, { fill: C.gold, line: C.ink, drop: C.red }); border(g, w, h, 34); });
 
+/** Inside of the cargo box: warm painted planks with a stencilled frieze. */
+export const plankArt = (centre: boolean) => canvas(768, 768, (g, w, h) => {
+  const cols = ["#e08a2c", "#d97c22", "#e69434", "#cf7420"]; for (let i = 0; i < 8; i++) { g.fillStyle = cols[(i * 3) % 4]; g.fillRect(0, i * 96, w, 96); g.fillStyle = "rgba(80,30,10,.45)"; g.fillRect(0, i * 96 + 91, w, 5); for (let k = 0; k < 9; k++) { g.fillStyle = "rgba(110,45,10,.14)"; g.fillRect((k * 197 + i * 61) % w, i * 96 + 14 + ((k * 29) % 66), 150, 3); } for (const x of [18, w - 18]) disc(g, x, i * 96 + 46, 5, "#5a2a10"); }
+  if (centre) { g.save(); g.globalAlpha = 0.9; burst(g, w / 2, 330, 250, 16, C.gold, "#ff8a1f"); g.restore(); disc(g, w / 2, 330, 150, C.red); lotus(g, w / 2, 370, 130); }
+  g.fillStyle = C.blue; g.fillRect(0, 0, w, 104); g.fillStyle = C.cream; g.fillRect(0, 104, w, 8); for (let i = 0; i < 6; i++) flower(g, 64 + i * 128, 52, 42, 8, i % 2 ? C.pink : C.gold, C.red); wear(g, w, h);
+});
+
 /* ------------------------------------------------------------ world art --- */
 export const stoneArt = (f: Fonts, name: string, year: string) => canvas(256, 384, (g, w, h) => {
   g.fillStyle = "#fffaf0"; g.fillRect(0, 0, w, h); g.fillStyle = C.gold; g.fillRect(0, 0, w, 150);
@@ -168,6 +175,7 @@ export const sackArt = (f: Fonts, title: string, i: number) => canvas(512, 512, 
   const parts = title.split(" & "); parts.forEach((t, k) => sign(g, (k ? "& " : "") + t, 256, parts.length > 1 ? 190 + k * 110 : 220, 104, f.shri, { fill: crate ? C.gold : C.red, line: crate ? C.ink : C.cream, drop: C.ink, max: 420 }));
   flower(g, 256, parts.length > 1 ? 386 : 350, 48);
 });
+export const rangoliArt = () => canvas(768, 768, (g) => { const c = 384; for (const [r, col] of [[380, C.cream], [366, C.blue], [330, C.cream], [320, C.pink]] as [number, string][]) disc(g, c, c, r, col); for (let i = 0; i < 24; i++) disc(g, c + Math.cos(i * 0.2618) * 348, c + Math.sin(i * 0.2618) * 348, 9, C.gold); flower(g, c, c, 312, 16, C.gold, C.red, C.cream); flower(g, c, c, 170, 12, C.cream, C.green, C.gold); flower(g, c, c, 88, 8, C.pink, C.blue, C.gold); });
 export const cloudArt = () => canvas(512, 256, (g) => {
   const puffs: [number, number, number][] = [[110, 170, 58], [190, 120, 72], [290, 100, 84], [380, 150, 66], [440, 180, 44], [250, 175, 70]];
   for (const [x, y, r] of puffs) disc(g, x, y, r + 7, C.blue); for (const [x, y, r] of puffs) disc(g, x, y, r, "#fffaf0");

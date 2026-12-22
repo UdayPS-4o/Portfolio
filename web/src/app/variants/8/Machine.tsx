@@ -39,7 +39,7 @@ export default function Machine({ fonts }: { fonts: string }) {
       try { const made = createEngine(canvas.current, { fonts: f, reduced, sound: sd, launch: () => setTimeout(() => { if (line.target < 0.05) line.goTo(1 / 11); }, 260), say, onCursor: (c) => { if (canvas.current) canvas.current.style.cursor = c; } }); await made.ready; if (dead) return made.dispose(); engine.current = made; setReady(true); } catch (e) { console.warn("3D scene unavailable", e); setFlat(true); }
     })();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenu(false);
+      if (e.key === "Escape") { setMenu(false); const a = document.activeElement; if (a?.closest("nav ol")) a.closest("nav")?.querySelector<HTMLElement>("[aria-expanded]")?.focus({ preventScroll: true }); }
       if ((e.target as HTMLElement)?.closest?.("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); line.goTo(clamp(Math.round(line.target * 11) + (e.key === "ArrowRight" ? 1 : -1), 0, 11) / 11); }
     };

@@ -12,7 +12,7 @@ type Bin = { mat: THREE.Material; cast: boolean; geos: THREE.BufferGeometry[] };
 export function mergeStatic(root: THREE.Object3D, moving: Set<THREE.Object3D>, chunk = 0, rigid = false) {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert(), bins = new Map<string, Bin>(), gone: THREE.Mesh[] = [], v = new THREE.Vector3();
-  const bake = (src: THREE.Material): Lit | null => ((src instanceof THREE.MeshStandardMaterial || src instanceof THREE.MeshLambertMaterial) && !src.map && !src.transparent && !src.vertexColors ? src : null);
+  const bake = (src: THREE.Material): Lit | null => ((src instanceof THREE.MeshStandardMaterial || src instanceof THREE.MeshLambertMaterial) && !src.map && (!src.transparent || src.userData.fade) && !src.vertexColors ? src : null);
   const put = (g: THREE.BufferGeometry, src: THREE.Material, cast: boolean, z: number) => {
     const flat = bake(src), std = flat instanceof THREE.MeshStandardMaterial ? flat : null, metal = !!std && std.metalness > 0.5, gloss = !!std && std.roughness < 0.15;
     const key = `${flat ? `${flat.type}${metal}${gloss}${flat.side}${flat.onBeforeCompile.toString().length}` : src.uuid}|${cast}|${chunk ? Math.floor(z / chunk) : 0}`;
@@ -21,7 +21,7 @@ export function mergeStatic(root: THREE.Object3D, moving: Set<THREE.Object3D>, c
       let mat = src;
       if (flat) {
         mat = std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: src.side, roughness: metal ? 0.18 : gloss ? 0.08 : 0.55, metalness: metal ? 1 : gloss ? 0.3 : 0 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: src.side });
-        if (!std) mat.onBeforeCompile = src.onBeforeCompile;
+        if (!std) { mat.onBeforeCompile = src.onBeforeCompile; mat.transparent = src.transparent; }
       }
       bins.set(key, (b = { mat, cast, geos: [] }));
     }
@@ -50,5 +50,5 @@ export function mergeStatic(root: THREE.Object3D, moving: Set<THREE.Object3D>, c
   };
   walk(root);
   for (const m of gone) if (m.userData.act) m.visible = false; else { m.removeFromParent(); m.geometry.dispose(); }
-  for (const b of bins.values()) { const g = mergeGeometries(b.geos); b.geos.forEach((x) => x.dispose()); if (!g) continue; const m = new THREE.Mesh(g, b.mat); m.castShadow = b.cast; m.receiveShadow = b.cast; root.add(m); }
+  for (const b of bins.values()) { const g = mergeGeometries(b.geos); b.geos.forEach((x) => x.dispose()); if (!g) continue; const m = new THREE.Mesh(g, b.mat); m.castShadow = b.cast; m.receiveShadow = b.cast; if (b.mat.userData.fade || (b.mat as THREE.Material).transparent) m.renderOrder = -1; root.add(m); }
 }

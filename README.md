@@ -72,9 +72,20 @@ through 3D space on scroll.
 - **Content** for every variant lives in one file, `web/src/app/variants/_shared/content.ts`
   (it mirrors the résumé). Change a fact there and all variants update.
 - **Add a variant**: create `web/src/app/variants/<n>/page.tsx`, add a line to
-  `_shared/registry.ts`, and save a 1280×720 thumbnail as `web/public/variants/previews/<n>.webp`.
+  `_shared/registry.ts`, and save two pictures in `web/public/variants/previews/`:
+  `<n>.webp` (1440×810) and `<n>-phone.webp` (585×1140, shown on upright phones and tablets).
 - **Switch between them** with the pill in the bottom-right corner or the `[` and `]` keys.
-- **Make one the homepage**: render that variant's `page.tsx` from `web/src/app/page.tsx`.
+- **Make one the homepage**: replace `web/src/app/page.tsx` with this, using the number you want.
+  The wrapper brings back the normal mouse pointer, which the current homepage hides.
+
+  ```tsx
+  import "./variants/variants.css";
+  import Variant from "./variants/3/page";
+
+  export default function Home() {
+    return <div data-variants=""><Variant /></div>;
+  }
+  ```
 - Variants are `noindex`, make no third-party requests, and respect reduced-motion settings.
 
 ## Editing content

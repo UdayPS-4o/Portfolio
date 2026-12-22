@@ -39,7 +39,7 @@ export default function Client({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), mini = useRef<HTMLSpanElement>(null);
   const boards = useRef<(HTMLElement | null)[]>([]);
   const api = useRef<SceneApi | null>(null), line = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null);
-  const [near, setNear] = useState(0), [flat, setFlat] = useState(false), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [copied, setCopied] = useState(false), [pick, setPick] = useState(-1);
+  const [near, setNear] = useState(0), [flat, setFlat] = useState(false), [ready, setReady] = useState(false), [sound, setSound] = useState(false), [copied, setCopied] = useState(false), [pick, setPick] = useState(-1), [tall, setTall] = useState(-1);
   const [st, setSt] = useState<SceneState>({ doors: false, lights: false, dancing: false });
 
   useEffect(() => {
@@ -74,24 +74,41 @@ export default function Client({ fonts }: { fonts: string }) {
     return () => { dead = true; stop(); api.current?.dispose(); api.current = null; so.dispose(); };
   }, []);
 
-  const go = useCallback((i: number) => line.current?.goTo(STOPS[Math.max(0, Math.min(STOPS.length - 1, i))].p), []);
+  const flying = useRef(0), aim = useRef(0);
+  const go = useCallback((i: number) => { flying.current = 0; line.current?.goTo(STOPS[Math.max(0, Math.min(STOPS.length - 1, i))].p); }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       const k = e.key.toLowerCase();
+      /* long scroll keys drive the page themselves, because a native one can be dropped while a stop is still being driven to */
+      const inBoard = document.activeElement?.closest(`.${s.inner}`), room = document.documentElement.scrollHeight - window.innerHeight;
+      if (!inBoard && ["PageDown", "PageUp", "Home", "End"].includes(e.key)) {
+        const now = performance.now(), from = now < flying.current ? aim.current : window.scrollY, leap = window.innerHeight * 0.88;
+        aim.current = Math.max(0, Math.min(room, e.key === "Home" ? 0 : e.key === "End" ? room : from + (e.key === "PageDown" ? leap : -leap))); flying.current = now + 700;
+        e.preventDefault(); window.scrollTo({ top: aim.current, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      }
       if (k === "h") api.current?.horn(); if (k === "l") api.current?.lights(); if (k === "o") api.current?.doors();
       if (e.key === "ArrowRight") go(near + 1); if (e.key === "ArrowLeft") go(near - 1); if (e.key === "Escape") { api.current?.pick(-1); setPick(-1); }
     };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, [go, near]);
 
+  /* phones: a board that holds more than it shows gets a "Show all" tab */
+  useEffect(() => { setTall(-1); }, [near]);
+  useEffect(() => {
+    const check = () => boards.current.forEach((b) => { const el = b?.querySelector<HTMLElement>(`.${s.inner}`); if (b && el && b.dataset.tall !== "true") b.dataset.more = String(el.scrollHeight > el.clientHeight + 8); });
+    const ro = new ResizeObserver(check); boards.current.forEach((b) => { const el = b?.querySelector(`.${s.inner}`); if (el) ro.observe(el); });
+    const el = root.current; el?.addEventListener("toggle", check, true); document.fonts.ready.then(check);
+    return () => { ro.disconnect(); el?.removeEventListener("toggle", check, true); };
+  }, []);
+
   const toggleSound = () => { const v = !sound; snd.current?.setOn(v); setSound(v); if (v) snd.current?.tone(660, { dur: 0.2, gain: 0.2, delay: 0.05 }); };
   const copy = async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(990, { dur: 0.25, gain: 0.2 }); window.setTimeout(() => setCopied(false), 3200); } else { const link = root.current?.querySelector("#contact a"); if (link) window.getSelection()?.selectAllChildren(link); } };
   const choose = (i: number) => { const n = pick === i ? -1 : i; setPick(n); api.current?.pick(n); };
 
   const Board = (i: number, children: ReactNode, cls = "") => (
-    <section key={STOPS[i].id} id={STOPS[i].id} ref={(el) => { boards.current[i] = el; }} className={`${s.board} ${STOPS[i].cam.side > 0 ? s.left : s.right} ${cls}`} data-on={i === 0 ? "true" : undefined}>
-      <div className={s.plate}><div className={s.inner} tabIndex={-1}>{children}</div></div>
+    <section key={STOPS[i].id} id={STOPS[i].id} ref={(el) => { boards.current[i] = el; }} className={`${s.board} ${STOPS[i].cam.side > 0 ? s.left : s.right} ${cls}`} data-on={i === 0 ? "true" : undefined} data-tall={tall === i || undefined}>
+      <div className={s.plate}><div className={s.inner}>{children}</div><button type="button" className={s.pull} aria-expanded={tall === i} onClick={() => setTall(tall === i ? -1 : i)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={tall === i ? "M5 9l7 7 7-7" : "M5 15l7-7 7 7"} /></svg>{tall === i ? "Show less" : "Show all"}</button></div>
     </section>
   );
   const nav = STOPS.map((x, i) => ({ ...x, i })).filter((x, i) => i === 0 || STOPS[i - 1].group !== x.group);

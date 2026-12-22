@@ -223,15 +223,17 @@ function lock({ kit, sfx }: Ctx): Station {
   const line = add(box(11.6, 0.08, 0.1, mats.tomato, 0.02), g, 0, 4.4, 0.62);
   const sh = new THREE.Group(); add(sh, g, 0, 7.1, -0.7);
   const arc = mesh(new THREE.TorusGeometry(3.1, 0.62, 18, 50, PI), mats.chrome); add(arc, sh, 0, 2, 0); for (const x of [-3.1, 3.1]) add(cyl(0.62, 0.62, 2.8, mats.chrome), sh, x, 0.7, 0);
-  const L = [1.5, 1.05, 1.75, 1.2, 1.55];
-  const pins = L.map((l, k) => {
+  const L = [1.5, 1.05, 1.75, 1.2, 1.55]; let flash = 0;
+  type Pin = { p: THREE.Group; sp: THREE.Mesh; s: Spring; l: number; was: number };
+  const pins: Pin[] = L.map((l, k) => {
     const x = -4.4 + k * 2.2, p = new THREE.Group(); add(p, g, x, 0, 0.1);
     for (const s of [-0.62, 0.62]) add(box(0.14, 2.7, 0.9, mats.brass, 0.04), g, x + s, 5.6, 0.1);
     add(cyl(0.45, 0.45, l, mats.tomato), p, 0, l / 2 + 0.28, 0); const tip = cyl(0.45, 0.1, 0.3, mats.tomato); add(tip, p, 0, 0.14, 0);
     add(cyl(0.45, 0.45, 0.95, mats.cobalt), p, 0, l + 0.8, 0);
     const sp = spring(0.36, 6, 0.055, mats.steel); add(sp, g, x, 0, 0.1);
-    const s = new Spring(0, 0, 240, 13), o = { p, sp, s, l, was: 0 };
-    picks.push({ obj: p, cursor: "ns-resize", down: () => { s.kick(14); sfx.tick(); } }); return o;
+    const s = new Spring(0, 0, 170, 8), o: Pin = { p, sp, s, l, was: 0 };
+    const grip = add(box(2.1, 4.9, 1.3, mats.birch), p, 0, 1.6, 0); grip.visible = false; // the whole slot answers a finger, not just the thin pin
+    picks.push({ obj: p, cursor: "ns-resize", down: () => { s.kick(17); pins.forEach((x, j) => { if (x !== o) x.s.kick(9 / (1 + Math.abs(j - k))); }); flash = 1; sfx.tick(); } }); return o;
   });
   const shackle = new Spring(0, 0, 130, 8); let open = 0;
   picks.push({ obj: sh, cursor: "pointer", down: () => { shackle.kick(9); sfx.thud(); } });
@@ -241,40 +243,49 @@ function lock({ kit, sfx }: Ctx): Station {
       const at = 0.04 + (k + 1.35) * 0.142, set = q > at ? 1 : 0, pass = Math.max(0, 1 - Math.abs(q - at) / 0.06);
       const rest = 2.55 + (k % 2) * 0.1, goal = 4.4 - 0.28 - o.l; // coloured halves meet at the shear line
       o.s.target = set || pass > 0.4 ? 1 : 0; if (set !== o.was) { o.was = set; sfx.tick(); }
-      const x = clamp(o.s.step(dt), -0.1, 1.4), y = rest + (Math.max(goal, rest + 0.55) - rest) * x + pass * 0.12; o.p.position.y = y;
+      const raw = o.s.step(dt), x = clamp(raw, -0.1, 1), y = Math.min(5.15 - o.l, rest + (Math.max(goal, rest + 0.55) - rest) * x + pass * 0.12 + Math.max(0, raw - o.s.target) * 1.25); o.p.position.y = y;
       const t = y + o.l + 1.28; o.sp.position.y = t; o.sp.scale.y = Math.max(0.08, 6.8 - t);
     });
     const op = q > 0.86 ? 1 : 0; if (op !== open) { open = op; sfx.thud(); }
-    shackle.target = op; const s = shackle.step(dt); sh.position.y = 7.1 + s * 1.3; sh.rotation.y = s * 0.28; line.visible = true;
+    shackle.target = op; const s = shackle.step(dt); sh.position.y = 7.1 + s * 1.3; sh.rotation.y = s * 0.28; flash *= Math.exp(-4 * dt); line.scale.set(1, 1 + flash * 2.5, 1);
   } };
 }
 
 /* ------------------------------------------------- ticketing: 50 lanes ---- */
-function lanes({ kit, sfx }: Ctx): Station {
+function lanes({ kit, sfx, burst, say }: Ctx): Station {
   const { mats, add, box } = kit, g = new THREE.Group(), N = 50, W = 15, r = rng(9);
   const tilt = new THREE.Group(); add(tilt, g, 0, 4.3, 0.1); tilt.rotation.x = Math.atan2(5.2, 9.7);
   const board = add(box(W + 0.8, 0.4, 11.4, mats.birch), tilt, 0, 0, 0);
   const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.3, 9), mats.pale, N + 1), m4 = new THREE.Matrix4();
   for (let k = 0; k <= N; k++) { m4.makeTranslation(-W / 2 + (k / N) * W, 0.3, 0.2); wall.setMatrixAt(k, m4); } wall.castShadow = wall.receiveShadow = true; tilt.add(wall);
-  const pale = new THREE.Color(C.cream), strip = new THREE.InstancedMesh(new THREE.BoxGeometry(W / N - 0.05, 0.03, 9), new THREE.MeshStandardMaterial({ roughness: 0.4 }), N), col = new THREE.Color();
-  for (let k = 0; k < N; k++) { m4.makeTranslation(-W / 2 + ((k + 0.5) / N) * W, 0.21, 0.2); strip.setMatrixAt(k, m4); strip.setColorAt(k, col.set(PALETTE[Math.floor(k / 10)]).lerp(pale, 0.42)); } strip.receiveShadow = true; tilt.add(strip);
+  const LANE = [C.cobalt, C.tomato, C.sun, "#3f9a78", "#5f86cf"], pale = new THREE.Color(C.cream), strip = new THREE.InstancedMesh(new THREE.BoxGeometry(W / N - 0.05, 0.03, 9), new THREE.MeshStandardMaterial({ roughness: 0.4 }), N), col = new THREE.Color();
+  for (let k = 0; k < N; k++) { m4.makeTranslation(-W / 2 + ((k + 0.5) / N) * W, 0.21, 0.2); strip.setMatrixAt(k, m4); strip.setColorAt(k, col.set(LANE[Math.floor(k / 10)]).lerp(pale, 0.55).multiplyScalar(0.86)); } strip.receiveShadow = true; tilt.add(strip);
   for (const x of [-W / 2 - 0.3, W / 2 + 0.3]) add(box(0.35, 0.9, 11.4, mats.cobalt), tilt, x, 0.25, 0);
   for (const x of [-6.6, 6.6]) { add(box(0.6, 6.6, 0.6, mats.birch), g, x, 3.3, -4); add(box(0.6, 1.7, 0.6, mats.birch), g, x, 0.85, 4); }
-  const gate = new THREE.Group(); add(gate, tilt, 0, 0.9, -4.5); add(box(W + 1.4, 0.3, 0.3, mats.tomato), gate, 0, 0, 0); add(kit.label("Release all 50", 4, 0.8, { bg: C.tomato, fg: C.cream }), gate, 0, 0.75, 0.05); add(box(4.3, 1, 0.2, mats.tomato), gate, 0, 0.75, -0.08);
-  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshStandardMaterial({ color: C.tomato, roughness: 0.18 }), N); im.castShadow = true; im.frustumCulled = false; tilt.add(im);
+  const gate = new THREE.Group(); add(gate, tilt, 0, 0.9, -4.5); add(box(W + 1.4, 0.3, 0.3, mats.tomato), gate, 0, 0, 0); const sign = new THREE.Group(); add(sign, gate, 0, 0.2, -0.1); sign.rotation.x = -0.75; add(kit.label("Release all 50", 5.6, 1.12, { bg: C.tomato, fg: C.cream }), sign, 0, 0.85, 0.12); add(box(6, 1.45, 0.2, mats.tomato), sign, 0, 0.85, 0);
+  // every lane is painted behind its marble, and a peg stands up at the bottom when it is through
+  const laneG = new THREE.BoxGeometry(W / N - 0.05, 0.05, 1); laneG.translate(0, 0, 0.5);
+  const fill = new THREE.InstancedMesh(laneG, new THREE.MeshStandardMaterial({ roughness: 0.32 }), N), pinG = new THREE.CylinderGeometry(0.11, 0.11, 0.9, 10); pinG.translate(0, 0.45, 0);
+  const done = new THREE.InstancedMesh(pinG, new THREE.MeshStandardMaterial({ roughness: 0.3 }), N);
+  for (let k = 0; k < N; k++) { col.set(LANE[Math.floor(k / 10)]); fill.setColorAt(k, col); done.setColorAt(k, col); }
+  for (const x of [fill, done]) { x.frustumCulled = false; x.receiveShadow = true; tilt.add(x); } done.castShadow = true;
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.27, 18, 12), new THREE.MeshStandardMaterial({ map: kit.canvas(128, 64, (c) => { c.fillStyle = C.tomato; c.fillRect(0, 0, 128, 64); c.fillStyle = C.cream; for (const x of [10, 74]) c.fillRect(x, 0, 20, 64); }), roughness: 0.16 }), N); im.castShadow = true; im.frustumCulled = false; tilt.add(im);
   const off = Array.from({ length: N }, () => r()), hop = new Float32Array(N), hv = new Float32Array(N); let replay = 9; const lift = new Spring(0, 0, 120, 9);
-  const go = () => { replay = 0; lift.kick(16); sfx.thud(); for (let k = 0; k < 12; k++) sfx.tick(); };
+  const go = () => { replay = 0; lift.kick(16); sfx.thud(); for (let k = 0; k < 12; k++) sfx.tick(); for (let k = 0; k < N; k++) hv[k] = 5 + Math.sin((k / N) * PI) * 3.5 + r() * 1.5; };
+  const qx = new THREE.Quaternion(), X = V(1, 0, 0), pos = V(), one = V();
   return { g, play: go, probe: () => [replay, hop.reduce((a, x) => a + (x > 0.01 ? 1 : 0), 0)], picks: [{ obj: gate, cursor: "pointer", down: go }, { obj: board, cursor: "pointer", hover: (h) => { if (!h) return; const x = tilt.worldToLocal(h.point.clone()).x, k = Math.floor(((x + W / 2) / W) * N); for (let j = k - 2; j <= k + 2; j++) if (j >= 0 && j < N && hop[j] <= 0.02) hv[j] = 4.2 - Math.abs(j - k) * 0.8; }, down: go }], update(q, dt) {
-    replay += dt * 0.55; gate.position.y = 0.9 + Math.max(0, lift.step(dt)) + (q > 0.16 ? 0.35 : 0);
-    const f0 = replay < 1.25 ? replay : span(q, 0.16, 0.78) * 1.25;
+    const was = replay; replay += dt * 0.55; if (was < 1.25 && replay >= 1.25) { sfx.bell(); say("All 50 through"); for (const x of [-6, -3, 0, 3, 6]) burst(tilt.localToWorld(V(x, 1, 5)), 18, 1.1); }
+    gate.position.y = 0.9 + Math.max(0, lift.step(dt)) + (q > 0.16 ? 0.35 : 0);
+    const f0 = THREE.MathUtils.lerp(Math.min(replay, 1.25), span(q, 0.16, 0.78) * 1.25, smooth(span(replay, 1.75, 2.35)));
     for (let k = 0; k < N; k++) {
       const f = clamp(f0 - off[k] * 0.25), fan = smooth(span(q, 0.04, 0.17)), j = smooth(span(q, 0.76, 0.9));
       hv[k] -= 16 * dt; hop[k] = Math.max(0, hop[k] + hv[k] * dt); if (!hop[k]) hv[k] = 0;
       const lx = -W / 2 + ((k + 0.5) / N) * W, x = lx * fan * (1 - j);
       const s = q < 0.03 || q > 0.92 ? 0.001 : 1;
-      m4.makeScale(s, s, s); m4.setPosition(x, 0.36 + hop[k], -4.15 + f * f * 0.35 * 8.6 + f * 0.65 * 8.6 + j * 0.8); im.setMatrixAt(k, m4);
+      const run = (f * f * 0.35 + f * 0.65) * 8.6; m4.compose(pos.set(x, 0.5 + hop[k], -4.15 + run + j * 0.8), qx.setFromAxisAngle(X, run / 0.27 + k), one.setScalar(s)); im.setMatrixAt(k, m4);
+      m4.makeScale(1, 1, Math.max(0.001, run)).setPosition(lx, 0.215, -4.28); fill.setMatrixAt(k, m4); m4.makeScale(1, Math.max(0.12, back(span(f, 0.93, 1))), 1).setPosition(lx, 0.2, 5.05); done.setMatrixAt(k, m4);
     }
-    im.instanceMatrix.needsUpdate = true;
+    im.instanceMatrix.needsUpdate = fill.instanceMatrix.needsUpdate = done.instanceMatrix.needsUpdate = true;
   } };
 }
 

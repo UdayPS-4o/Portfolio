@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { rng } from "../_shared/kit";
 import { SKILLS } from "../_shared/content";
-import { Kit, type Duo, type Mat } from "./xray";
+import { Kit, decal, type Duo, type Mat } from "./xray";
 
 const PI = Math.PI;
 const mt = (c: string, x: Mat["x"], k: number, r = 0.6, m = 0): Mat => ({ c, x, k, r, m });
@@ -117,8 +117,8 @@ const D: Record<string, Def> = {
     half: 1.55, height: 2.4,
     shell(k) {
       const l = cloth("#6e2b22", 0.16);
-      k.box(2.9, 1.98, 0.95, [0, 1.02, 0], l, 0.14).box(2.94, 0.07, 0.99, [0, 1.36, 0], cloth("#55201a", 0.35)).tor(0.36, 0.06, [0, 2.0, 0], cloth("#3d1712", 0.5), [0, 0, 0], PI, [1, 0.75, 1]);
-      for (const s of [-1, 1]) { k.box(0.3, 0.34, 0.07, [s * 0.9, 1.3, 0.49], BRASS, 0.03).box(0.12, 0.16, 0.05, [s * 0.9, 1.16, 0.53], DARKSTEEL, 0.02).box(0.14, 0.12, 0.2, [s * 0.36, 2.02, 0], BRASS, 0.03); for (const y of [0.12, 1.92]) for (const z of [-0.45, 0.45]) k.box(0.26, 0.2, 0.12, [s * 1.33, y, z], BRASS, 0.05); }
+      k.box(2.9, 1.98, 1.34, [0, 1.02, 0], l, 0.14).box(2.94, 0.07, 1.38, [0, 1.36, 0], cloth("#55201a", 0.35)).tor(0.36, 0.06, [0, 2.0, 0], cloth("#3d1712", 0.5), [0, 0, 0], PI, [1, 0.75, 1]);
+      for (const s of [-1, 1]) { k.box(0.3, 0.34, 0.07, [s * 0.9, 1.3, 0.685], BRASS, 0.03).box(0.12, 0.16, 0.05, [s * 0.9, 1.16, 0.725], DARKSTEEL, 0.02).box(0.14, 0.12, 0.2, [s * 0.36, 2.02, 0], BRASS, 0.03); for (const y of [0.12, 1.92]) for (const z of [-0.64, 0.64]) k.box(0.26, 0.2, 0.12, [s * 1.33, y, z], BRASS, 0.05); }
     },
     items: {
       globe(k) {
@@ -301,7 +301,7 @@ const LOOSE: Record<string, (k: Kit, i: number, p: [number, number, number], r: 
   ai(k, i, p, r) { if (i % 3 === 2) key(k, [p[0] - 0.2, p[1] + 0.02, p[2]], 0.5, 0); else { k.box(0.3, 0.05, 0.3, p, mt("#22262b", "g", 0.7, 0.4), 0.01).box(0.13, 0.06, 0.13, p, mt("#e8b93c", "d", 0.8, 0.3, 0.9)); for (let j = 0; j < 5; j++) k.box(0.4, 0.02, 0.025, [p[0], p[1], p[2] - 0.11 + j * 0.055], GOLD).box(0.025, 0.02, 0.4, [p[0] - 0.11 + j * 0.055, p[1], p[2]], GOLD); } },
 };
 
-export function buildBag(id: string, shared: { real: THREE.Material; xray: THREE.Material }): Bag {
+export function buildBag(id: string, shared: { real: THREE.Material; xray: THREE.Material }, font: string): Bag {
   const group = new THREE.Group(), spin = new THREE.Group(); group.add(spin);
   const items: Item[] = [];
   const put = (iid: string, k: Kit) => { const d = k.duo(); const it: Item = Object.assign(d, { id: iid, home: d.group.position.clone(), lift: 0, vy: 0, y: 0 }); d.xray.userData.item = it; d.real.userData.item = it; items.push(it); spin.add(d.group); };
@@ -309,9 +309,13 @@ export function buildBag(id: string, shared: { real: THREE.Material; xray: THREE
   if (id === "skills") {
     const r = rng(77);
     SKILLS.forEach((g, gi) => {
-      const x = -2.9 + gi * 1.45, k = new Kit(); tray(k, x, 1.3, 2.35);
+      const x = -2.9 + gi * 1.45, k = new Kit(); tray(k, x, 1.3, 2.35); k.box(1.16, 0.02, 0.34, [x, 0.3, 1.36], PAPER, 0.01, [0.55, 0, 0]);
       g.items.forEach((_, i) => { const n = g.items.length, col = i % 2, rows = Math.ceil(n / 2), row = Math.floor(i / 2); LOOSE[g.id](k, i, [x - 0.3 + col * 0.6 + (r() - 0.5) * 0.08, 0.14, (row - (rows - 1) / 2) * (2.0 / rows) + (r() - 0.5) * 0.05], (r() - 0.5) * 0.9); });
       put(g.id, k);
+      // a printed card on the front rim names the tray
+      const cv = document.createElement("canvas"); cv.width = 512; cv.height = 150; const c = cv.getContext("2d")!; c.fillStyle = "#14171a"; c.textAlign = "center"; c.textBaseline = "middle";
+      let fs = 104; c.font = `700 ${fs}px ${font}`; fs *= Math.min(1, 476 / c.measureText(g.title).width); c.font = `700 ${fs}px ${font}`; c.fillText(g.title, 256, 80);
+      const card6 = decal(cv, 1.12, 0.328, "d", 1.2); card6.position.set(x, 0.3 + 0.012, 1.36 + 0.008); card6.rotation.x = 0.55 - PI / 2; items[items.length - 1].group.add(card6);
     });
     return { group, spin, items, half: 3.7, height: 0.8 };
   }
@@ -326,7 +330,7 @@ export function buildBag(id: string, shared: { real: THREE.Material; xray: THREE
     return { group, spin, items, half: 1.6, height: 0.7 };
   }
   const def = D[id];
-  for (const [iid, fn] of Object.entries(def.items)) { const k = new Kit(); fn(k); put(iid, k); }
+  for (const [iid, fn] of Object.entries(def.items)) { const k = new Kit(); fn(k); put(iid, k); const r = items[items.length - 1].real; r.receiveShadow = false; (r.material as THREE.MeshStandardMaterial).envMapIntensity = 1.7; } // seen only through the lens, which saws the skin open
   def.shell(shell); const s = shell.duo(shared); spin.add(s.group);
   return { group, spin, items, half: def.half, height: def.height };
 }
