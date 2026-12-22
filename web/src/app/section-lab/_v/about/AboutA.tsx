@@ -32,9 +32,9 @@ const PARAS: Para[] = [
       { t: "who owned an entire logistics platform end to end, software engineer wiring" },
       { t: "LLM agents", k: 1 },
       { t: "into a production chatbot, freelancer" },
-      { t: "reverse-engineering encrypted APIs", k: 2 },
+      { t: "integrating undocumented APIs", k: 2 },
       {
-        t: "— bypassing industrial queue systems and holding hundreds of concurrent sessions steady without anything falling over.",
+        t: "— holding hundreds of concurrent sessions steady without anything falling over.",
       },
     ],
     notes: ["role / logistics, end to end", "role / production chatbot", "role / freelance"],
@@ -55,7 +55,7 @@ const PARAS: Para[] = [
 const STATS = [
   { value: "7+", label: "products shipped end-to-end" },
   { value: "4+", label: "platforms reverse-engineered" },
-  { value: "1M+", label: "users out-queued in one drop" },
+  { value: "1M+", label: "users queued in one drop" },
   { value: "3+", label: "years in production systems" },
 ];
 

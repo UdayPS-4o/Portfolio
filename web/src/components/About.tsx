@@ -1,7 +1,7 @@
 const STATS = [
   { count: 7, suffix: "+", label: "Products shipped end to end" },
   { count: 4, suffix: "+", label: "Platforms reverse‑engineered" },
-  { count: 1, suffix: "M+", label: "Users out-queued in a single drop" },
+  { count: 1, suffix: "M+", label: "Users queued in a single drop" },
   { count: 3, suffix: "+", label: "Years building production systems" },
 ];
 
@@ -28,7 +28,7 @@ export default function About() {
           <p>
             I’ve been a <strong>founding engineer</strong> owning an entire logistics platform, a{" "}
             <strong>software engineer</strong> wiring LLM agents into a production chatbot, and a{" "}
-            <strong>freelancer</strong> reverse-engineering encrypted APIs, bypassing industrial queue systems, and
+            <strong>freelancer</strong> integrating undocumented APIs and
             orchestrating hundreds of concurrent sessions without things falling over.
           </p>
           <p>

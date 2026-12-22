@@ -34,9 +34,8 @@ const FILES: FileCard[] = [
     body: (
       <>
         On record: <R>founding engineer</R> who owned an entire logistics platform end to end, software engineer
-        wiring <R>LLM agents</R> into a production chatbot, freelancer <R>reverse-engineering encrypted APIs</R> —
-        bypassing industrial queue systems and holding hundreds of concurrent sessions steady without anything
-        falling over.
+        wiring <R>LLM agents</R> into a production chatbot, freelancer <R>integrating undocumented APIs</R> —
+        holding hundreds of concurrent sessions steady without anything falling over.
       </>
     ),
   },
@@ -57,7 +56,7 @@ const FILES: FileCard[] = [
 const STATS = [
   { value: 7, suffix: "+", label: "products shipped end-to-end" },
   { value: 4, suffix: "+", label: "platforms reverse-engineered" },
-  { value: 1, suffix: "M+", label: "users out-queued in one drop" },
+  { value: 1, suffix: "M+", label: "users queued in one drop" },
   { value: 3, suffix: "+", label: "years in production systems" },
 ];
 

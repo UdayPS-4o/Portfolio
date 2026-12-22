@@ -9,12 +9,12 @@ const CAPS = [
   {
     no: "02",
     title: "Automation & RPA",
-    body: "High-concurrency systems that generate accounts, monitor live state, and act in real time. Built to stay fast and reliable under hundreds of parallel sessions and sudden demand spikes.",
+    body: "High-concurrency systems that monitor live state and act in real time. Built to stay fast and reliable under hundreds of parallel sessions and sudden demand spikes.",
   },
   {
     no: "03",
     title: "Reverse Engineering",
-    body: "API and Android reverse engineering: traffic interception, payload decryption and protocol reconstruction. I build integrations where no public API exists and the only documentation is the wire.",
+    body: "API and Android reverse engineering: traffic analysis, payload decoding and protocol reconstruction. I build integrations where no public API exists and the only documentation is the wire.",
   },
   {
     no: "04",

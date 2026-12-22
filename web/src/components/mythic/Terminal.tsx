@@ -55,7 +55,7 @@ const COMPLETIONS = [
   "ls projects",
   "ls",
   "matrix",
-  "queue --bypass",
+  "queue --watch",
   "social",
   "stack",
   "sudo hire-me",
@@ -72,7 +72,7 @@ const COMMANDS_HELP: [string, string][] = [
   ["history", "everything you typed"],
   ["clear", "wipe the buffer"],
   ["sudo hire-me", "escalate privileges"],
-  ["queue --bypass", "a bookmyshow story"],
+  ["queue --watch", "a bookmyshow story"],
   ["matrix", "follow the white rabbit"],
   ["exit", "close the window"],
 ];
@@ -85,7 +85,7 @@ const WHOAMI_ITEMS: QItem[] = [
   li("uday pratap singh parihar", "text-text"),
   li("full-stack · rpa & automation · reverse engineering", "text-muted"),
   li("indore, india · IST", "text-muted"),
-  li("turns closed systems into programmable ones — and queues into suggestions.", "text-faint"),
+  li("turns closed systems into programmable ones.", "text-faint"),
 ];
 
 const LS_ITEMS: QItem[] = (() => {
@@ -385,7 +385,7 @@ export default function Terminal() {
 
   const buildQueue = useCallback(
     (): QItem[] => [
-      li("target: bookmyshow · queue-it waiting room", "text-muted"),
+      li("bookmyshow · online waiting room", "text-muted"),
       li("spawning 50 sessions… ok", "text-muted"),
       {
         kind: "action",
@@ -418,7 +418,7 @@ export default function Terminal() {
           schedule(step, 28);
         },
       },
-      hi(`<span class="text-text">position: </span><span class="text-accent">1</span><span class="text-text"> — was there ever a queue?</span>`),
+      hi(`<span class="text-text">position: </span><span class="text-accent">1</span><span class="text-text"> — worth the wait.</span>`),
     ],
     [schedule, scrollEnd],
   );
@@ -559,7 +559,7 @@ export default function Terminal() {
           pushOut(buildSudo(arg));
           break;
         case "queue":
-          pushOut(arg === "--bypass" ? buildQueue() : [li("usage: queue --bypass", "text-muted", true)]);
+          pushOut(arg === "--watch" ? buildQueue() : [li("usage: queue --watch", "text-muted", true)]);
           break;
         case "matrix":
           pushOut(buildMatrix());

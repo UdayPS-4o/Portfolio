@@ -16,7 +16,7 @@ const GROUPS: Group[] = [
   {
     id: "A",
     title: "RPA, Automation & RE",
-    context: "Bot frameworks, traffic interception and protocol reversing behind the automation work.",
+    context: "Bot frameworks, traffic analysis and protocol analysis behind the automation work.",
     items: [
       "RPA / Bot Frameworks",
       "API / Android Reverse Engineering",

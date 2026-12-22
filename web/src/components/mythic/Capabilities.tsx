@@ -25,14 +25,14 @@ const CAPS: Cap[] = [
     id: "02",
     title: "Automation & RPA",
     summary: "hundreds of parallel sessions, built for demand spikes",
-    body: "High-concurrency systems that generate accounts, monitor live state and act in real time. Built to stay fast and reliable under hundreds of parallel sessions and sudden demand spikes.",
+    body: "High-concurrency systems that monitor live state and act in real time. Built to stay fast and reliable under hundreds of parallel sessions and sudden demand spikes.",
     tags: ["Puppeteer", "Appium", "Concurrency", "Live monitoring"],
   },
   {
     id: "03",
     title: "Reverse Engineering",
     summary: "where the only documentation is the wire",
-    body: "API and Android reverse engineering: traffic interception, payload decryption, protocol reconstruction. Integrations built where no public API exists and the only documentation is the wire.",
+    body: "API and Android reverse engineering: traffic analysis, payload decoding, protocol reconstruction. Integrations built where no public API exists and the only documentation is the wire.",
     tags: ["Burp Suite", "Frida", "SSL proxying", "Protocol recon"],
   },
   {

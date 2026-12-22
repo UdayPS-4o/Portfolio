@@ -47,9 +47,9 @@ const PARAGRAPHS: Array<{ note: string; segments: Segment[] }> = [
       { text: " who owned an entire logistics platform end to end, software engineer wiring " },
       { text: "LLM agents", mode: "agents" },
       { text: " into a production chatbot, freelancer " },
-      { text: "reverse-engineering encrypted APIs", mode: "cipher" },
+      { text: "integrating undocumented APIs", mode: "cipher" },
       {
-        text: " — bypassing industrial queue systems and holding hundreds of concurrent sessions steady without anything falling over.",
+        text: " — holding hundreds of concurrent sessions steady without anything falling over.",
       },
     ],
   },
@@ -68,7 +68,7 @@ const PARAGRAPHS: Array<{ note: string; segments: Segment[] }> = [
 const STATS = [
   { value: 7, suffix: "+", label: "products shipped end-to-end" },
   { value: 4, suffix: "+", label: "platforms reverse-engineered" },
-  { value: 1, suffix: "M+", label: "users out-queued in one drop" },
+  { value: 1, suffix: "M+", label: "users queued in one drop" },
   { value: 3, suffix: "+", label: "years in production systems" },
 ];
 
@@ -78,7 +78,7 @@ const MODE_LABEL: Record<Mode, string> = {
   scale: "throughput / beyond design load",
   build: "structure / owned end to end",
   agents: "orbit / agent loop",
-  cipher: "lattice / decrypted channel",
+  cipher: "lattice / decoded channel",
   curious: "attractor / under the hood",
 };
 

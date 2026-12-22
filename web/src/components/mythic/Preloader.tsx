@@ -16,15 +16,15 @@ import { lockScroll, unlockScroll, prefersReduced } from "@/lib/mythic/motion";
 type LogStatus = "ok" | "wait" | "warn";
 
 const LOG_LINES: Array<[string, LogStatus]> = [
-  ["init payload_crypto.ko", "ok"],
+  ["init request_engine.ko", "ok"],
   ["mount /dev/uday", "ok"],
-  ["probe frida.gadget … attached", "ok"],
-  ["handshake: queue-it bypass", "wait"],
-  ["spoof device.fingerprint", "ok"],
+  ["probe live.monitor … attached", "ok"],
+  ["handshake: websocket", "wait"],
+  ["load session.profiles", "ok"],
   ["attach 50 parallel sessions", "ok"],
-  ["tls pin detected — bypassed", "warn"],
+  ["demand spike — scaling", "warn"],
   ["decode swap intent", "ok"],
-  ["decrypt portfolio.bin", "ok"],
+  ["load portfolio.bin", "ok"],
 ];
 
 const STATUS_TOKEN: Record<LogStatus, string> = {
