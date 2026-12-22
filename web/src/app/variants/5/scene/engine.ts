@@ -1,0 +1,58 @@
+import * as THREE from "three";
+import { createDprGovernor, createScrollTimeline, createSound, damp, isTouch, prefersReducedMotion, startLoop } from "../../_shared/kit";
+import { C, makeMats } from "./build";
+import { facade, lift, lobby } from "./front";
+import { exchange, mail, party } from "./rooms";
+import { corridor, keyRoom, peek } from "./back";
+import { camAt, frameAt, STOPS, stopIndex, type Cam, type Rect } from "./plan";
+import type { Ctx, Hot, Ptr, Zone } from "./types";
+
+export type Hotel = ReturnType<typeof createHotel>;
+export function createHotel(canvas: HTMLCanvasElement, o: { lime: string; jos: string; guest: string; onFrame: (p: number, r: Rect, vel: number) => void; onEvent: (type: string, v?: unknown) => void; onHint: (label: string, x: number, y: number) => void }) {
+  const reduced = prefersReducedMotion(), touch = isTouch();
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.setClearColor(C.burg, 0);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(C.burg);
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.08, 130), snd = createSound("v5-sound", 0.45), m = makeMats();
+  const hemi = new THREE.HemisphereLight("#fff6ea", "#e9b7b5", 2.15), sun = new THREE.DirectionalLight("#fff0d2", 1.55); scene.add(hemi, sun, sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
+  const ctx: Ctx = { m, f: { lime: o.lime, jos: o.jos }, snd, reduced, emit: (t, v) => o.onEvent(t, v) };
+  const makers = [() => facade(ctx, o.guest), () => lobby(ctx), () => lift(ctx), () => mail(ctx), () => exchange(ctx), () => party(ctx), () => corridor(ctx), () => keyRoom(ctx)];
+  const zones: (Zone | null)[] = makers.map(() => null); let building = 0;
+  const add = (i: number) => { if (zones[i]) return zones[i]!; const z = makers[i](); zones[i] = z; z.hots.forEach((h) => h.o.traverse((q) => { q.userData.hot = h; })); scene.add(z.g); return z; };
+  const RANGE = [[-1, 0.1], [0.03, 0.215], [0.125, 0.56], [0.2, 0.35], [0.31, 0.46], [0.41, 0.575], [0.5, 0.855], [0.77, 2]];
+  const tl = createScrollTimeline({ lambda: 6 }); let shown = reduced ? STOPS[stopIndex(tl.progress)].rest : tl.progress;
+  let W = 1, H = 1, dpr = 1; const gov = createDprGovernor((d) => { dpr = d; gl.setPixelRatio(d); gl.setSize(W, H, false); }, { min: 0.7, max: 1.75 });
+  const size = () => { W = innerWidth; H = canvas.parentElement!.clientHeight || innerHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); }; size(); addEventListener("resize", size);
+  /* pointer */
+  const ptr: Ptr = { x: 0, y: 0, vx: 0, vy: 0, active: false }, ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let mx = 0, my = 0, over: Hot | null = null, dragging: Hot | null = null, moved = 0, downHit: THREE.Intersection | null = null, stale = true, lastT = 0;
+  const pick = () => { if (mx < rect.x || mx > rect.x + rect.w || my < rect.y || my > rect.y + rect.h) return null; nd.set((mx / W) * 2 - 1, -(my / H) * 2 + 1); ray.setFromCamera(nd, cam); const objs = zones.filter((z): z is Zone => !!z && z.g.visible).flatMap((z) => z.hots.map((h) => h.o)); for (const h of ray.intersectObjects(objs, true)) { if (h.distance > 45) break; let q: THREE.Object3D | null = h.object, vis = true; while (q) { if (!q.visible) vis = false; q = q.parent; } if (!vis || h.object === undefined) continue; return { hot: h.object.userData.hot as Hot, h }; } return null; };
+  const setOver = (n: ReturnType<typeof pick>) => { const h = n?.hot ?? null; if (h !== over) { over?.hover?.(false); over = h; h?.hover?.(true, n!.h); canvas.style.cursor = h ? "pointer" : ""; } o.onHint(!touch && h ? h.label : "", mx, my); };
+  const pos = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(), nx = e.clientX - r.left, ny = e.clientY - r.top, now = performance.now(), dt = Math.max(0.001, (now - lastT) / 1000); lastT = now; const dx = nx - mx, dy = ny - my; ptr.vx = dx; ptr.vy = dy; mx = nx; my = ny; ptr.x = (mx / W) * 2 - 1; ptr.y = -(my / H) * 2 + 1; return { dx, dy, dt }; };
+  const mv = (e: PointerEvent) => { const { dx, dy, dt } = pos(e); ptr.active = true; stale = true; if (dragging) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) dragging.drag?.(dx, dy, dt); } };
+  const dn = (e: PointerEvent) => { pos(e); const n = pick(); downHit = n?.h ?? null; dragging = n?.hot ?? null; moved = 0; if (dragging?.drag) { try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } canvas.style.cursor = "grabbing"; } setOver(n); };
+  const up = () => { if (dragging) { if (moved <= 6 && downHit) dragging.click?.(downHit); dragging.drop?.(); } dragging = null; if (touch) { setOver(null); ptr.active = false; } };
+  const cancel = () => { dragging?.drop?.(); dragging = null; }, out = () => { ptr.active = false; mx = my = -9; stale = true; };
+  canvas.addEventListener("pointermove", mv); canvas.addEventListener("pointerdown", dn); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", cancel); canvas.addEventListener("pointerleave", out);
+  /* frame */
+  const cs: Cam = { z: 34, y: 8, tv: 0.3, th: 0.3 }, rect: Rect = { x: 0, y: 0, w: 1, h: 1 }; let lean = 0, leanY = 0, warp = 0, pk = 0, tick = 0;
+  const stop = startLoop((dt, t) => {
+    gov.sample(dt); let p = tl.update(dt); if (reduced) { p = STOPS[stopIndex(p)].rest; } shown = p;
+    frameAt(p, W, H, rect); camAt(p, cs); lean = damp(lean, ptr.active && !reduced ? ptr.x * 0.12 : 0, 3, dt); leanY = damp(leanY, ptr.active && !reduced ? ptr.y * 0.05 : 0, 3, dt);
+    cam.position.set(cs.z > 1 ? lean * 5 : lean, cs.y + leanY, cs.z);
+    const f = Math.min(rect.h / 2 / cs.tv, rect.w / 2 / cs.th); cam.fov = (Math.atan(H / 2 / f) * 360) / Math.PI; cam.aspect = W / H; cam.setViewOffset(W, H, W / 2 - (rect.x + rect.w / 2), H / 2 - (rect.y + rect.h / 2), W, H);
+    const outside = cs.z > 0.5, s = outside ? 16 : 6.2, sc = sun.shadow.camera; if (sc.right !== s) { sc.left = -s; sc.right = s; sc.top = s; sc.bottom = -s; sc.near = 0.5; sc.far = 60; sc.updateProjectionMatrix(); }
+    const tz = outside ? 1 : cs.z - 6.5, by = outside ? 5 : cs.y; sun.position.set(0, by + (outside ? 20 : 6.5), tz + (outside ? 22 : 9)); sun.target.position.set(0, by - 1, tz);
+    warp = damp(warp, 0, 0.14, dt); hemi.color.setRGB(1 - warp * 0.45, 0.96 - warp * 0.5, 0.92 - warp * 0.1);
+    zones.forEach((z, i) => { const on = p >= RANGE[i][0] && p <= RANGE[i][1]; if (on) { const q = z ?? add(i); q.g.visible = true; q.tick(dt, t, p, cam, ptr); } else if (z) z.g.visible = false; });
+    if (building < makers.length && ++tick % 3 === 0) add(building++);
+    if (stale && !dragging) { stale = false; setOver(mx < 0 ? null : pick()); } if (Math.abs(tl.velocity) > 0.002) stale = true;
+    pk = damp(pk, over?.label === "Turn the knob" && ptr.active ? 74 * dpr : 0, 8, dt); peek.uR.value = pk; peek.uPeek.value.set(mx * dpr, (H - my) * dpr); ptr.vx *= 0.8;
+    const y = H - rect.y - rect.h; gl.setScissorTest(false); gl.clear(); gl.setScissorTest(true); gl.setScissor(rect.x, y, rect.w, rect.h); gl.render(scene, cam); o.onFrame(p, rect, tl.velocity);
+  });
+  return {
+    snd, tl, get p() { return shown; }, act: (zone: number, name: string, v?: number) => add(zone).api?.[name]?.(v), night: () => { warp = 1; },
+    dispose() { stop(); removeEventListener("resize", size); canvas.removeEventListener("pointermove", mv); canvas.removeEventListener("pointerdown", dn); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("pointerleave", out); scene.traverse((q) => { const k = q as THREE.Mesh; k.geometry?.dispose(); const a = k.material ? (Array.isArray(k.material) ? k.material : [k.material]) : []; a.forEach((x) => { const y = x as THREE.MeshLambertMaterial; y.map?.dispose(); x.dispose(); }); }); m.gold.matcap?.dispose(); sun.shadow.map?.dispose(); snd.dispose(); gl.dispose(); },
+  };
+}
+

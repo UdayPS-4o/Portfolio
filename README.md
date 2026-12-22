@@ -64,6 +64,19 @@ API container), so `NEXT_PUBLIC_WS_URL` is only needed locally.
 3. (Optional) set `ADMIN_TOKEN` in the Dokploy env to protect `/api/stats`.
 4. The `portfolio-data` volume keeps the SQLite visitor database across redeploys.
 
+## Variants (`/variants`)
+Complete, separate versions of the portfolio, one per route: `/variants/1`, `/variants/2`, …
+`/variants` is the index. Each variant has its own world, type, palette and way of moving
+through 3D space on scroll.
+
+- **Content** for every variant lives in one file, `web/src/app/variants/_shared/content.ts`
+  (it mirrors the résumé). Change a fact there and all variants update.
+- **Add a variant**: create `web/src/app/variants/<n>/page.tsx`, add a line to
+  `_shared/registry.ts`, and save a 1280×720 thumbnail as `web/public/variants/previews/<n>.webp`.
+- **Switch between them** with the pill in the bottom-right corner or the `[` and `]` keys.
+- **Make one the homepage**: render that variant's `page.tsx` from `web/src/app/page.tsx`.
+- Variants are `noindex`, make no third-party requests, and respect reduced-motion settings.
+
 ## Editing content
 - Projects: `web/src/lib/projects.ts`
 - Covers / résumé: `web/public/assets/`, `web/public/Resume__Uday_PS.pdf`

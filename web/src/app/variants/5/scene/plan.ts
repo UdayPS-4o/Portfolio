@@ -1,0 +1,90 @@
+import { clamp, lerp, smooth } from "../../_shared/kit";
+
+/* The floor plan: every stop, where the camera rests and how the film frame is cut. */
+export type StopId = "facade" | "lobby" | "lift" | "delivo" | "tradyon" | "akin" | "fieldops" | "ehr" | "ecommerce" | "ticketing" | "copytrading" | "keys" | "desk";
+export type Stop = { id: StopId; label: string; a: number; b: number; rest: number; matte: string };
+
+const S = (id: StopId, label: string, a: number, b: number, matte: string): Stop => ({ id, label, a, b, rest: a + (b - a) * 0.55, matte });
+export const STOPS: Stop[] = [
+  S("facade", "Entrance", 0, 0.045, "#6e1423"),
+  S("lobby", "Lobby: about Uday", 0.1, 0.152, "#6e1423"),
+  S("lift", "Lift", 0.188, 0.215, "#4a2d59"),
+  S("delivo", "2023: Delivo", 0.255, 0.315, "#a9ccd6"),
+  S("tradyon", "2025: Tradyon", 0.365, 0.425, "#d9a441"),
+  S("akin", "Now: Akin", 0.475, 0.535, "#f2b8c6"),
+  S("fieldops", "Field Operations Platform", 0.575, 0.609, "#a9ccd6"),
+  S("ehr", "EHR Automation", 0.625, 0.659, "#f2b8c6"),
+  S("ecommerce", "E-commerce Automation", 0.675, 0.709, "#d9a441"),
+  S("ticketing", "High-Concurrency Ticketing", 0.725, 0.759, "#c3b0d0"),
+  S("copytrading", "Real-Time Copy Trading", 0.775, 0.809, "#a9ccd6"),
+  S("keys", "Key wall: skills", 0.85, 0.905, "#6e1423"),
+  S("desk", "Front desk: contact", 0.94, 1, "#6e1423"),
+];
+export const stopIndex = (p: number) => {
+  let best = 0, d = 9;
+  STOPS.forEach((s, i) => { const q = p < s.a ? s.a - p : p > s.b ? p - s.b : 0; if (q < d) { d = q; best = i; } });
+  return best;
+};
+
+export const F = [0, 9, 18, 27]; // storey heights
+export const WALL = (k: number) => -46 - 7 * k; // service corridor doors
+export const DESK_Z = -86.5, KEY_Z = -92;
+
+/* p, z, y, tan of half vertical view, tan of half horizontal view */
+type Key = [number, number, number, number, number];
+const K: Key[] = [
+  [0, 34, 10.3, 0.352, 0.4], [0.045, 31, 10.1, 0.372, 0.4],
+  [0.072, 6, 2.3, 0.42, 0.34], [0.084, 0, 1.7, 0.42, 0.34],
+  [0.1, -8.4, 2.15, 0.4, 0.36], [0.152, -9.6, 2.15, 0.4, 0.36],
+  [0.165, -15.5, 2.05, 0.42, 0.36], [0.18, -23.6, 1.7, 0.5, 0.36],
+  [0.188, -26.4, 1.62, 0.66, 0.6], [0.215, -26.5, 1.62, 0.66, 0.6],
+  [0.24, -26.7, F[1] + 1.6, 0.6, 0.42], [0.255, -31, F[1] + 1.9, 0.4, 0.36], [0.315, -31.8, F[1] + 1.9, 0.4, 0.36],
+  [0.33, -26.7, F[1] + 1.6, 0.6, 0.42], [0.35, -26.7, F[2] + 1.6, 0.6, 0.42], [0.365, -31, F[2] + 1.9, 0.4, 0.36], [0.425, -31.8, F[2] + 1.9, 0.4, 0.36],
+  [0.44, -26.7, F[2] + 1.6, 0.6, 0.42], [0.46, -26.7, F[3] + 1.6, 0.6, 0.42], [0.475, -31, F[3] + 1.9, 0.4, 0.36], [0.535, -31.8, F[3] + 1.9, 0.4, 0.36],
+  ...[0, 1, 2, 3, 4].flatMap((k): Key[] => [
+    [0.575 + 0.05 * k, WALL(k) + 3.6, F[3] + 1.82, 0.6, 0.42],
+    [0.609 + 0.05 * k, WALL(k) + 3.05, F[3] + 1.88, 0.67, 0.42],
+    [0.617 + 0.05 * k, WALL(k) - 0.6, F[3] + 1.95, 0.55, 0.4],
+  ]),
+  [0.835, -83, F[3] + 2.1, 0.42, 0.6], [0.85, -87.5, F[3] + 2.15, 0.39, 0.62], [0.905, -87.8, F[3] + 2.15, 0.39, 0.62],
+  [0.94, -82.9, F[3] + 1.95, 0.36, 0.42], [1, -82.5, F[3] + 1.95, 0.36, 0.42],
+];
+export type Cam = { z: number; y: number; tv: number; th: number };
+export function camAt(p: number, out: Cam) {
+  let i = 0;
+  while (i < K.length - 2 && p > K[i + 1][0]) i++;
+  const a = K[i], b = K[i + 1], raw = clamp((p - a[0]) / (b[0] - a[0]));
+  const t = Math.abs(b[1] - a[1]) < 1.5 && Math.abs(b[2] - a[2]) < 1 ? raw : lerp(raw, smooth(raw), 0.75);
+  out.z = lerp(a[1], b[1], t); out.y = lerp(a[2], b[2], t); out.tv = lerp(a[3], b[3], t); out.th = lerp(a[4], b[4], t);
+}
+
+export type Rect = { x: number; y: number; w: number; h: number };
+const TOP = 72;
+function rectOf(id: StopId, W: number, H: number, o: Rect) {
+  const m = W < 820;
+  const c = (w: number, h: number) => { o.w = w; o.h = h; o.x = (W - w) / 2; o.y = TOP; };
+  if (m) {
+    const w = W - 24;
+    if (id === "facade") c(w, H * 0.5); else if (id === "lift") c(w * 0.86, H * 0.5);
+    else if (id === "lobby") c(w, H * 0.33); else if (id === "keys") c(w, H * 0.3); else if (id === "desk") c(w, H * 0.3);
+    else c(w, H * 0.32);
+    return;
+  }
+  if (id === "facade") c(W * 0.955, H * 0.62); else if (id === "lobby") c(W * 0.955, H * 0.44);
+  else if (id === "lift") c(W * 0.36, H - TOP - 28); else if (id === "keys") c(W * 0.955, H * 0.47);
+  else if (id === "desk") c(W * 0.74, H * 0.43);
+  else if (id === "delivo" || id === "tradyon" || id === "akin") c(W * 0.45, H - TOP - 28);
+  else c(W * 0.4, H - TOP - 28);
+}
+const ra: Rect = { x: 0, y: 0, w: 0, h: 0 }, rb: Rect = { x: 0, y: 0, w: 0, h: 0 };
+export function frameAt(p: number, W: number, H: number, out: Rect) {
+  let i = 0;
+  while (i < STOPS.length - 1 && p >= STOPS[i + 1].a) i++;
+  const n = Math.min(i + 1, STOPS.length - 1);
+  rectOf(STOPS[i].id, W, H, ra); rectOf(STOPS[n].id, W, H, rb);
+  const t = n === i ? 0 : smooth((p - STOPS[i].b) / (STOPS[n].a - STOPS[i].b));
+  out.x = lerp(ra.x, rb.x, t); out.y = lerp(ra.y, rb.y, t); out.w = lerp(ra.w, rb.w, t); out.h = lerp(ra.h, rb.h, t);
+  // between stops the mattes pull back so the travel itself fills the screen
+  const b = Math.pow(Math.sin(t * Math.PI), 3) * 0.9, m = W < 820, fw = m ? W - 24 : W * 0.955, fh = H - TOP - (m ? 62 : 28);
+  if (i !== 3 && i !== 4 && i !== 2) { out.w = lerp(out.w, fw, b); out.x = (W - out.w) / 2; out.h = lerp(out.h, fh, b); }
+}

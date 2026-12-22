@@ -1,0 +1,253 @@
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { clamp, createDprGovernor, damp, lerp, plateau, rng, smooth, span } from "../_shared/kit";
+import { PROJECTS, type ProjectId } from "../_shared/content";
+import { altitude, thrustAt } from "./plan";
+import { buildPad, buildRocket, plume, M } from "./rocket";
+import { buildBus, buildSatellites, buildStation, type Tile } from "./orbit";
+import { noiseTexture, puffTexture, type Fonts } from "./textures";
+
+type V3 = [number, number, number];
+type Shot = { a: number; b: number; p0: V3; p1: V3; t0: V3; t1: V3; fov: number; side: number; m: number; ground?: number; blend?: boolean };
+/* Every camera. A gap between shots is a cut, like a launch broadcast. m = distance multiplier in portrait. */
+const SHOTS: Shot[] = [
+  { a: -1, b: 0.054, p0: [-10, 0.6, 36], p1: [-7, 6, 25], t0: [0.6, 9.3, 0], t1: [0, 12.5, 0], fov: 36, side: -0.9, m: 1.3 },
+  { a: 0.054, b: 0.124, p0: [8.5, 21, 15], p1: [4, 15.5, 15], t0: [-1.2, 13.6, 0], t1: [-1.2, 11.5, 0], fov: 36, side: -1, m: 1.2 },
+  { a: 0.124, b: 0.183, p0: [-8, 2.6, 13], p1: [-5.4, 0.9, 12], t0: [0, 3.4, 0], t1: [0, 2.6, 0], fov: 38, side: 1, m: 1.2 },
+  { a: 0.183, b: 0.214, p0: [13, 0.2, 27], p1: [15, 1.4, 31], t0: [0, 7, 0], t1: [0, 11, 0], fov: 42, side: 0, m: 1.3, ground: 1 },
+  { a: 0.214, b: 0.245, p0: [2.5, 17.5, 2.7], p1: [-0.4, 18.5, 3.7], t0: [0.7, 3, 0.7], t1: [0.2, 3, 0.4], fov: 62, side: 0, m: 1 },
+  { a: 0.245, b: 0.347, p0: [-10, 1, 31], p1: [12, 15, 30], t0: [0, 7.6, 0], t1: [0, 9, 0], fov: 40, side: -1, m: 1.18 },
+  { a: 0.347, b: 0.397, p0: [17, 9.4, 17], p1: [12, 12, 17], t0: [0, 8.6, 0], t1: [0, 8, 0], fov: 38, side: 0, m: 1.25 },
+  { a: 0.397, b: 0.485, p0: [-7.5, 16.5, 11], p1: [-4, 18, 12], t0: [0.4, 8.6, 0], t1: [0.4, 8.2, 0], fov: 44, side: 1, m: 1.25 },
+  { a: 0.485, b: 0.6, p0: [8, 13, 19], p1: [-7, 17.5, 18], t0: [0, 12.6, 0], t1: [0, 13.6, 0], fov: 38, side: -1, m: 1.2 },
+  { a: 0.6, b: 0.768, p0: [5, 20.5, 19], p1: [0, 17.6, 14], t0: [0, 16.2, 0], t1: [0, 16.6, 0], fov: 38, side: -1, m: 1.34 },
+  { a: 0.768, b: 0.89, p0: [-2, 18.4, 18], p1: [2.5, 17.4, 21], t0: [0, 17, 0], t1: [0, 17, 0], fov: 42, side: 1, m: 1.42, blend: true },
+  { a: 0.89, b: 2, p0: [0, 17, 10], p1: [0, 17, 10], t0: [0, 17, 0], t1: [0, 17, 0], fov: 40, side: -1, m: 1 },
+];
+const SKY: [number, string, string][] = [
+  [0, "#ffe2c4", "#f29a78"], [0.17, "#ffe0c6", "#eb9a80"], [0.215, "#fdebd9", "#7fb6dd"], [0.25, "#d9ecf6", "#4c9ddb"], [0.33, "#a6d2f0", "#1f66bd"], [0.41, "#5da3e4", "#0d3c96"], [0.5, "#1d56ad", "#071f5c"], [0.6, "#071533", "#040a1c"], [1, "#050c1e", "#03060f"],
+];
+const SAT_SPOT: V3[] = [[-2.3, 1.9, 0], [2.2, 2.2, -0.6], [2.3, -1.2, 0.2], [-2.4, -1.2, -0.4], [0.1, 3.2, -1.2]];
+
+export type SceneHooks = {
+  onSelect(id: ProjectId): void; onTile(item: string, group: number): void; onCapture(): void; onDock(ax: number, ay: number, ok: number): void;
+  onKick(): void; onReady(): void;
+};
+export type Liftoff3D = ReturnType<typeof createScene>;
+
+export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: SceneHooks, opts: { reduced: boolean; touch: boolean }) {
+  const { reduced } = opts;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 5000);
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose();
+  const mats: THREE.MeshStandardMaterial[] = [];
+
+  /* ---- sky ---- */
+  const skyU = { lo: { value: new THREE.Color() }, hi: { value: new THREE.Color() } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: skyU,
+    vertexShader: "varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: "varying vec3 d; uniform vec3 lo; uniform vec3 hi; void main(){ float h=normalize(d).y; vec3 c=mix(lo,hi,smoothstep(-.04,.62,h)); gl_FragColor=vec4(c,1.); \n#include <colorspace_fragment>\n }" }));
+  sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+  scene.fog = new THREE.Fog("#ffe2c4", 90, 620);
+
+  /* ---- light ---- */
+  const hemi = new THREE.HemisphereLight("#ffe9d6", "#b98d6b", 1.1), sun = new THREE.DirectionalLight("#fff0dc", 2.6);
+  sun.position.set(18, 26, 22); sun.target.position.set(0, 8, 0); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 18, bottom: -16, near: 1, far: 80 }); scene.add(hemi, sun, sun.target);
+  const fire = new THREE.PointLight("#ff8a3a", 0, 60, 1.6); fire.position.set(0, -2, 3); scene.add(fire);
+
+  /* ---- world ---- */
+  const pad = buildPad(); scene.add(pad.group);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(82, 72), new THREE.MeshBasicMaterial({ color: "#fff3dc", fog: false, transparent: true })); disc.position.set(112, 118, -420); disc.renderOrder = -9; disc.material.depthWrite = false; scene.add(disc);
+  const vehicle = new THREE.Group(), rk = buildRocket(fonts); vehicle.add(rk.root); scene.add(vehicle);
+
+  /* billboards: one instanced mesh per texture */
+  const R = rng(10), q = new THREE.Quaternion(), mtx = new THREE.Matrix4(), v = new THREE.Vector3(), v2 = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  const quad = new THREE.PlaneGeometry(1, 1);
+  const sprites = (tex: THREE.Texture, n: number, color: string) => { const m = new THREE.InstancedMesh(quad, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color, fog: false }), n); m.frustumCulled = false; scene.add(m); return m; };
+  const NC = 46, clouds = sprites(puffTexture(4, true), NC, "#ffffff");
+  const cd = Array.from({ length: NC }, (_, i) => { const a = R() * 6.283, d = 24 + R() * 120; return { x: Math.cos(a) * d, z: Math.sin(a) * d - 20, y: 46 + (i / NC) * 260 + R() * 20, s: 30 + R() * 50 }; }).sort((a, b) => a.z - b.z);
+  const NS = 80, smoke = sprites(puffTexture(8, false), NS, "#ffffff");
+  const sd = Array.from({ length: NS }, () => { const a = R() * 6.283; return { a, d: R(), o: R(), s: 0.6 + R() * 0.9, sp: 0.6 + R() * 0.7 }; });
+  const NT = 34, trail = sprites(smoke.material.map!, NT, "#ffffff"); trail.material.opacity = 0.8;
+  const NP = 44, puffs = sprites(smoke.material.map!, NP, "#ffffff"); // separation puff
+  const pd = Array.from({ length: NP }, () => ({ a: R() * 6.283, s: 0.4 + R(), y: R() - 0.5, sp: 1 + R() * 3 }));
+  // ice flakes
+  const NI = 90, ice = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.09), M.white, NI); ice.frustumCulled = false; scene.add(ice);
+  const id = Array.from({ length: NI }, () => ({ a: R() * 6.283, r: 1.1 + R() * 0.5, o: R(), sp: 0.5 + R() * 0.8, s: 0.4 + R() * 1.3 }));
+  // vapour cone at max Q
+  const cone = plume(1.3, 5.2, 4.6, 1, "#ffffff", "#ffffff"); cone.position.y = 17.6; vehicle.add(cone);
+  // stars
+  const NSTAR = 1500, sp = new Float32Array(NSTAR * 3), sk = new Float32Array(NSTAR * 3);
+  for (let i = 0; i < NSTAR; i++) { const y = R() * 1.5 - 0.5, a = R() * 6.283, r = Math.sqrt(Math.max(0, 1 - Math.min(1, y * y))); sp.set([Math.cos(a) * r * 2600, y * 2600, Math.sin(a) * r * 2600], i * 3); const b = 0.35 + Math.pow(R(), 3) * 0.65; sk.set([b, b, b * 1.05], i * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3)); sg.setAttribute("color", new THREE.BufferAttribute(sk, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, fog: false, depthWrite: false })); stars.renderOrder = -8; scene.add(stars);
+  // earth
+  const ER = 900, eU = { map: { value: noiseTexture() }, off: { value: 0 }, haze: { value: new THREE.Color("#9fd0f6") }, vis: { value: 0 }, sun: { value: new THREE.Vector3(0.35, 0.85, 0.4).normalize() } };
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(ER, 200, 120), new THREE.ShaderMaterial({ transparent: true, uniforms: eU,
+    vertexShader: "varying vec2 u; varying vec3 n; varying vec3 w; void main(){ u=uv; n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }",
+    fragmentShader: "varying vec2 u; varying vec3 n; varying vec3 w; uniform sampler2D map; uniform float off; uniform vec3 haze; uniform float vis; uniform vec3 sun; void main(){ vec3 e=normalize(cameraPosition-w); float f=1.-max(0.,dot(n,e)); vec2 q=n.xz*2.2+vec2(.13,off); vec2 wp=texture2D(map,q*.9).rg-.5; float land=smoothstep(.56,.62,texture2D(map,q*.55+.3).r*.72+texture2D(map,q*3.).g*.28);  float cl=texture2D(map,q*1.5+wp*.3).r*.6+texture2D(map,q*6.+wp).g*.28+texture2D(map,q*19.).r*.14; cl=smoothstep(.5,.7,cl);  vec3 c=mix(vec3(.012,.115,.42),vec3(.03,.26,.68),texture2D(map,q*2.).g); c=mix(c,mix(vec3(.10,.22,.10),vec3(.42,.31,.15),texture2D(map,q*4.).r),land*.8); c=mix(c,vec3(.93,.96,1.),cl*.94); c*=.6+.5*max(0.,dot(n,sun)); c=mix(c,haze,pow(f,5.)*.9); gl_FragColor=vec4(c,vis);\n#include <colorspace_fragment>\n }" }));
+  const earthG = new THREE.Group(); earth.rotation.z = 0.5; earthG.add(earth); scene.add(earthG); earthG.renderOrder = -6; earth.renderOrder = -6;
+  const airU = { vis: eU.vis, c: { value: new THREE.Color("#5cb4ff") } };
+  const air = new THREE.Mesh(new THREE.SphereGeometry(ER * 1.035, 160, 90), new THREE.ShaderMaterial({ transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: airU,
+    vertexShader: "varying vec3 n; varying vec3 w; void main(){ n=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }",
+    fragmentShader: "varying vec3 n; varying vec3 w; uniform float vis; uniform vec3 c; void main(){ vec3 e=normalize(cameraPosition-w); float f=max(0.,-dot(n,e)); float a=pow(clamp(f*3.6,0.,1.),2.4); gl_FragColor=vec4(mix(c,vec3(.85,.95,1.),a*.6),a*vis*.95); }" })); air.renderOrder = -7; earthG.add(air);
+
+  /* orbit hardware */
+  const bus = buildBus(fonts); scene.add(bus.group); const station = buildStation(fonts); scene.add(station.group);
+  const sats = buildSatellites(), satList = PROJECTS.map((p, i) => ({ id: p.id, g: sats[p.id], spot: SAT_SPOT[i], rx: 0.2, ry: i, vx: 0, vy: 0.3, sel: 0, hov: 0 }));
+  for (const s of satList) { scene.add(s.g); s.g.traverse((o) => { o.userData.sat = s.id; }); }
+  // hit helpers so small parts are easy to grab
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  for (const s of satList) { const h = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6), hitMat); h.userData.sat = s.id; s.g.add(h); }
+  const s1hit = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 10, 8), hitMat); s1hit.position.y = 5; rk.stage1.add(s1hit);
+
+  // abort parachute
+  const chute = new THREE.Group(); { const c = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 8, 0, Math.PI * 2, 0, 1.25), [new THREE.MeshStandardMaterial({ color: "#fc3d21", side: THREE.DoubleSide, flatShading: true, roughness: 0.9 })]); c.geometry.clearGroups(); c.geometry.addGroup(0, Infinity, 0); c.scale.y = 0.7; c.position.y = 5; chute.add(c);
+    const lp: number[] = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; lp.push(0, 0, 0, Math.cos(a) * 4.74, 6.1, Math.sin(a) * 4.74); } const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3)); chute.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: "#222" }))); }
+  chute.position.y = 19.4; chute.visible = false; vehicle.add(chute);
+
+  scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = 0.42; mats.push(m); } });
+
+  /* ---- state ---- */
+  let W = 1, H = 1, portrait = false, throttle = 0.75, yaw = 0, pitch = 0, yv = 0, pv = 0, time = 0, shake = 0, hold = 0, abort = -1, side = -1, lastP = 0;
+  let sel: ProjectId = PROJECTS[0].id, hotGroup = -1, hotItem = "", hover: Tile | null = null, kick = 0, kickV = 0, armOpen = 0, go = [0, 0, 0, 0], goT = [0, 0, 0, 0];
+  let ox = 1.9, oy = -1.25, dvx = 0, dvy = 0, captured = false, capT = 0, aligned = 0;
+  const cp = new THREE.Vector3(), ct = new THREE.Vector3(), bp = new THREE.Vector3(), bt = new THREE.Vector3(), eul = new THREE.Euler();
+  const cA = new THREE.Color(), cB = new THREE.Color();
+  const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); renderer.setSize(W, H, false); }, { min: 0.7, max: 1.75 });
+
+  const resize = () => { W = window.innerWidth; H = canvas.clientHeight || window.innerHeight; portrait = W / H < 0.85; renderer.setSize(W, H, false); };
+  resize();
+
+  const camAt = (s: Shot, p: number, P: THREE.Vector3, Tt: THREE.Vector3, alt: number) => {
+    const t = clamp((p - Math.max(0, s.a)) / (Math.min(1, s.b) - Math.max(0, s.a))), k = reduced ? 0.5 : smooth(t);
+    P.set(lerp(s.p0[0], s.p1[0], k), lerp(s.p0[1], s.p1[1], k), lerp(s.p0[2], s.p1[2], k)); Tt.set(lerp(s.t0[0], s.t1[0], k), lerp(s.t0[1], s.t1[1], k), lerp(s.t0[2], s.t1[2], k));
+    if (s.ground) P.y -= alt * 0.72 * s.ground;
+    if (portrait) { P.sub(Tt).multiplyScalar(s.m).add(Tt); }
+  };
+
+  /* ---- pointer ---- */
+  const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let drag: null | { x: number; y: number; moved: number; what: string } = null;
+  const pick = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect(); nd.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2); ray.setFromCamera(nd, cam);
+    if (lastP > 0.62 && lastP < 0.775) { const h = ray.intersectObjects(satList.map((s) => s.g), true)[0]; if (h) return { sat: h.object.userData.sat as ProjectId }; }
+    if (lastP > 0.775 && lastP < 0.89) { const h = ray.intersectObjects(bus.wings.map((w) => w.root), true)[0]; if (h && h.object.userData.tile !== undefined) { for (const w of bus.wings) for (const t of w.tiles) if (t.mesh === h.object) return { tile: t }; } }
+    if (lastP > 0.35 && lastP < 0.485) { if (ray.intersectObject(s1hit).length) return { stage: true }; }
+    return {} as { sat?: ProjectId; tile?: Tile; stage?: boolean };
+  };
+  const down = (e: PointerEvent) => { const h = pick(e); drag = { x: e.clientX, y: e.clientY, moved: 0, what: lastP > 0.9 ? "dock" : h.sat ? h.sat : "orbit" }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; };
+  const move = (e: PointerEvent) => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.what === "orbit") { yv = dx * 0.0055 * 60; pv = dy * 0.003 * 60; yaw += dx * 0.0055; pitch = clamp(pitch + dy * 0.003, -0.35, 0.5); }
+      else if (drag.what === "dock") { if (!captured) { ox -= dx * -0.009; oy -= dy * 0.009; } }
+      else { const s = satList.find((x) => x.id === drag!.what)!; s.ry += dx * 0.012; s.rx += dy * 0.012; s.vy = dx * 0.5; s.vx = dy * 0.5; }
+    } else if (e.pointerType === "mouse") {
+      const h = pick(e); hover = h.tile ?? null; for (const s of satList) s.hov = s.id === h.sat ? 1 : 0; canvas.style.cursor = h.sat || h.tile || h.stage ? "pointer" : "grab";
+    }
+  };
+  const up = (e: PointerEvent) => {
+    if (drag && drag.moved < 8) { const h = pick(e); if (h.sat) { sel = h.sat; const s = satList.find((x) => x.id === h.sat)!; s.vy += 7; hooks.onSelect(h.sat); } else if (h.tile) { h.tile.flip -= Math.PI * 2; hooks.onTile(h.tile.item, h.tile.group); } else if (h.stage) { kickV += 3.4; hooks.onKick(); } }
+    drag = null; canvas.style.cursor = "grab";
+  };
+  canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+
+  /* ---- frame ---- */
+  const setS = (m: THREE.InstancedMesh, i: number, x: number, y: number, z: number, s: number, s2 = s) => { mtx.compose(v.set(x, y, z), q, sc.set(s, s2, 1)); m.setMatrixAt(i, mtx); };
+  function render(p: number, dt: number) {
+    time += dt; lastP = p; gov.sample(dt); const amb = reduced ? 0 : 1;
+    const alt = altitude(p), th = thrustAt(p), climb = clamp((p - 0.2) / 0.1);
+    // abort gag: hop, chute, settle
+    let hop = 0; chute.visible = false;
+    if (abort >= 0) { abort += dt; const a = abort; hop = a < 0.8 ? Math.sin((a / 0.8) * 1.57) * 5 : 5 * Math.max(0, 1 - (a - 0.8) / 3.2); chute.visible = a > 0.5; const o = clamp((a - 0.5) / 0.5); const sp2 = 1 - Math.exp(-6 * o) * Math.cos(9 * o); const fold = a > 4.1 ? Math.max(0.02, 1 - (a - 4.1) / 0.6) : 1; chute.scale.set(sp2 * lerp(1.1, 1, fold), Math.max(0.02, sp2 * fold), sp2 * lerp(1.1, 1, fold)); chute.rotation.z = Math.sin(time * 2.2) * 0.12; if (a > 5) { abort = -1; } }
+    const pre = hold * (p < 0.18 ? 1 : 0);
+    // sky
+    let k = 0; while (k < SKY.length - 2 && p > SKY[k + 1][0]) k++; const st = span(p, SKY[k][0], SKY[k + 1][0]);
+    skyU.lo.value.set(SKY[k][1]).lerp(cA.set(SKY[k + 1][1]), st); skyU.hi.value.set(SKY[k][2]).lerp(cB.set(SKY[k + 1][2]), st);
+    const fog = scene.fog as THREE.Fog; fog.color.copy(skyU.lo.value); const space = smooth(span(p, 0.26, 0.5)); fog.near = lerp(90, 2000, space); fog.far = lerp(620, 6000, space);
+    hemi.color.set("#ffe9d6").lerp(cA.set("#cfe4ff"), smooth(span(p, 0.2, 0.3))); hemi.groundColor.set("#c79a78").lerp(cA.set("#4d8fdc"), smooth(span(p, 0.22, 0.4))); hemi.intensity = lerp(1.15, 0.95, space); sun.intensity = lerp(2.35, 2.6, space);
+    // camera
+    let si = SHOTS.findIndex((s) => p < s.b); if (si < 0) si = SHOTS.length - 1; const S = SHOTS[si]; camAt(S, p, cp, ct, alt);
+    let fov = S.fov, sd2 = S.side;
+    if (S.blend) { const w = smooth(span(p, S.a, S.a + 0.028)); if (w < 1) { const pr = SHOTS[si - 1]; camAt(pr, pr.b, bp, bt, alt); cp.lerpVectors(bp, cp, w); ct.lerpVectors(bt, ct, w); fov = lerp(pr.fov, fov, w); sd2 = lerp(pr.side, sd2, w); } }
+    side = sd2;
+    // user orbit with spring back on scroll
+    if (!drag) { yaw += yv * dt; pitch = clamp(pitch + pv * dt, -0.35, 0.5); yv = damp(yv, 0, 3, dt); pv = damp(pv, 0, 4, dt); pitch = damp(pitch, 0, 0.8, dt); }
+    const docking = p > 0.89; if (!docking) { v.copy(cp).sub(ct); const el = eul.set(0, -yaw, 0); v.applyEuler(el); v.y += pitch * v.length() * (cp.y - (S.ground ? -alt : 0) < 3 ? Math.max(0, pitch) : 1) * 0.9; cp.copy(ct).add(v); }
+    if (p < 0.18) cp.y = Math.max(cp.y, -0.6);
+    const sh = (th.s1 * 0.09 * (1 - climb * 0.55) * (0.5 + throttle) + th.s2 * 0.018 * throttle + pre * 0.05 + plateau(p, 0.29, 0.3, 0.305, 0.32) * 0.05 + (captured && capT < 0.5 ? 0.06 * (1 - capT * 2) : 0)) * amb; shake = damp(shake, sh, 10, dt);
+    cp.x += Math.sin(time * 47) * shake; cp.y += Math.sin(time * 61 + 1) * shake;
+    cam.position.copy(cp); cam.fov = portrait ? Math.min(66, fov * 1.22) : fov; cam.aspect = W / H; cam.lookAt(ct);
+    // slide the frame so the subject sits in the free part of the picture
+    if (portrait) cam.setViewOffset(W, H, 0, Math.round(H * (p < 0.055 ? -0.14 : S.side === 0 ? 0 : 0.27)), W, H); else cam.setViewOffset(W, H, Math.round(W * 0.2 * sd2), 0, W, H);
+    cam.updateProjectionMatrix(); q.copy(cam.quaternion); sky.position.copy(cp); stars.position.copy(cp);
+
+    // pad
+    const low = p < 0.31; pad.group.visible = low; pad.group.position.y = -alt; disc.visible = p < 0.24; disc.position.y = 118 - alt * 0.2; disc.material.opacity = 1 - span(p, 0.205, 0.235);
+    fire.intensity = Math.max(th.s1 * (1 - climb), pre * 0.5) * 260;
+    armOpen = damp(armOpen, Math.max(smooth(span(p, 0.172, 0.186)), goT.reduce((a, b) => a + b, 0) >= 4 ? 0.6 : 0, abort >= 0 ? 1 : 0), 4, dt);
+    pad.arms.forEach((a, i) => { a.rotation.y = lerp(-0.42, 1.25, clamp(armOpen * 1.2 - i * 0.05)); }); pad.clamps.forEach((c) => { c.children[0].rotation.z = -clamp(span(p, 0.182, 0.189) + (abort >= 0 ? 1 : 0)) * 0.7; });
+    pad.lamps.forEach((l, i) => { go[i] = damp(go[i], goT[i], 8, dt); (l.material as THREE.MeshBasicMaterial).color.set("#8c7f74").lerp(cA.set("#fffbe6"), go[i]); });
+
+    // vehicle
+    vehicle.visible = p < 0.89; vehicle.position.y = hop; const sway = amb * th.s1 * climb; rk.root.rotation.y = -0.27 * (1 - smooth(span(p, 0.05, 0.12))); vehicle.rotation.set(Math.sin(time * 0.9) * 0.006 * sway, 0, Math.sin(time * 0.7) * 0.008 * sway - smooth(span(p, 0.25, 0.34)) * 0.06);
+    const flame = (m: THREE.Mesh, pw: number, len: number, wd: number) => { m.visible = pw > 0.01; const u = (m.material as THREE.ShaderMaterial).uniforms; u.t.value = time * amb; u.power.value = pw; m.scale.set(wd, len, wd); };
+    flame(rk.p1, Math.max(th.s1, pre * 0.75, abort >= 0 && abort < 0.8 ? 0.8 : 0), Math.max(th.s1 * lerp(0.75, 1.25, climb) * lerp(0.5, 1.2, throttle), 0.15 + pre * 0.2), lerp(0.8, 1.9, space + climb * 0.3)); flame(rk.p2, th.s2, lerp(0.5, 1.15, throttle), lerp(0.6, 1.05, throttle));
+    const vc = plateau(p, 0.278, 0.292, 0.31, 0.325) * (0.85 + Math.sin(time * 13) * 0.12 * amb); flame(cone, vc, 1, 1 + Math.sin(time * 9) * 0.03 * amb);
+    // separation
+    const sep = span(p, 0.352, 0.485); kick += kickV * dt; kickV = damp(kickV, 0, 0.35, dt); rk.stage1.visible = p < 0.49; const se = sep * sep;
+    rk.stage1.position.set(-sep * 1.6 + se * 5.5, -sep * 5 - se * 14, -se * 34); rk.stage1.rotation.set(se * 3.2 + kick * 0.7, 0, sep * 1.1 + se * 2.5 + kick * 0.25);
+    if (p > 0.352) rk.gridFins.forEach((f2) => { f2.rotation.x = Math.sin(time * 2 + f2.rotation.y) * 0.2 * amb; });
+    const fo = smooth(span(p, 0.598, 0.655)); rk.halves.forEach((h, i) => { const s = i ? -1 : 1; h.visible = fo < 1; h.position.set(s * fo * 9, 14.7 - fo * fo * 9, fo * 3); h.rotation.set(fo * 0.9, 0, -s * fo * 1.7); });
+    const drop = smooth(span(p, 0.7, 0.79)); rk.stage2.position.set(0, -smooth(span(p, 0.61, 0.66)) * 2.3 - drop * 26, -drop * 10); rk.stage2.rotation.x = drop * 0.9; rk.stage2.visible = p < 0.8;
+
+    // clouds
+    clouds.visible = p > 0.03 && p < 0.42; if (clouds.visible) { clouds.material.opacity = 0.95 * (1 - span(p, 0.36, 0.42)); clouds.material.color.set("#fff1e2").lerp(cA.set("#ffffff"), span(p, 0.2, 0.25)); for (let i = 0; i < NC; i++) { const c = cd[i]; let y = c.y - alt; if (p > 0.24) y = ((((c.y - alt * 0.5) % 150) + 150) % 150) - 95 - smooth(span(p, 0.29, 0.36)) * 60; setS(clouds, i, c.x + Math.sin(time * 0.05 + i) * 2 * amb, y, p > 0.24 ? -14 - Math.abs(c.z) : c.z - 90, c.s, c.s * 0.42); } clouds.instanceMatrix.needsUpdate = true; }
+    // pad smoke
+    const sm = Math.max(smooth(span(p, 0.18, 0.2)), pre * 0.55, abort >= 0 ? 0.6 * (1 - abort / 5) : 0); smoke.visible = sm > 0.01 && p < 0.262;
+    if (smoke.visible) { for (let i = 0; i < NS; i++) { const s = sd[i], l = (s.o + time * 0.16 * s.sp * amb) % 1, grow = sm * (6 + l * 30 * s.sp), sx = Math.cos(s.a) * grow * 1.25, sz = Math.min(5, Math.sin(s.a) * grow * 0.8 - 3); setS(smoke, i, sx, -alt - 1.6 + l * 5 * s.s * sm + s.d * 2, sz, (3 + l * 13) * s.s * (0.35 + sm * 0.75)); col.set("#ffb380").lerp(cA.set("#fff4ea"), clamp(l * 2.2 + 0.1)); smoke.setColorAt(i, col); } smoke.material.opacity = 0.85 * clamp(sm * 2) * (1 - span(p, 0.245, 0.262)); smoke.instanceMatrix.needsUpdate = true; if (smoke.instanceColor) smoke.instanceColor.needsUpdate = true; }
+    // trail behind the first stage
+    trail.visible = th.s1 > 0.3 && p > 0.2 && p < 0.345; if (trail.visible) { trail.material.opacity = 0.8 * (1 - span(p, 0.3, 0.345)); for (let i = 0; i < NT; i++) { const l = (i / NT + time * 0.5 * amb) % 1; setS(trail, i, Math.sin(i * 7.1) * (0.5 + l * 2.4), -9 - l * 62, Math.cos(i * 5.3) * (0.5 + l * 2.4), 2 + l * 11); col.set("#ffc79c").lerp(cA.set("#ffffff"), clamp(l * 3)); trail.setColorAt(i, col); } trail.instanceMatrix.needsUpdate = true; if (trail.instanceColor) trail.instanceColor.needsUpdate = true; }
+    // separation puff
+    const pu = span(p, 0.351, 0.385); puffs.visible = pu > 0 && pu < 1; if (puffs.visible) { const e = 1 - Math.pow(1 - pu, 2.5); puffs.material.opacity = 0.75 * (1 - pu); for (let i = 0; i < NP; i++) { const s = pd[i]; setS(puffs, i, Math.cos(s.a) * e * s.sp * 2.6, 10.3 - pu * 3 + s.y * (0.6 + e * 2), Math.sin(s.a) * e * s.sp * 2.6, (0.6 + e * 3.4) * s.s); } puffs.instanceMatrix.needsUpdate = true; }
+    // ice
+    const icy = Math.max(pre, plateau(p, 0.182, 0.186, 0.235, 0.25), plateau(p, 0.351, 0.356, 0.39, 0.41)); ice.visible = icy > 0.02; if (ice.visible) { const b0 = p > 0.34 ? 10 : 9; for (let i = 0; i < NI; i++) { const s = id[i], l = (s.o + time * 0.55 * s.sp * amb) % 1, rr = s.r + l * (p > 0.34 ? 5 : 0.9); eul.set(l * 9, s.a + l * 5, 0); mtx.compose(v.set(Math.cos(s.a) * rr, b0 - l * l * 13 + s.o * 2, Math.sin(s.a) * rr), sky.quaternion.setFromEuler(eul), sc.setScalar(s.s * icy * (1 - l * 0.5))); ice.setMatrixAt(i, mtx); } sky.quaternion.identity(); ice.instanceMatrix.needsUpdate = true; }
+
+    // space
+    (stars.material as THREE.PointsMaterial).opacity = smooth(span(p, 0.44, 0.62)); stars.visible = p > 0.44; stars.rotation.y = time * 0.002 * amb;
+    const ev = smooth(span(p, 0.335, 0.37)); eU.vis.value = ev; earthG.visible = ev > 0; const eh = lerp(16, 48, smooth(span(p, 0.35, 0.66))); earthG.position.set(cp.x * 0.3, -ER - eh + (docking ? 6 : 0) + (p > 0.6 ? 14 : 0), -160); eU.off.value = time * 0.0012 * amb + p * 1.4; eU.haze.value.set("#a9d8f8");
+
+    // satellites
+    const dep = span(p, 0.618, 0.668), stow = smooth(span(p, 0.762, 0.79));
+    satList.forEach((s, i) => { const o = smooth(clamp(dep * 1.7 - i * 0.16)), on = s.id === sel; s.g.visible = dep > 0 && stow < 1; if (!s.g.visible) return; s.sel = damp(s.sel, on ? 1 : 0, 5, dt); if (!(drag && drag.what === s.id)) { s.vy = damp(s.vy, 0.35 * amb, 1.4, dt); s.vx = damp(s.vx, 0, 2, dt); s.ry += s.vy * dt; s.rx += s.vx * dt; s.rx = damp(s.rx, 0.22, 0.7, dt); }
+      const px = portrait ? 0.62 : 1, bob = Math.sin(time * 0.6 + i * 2) * 0.12 * amb; s.g.position.set(lerp(s.spot[0] * px, 0, s.sel) * o * (1 + stow * 4), 16.9 + bob + lerp(s.spot[1] * (portrait ? 0.8 : 1), 0.1, s.sel) * o * (1 + stow * 4), lerp(s.spot[2], 4, s.sel) * o); s.g.rotation.set(s.rx, s.ry, 0); s.g.scale.setScalar((0.25 + 0.75 * o) * (1 + s.hov * 0.1) * lerp(1.02, 1.22, s.sel) * (1 - stow));
+      const spin = s.g.getObjectByName("spin"); if (spin) spin.rotation.z += dt * 0.4 * amb; });
+    // bus and wings
+    bus.group.visible = p > 0.598 && p < 0.895; { const up2 = smooth(span(p, 0.752, 0.785)); bus.group.position.set(0, lerp(15.5 - smooth(span(p, 0.61, 0.66)) * 2.3, 16.95, up2), 0); } const un = smooth(span(p, 0.775, 0.822)); bus.unfold(un); bus.group.rotation.set((1 - smooth(span(p, 0.752, 0.785))) * -1.35 - 0.12 + Math.sin(time * 0.35) * 0.05 * amb, Math.sin(time * 0.27) * 0.12 * amb, time * 0.012 * amb * (1 - un)); bus.group.scale.setScalar(portrait ? 0.86 : 0.79);
+    if (un > 0) for (const w of bus.wings) for (const t of w.tiles) { const h = hover === t || t.item === hotItem ? 1 : 0, gH = hotGroup === t.group ? 1 : 0; t.lift = damp(t.lift, h ? 1.1 : gH * 0.35, 9, dt); t.flip = damp(t.flip, 0, 3.5, dt); t.hot = damp(t.hot, h ? 1 : gH * 0.75, 9, dt); t.mesh.scale.setScalar(1 + t.lift * 0.12); }
+    bus.wings.forEach((w, i) => { w.mat.emissiveIntensity = damp(w.mat.emissiveIntensity, hotGroup === i ? 0.95 : hotGroup >= 0 ? 0.1 : 0.32, 6, dt); });
+
+    // docking
+    station.group.visible = p > 0.885; if (station.group.visible) {
+      const ap = smooth(span(p, 0.89, 0.93)); if (!captured) { ox = clamp(ox + dvx * dt, -3.2, 3.2); oy = clamp(oy + dvy * dt, -2.6, 2.6); dvx = damp(dvx, 0, 1.6, dt); dvy = damp(dvy, 0, 1.6, dt);
+        const off = Math.hypot(ox, oy); aligned = off < 0.22 && p > 0.92 && !drag ? aligned + dt : 0; if (off < 0.5 && !drag) { ox = damp(ox, 0, 1.6, dt); oy = damp(oy, 0, 1.6, dt); } if (aligned > 0.55) { captured = true; capT = 0; hooks.onCapture(); }
+        hooks.onDock(ox, oy, clamp(1 - off / 2.4)); } else { capT += dt; ox = damp(ox, 0, 8, dt); oy = damp(oy, 0, 8, dt); }
+      const near = captured ? 1 - Math.exp(-3 * capT) * Math.cos(8 * capT) : 0, wob = captured ? 0 : 0.05 * amb;
+      station.group.position.set(ox + Math.sin(time * 0.7) * wob, 17 + oy + Math.cos(time * 0.55) * wob, lerp(-46, portrait ? -4.4 : -2.2, ap) + near * (portrait ? 3 : 2.6)); station.group.rotation.z = lerp(0.5, 0, ap) + (ox * 0.02); station.port.rotation.z = captured ? damp(station.port.rotation.z, Math.PI / 6, 3, dt) : 0;
+    }
+    renderer.shadowMap.autoUpdate = p < 0.36 || p > 0.6; renderer.render(scene, cam);
+  }
+
+  // warm up shaders for things that start hidden
+  let raf = requestAnimationFrame(() => { hooks.onReady(); });
+  return {
+    render, resize,
+    setThrottle(n: number) { throttle = n; }, setHold(n: number) { hold = n; }, abort() { abort = 0; }, get aborting() { return abort >= 0; },
+    select(id: ProjectId) { sel = id; const s = satList.find((x) => x.id === id); if (s) s.vy += 5; }, setHot(g: number, item = "") { hotGroup = g; hotItem = item; }, setGo(i: number, on: boolean) { goT[i] = on ? 1 : 0; },
+    nudge(x: number, y: number) { if (!captured) { dvx = clamp(dvx + x, -2.4, 2.4); dvy = clamp(dvy + y, -2.4, 2.4); } }, undock() { captured = false; aligned = 0; ox = -1.7; oy = 1.1; dvx = dvy = 0; }, relax() { yv *= 0.5; }, recentre() { yaw = damp(yaw, 0, 6, 0.1); },
+    dispose() { cancelAnimationFrame(raf); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up);
+      const seen = new Set<THREE.Texture>(); scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); const ms = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; for (const x of ms) { const t = (x as THREE.MeshStandardMaterial).map; if (t) seen.add(t); x.dispose(); } }); seen.forEach((t) => t.dispose()); eU.map.value.dispose(); env.dispose(); renderer.dispose(); },
+  };
+}

@@ -1,0 +1,6 @@
+/* Undo the main site's hidden cursor and dark body for everything under /variants.
+   :has() keeps these rules inert on every other route. */
+html:has([data-variants]) body { cursor: auto; }
+html:has([data-variants]) { -webkit-tap-highlight-color: transparent; }
+html:has([data-variants]) .cursor,
+html:has([data-variants]) .cursor-dot { display: none; }
