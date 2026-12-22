@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createDprGovernor, createScrollTimeline, createSound, damp, isTouch, prefersReducedMotion, startLoop } from "../../_shared/kit";
+import { warmUp } from "../../_shared/three";
 import { C, makeMats } from "./build";
 import { facade, lift, lobby } from "./front";
 import { exchange, mail, party } from "./rooms";
@@ -19,8 +20,8 @@ export function createHotel(canvas: HTMLCanvasElement, o: { lime: string; jos: s
   const ctx: Ctx = { m, f: { lime: o.lime, jos: o.jos }, snd, reduced, emit: (t, v) => { if (t === "pan") goal = v as number; else o.onEvent(t, v); } };
   let pan = 0, goal = 0, room = 0, perPx = 0, pressed = false; // sideways tracking shot along the key wall when the frame is too narrow for it
   const makers = [() => facade(ctx, o.guest), () => lobby(ctx), () => lift(ctx), () => mail(ctx), () => exchange(ctx), () => party(ctx), () => corridor(ctx), () => keyRoom(ctx)];
-  const zones: (Zone | null)[] = makers.map(() => null); let building = 0;
-  const add = (i: number) => { if (zones[i]) return zones[i]!; const z = makers[i](); zones[i] = z; z.hots.forEach((h) => h.o.traverse((q) => { q.userData.hot = h; })); scene.add(z.g); return z; };
+  const zones: (Zone | null)[] = makers.map(() => null); let building = 0, warm = false;
+  const add = (i: number) => { if (zones[i]) return zones[i]!; const z = makers[i](); zones[i] = z; z.hots.forEach((h) => h.o.traverse((q) => { q.userData.hot = h; })); scene.add(z.g); if (warm) gl.compile(z.g, cam, scene); return z; };
   const RANGE = [[-1, 0.1], [0.03, 0.215], [0.125, 0.56], [0.2, 0.35], [0.31, 0.46], [0.41, 0.575], [0.5, 0.855], [0.77, 2]];
   const tl = createScrollTimeline({ lambda: 6 }); let shown = reduced ? STOPS[stopIndex(tl.progress)].rest : tl.progress;
   let W = 1, H = 1, dpr = 1; const gov = createDprGovernor((d) => { dpr = d; gl.setPixelRatio(d); gl.setSize(W, H, false); }, { min: 0.7, max: 1.75 });
@@ -37,7 +38,7 @@ export function createHotel(canvas: HTMLCanvasElement, o: { lime: string; jos: s
   canvas.addEventListener("pointermove", mv); canvas.addEventListener("pointerdown", dn); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", cancel); canvas.addEventListener("pointerleave", out);
   /* frame */
   const cs: Cam = { z: 34, y: 8, tv: 0.3, th: 0.3 }, rect: Rect = { x: 0, y: 0, w: 1, h: 1 }; let lean = 0, leanY = 0, warp = 0, pk = 0, tick = 0;
-  const stop = startLoop((dt, t) => {
+  const frame = (dt: number, t: number) => {
     gov.sample(dt); let p = tl.update(dt); if (reduced) { p = STOPS[stopIndex(p)].rest; } shown = p;
     frameAt(p, W, H, rect); camAt(p, cs); lean = damp(lean, ptr.active && !reduced ? ptr.x * 0.12 : 0, 3, dt); leanY = damp(leanY, ptr.active && !reduced ? ptr.y * 0.05 : 0, 3, dt);
     const f = Math.min(rect.h / 2 / cs.tv, rect.w / 2 / cs.th); perPx = (cs.z + 91.7) / f; room = p > 0.83 && p < 0.92 ? Math.max(0, 5.75 - (rect.w / 2) * perPx) : 0; goal = Math.max(-room, Math.min(room, goal)); pan = reduced ? goal : damp(pan, goal, 9, dt);
@@ -51,13 +52,16 @@ export function createHotel(canvas: HTMLCanvasElement, o: { lime: string; jos: s
     if (stale && !dragging) { stale = false; setOver(mx < 0 ? null : pick()); } if (Math.abs(tl.velocity) > 0.002) stale = true;
     pk = damp(pk, over?.label === "Turn the knob" && ptr.active ? 74 * dpr : 0, 8, dt); peek.uR.value = pk; peek.uPeek.value.set(mx * dpr, (H - my) * dpr); ptr.vx *= 0.8;
     const y = H - rect.y - rect.h; gl.setClearColor(C.burg, 0); gl.setScissorTest(false); gl.clear(); gl.setScissorTest(true); gl.setScissor(rect.x, y, rect.w, rect.h); gl.render(scene, cam); o.onFrame(p, rect, tl.velocity);
-  });
+  };
+  // rooms on screen now are built and compiled before anything moves, the others a few frames apart
+  let stop = () => {}, gone = false; RANGE.forEach((r, i) => { if (shown >= r[0] && shown <= r[1]) add(i); });
+  const ready = warmUp(gl, scene, cam).then(() => { if (!gone) { warm = true; stop = startLoop(frame); } });
   /* tests aim with this: where each thing is on screen right now, and what state it is in */
   const bb = new THREE.Box3(), bv = new THREE.Vector3();
   (canvas as HTMLCanvasElement & { probe?: unknown }).probe = (label: string) => zones.flatMap((z, zone) => !z?.g.visible ? [] : z.hots.filter((h) => h.label.startsWith(label)).map((h) => { bb.setFromObject(h.o).getCenter(bv).project(cam); const x = ((bv.x + 1) / 2) * W, y = ((1 - bv.y) / 2) * H; return { zone, label: h.label, x, y, s: h.s?.() ?? 0, seen: bv.z < 1 && x > rect.x + 6 && x < rect.x + rect.w - 6 && y > rect.y + 6 && y < rect.y + rect.h - 6 }; }));
   return {
-    snd, tl, get p() { return shown; }, act: (zone: number, name: string, v?: number) => add(zone).api?.[name]?.(v), night: () => { warp = 1; },
-    dispose() { stop(); removeEventListener("resize", size); canvas.removeEventListener("pointermove", mv); canvas.removeEventListener("pointerdown", dn); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("pointerleave", out); scene.traverse((q) => { const k = q as THREE.Mesh; k.geometry?.dispose(); const a = k.material ? (Array.isArray(k.material) ? k.material : [k.material]) : []; a.forEach((x) => { const y = x as THREE.MeshLambertMaterial; y.map?.dispose(); x.dispose(); }); }); m.gold.matcap?.dispose(); sun.shadow.map?.dispose(); snd.dispose(); gl.dispose(); },
+    ready, snd, tl, get p() { return shown; }, act: (zone: number, name: string, v?: number) => add(zone).api?.[name]?.(v), night: () => { warp = 1; },
+    dispose() { gone = true; stop(); removeEventListener("resize", size); canvas.removeEventListener("pointermove", mv); canvas.removeEventListener("pointerdown", dn); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("pointerleave", out); scene.traverse((q) => { const k = q as THREE.Mesh; k.geometry?.dispose(); const a = k.material ? (Array.isArray(k.material) ? k.material : [k.material]) : []; a.forEach((x) => { const y = x as THREE.MeshLambertMaterial; y.map?.dispose(); x.dispose(); }); }); m.gold.matcap?.dispose(); sun.shadow.map?.dispose(); snd.dispose(); gl.dispose(); },
   };
 }
 

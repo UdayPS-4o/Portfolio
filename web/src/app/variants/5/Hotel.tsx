@@ -53,15 +53,15 @@ export default function Hotel() {
       const cs = getComputedStyle(el), lime = cs.getPropertyValue("--v5-lime").trim(), jos = cs.getPropertyValue("--v5-jos").trim();
       await Promise.all([document.fonts.load(`40px ${lime}`), document.fonts.load(`40px ${jos}`)]).catch(() => {});
       const { createHotel } = await import("./scene/engine"); if (dead) return;
-      off(); off = () => {};
       eng.current = createHotel(canvas.current!, { lime, jos, guest: g, onFrame, onHint: (t, x, y) => { const h = hint.current!; h.textContent = t; h.style.opacity = t ? "1" : "0"; h.style.transform = `translate(${x}px,${y}px) translate(-50%,${t === "Turn the knob" ? "-116px" : "-190%"})`; }, onEvent: (t, v) => {
         if (t === "key") setKey(v as number);
         if (t === "bell") say("You rang. The fastest way to reach Uday is email.");
         if (t === "lift") { const i = stopIndex(eng.current?.p ?? 0); go(STOPS[Math.min(5, Math.max(3, i + 1))].id); }
         if (t === "egg") { eng.current?.night(); go("lobby"); setTimeout(() => say("Haven’t you been here before?"), 900); }
       } });
-      setReady(true);
-    })();
+      await eng.current.ready; if (dead) return;
+      off(); off = () => {}; setReady(true);
+    })().catch((e) => { console.warn("3D scene unavailable", e); setFlat(true); });
     const keys = (e: KeyboardEvent) => { if (e.target instanceof HTMLInputElement || dlg.current?.open || e.metaKey || e.ctrlKey || e.altKey) return; const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); const now = performance.now(), from = now - want.current.t < 1500 ? want.current.i : cur.current, i = Math.max(0, Math.min(STOPS.length - 1, from + d)); want.current = { i, t: now }; go(STOPS[i].id); } };
     addEventListener("keydown", keys);
     return () => { dead = true; off(); removeEventListener("keydown", keys); eng.current?.dispose(); eng.current = null; };

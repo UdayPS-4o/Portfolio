@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { clamp, createDprGovernor, damp, isTouch, lerp, prefersReducedMotion, rng, smooth, span } from "../../_shared/kit";
+import { warmUp } from "../../_shared/three";
 import { SCENE_IDS, type Place, type SceneId } from "../timeline";
 import * as G from "./glsl";
 import { birdGeometry, noiseTexture, palaceGeometry, SCENES, shrineGeometry, starlingGeometry, treeGeometry, type Look } from "./world";
@@ -326,6 +327,7 @@ export function createFlight(canvas: HTMLCanvasElement, grip: HTMLElement, font:
     wires: wires.map((w) => ({ y: (0.5 - wireY(w, 0) / halfH / 2) * Ht, shake: w.t < 3 ? w.amp * Math.exp(-w.t * 1.9) : 0 })), birds: sitters.map((b, n) => ({ id: b.id, row: b.row, fly: b.fly, hop: b.hop, yaw: perched.q.getX(n) })) }) });
   const proj = (v: THREE.Vector3) => { v.project(cam); out.x = (v.x * 0.5 + 0.5) * W; out.y = (0.5 - v.y * 0.5) * Ht; out.on = v.z < 1; return out; };
   return {
+    /** resolves once every shader is compiled */ ready: warmUp(renderer, scene, cam),
     frame, resize, setWires, pluck, flyOff,
     /** screen position of a skill's perch */
     perch(n: number) { const s = sitters.find((q) => q.id === n); if (!s) return null; return proj(tmp.set(s.x, wireY(wires[s.row], s.x / halfW), -WD).applyMatrix4(wireRoot.matrixWorld)); },

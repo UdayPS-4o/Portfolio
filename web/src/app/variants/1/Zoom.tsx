@@ -56,7 +56,9 @@ export default function Zoom({ fonts }: { fonts: string }) {
       if (readout.current) readout.current.textContent = metres(f.metres); if (place.current) place.current.textContent = STOPS[f.stop % 8].scale;
       if (cursor.current) cursor.current.style.setProperty("--at", (f.depth <= 7 ? f.depth / 7 : 1 - smooth((f.depth - 7) / 0.9)).toFixed(4));
     };
-    const plain = () => { setGl("off"); const run = () => { raf = requestAnimationFrame(run); const max = document.documentElement.scrollHeight - window.innerHeight, p = clamp(window.scrollY / max), d = depthAt(p); onFrame({ depth: d, stop: Math.round(d), progress: p, metres: Math.pow(10, 7 - d) }); }; run(); };
+    // the cards follow the scroll by themselves until the scene takes over, or for good without WebGL
+    const run = () => { raf = requestAnimationFrame(run); const max = document.documentElement.scrollHeight - window.innerHeight, p = clamp(window.scrollY / max), d = depthAt(p); onFrame({ depth: d, stop: Math.round(d), progress: p, metres: Math.pow(10, 7 - d) }); }; run();
+    const plain = () => setGl("off");
     const fail = (e: unknown) => { console.warn("scene unavailable", e); if (!dead) plain(); };
     if (!hasWebGL()) plain();
     else void Promise.all([import("./scene/engine"), document.fonts.ready.then(() => { const f = getComputedStyle(el).getPropertyValue("--jost"); return Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 40px ${f}`))).catch(() => null); })]).then(([m]) => {
@@ -65,7 +67,9 @@ export default function Zoom({ fonts }: { fonts: string }) {
         font: getComputedStyle(el).getPropertyValue("--jost") || "sans-serif", touch: isTouch(), reduced,
         sfx: { tick: () => sound.tone(1900, { dur: 0.03, type: "square", gain: 0.05 }), pop: () => sound.tone(320, { dur: 0.12, to: 640, gain: 0.16 }), thud: () => { sound.tone(130, { dur: 0.16, to: 60, gain: 0.35 }); sound.noise({ dur: 0.06, freq: 700, gain: 0.12 }); }, whoosh: () => sound.noise({ dur: 0.3, freq: 500, to: 2400, gain: 0.12 }), ping: (f = 520) => sound.tone(f, { dur: 0.5, gain: 0.12 }) },
         emit: (t, v) => { if (t === "project") setProj(v); if (t === "skill") setGroup(v); if (t === "phone") setPtab(v); if (t === "link") { const h = HREF[v]; if (v === "Email") void copy(); else if (h.startsWith("tel:")) window.location.href = h; else window.open(h, "_blank", "noopener"); } },
-      } }); (cv.current as HTMLCanvasElement & { probe?: Engine["probe"] }).probe = engine.current.probe; setGl("on");
+      } });
+      const made = engine.current; (cv.current as HTMLCanvasElement & { probe?: Engine["probe"] }).probe = made.probe;
+      return made.ready.then(() => { if (dead) return; cancelAnimationFrame(raf); setGl("on"); });
     }).catch(fail);
     return () => { dead = true; taps.forEach((f) => f()); cancelAnimationFrame(raf); engine.current?.dispose(); engine.current = null; sound.dispose(); };
   }, [copy]);

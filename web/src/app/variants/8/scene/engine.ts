@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span } from "../../_shared/kit";
 import type { createSound } from "../../_shared/kit";
-import { createReflections } from "../../_shared/three";
+import { createReflections, warmUp } from "../../_shared/three";
 import { C, D, PALETTE, R, V, createKit, woodTexture } from "./lib";
 import { Z, buildRails, createTrack } from "./track";
 import { builders, type Hit, type Pick, type Sfx, type Station } from "./stations";
@@ -176,6 +176,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
   };
   Object.assign(canvas, { machine: { find, probe: (i: number) => [...(st[i].probe?.() ?? [])], parts: (i: number) => st[i].picks.length } });
   return {
+    /** resolves once every shader is compiled */ ready: warmUp(renderer, scene, camera),
     frame, poke: (i: number) => { const k = st[i]; if (k.play) k.play(); else k.picks[0].down?.({ point: k.g.position, object: k.g }); },
     dispose() {
       canvas.removeEventListener("pointerdown", down); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", cancel); removeEventListener("resize", resize);

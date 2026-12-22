@@ -1,6 +1,7 @@
 /* The room: velvet cloth with an embroidered wheel, drapes, candles, brass, the deck box. */
 import * as THREE from "three";
 import { rng } from "../_shared/kit";
+import { createReflections } from "../_shared/three";
 import { P, circle, rect, Plate, type Fonts } from "./engrave";
 import { cardMaterial, CH, CW } from "./cardMaterial";
 
@@ -26,10 +27,10 @@ export type Candle = { group: THREE.Group; flame: THREE.Sprite; halo: THREE.Spri
 
 export function buildRoom(scene: THREE.Scene, renderer: THREE.WebGLRenderer, fonts: Fonts) {
   // reflections for the brass: a dark room with a few warm windows
-  const env = new THREE.Scene(); env.background = new THREE.Color("#1a2520");
-  const lamp = (x: number, y: number, z: number, s: number, col: string, k: number) => { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })); m.position.set(x, y, z); env.add(m); };
+  const walls = new THREE.Scene(); walls.background = new THREE.Color("#1a2520");
+  const lamp = (x: number, y: number, z: number, s: number, col: string, k: number) => { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })); m.position.set(x, y, z); walls.add(m); };
   lamp(5, 6, 3, 2, "#ffcf8a", 9); lamp(-6, 3, 2, 1.4, "#ffb060", 7); lamp(0, 3, -7, 1.2, "#ffd9a0", 6); lamp(3, -4, 5, 2.4, "#3f7a66", 2); lamp(-2, 8, -3, 1.5, "#e78a6a", 3);
-  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(env, 0.03); scene.environment = rt.texture; pm.dispose();
+  const env = createReflections(renderer, (p) => p.fromScene(walls, 0.03), () => [scene]); scene.environment = env.texture;
 
   const cloth = new THREE.Mesh(new THREE.CircleGeometry(11, 72), new THREE.MeshLambertMaterial({ map: clothTexture() }));
   cloth.rotation.x = -Math.PI / 2; cloth.receiveShadow = true; scene.add(cloth);
@@ -85,5 +86,5 @@ export function buildRoom(scene: THREE.Scene, renderer: THREE.WebGLRenderer, fon
   const stack = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.9, 0.05, bd * 0.86), new THREE.MeshStandardMaterial({ color: "#8d7c5a", roughness: 1 })); stack.position.y = bh + 0.02; box.add(stack);
   const lid = new THREE.Group(); lid.position.set(0, bh, -bd / 2); const flap = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.02, bd), side); flap.position.z = bd / 2; const tuck = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.92, 0.26, 0.018), side); tuck.position.set(0, -0.12, bd); lid.add(flap, tuck); lid.rotation.x = -2.1; box.add(lid);
   shell.userData.box = true; scene.add(box);
-  return { candles, coins, box, shell, lid, env: rt, cloth, haloT };
+  return { candles, coins, box, shell, lid, env, cloth, haloT };
 }

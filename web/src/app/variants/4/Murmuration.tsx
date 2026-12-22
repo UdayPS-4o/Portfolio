@@ -84,12 +84,13 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
       if (!hasWebGL()) return;
       try {
         await Promise.race([Promise.allSettled([document.fonts.load(`700 80px ${family}`), document.fonts.ready]), new Promise((r) => setTimeout(r, 2500))]); const { createFlight } = await import("./scene/flight"); if (dead) return;
-        flight.current = createFlight(cv, grip.current!, family, {
+        const made = createFlight(cv, grip.current!, family, {
           onRush: (p) => audio.noise({ dur: 0.9, freq: 900, to: 260, gain: 0.22 * p, q: 0.5 }),
           onPluck: (r, p) => { const f = [392, 349, 294, 262, 220, 196, 175, 165, 147, 131, 123, 110][r] ?? 110; audio.tone(f, { type: "triangle", dur: 0.9, gain: 0.1 + 0.12 * p }); audio.tone(f * 2.01, { dur: 0.4, gain: 0.05 * p }); },
           onGather: (on) => { el.dataset.gather = on ? "1" : ""; if (on) audio.noise({ dur: 0.7, freq: 300, to: 1200, gain: 0.12, q: 0.8 }); }, onSun: () => undefined,
         });
-        el.dataset.ready = "1"; resize(); setReady(true);
+        await made.ready; if (dead) return made.dispose();
+        flight.current = made; el.dataset.ready = "1"; resize(); setReady(true);
       } catch (err) { console.warn("Flock could not start; showing the still sky.", err); flight.current = null; }
     })();
     window.addEventListener("resize", resize);

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { HEADLINE_METRICS, project, role, SKILLS, type Metric } from "../_shared/content";
 import { clamp, createDprGovernor, damp, lerp, prefersReducedMotion, rng, smooth, span, type createSound } from "../_shared/kit";
+import { warmUp } from "../_shared/three";
 import { backPlate, blankPlate, majorPlate, numberPlate, suitPlate } from "./art";
 import { cardMaterial, CH, CW, plateTexture, shared } from "./cardMaterial";
 import { CHAPTERS, chapterAt, FIRST, LAST, MINOR, mirrored, restAt, SPREAD, STARTS, TOTAL, WORLD } from "./chapters";
@@ -231,6 +232,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
   };
   const deal = (n: number, out: Pose) => { const d = 5, h = visH(d), w = h * camera.aspect, k = Math.min((h * 0.5) / CH, w * 0.27); const ox = (camera.view?.offsetX ?? 0) / vw * w, oy = (camera.view?.offsetY ?? 0) / vh * h; local(n * k * 1.16 + ox, h * 0.1 - oy, -d + (n === 0 ? 0.12 : 0), out); e1.set(rx, ry - n * 0.12, -n * 0.05); out.q.multiply(q1.setFromEuler(e1)); out.s = k; };
 
+  await warmUp(renderer, scene, camera);
   return {
     frame, flip, shuffle, lift: (i) => { hover = i; }, pickSuit: (i) => { active = i; }, drawThree: (on) => { if (on && !threeOn) for (let i = 0; i < 3; i++) setTimeout(() => flick(0.5), i * 160); threeOn = on; },
     dispose() {

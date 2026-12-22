@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { clamp, createDprGovernor, damp, lerp, smooth, span, type createSound } from "../../_shared/kit";
-import { createReflections } from "../../_shared/three";
+import { createReflections, warmUp } from "../../_shared/three";
 import { buildTruck } from "./truck";
 import { buildWorld, ground } from "./world";
 import { C, HUES, canvas, sign, type Fonts } from "./paint";
@@ -172,6 +172,7 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
   };
   for (const v of [true, false]) { T.spot.visible = v; await renderer.compileAsync(scene, cam).catch(() => undefined); }
 
+  await warmUp(renderer, scene, cam);
   return {
     frame, horn, lights, doors, pick,
     dispose() {

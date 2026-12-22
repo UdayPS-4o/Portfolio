@@ -40,6 +40,7 @@ export function createReflections(
  * so a slow driver can never keep the scene hidden.
  */
 export function warmUp(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, limit = 6000): Promise<void> {
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // each check waits for the graphics card
   return new Promise((done) => {
     const t = setTimeout(done, limit);
     renderer.compileAsync(scene, camera).catch(() => {}).then(() => { clearTimeout(t); done(); });

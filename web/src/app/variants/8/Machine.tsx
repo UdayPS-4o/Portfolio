@@ -36,7 +36,7 @@ export default function Machine({ fonts }: { fonts: string }) {
       const cs = getComputedStyle(root.current), f: [string, string] = [cs.getPropertyValue("--bagel"), cs.getPropertyValue("--fig")];
       await Promise.all(f.map((x) => document.fonts.load(`700 40px ${x}`).catch(() => null)));
       if (dead) return;
-      try { engine.current = createEngine(canvas.current, { fonts: f, reduced, sound: sd, launch: () => setTimeout(() => { if (line.target < 0.05) line.goTo(1 / 11); }, 260), say, onCursor: (c) => { if (canvas.current) canvas.current.style.cursor = c; } }); setReady(true); } catch (e) { console.warn("3D scene unavailable", e); setFlat(true); }
+      try { const made = createEngine(canvas.current, { fonts: f, reduced, sound: sd, launch: () => setTimeout(() => { if (line.target < 0.05) line.goTo(1 / 11); }, 260), say, onCursor: (c) => { if (canvas.current) canvas.current.style.cursor = c; } }); await made.ready; if (dead) return made.dispose(); engine.current = made; setReady(true); } catch (e) { console.warn("3D scene unavailable", e); setFlat(true); }
     })();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenu(false);

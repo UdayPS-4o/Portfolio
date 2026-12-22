@@ -37,10 +37,10 @@ export default function Scan({ font }: { font: string }) {
     window.addEventListener("resize", wh);
     (L as HTMLDivElement & { lens?: typeof lens }).lens = lens;
     if (!hasWebGL()) setFailed(true);
-    else void Promise.all([import("./engine"), document.fonts.load(`700 40px ${font}`).catch(() => null)]).then(([m]) => {
+    else void Promise.all([import("./engine"), document.fonts.load(`700 40px ${font}`).catch(() => null)]).then(async ([m]) => {
       if (dead) return;
       try {
-        eng.current = m.createEngine(cv.current!, {
+        const made = m.createEngine(cv.current!, {
           font, reduced: prefersReducedMotion(), label: label.current!, onHover: setHov, onPick: setPk, onLamp: screen,
           thud(k) {
             if (k === "roll") { const n = performance.now(); if (n - rollT > 170) { rollT = n; S.noise({ dur: 0.16, freq: 210, q: 2, gain: 0.16 }); } }
@@ -50,7 +50,8 @@ export default function Scan({ font }: { font: string }) {
             else { S.tone(1240, { dur: 0.09, gain: 0.12 }); S.tone(120, { dur: 0.12, gain: 0.25 }); }
           },
         });
-        setReady(true);
+        await made.compiled; if (dead) return made.dispose();
+        eng.current = made; setReady(true);
       } catch (e) { console.warn(e); setFailed(true); }
     });
     const stop = startLoop((dt, time) => {

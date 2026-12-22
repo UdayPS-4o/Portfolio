@@ -49,14 +49,15 @@ export default function Liftoff() {
         const st = getComputedStyle(el), worm = st.getPropertyValue("--lo-worm").trim() || "sans-serif", sans = st.getPropertyValue("--lo-sans").trim() || "sans-serif";
         const [mod] = await Promise.all([import("./scene"), document.fonts.load(`700 40px ${worm}`, "UDAY").catch(() => null), document.fonts.load(`700 40px ${sans}`, "React").catch(() => null)]);
         if (dead) return;
-        api.current = mod.createScene(cv, { worm, sans }, {
-          onReady: () => setReady(true),
+        const made = mod.createScene(cv, { worm, sans }, {
           onSelect: (id) => { setProj(id); sn.tone(520, { dur: 0.12, to: 780, gain: 0.12 }); },
           onTile: (item, g) => { setTile(item); setHot(g); api.current?.setHot(g, item); sn.tone(300 + g * 90, { dur: 0.2, type: "triangle", gain: 0.16 }); },
           onKick: () => { sn.noise({ dur: 0.25, freq: 300, gain: 0.4 }); sn.tone(130, { dur: 0.4, to: 60, gain: 0.25 }); },
           onCapture: () => { setDocked(true); sn.noise({ dur: 0.3, freq: 220, type: "lowpass", gain: 0.6 }); [660, 880, 1320].forEach((f, i) => sn.tone(f, { delay: 0.25 + i * 0.13, dur: 0.16, gain: 0.14 })); },
           onDock: (x, y, ok) => { const c = cross.current; if (c) { c.style.setProperty("--ok", ok.toFixed(2)); c.dataset.near = ok > 0.85 ? "1" : "0"; } if (port.current) port.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; },
         }, { reduced, touch: isTouch() });
+        await made.ready; if (dead) return made.dispose();
+        api.current = made; made.resize(); setReady(true);
       })().catch((e) => { console.warn("Liftoff scene unavailable", e); setReady(true); });
     } else { cv.style.display = "none"; setReady(true); }
 

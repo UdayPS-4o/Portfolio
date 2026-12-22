@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { clamp, createDprGovernor, damp, lerp, plateau, rng, smooth, span } from "../_shared/kit";
 import { PROJECTS, type ProjectId } from "../_shared/content";
+import { createReflections, warmUp } from "../_shared/three";
 import { altitude, thrustAt } from "./plan";
 import { buildPad, buildRocket, plume, M } from "./rocket";
 import { buildBus, buildSatellites, buildStation, type Tile } from "./orbit";
@@ -31,7 +32,7 @@ const SAT_SPOT: V3[] = [[-2.3, 1.9, 0], [2.2, 2.2, -0.6], [2.3, -1.2, 0.2], [-2.
 
 export type SceneHooks = {
   onSelect(id: ProjectId): void; onTile(item: string, group: number): void; onCapture(): void; onDock(ax: number, ay: number, ok: number): void;
-  onKick(): void; onReady(): void;
+  onKick(): void;
 };
 export type Liftoff3D = ReturnType<typeof createScene>;
 
@@ -40,7 +41,7 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(36, 1, 0.1, 5000);
-  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose();
+  const env = createReflections(renderer, (p) => p.fromScene(new RoomEnvironment(renderer), 0.04), () => [scene]);
   const mats: THREE.MeshStandardMaterial[] = [];
 
   /* ---- sky ---- */
@@ -108,7 +109,7 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     const lp: number[] = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; lp.push(0, 0, 0, Math.cos(a) * 4.74, 6.1, Math.sin(a) * 4.74); } const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3)); chute.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: "#222" }))); }
   chute.position.y = 19.4; chute.visible = false; vehicle.add(chute);
 
-  scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) { m.envMap = env; m.envMapIntensity = 0.42; mats.push(m); } });
+  scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial) { m.envMap = env.texture; m.envMapIntensity = 0.42; mats.push(m); } });
 
   /* ---- state ---- */
   let W = 1, H = 1, portrait = false, throttle = 0.75, yaw = 0, pitch = 0, yv = 0, pv = 0, time = 0, shake = 0, hold = 0, abort = -1, side = -1, lastP = 0;
@@ -245,15 +246,14 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     renderer.shadowMap.autoUpdate = p < 0.36 || p > 0.6; renderer.render(scene, cam);
   }
 
-  // warm up shaders for things that start hidden
-  let raf = requestAnimationFrame(() => { hooks.onReady(); });
   return {
+    /** resolves once every shader is compiled, hidden parts included */ ready: warmUp(renderer, scene, cam),
     render, resize,
     setThrottle(n: number) { throttle = n; }, setHold(n: number) { hold = n; }, abort() { abort = 0; }, get aborting() { return abort >= 0; },
     select(id: ProjectId) { sel = id; const s = satList.find((x) => x.id === id); if (s) s.vy += 5; }, setHot(g: number, item = "") { hotGroup = g; hotItem = item; }, setGo(i: number, on: boolean) { goT[i] = on ? 1 : 0; },
     dragPort(dx: number, dy: number, on: boolean) { grab = on; if (!captured) { const u = unitsPerPx(); ox += dx * u; oy -= dy * u; dvx = dvy = 0; } },
     nudge(x: number, y: number) { if (!captured) { dvx = clamp(dvx + x, -2.4, 2.4); dvy = clamp(dvy + y, -2.4, 2.4); } }, undock() { captured = false; aligned = 0; ox = -1.35; oy = 1.1; dvx = dvy = 0; },
-    dispose() { cancelAnimationFrame(raf); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up);
+    dispose() { canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up);
       const seen = new Set<THREE.Texture>(); scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); const ms = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; for (const x of ms) { const t = (x as THREE.MeshStandardMaterial).map; if (t) seen.add(t); x.dispose(); } }); seen.forEach((t) => t.dispose()); eU.map.value.dispose(); env.dispose(); renderer.dispose(); },
   };
 }

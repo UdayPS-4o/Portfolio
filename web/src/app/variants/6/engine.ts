@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { PERSON } from "../_shared/content";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span } from "../_shared/kit";
-import { createReflections } from "../_shared/three";
+import { createReflections, warmUp } from "../_shared/three";
 import { BRASS, DARKSTEEL, RUBBER, STEEL, YEL, buildBag, strangerBag, type Bag, type Item } from "./bags";
 import { N, STOPS } from "./manifest";
 import { Kit, U, decal, patchReal, realMat, xrayMat, type Mat } from "./xray";
@@ -198,6 +198,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
 
   let curtainWas = false, shiftX = 0, shiftY = 0, first = true;
   const api = {
+    /** resolves once every shader is compiled */ compiled: warmUp(renderer, scene, cam),
     mode, lens,
     flash() { lampForce = 2.4; alarm = 1; o.thud("alarm"); },
     pick(stopI: number, id: string | null) { const b = bags[stopI]; pin(id && b ? b.items.find((i) => i.id === id) ?? null : null); },

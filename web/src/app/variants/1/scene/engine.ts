@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { clamp, createDprGovernor, createScrollTimeline, damp, lerp, smooth, startLoop } from "../../_shared/kit";
-import { createReflections } from "../../_shared/three";
+import { createReflections, warmUp } from "../../_shared/three";
 import { atom } from "./atom"; import { chip } from "./chip"; import { city } from "./city"; import { desk } from "./desk"; import { earth } from "./earth"; import { india } from "./india"; import { phone } from "./phone"; import { wire } from "./wire";
 import { EXP, HOLD, LAST, depthAt } from "../journey";
 import type { Ctx, World } from "./util";
 
 export type Frame = { depth: number; stop: number; progress: number; metres: number };
-export type Engine = { goTo(stop: number): void; select(stop: number, id: string): void; probe(stop: number): { id: string; x: number; y: number; s: number }[]; dispose(): void };
+export type Engine = { goTo(stop: number): void; select(stop: number, id: string): void; /** the first two worlds are compiled and moving */ ready: Promise<void>; probe(stop: number): { id: string; x: number; y: number; s: number }[]; dispose(): void };
 /** Where the reticle rests at each stop, in screen halves from the centre: [desktop x, y], phones use [0, MY]. */
 const OFF: [number, number][] = [[0.4, 0], [-0.32, 0.02], [0.32, 0], [-0.3, 0], [0.4, 0], [-0.32, 0], [0.32, 0], [-0.32, 0.02], [0.4, 0]];
 
@@ -79,11 +79,16 @@ export function createEngine(o: { canvas: HTMLCanvasElement; stage: HTMLElement;
   const pmv = (e: PointerEvent) => { px = (e.clientX / W) * 2 - 1; py = (e.clientY / H) * 2 - 1; if (down) { const w = aim(e), dx = e.clientX - lx, dy = e.clientY - ly; moved += Math.abs(dx) + Math.abs(dy); lx = e.clientX; ly = e.clientY; w?.move?.(ray, dx, dy); return; } if (e.pointerType === "touch" || e.target !== canvas || performance.now() - hv < 40) return; hv = performance.now(); canvas.style.cursor = aim(e)?.hover?.(ray) ?? "default"; };
   const pu = () => { if (!down) return; down = false; canvas.style.cursor = "grab"; worlds.forEach((w) => w?.up?.(moved)); };
   canvas.addEventListener("pointerdown", pd); window.addEventListener("pointermove", pmv, { passive: true }); window.addEventListener("pointerup", pu); window.addEventListener("pointercancel", pu);
-  const stop = startLoop(frame); let warm = 0; const idle = window.setInterval(() => { while (warm < 8 && worlds[warm]) warm++; if (warm >= 8) return clearInterval(idle); const w = get(warm); renderer.compile(w.scene, cam); }, 350);
+  // the world on screen and the next one are compiled before anything moves, the rest while the visitor looks around
+  let stop = () => {}, idle = 0, warm = 0, gone = false; const first = Math.min(LAST, Math.floor(depth + 1e-6));
+  const ready = Promise.all([first, Math.min(LAST, first + 1)].map((i) => warmUp(renderer, get(i).scene, cam))).then(() => {
+    if (gone) return; stop = startLoop(frame);
+    idle = window.setInterval(() => { while (warm < 8 && worlds[warm]) warm++; if (warm >= 8) return clearInterval(idle); const w = get(warm); renderer.compile(w.scene, cam); }, 350);
+  });
   return {
-    goTo: (s) => tl.goTo(HOLD(s)), select: (s, id) => get(s).select?.(id),
+    ready, goTo: (s) => tl.goTo(HOLD(s)), select: (s, id) => get(s).select?.(id),
     probe: (s) => { const w = setCam(s, layer(s)); return (w.probe?.() ?? []).map((q) => { v.copy(q.p).project(cam); return { id: q.id, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, s: q.s }; }); },
-    dispose() { stop(); clearInterval(idle); window.removeEventListener("resize", size); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pmv); window.removeEventListener("pointerup", pu); window.removeEventListener("pointercancel", pu);
+    dispose() { gone = true; stop(); clearInterval(idle); window.removeEventListener("resize", size); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pmv); window.removeEventListener("pointerup", pu); window.removeEventListener("pointercancel", pu);
       for (const w of worlds) w?.scene.traverse((m) => { const q = m as THREE.Mesh; q.geometry?.dispose(); for (const mt of ([] as THREE.Material[]).concat(q.material ?? [])) { for (const x of Object.values(mt)) if (x instanceof THREE.Texture) x.dispose(); mt.dispose(); } }); env.dispose(); renderer.dispose(); },
   };
 }
