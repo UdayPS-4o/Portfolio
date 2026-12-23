@@ -65,7 +65,10 @@ const Flow = ({ steps, at }: { steps: Step[]; at: number }) => (
         </li>
       ))}
     </ol>
-    <p>{steps[Math.min(at, steps.length - 1)].does}</p>
+    <p>
+      <b>{steps[Math.min(at, steps.length - 1)].name}.</b>{" "}
+      {steps[Math.min(at, steps.length - 1)].does}
+    </p>
   </div>
 );
 const FlowLong = ({ steps }: { steps: Step[] }) => (
@@ -222,6 +225,29 @@ const cards: Record<string, (t: CardTools) => Card> = {
         <p className={s.lit}>{SKILLS[Math.min(step, SKILLS.length - 1)].items.join(", ")}</p>
       </>
     ),
+    more: (
+      <>
+        {SKILLS.map((g) => (
+          <div key={g.id}>
+            <h3>{g.title}</h3>
+            <p>{g.items.join(", ")}</p>
+          </div>
+        ))}
+        <h3>Where I used them</h3>
+        <ul className={s.points}>
+          {ROLES.map((r) => (
+            <li key={r.id}>
+              <b>{r.company}.</b> {r.stack.join(", ")}
+            </li>
+          ))}
+          {PROJECTS.map((p) => (
+            <li key={p.id}>
+              <b>{p.short}.</b> {p.stack.join(", ")}
+            </li>
+          ))}
+        </ul>
+      </>
+    ),
   }),
   education: ({ step }) => ({
     title: EDUCATION.school,
@@ -320,6 +346,7 @@ function roleCard(stop: Stop, t: CardTools): Card {
     ),
     more: (
       <>
+        <Metrics list={r.metrics} />
         <h3>What I did</h3>
         <Points list={r.points} />
         <FlowLong steps={ROLE_FLOW[r.id]} />
@@ -344,6 +371,7 @@ function projectCard(stop: Stop, t: CardTools): Card {
     more: (
       <>
         <p>{p.summary}</p>
+        <Metrics list={[p.metric]} />
         <h3>What I did</h3>
         <Points list={p.points} />
         <FlowLong steps={PROJECT_FLOW[p.id]} />

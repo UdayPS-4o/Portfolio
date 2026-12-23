@@ -16,7 +16,7 @@ import { useSnap } from "../_shared/snap";
 import { card, details, type CardTools } from "./cards";
 import Menu from "./Menu";
 import type { Region, Scene3 } from "./scene";
-import { FRACTIONS, GAP, indexOf, LAST, STACK, STOPS } from "./stops";
+import { FRACTIONS, GAP, indexOf, LAST, LOW, STACK, STOPS } from "./stops";
 import s from "./v3.module.css";
 
 const FLIGHT = 1.35; // seconds of a direct flight from the menu
@@ -42,7 +42,9 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
     [reading, setReading] = useState<string | null>(null),
     [said, setSaid] = useState(""),
     [photo, setPhoto] = useState<string | null>(null);
-  const at = useRef(0);
+  const at = useRef(0),
+    focusTimer = useRef(0),
+    photoBox = useRef<HTMLDivElement>(null);
 
   /** Straight to a stop: the page jumps there while the camera makes one flight. */
   const go = useCallback((id: string) => {
@@ -53,7 +55,8 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
     if (to !== at.current) flight.current = { from: at.current, to, t: 0 };
     scrollTo({ top: FRACTIONS[to] * max, behavior: "instant" });
     // the reader asked for this section, so its heading takes the focus once it is there
-    setTimeout(
+    clearTimeout(focusTimer.current);
+    focusTimer.current = window.setTimeout(
       () => {
         const h = root.current?.querySelector<HTMLElement>(`[data-stop="${id}"] :is(h1, h2)`);
         if (!h || at.current !== to) return;
@@ -97,7 +100,8 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
     const stage = el.querySelector<HTMLElement>("[data-stage]")!,
       drop = el.querySelector<HTMLElement>("[data-drop]")!,
       visible = el.querySelector<HTMLElement>("[data-visible]")!;
-    const stacked = matchMedia(STACK);
+    const stacked = matchMedia(STACK),
+      low = matchMedia(LOW);
     let dead = false,
       last = -1,
       paper = "";
@@ -113,13 +117,14 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
           t = c.offsetTop,
           w = c.offsetWidth,
           items = q.chapter === "experience" || q.chapter === "projects";
-        const head = stacked.matches ? 58 : items ? 118 : 72;
+        const head = stacked.matches || low.matches ? 58 : items ? 118 : 72;
         let x0 = 24,
           x1 = W - 24,
           y0 = head,
           y1 = inView - 24;
-        if (stacked.matches || q.card === "bottom") y1 = t - 12;
-        else if (q.card === "left") x0 = l + w + 24;
+        const side = low.matches && q.card === "bottom" ? "left" : q.card;
+        if (stacked.matches || side === "bottom") y1 = t - 12;
+        else if (side === "left") x0 = l + w + 24;
         else x1 = l - 24;
         if (stacked.matches) {
           x0 = 8;
@@ -187,6 +192,14 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
       scene.current?.frame(dt, t, i, j, k);
     });
 
+    // Home and End make one flight, like the menu, instead of running past every stop
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if ((e.key !== "Home" && e.key !== "End") || document.querySelector("[data-snap-pause]")) return;
+      e.preventDefault();
+      go(STOPS[e.key === "Home" ? 0 : LAST].id);
+    };
+    addEventListener("keydown", onKey);
     const onResize = () => scene.current?.refit();
     addEventListener("resize", onResize);
     (async () => {
@@ -233,6 +246,8 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
       stop();
       page.style.backgroundColor = "";
       removeEventListener("resize", onResize);
+      removeEventListener("keydown", onKey);
+      clearTimeout(focusTimer.current);
       scene.current?.dispose();
       scene.current = null;
       snd.dispose();
@@ -265,9 +280,14 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
   }, [reading]);
   useEffect(() => {
     if (!photo) return;
+    const before = document.activeElement as HTMLElement | null;
+    photoBox.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => e.key === "Escape" && setPhoto(null);
     addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
+    return () => {
+      removeEventListener("keydown", key);
+      before?.focus({ preventScroll: true });
+    };
   }, [photo]);
 
   const toggleSound = () => {
@@ -341,7 +361,7 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
         </div>
       ))}
       {photo && (
-        <div className={s.photo} role="dialog" aria-label="A photo from the phone">
+        <div ref={photoBox} tabIndex={-1} data-snap-pause="" className={s.photo} role="dialog" aria-label="A photo from the phone">
           <i aria-hidden="true" />
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}

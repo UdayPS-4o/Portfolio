@@ -801,8 +801,7 @@
     display: none;
   }
   .words {
-    visibility: hidden;
-    opacity: 0;
+    display: none;
     flex-direction: column;
     gap: 0;
     padding: 4px 16px 90px;
@@ -810,14 +809,12 @@
     height: 100vh;
     overflow-y: auto;
     background: var(--ground);
-    transition: opacity 0.2s;
   }
   .menu[data-open] {
     background: var(--ground);
   }
   .menu[data-open] .words {
-    visibility: visible;
-    opacity: 1;
+    display: flex;
   }
   .words > li > button {
     font-size: 27px;
@@ -1117,6 +1114,12 @@
   }
 }
 /* a phone on its side: card beside the scene, as on a desk */
+@media (min-width: 480px) and (max-width: 1023px) {
+  .stop .cue {
+    position: static;
+    margin-top: 10px;
+  }
+}
 @media (max-width: 1023px) and (min-aspect-ratio: 115/100) {
   .stop:is([data-kind="about"], [data-kind="role"], [data-kind="project"], [data-kind="skills"], [data-kind="education"], [data-kind="contact"]) {
     width: 47vw;
@@ -1137,8 +1140,14 @@
     width: 46vw;
     right: auto;
   }
+  .stop[data-kind="intro"] {
+    width: 41vw;
+  }
   .stop h1 {
-    font-size: 38px;
+    font-size: 36px;
+  }
+  .stop .headline {
+    font-size: 17px;
   }
   .root .sound {
     left: auto;

@@ -133,7 +133,7 @@ export function orders(): Extra {
 
 /** The desktop program: the only thing with hard edges, and the only thing that never moves. */
 export function oldProgram(font: string): Extra {
-  const W = 4.7, H = 3.9, c = document.createElement("canvas"), px = 1024;
+  const W = 5.2, H = 4.3, c = document.createElement("canvas"), px = 1024;
   c.width = px;
   c.height = Math.round((px * H) / W);
   const g = c.getContext("2d")!, tex = new THREE.CanvasTexture(c);
@@ -169,9 +169,9 @@ export function oldProgram(font: string): Extra {
   };
   paint(-1);
   const side = new THREE.MeshStandardMaterial({ color: "#33403a", roughness: 0.8 }), face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 });
-  const box = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.9), [side, side, side, side, face, side]), group = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.8), [side, side, side, side, face, side]), group = new THREE.Group();
   box.castShadow = box.receiveShadow = true;
-  box.position.set(4.95, 2.05, 0);
+  box.position.set(4.1, 2.1, 0);
   group.add(box);
   return {
     group,

@@ -8,7 +8,7 @@ const { PI } = Math;
 
 /** Four boxes of one cabinet, one for each kind of work he does. The open one plays its scene. */
 export function about({ kit, sfx, step, calm }: Ctx): Station {
-  const { mats, add, box, cyl, mesh, canvas } = kit,
+  const { mats, add, box, mesh, canvas } = kit,
     g = new THREE.Group(),
     W = 6.7,
     H = 4.55,
@@ -53,18 +53,27 @@ export function about({ kit, sfx, step, calm }: Ctx): Station {
     return t;
   });
 
-  /* automation: a row of presses that act as one */
-  add(box(5.4, 0.3, 1.6, mats.steel, 0.08), cells[1].stage, 0, 0.32, 0.1);
+  /* automation: a web page with six buttons, and six pointers that click as one */
+  add(box(5.4, 3.3, 0.16, mats.cream, 0.08), cells[1].stage, 0, 2.05, -0.3);
+  add(box(5.4, 0.55, 0.2, mats.cobalt, 0.08), cells[1].stage, 0, 3.45, -0.26);
+  const arrow = new THREE.Shape([
+    [0, 0],
+    [0, -1],
+    [0.24, -0.78],
+    [0.4, -1.14],
+    [0.58, -1.06],
+    [0.42, -0.71],
+    [0.74, -0.68],
+  ].map(([x, y]) => new THREE.Vector2(x, y))),
+    arrowG = new THREE.ExtrudeGeometry(arrow, { depth: 0.14, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
   const presses = Array.from({ length: 6 }, (_, k) => {
-    const x = -2.25 + k * 0.9,
-      m = new THREE.Group();
-    add(m, cells[1].stage, x, 0, 0.1);
-    add(cyl(0.12, 0.12, 1.6, mats.chrome, 12), m, 0, 1.2, 0);
-    add(box(0.7, 0.5, 0.9, mats.tomato, 0.1), m, 0, 0.4, 0);
-    const b = add(box(0.55, 0.3, 0.6, mats.cream, 0.05), cells[1].stage, x, 0.62, 0.1);
+    const x = -1.7 + (k % 3) * 1.7,
+      y = 2.55 - Math.floor(k / 3) * 1.15;
+    const b = add(box(1.35, 0.7, 0.3, k % 2 ? mats.green : mats.tomato, 0.1), cells[1].stage, x, y, -0.1),
+      m = add(mesh(arrowG, mats.steel), cells[1].stage, x + 0.2, y - 0.02, 0.3);
+    m.scale.setScalar(0.74);
     return { m, b };
   });
-  add(box(5.6, 0.5, 1.2, mats.cobalt, 0.1), cells[1].stage, 0, 3.5, 0.1);
 
   /* reverse engineering: a sealed cube whose walls slide off */
   const core = new THREE.Group();
@@ -144,8 +153,8 @@ export function about({ kit, sfx, step, calm }: Ctx): Station {
       tiles.forEach((o, j) => o.scale.setScalar(Math.max(0.01, back(span(on(0), 0.06 + (j % 3) * 0.12 + (j > 2 ? 0.3 : 0), 0.3 + (j % 3) * 0.12 + (j > 2 ? 0.3 : 0))))));
       presses.forEach((o) => {
         const beat = k === 1 ? Math.pow(Math.max(0, Math.sin(t * 6)), 4) : 0;
-        o.m.position.y = 1.15 - beat * 0.62;
-        o.b.scale.y = 1 - beat * 0.3;
+        o.m.position.z = 0.5 - beat * 0.42;
+        o.b.scale.z = 1 - beat * 0.5;
       });
       const wide = k === 2 ? smooth(span(f, 0.12, 0.4)) * (1 - smooth(span(f, 0.85, 1))) : 0;
       shell.forEach((o) => o.s.position.copy(o.d).multiplyScalar(0.86 + wide * (o.d.z ? 0.9 : 1.05)));

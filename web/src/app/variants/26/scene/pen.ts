@@ -120,6 +120,11 @@ export function createPen(scene: THREE.Scene, sfx: (k: "pop" | "tick" | "thud" |
       sfx("whoosh");
       return true;
     },
+    /** The touch became a page scroll: take the started line away again. */
+    cancel() {
+      if (live) drop(strokes.splice(strokes.indexOf(live), 1)[0].mesh);
+      live = null;
+    },
     get drawing() {
       return !!live;
     },

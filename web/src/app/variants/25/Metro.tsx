@@ -38,7 +38,8 @@ export default function Metro({ font }: { font: string }) {
     jump = useRef<(i: number) => void>(() => {}),
     queued = useRef(false),
     nowRef = useRef(0),
-    toastTimer = useRef(0);
+    toastTimer = useRef(0),
+    copiedTimer = useRef(0);
   const [now, setNow] = useState(0),
     [step, setStep] = useState(0),
     [open, setOpen] = useState(-1),
@@ -54,13 +55,20 @@ export default function Metro({ font }: { font: string }) {
   const say = useCallback((text: string) => {
     setToast(text);
     clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(""), 2600);
+    toastTimer.current = window.setTimeout(() => setToast(""), 4000);
+  }, []);
+  /** The list folds away; the keyboard goes back to the button that opened it. */
+  const closeMenu = useCallback(() => {
+    const nav = root.current?.querySelector("nav"),
+      button = nav?.querySelector<HTMLElement>("[aria-expanded]");
+    if (nav?.contains(document.activeElement) && button?.offsetParent) button.focus({ preventScroll: true });
+    setMenu(false);
   }, []);
   const go = useCallback((i: number) => {
-    setMenu(false);
+    closeMenu();
     setOpen(-1);
     jump.current(i);
-  }, []);
+  }, [closeMenu]);
   const act = useCallback((n?: number) => {
     if (engine.current) engine.current.act(nowRef.current, n);
     else queued.current = true;
@@ -98,19 +106,34 @@ export default function Metro({ font }: { font: string }) {
             left: card.offsetLeft + card.offsetWidth + 18,
             right: innerWidth - 18,
             top: innerWidth < 1024 ? 64 : 92,
-            bottom: innerHeight - 22,
+            bottom: innerHeight - 58, // above the buttons in the lower right corner
           });
       });
     };
     measure();
-    const watch = new ResizeObserver(measure);
+    const watch = new ResizeObserver(() => {
+      measure();
+      drawn = ""; // the words of the map may have moved, so its little train is placed again
+    });
+    root.current?.querySelectorAll("nav > ol > li").forEach((li) => watch.observe(li));
     sections.current.forEach((el) => el?.firstElementChild && watch.observe(el.firstElementChild));
     addEventListener("resize", measure);
     void document.fonts.ready.then(measure);
 
     /* cards travel with the platform: out to the left, in from below */
     let current = 0;
+    const wrote: string[] = [];
+    let words: HTMLElement[] = [],
+      drawn = "",
+      settledAt = 0;
     const layout = (r: Ride) => {
+      // at rest nothing moves; the map keeps folding its items in and out for a moment after a new chapter
+      const key = `${r.from}|${r.to}|${r.e.toFixed(4)}|${innerWidth}`,
+        time = performance.now();
+      if (key !== drawn) {
+        drawn = key;
+        settledAt = time;
+      } else if (time - settledAt > 900) return;
       sections.current.forEach((el, i) => {
         if (!el) return;
         const leaving = i === r.from,
@@ -118,7 +141,9 @@ export default function Metro({ font }: { font: string }) {
         let k = 1;
         if (leaving) k = smooth(span(r.e, 0.03, 0.27));
         if (arriving) k = 1 - smooth(span(r.e, 0.7, 0.93));
-        if (leaving && arriving) k = 0;
+        const state = `${leaving}|${k.toFixed(4)}`;
+        if (wrote[i] === state) return;
+        wrote[i] = state;
         el.style.setProperty("--x", leaving && !reduced ? `${-k * 118}%` : "0%");
         el.style.setProperty("--y", arriving && !reduced ? `${k * 112}%` : "0%");
         el.style.visibility = k > 0.995 ? "hidden" : "visible";
@@ -131,13 +156,11 @@ export default function Metro({ font }: { font: string }) {
         setNow(n);
         setStep(0);
       }
-      const words = root.current?.querySelectorAll<HTMLElement>("[data-word]");
-      if (words && marker.current) {
-        const a = words[r.from],
-          b = words[r.to],
-          x = (w: HTMLElement) => w.offsetLeft + w.offsetWidth / 2,
-          e = smooth(r.e);
-        if (a && b) marker.current.style.transform = `translateX(${x(a) + (x(b) - x(a)) * e}px)`;
+      if (!words.length) words = [...(root.current?.querySelectorAll<HTMLElement>("[data-word]") ?? [])];
+      if (marker.current && words.length && innerWidth > 1023) {
+        const x = (w: HTMLElement) => w.offsetLeft + w.offsetWidth / 2,
+          a = x(words[r.from]);
+        marker.current.style.transform = `translateX(${a + (x(words[r.to]) - a) * smooth(r.e)}px)`;
       }
     };
 
@@ -224,10 +247,14 @@ export default function Metro({ font }: { font: string }) {
 
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setMenu(false);
+        closeMenu();
         setOpen(-1);
       }
       if ((e.target as HTMLElement)?.closest?.("input") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.key === "Home" || e.key === "End") && !(e.target as HTMLElement)?.closest?.("[role=dialog]")) {
+        e.preventDefault();
+        start(e.key === "End" ? LAST : 0);
+      }
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         const base = express ? express.to : nowRef.current;
@@ -246,8 +273,9 @@ export default function Metro({ font }: { font: string }) {
       engine.current = null;
       sd.dispose();
       clearTimeout(toastTimer.current);
+      clearTimeout(copiedTimer.current);
     };
-  }, [say]);
+  }, [say, closeMenu]);
 
   // moving on closes an open sheet
   useEffect(() => setOpen(-1), [now]);
@@ -264,7 +292,8 @@ export default function Metro({ font }: { font: string }) {
       if (!(await copyText(PERSON.email))) return;
       setCopied(true);
       sound.current?.tone(784, { dur: 0.3, gain: 0.2 });
-      setTimeout(() => setCopied(false), 1800);
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 3000);
     },
     time,
     visitor,

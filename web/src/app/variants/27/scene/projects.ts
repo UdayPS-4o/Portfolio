@@ -13,25 +13,25 @@ const HALF = Math.PI / 2;
 /* ---------------------------------------------------------------- chapter --- */
 export function projects(): StopScene {
   const root = new THREE.Group(),
-    word = createWord("PROJECTS", WORD_COLOURS.projects);
-  word.root.scale.set(1.35, 1.95, 1.5);
+    word = createWord("PROJECTS", WORD_COLOURS.projects, 2.15, 0.29);
+  word.root.scale.set(1.32, 1.4, 1.7);
   word.root.position.set(0, 0.03, 0.2);
   root.add(pressable(word.root, "word"));
   // the bigger sheet is folded into steps, the word stands on the middle one
   const steps = [0, 1, 2].map((i) => {
-    const m = prism([[-5.7, 0], [5.7, 0], [5.7, 0.34], [-5.7, 0.34]], 1.5, paper(["#4a64c9", "#3f58b8", "#354ca6"][i]), paper(["#5a75dc", "#4a64c9", "#3f58b8"][i]));
+    const m = prism([[-5.7, 0], [5.7, 0], [5.7, 0.34], [-5.7, 0.34]], 1.5, paper(["#8aa8ff", "#7897fb", "#6687f2"][i]), paper(["#a4bcff", "#8aa8ff", "#7897fb"][i]));
     root.add(m);
     return m;
   });
   return {
     root,
-    back: "#223185",
-    mat: { color: "#3f58b8", size: 13, ink: C.white, draw: (g, w, h) => {
+    back: "#2f5bdc",
+    mat: { color: "#6687f2", size: 13, ink: C.white, draw: (g, w, h) => {
       g.globalAlpha = 0.2;
       waves(g, w, h, 90, C.white, 5);
       g.globalAlpha = 1;
     } },
-    look: { az: 15, el: 16, y: 1.15 },
+    look: { az: 12, el: 15, y: 1.6 },
     update({ fold, run, t, still }) {
       steps.forEach((m, i) => {
         const k = popped(fold, i * 0.1, 0.45 + i * 0.1);
@@ -139,7 +139,7 @@ export function fieldops(): StopScene {
   const phoneTurn = group(0, 0, 0, phone);
   ledger.add(pressable(phoneTurn, "order"));
   // the old desktop screen behind it, untouched
-  const desk = group(-1.55, 0.05, -2.25);
+  const desk = group(0.05, 0.05, -2.45);
   const crt = sheet(
     rect(2.1, 1.45),
     print(2.1, 1.45, "#cfc7b2", (g, w, h) => {
@@ -160,7 +160,8 @@ export function fieldops(): StopScene {
   );
   const easel = sheet(rect(1.2, 1.2), paper("#b8ae95"), paper("#b8ae95"), 0.05);
   desk.add(crt, group(0, 1.2, -0.05, easel));
-  desk.rotation.y = 0.25;
+  desk.rotation.y = -0.1;
+  desk.scale.setScalar(1.18);
   root.add(desk);
   // the message, and the four-pointed star that reads it
   const bubble = group(0, 0, 0);
@@ -214,7 +215,7 @@ export function fieldops(): StopScene {
     } },
     look: { az: -20, el: 34, y: 1.15 },
     steps: [0, 0.8, 1.7, 2.2, 2.6],
-    update({ fold, run, t, still }) {
+    update({ fold, run, t, still, narrow }) {
       const on = part(fold, 0.7, 1);
       ledger.scale.y = Math.max(0.03, part(fold, 0, 0.3));
       const k = popped(fold, 0.3, 0.75);
@@ -231,206 +232,22 @@ export function fieldops(): StopScene {
       bubble.rotation.set(-0.12, 0.25, (1 - inn) * -0.7);
       bubble.scale.setScalar(Math.max(0.001, on * 1.02));
       const read = Math.sin(clamp((run - 0.75) / 0.95) * Math.PI);
-      star.position.set(-3.5, 2.55 + read * 0.25 + (still ? 0 : Math.sin(t * 1.7) * 0.04), 0.9);
+      star.position.set(-3.5, 2.75 + read * 0.25 + (still ? 0 : Math.sin(t * 1.7) * 0.04), 0.9);
       star.scale.setScalar(Math.max(0.001, 0.78 * popped(fold, 0.6, 0.95) * (1 + read * 0.35)));
       star.rotation.set(0, -0.3 + (still ? 0 : Math.sin(t * 0.9) * 0.45) + part(run, 0.75, 1.7) * Math.PI * 4, 0);
       row.position.set(-1.22, lerp(2.2, 0.36, away), lerp(-0.4, 0.72, away));
       row.scale.setScalar(Math.max(0.001, away));
       phone.position.y = 0.36 + Math.sin(clamp((run - 2.2) / 0.45) * Math.PI) * 0.28;
-      labels.wa.position.set(bubble.position.x, bubble.position.y + 1.24, bubble.position.z);
+      labels.wa.position.set(bubble.position.x, bubble.position.y + 1.36, bubble.position.z);
       labels.wa.userData.k = on;
-      labels.ai.position.set(-3.5, 3.42, 0.9);
+      labels.ai.position.set(-3.5, 3.66, 0.9);
       labels.ai.userData.k = on;
       labels.dbf.position.set(-1.75, 0.45, 2);
       labels.dbf.userData.k = on;
       labels.web.position.set(0.7, 3.2, -0.2);
       labels.web.userData.k = on;
-      labels.old.position.set(-1.6, 1.62, -2.25);
-      labels.old.userData.k = on * 0.9;
-    },
-  };
-}
-
-/* -------------------------------------------------------------------- ehr --- */
-/** An envelope: a middle panel and four pointed flaps that fold in, in order. */
-function envelope(w: number, h: number, out: string, side: string, inn: string, seal?: string) {
-  const g = new THREE.Group(),
-    o = paper(out),
-    n = paper(inn);
-  const mid = sheet(rect(w, h, -w / 2, -h / 2), n, o, 0.03);
-  g.add(mid);
-  const flap = (len: number, reach: number, x: number, y: number, turn: number, color = o) => {
-    const hinge = group(x, y, 0.02),
-      f = group(0, 0, 0, sheet([[-len / 2, 0], [len / 2, 0], [0.1, reach], [-0.1, reach]], n, color, 0.03));
-    hinge.rotation.z = turn;
-    hinge.add(f);
-    g.add(hinge);
-    return f;
-  };
-  const flaps = [flap(h, w * 0.53, -w / 2, 0, HALF, paper(side)), flap(h, w * 0.53, w / 2, 0, -HALF, paper(side)), flap(w, h * 0.62, 0, -h / 2, Math.PI), flap(w, h * 0.64, 0, h / 2, 0)];
-  if (seal) {
-    const s = sheet(Array.from({ length: 12 }, (_, i): Pt => [Math.cos((i / 12) * Math.PI * 2) * (i % 2 ? 0.24 : 0.29), Math.sin((i / 12) * Math.PI * 2) * (i % 2 ? 0.24 : 0.29)]), paper(seal), paper(seal), 0.04);
-    s.position.set(0, h * 0.62, -0.04);
-    flaps[3].add(s);
-  }
-  return {
-    g,
-    /** each value: 0 open and flat, 1 folded shut */
-    pose: (k: number[]) => flaps.forEach((f, i) => {
-      f.rotation.x = Math.PI * 0.985 * k[i];
-      f.position.z = i * 0.022 * k[i];
-    }),
-  };
-}
-function envelopeCreases(g: CanvasRenderingContext2D, w: number, h: number, ew: number, eh: number, color: string) {
-  g.strokeStyle = color;
-  g.lineWidth = 4;
-  const cx = w / 2,
-    cy = h / 2,
-    a = ew * 50,
-    b = eh * 50;
-  g.setLineDash([14, 8]);
-  g.strokeRect(cx - a, cy - b, a * 2, b * 2);
-  g.setLineDash([]);
-  g.beginPath();
-  g.moveTo(cx - a, cy - b);
-  g.lineTo(cx, cy - b * 2.28);
-  g.lineTo(cx + a, cy - b);
-  g.lineTo(cx + a * 2.06, cy);
-  g.lineTo(cx + a, cy + b);
-  g.lineTo(cx, cy + b * 2.24);
-  g.lineTo(cx - a, cy + b);
-  g.lineTo(cx - a * 2.06, cy);
-  g.closePath();
-  g.stroke();
-}
-export function ehr(): StopScene {
-  const root = new THREE.Group(),
-    W = 2.5,
-    H = 1.7;
-  const sealed = envelope(W, H, C.white, "#e6dcc6", "#cfe0f2", C.vermilion),
-    a = group(-2.35, 0.05, 0.1, sealed.g);
-  root.add(pressable(a, "book"));
-  const copy = envelope(W, H, C.mustard, "#dd9f22", "#fff1cc"),
-    b = group(1.75, 0.05, 0.45, copy.g);
-  root.add(pressable(b, "book"));
-  // tracing paper takes the pattern from one to the other
-  const traceMat = print(4.6, 3.9, "#f4fbff", (g, w, h) => {
-    envelopeCreases(g, w, h, W * 0.86, H * 0.86, C.vermilion);
-    ["Watch", "Decode", "Wrap"].forEach((s, i) => write(g, s, [26, w - 26, w / 2][i], [40, 40, h - 14][i], 30, { color: "#b93b27", align: (["left", "right", "center"] as const)[i] }));
-  });
-  traceMat.transparent = true;
-  traceMat.opacity = 0.74;
-  traceMat.depthWrite = false;
-  const trace = sheet(rect(4.6, 3.9, -2.3, -1.95), traceMat, traceMat, 0.01);
-  trace.renderOrder = 4;
-  trace.castShadow = false;
-  root.add(trace);
-  // what comes out of the copy: a patient and a booked day
-  const patient = group(0, 0, 0, sheet(
-    rect(1.7, 1.15),
-    print(1.7, 1.15, C.white, (g, w) => {
-      g.fillStyle = C.leaf;
-      g.fillRect(0, 0, w, 34);
-      write(g, "Patient", 12, 26, 24, { color: C.white, font: "head" });
-      g.fillStyle = "#cfe0f2";
-      g.fillRect(14, 46, 44, 54);
-      g.fillStyle = C.indigo;
-      g.beginPath();
-      g.arc(36, 64, 11, 0, 7);
-      g.fill();
-      g.beginPath();
-      g.arc(36, 100, 20, Math.PI, 0);
-      g.fill();
-      g.fillStyle = "#c9c2b1";
-      for (const [y, l] of [[50, 84], [66, 66], [82, 76]]) g.fillRect(70, y, l, 9);
-    }),
-    paper(C.leaf),
-    0.05,
-  ));
-  const day = group(0, 0, 0, sheet(
-    rect(1.75, 1.7),
-    print(1.75, 1.7, C.white, (g, w) => {
-      g.fillStyle = C.vermilion;
-      g.fillRect(0, 0, w, 40);
-      write(g, "Appointment", 12, 29, 25, { color: C.white, font: "head", max: 150 });
-      g.strokeStyle = "#b9b29f";
-      g.lineWidth = 2;
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) g.strokeRect(13 + c * 30, 50 + r * 28, 30, 28);
-      g.fillStyle = C.leaf;
-      g.fillRect(13 + 3 * 30, 50 + 2 * 28, 30, 28);
-      g.strokeStyle = C.white;
-      g.lineWidth = 5;
-      g.beginPath();
-      g.moveTo(109, 121);
-      g.lineTo(116, 128);
-      g.lineTo(128, 113);
-      g.stroke();
-    }),
-    paper(C.vermilion),
-    0.05,
-  ));
-  root.add(patient, day);
-  const labels = {
-    closed: tag("Closed web app"),
-    api: tag("API wrapper", C.mustard),
-    p: tag("Patient created", C.leaf, C.white),
-    d: tag("Appointment booked", C.leaf, C.white),
-  };
-  root.add(...Object.values(labels));
-  return {
-    root,
-    back: "#2f8f9b",
-    mat: { color: "#d8ecec", size: 8.6, draw: (g, w, h) => {
-      // the same pattern twice: the one that was studied, and the copy
-      for (const [x, y] of [[-2.35, 0.1], [1.75, 0.45]]) {
-        g.save();
-        g.translate(x * 100, y * 100);
-        envelopeCreases(g, w, h, 2.5, 1.7, "rgba(47,143,155,.8)");
-        g.restore();
-      }
-    } },
-    look: { az: 8, el: 47, y: 0.8 },
-    steps: [0, 0.7, 1.7, 2.6, 3.2],
-    update({ fold, run, t, still }) {
-      const on = part(fold, 0.7, 1);
-      // the original only leans up; it stays shut
-      const lean = popped(fold, 0.1, 0.7);
-      a.rotation.set(-HALF + 0.42 * lean, 0, 0.16);
-      a.position.y = 0.05 + 0.34 * lean;
-      sealed.pose([0, 1, 2, 3].map((i) => part(fold, 0.1 + i * 0.12, 0.45 + i * 0.14)));
-      // tracing paper: over the envelope, then across, then gone into the copy
-      const over = part(run, 0, 0.6),
-        cross = part(run, 1.1, 1.75),
-        gone = part(run, 1.75, 2.05);
-      trace.visible = run < 2.05 && fold > 0.6;
-      trace.position.set(lerp(-2.35, 1.75, cross), lerp(3.2, 0.95, over) + Math.sin(cross * Math.PI) * 1.4 - gone * 0.75, lerp(0.1, 0.45, cross));
-      trace.rotation.set(-HALF + 0.42 * (1 - cross), 0, 0.16 * (1 - cross));
-      trace.scale.setScalar(on * lerp(0.6, 0.98, over));
-      // the copy folds along the same lines, but its top stays open
-      const from = run < 1.75 ? 0 : 1;
-      copy.pose([0, 1, 2, 3].map((i) => (i === 3 ? 0 : from * part(run, 1.85 + i * 0.2, 2.35 + i * 0.2)) * part(fold, 0.4, 0.9)));
-      const rise = part(run, 1.8, 2.3) * on;
-      b.rotation.set(-HALF + 0.95 * rise, 0, -0.05);
-      b.position.y = 0.05 + 0.72 * rise;
-      b.visible = fold > 0.02;
-      const u = spring((run - 2.55) / 0.6) * on,
-        v = spring((run - 3.1) / 0.6) * on;
-      patient.visible = u > 0.01;
-      day.visible = v > 0.01;
-      const sway = still ? 0 : Math.sin(t * 1.2) * 0.03;
-      patient.position.set(1.15, lerp(0.5, 1.55, u), -0.5);
-      patient.rotation.set(-0.32, 0.12, 0.16 + sway);
-      day.position.set(2.75, lerp(0.4, 1.45, v), -0.9);
-      day.rotation.set(-0.32, -0.12, -0.12 - sway);
-      labels.closed.position.set(-2.35, 1.3, -0.55);
-      labels.closed.userData.k = on;
-      labels.api.position.set(1.75, 0.5, 1.45);
-      labels.api.userData.k = on;
-      labels.p.position.set(0.75, 2.75, -0.8);
-      labels.p.userData.k = u;
-      labels.d.position.set(2.7, 3.2, -1.1);
-      labels.d.userData.k = v;
+      labels.old.position.set(0.05, 1.85, -2.45);
+      labels.old.userData.k = narrow ? 0 : on * 0.9;
     },
   };
 }
@@ -626,7 +443,7 @@ export function ticketing(): StopScene {
     } },
     look: { az: 0, el: 29, y: 1.35 },
     steps: [0, 0.35, 1.2, 1.9, 2.6],
-    update({ fold, run, t, still }) {
+    update({ fold, run, t, still, narrow }) {
       const press = Math.sin(clamp(run / 0.35) * Math.PI);
       pad.scale.set(1, Math.max(0.01, popped(fold, 0.1, 0.6)) * (1 - press * 0.45), 1);
       stand(monitor, popped(fold, 0.15, 0.65), -0.1);
@@ -667,7 +484,7 @@ export function ticketing(): StopScene {
       }
       top.instanceMatrix.needsUpdate = under.instanceMatrix.needsUpdate = seats.instanceMatrix.needsUpdate = true;
       labels.a.position.set(-2.1, 0.55 + fly * 0.2, 2.6);
-      labels.a.userData.k = part(fold, 0.8, 1);
+      labels.a.userData.k = narrow ? 0 : part(fold, 0.8, 1);
     },
   };
 }
@@ -746,7 +563,7 @@ export function copytrading(): StopScene {
   });
   return {
     root,
-    back: "#f2ad33",
+    back: "#b9a8ea",
     mat: { color: "#fff6e0", size: 8.8, draw: (g, w, h) => {
       g.strokeStyle = C.leaf;
       g.lineWidth = 6;

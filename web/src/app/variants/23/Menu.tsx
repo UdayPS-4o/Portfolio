@@ -1,6 +1,7 @@
 "use client";
 /* The menu is a line too: it runs under the words and loops around the one you are at. */
 import { useEffect, useRef, useState } from "react";
+import { PERSON } from "../_shared/content";
 import { CHAPTERS } from "../_shared/story";
 import type { Stop } from "./stops";
 import s from "./oneline.module.css";
@@ -67,6 +68,9 @@ export default function Menu({ stop, go, sound, toggleSound }: Props) {
       {sound ? "Sound on" : "Sound off"}
     </button>
   );
+  const resume = (
+    <a className={s.resume} href={PERSON.resume} target="_blank" rel="noreferrer">Résumé</a>
+  );
   return (
     <>
       <nav className={s.menu} aria-label="Sections" ref={bar}>
@@ -76,6 +80,7 @@ export default function Menu({ stop, go, sound, toggleSound }: Props) {
             <li key={c.id}>{link(c.id, c.title, true)}</li>
           ))}
         </ul>
+        {resume}
         {voice}
         {here.items.length > 0 && (
           <ul className={s.sub} aria-label={here.title}>
@@ -93,6 +98,7 @@ export default function Menu({ stop, go, sound, toggleSound }: Props) {
           </span>
           <b>{open ? "Close" : "Menu"}</b>
         </button>
+        {resume}
       </div>
       <nav id="all-sections" className={s.all} aria-label="All sections" data-open={open || undefined} data-snap-pause={open ? "" : undefined} inert={!open}>
         <ul>

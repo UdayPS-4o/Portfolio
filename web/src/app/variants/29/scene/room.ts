@@ -12,6 +12,7 @@ export type Room = {
   pose: (s: number, n: number, t: number) => void;
   /** something to pick up and put down: at the nearest spot, run `n` goes on from second `s` */
   grab?: { mesh: THREE.Object3D; lift: number; s: number; spots: { x: number; z: number }[] };
+  /** told when the window becomes an upright phone, or stops being one */ narrow?: (yes: boolean) => void;
   /** sounds on the way: second and pitch */ notes?: [number, number][];
 };
 

@@ -90,7 +90,7 @@ export class Geo {
     return this.put(g, c, x, y, z, rx, ry, rz);
   }
   /** Marker lettering as a solid, centred on x. */
-  text(t: string, size: number, d: number, c: string, x = 0, y = 0, z = 0) {
+  text(t: string, size: number, d: number, c: string, x = 0, y = 0, z = 0, tall = 1) {
     const g = new TextGeometry(t, {
       font,
       size,
@@ -104,6 +104,7 @@ export class Geo {
     g.computeBoundingBox();
     const b = g.boundingBox!;
     g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -d / 2);
+    if (tall !== 1) g.scale(1, tall, 1);
     return this.put(g, c, x, y, z);
   }
   build() {
@@ -326,21 +327,33 @@ export function panel(w: number, h: number, ppu: number, paint: Paint): Panel {
   };
   return m;
 }
+/** Writes hand lettering, but every number in the text font: the marker's digits look too much like letters. */
+export function lettered(c: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, f: Fonts, align: "left" | "center" = "center") {
+  const runs = text.split(/([<+]?\d[\d,.]*[k+%]*)/).filter(Boolean),
+    set = (t: string) => (c.font = /\d/.test(t) ? `700 ${px * 0.86}px ${f.text}` : `400 ${px}px ${f.hand}`),
+    wide = runs.map((t) => (set(t), c.measureText(t).width)),
+    total = wide.reduce((a, b) => a + b, 0);
+  let at = align === "center" ? x - total / 2 : x;
+  c.textAlign = "left";
+  runs.forEach((t, i) => {
+    set(t);
+    c.fillText(t, at, y);
+    at += wide[i];
+  });
+  return total;
+}
 /** Hand-lettered words. `size` is the height of the letters' line in scene units. */
 export function words(text: string, size: number, color: string, f: Fonts, stretch = 1): Panel {
   const lines = text.split("\n"),
     px = 96,
     probe = document.createElement("canvas").getContext("2d")!;
-  probe.font = `400 ${px}px ${f.hand}`;
-  const w = Math.max(...lines.map((l) => probe.measureText(l).width)) + px * 0.3,
+  const w = Math.max(...lines.map((l) => lettered(probe, l, 0, 0, px, f, "left"))) + px * 0.3,
     h = px * 0.98 * lines.length + px * 0.2,
     k = size / px;
   const m = panel(w * k, h * k, 1 / k, (c, W) => {
-    c.font = `400 ${px}px ${f.hand}`;
     c.fillStyle = color;
-    c.textAlign = "center";
     c.textBaseline = "middle";
-    lines.forEach((l, i) => c.fillText(l, W / 2, px * (0.58 + i * 0.98)));
+    lines.forEach((l, i) => lettered(c, l, W / 2, px * (0.58 + i * 0.98), px, f));
   });
   m.scale.y = stretch;
   return m;

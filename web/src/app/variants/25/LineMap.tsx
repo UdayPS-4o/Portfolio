@@ -1,4 +1,5 @@
 import type { CSSProperties, RefObject } from "react";
+import { PERSON } from "../_shared/content";
 import { CHAPTERS } from "../_shared/story";
 import { LINE, STOPS, stopOf } from "./stops";
 import s from "./metro.module.css";
@@ -74,6 +75,15 @@ export function LineMap({
           </li>
         </ol>
       </nav>
+      <a
+        className={s.resume}
+        data-open={open || undefined}
+        href={PERSON.resume}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Résumé
+      </a>
       <button
         type="button"
         className={s.sound}

@@ -49,6 +49,10 @@ export function atom(ctx: Ctx, maps: Globe): World {
       plate.traverse((m) => {
         const q = m as THREE.Mesh;
         q.geometry?.dispose();
+        const face = q.material as THREE.MeshBasicMaterial | undefined;
+        if (!face?.map) return; // plain colours are shared with other things
+        face.map.dispose();
+        face.dispose();
       });
     }
     plate = sign(ctx, `Indore ${now}`, { h: 0.42, bg: CREAM });
@@ -118,7 +122,7 @@ export function atom(ctx: Ctx, maps: Globe): World {
       }
       spin.rotation.y = (-INDORE[0] * Math.PI) / 180 + Math.sin(t * 0.35) * 0.16;
       for (const l of links) {
-        if (!l.g.userData.hot) l.swing += dt * 0.55; // an electron waits while you point at it
+        if (!l.g.userData.hot && !ctx.reduced) l.swing += dt * 0.55; // an electron waits while you point at it
         const a = l.at + Math.sin(l.swing) * 0.24; // it swings to and fro, so that no name ever covers another
         l.g.position.set(Math.cos(a) * l.r, Math.sin(a) * l.r, 0).applyEuler(l.e);
         to.copy(cam.quaternion);

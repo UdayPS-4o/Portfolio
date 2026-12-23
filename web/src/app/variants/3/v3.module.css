@@ -832,6 +832,12 @@
     padding: 15px 20px 18px;
   }
 }
+/* a low laptop window: the numbers of About are in its sheet, so the card stays clear of the corner */
+@media (max-height: 700px) and (min-width: 861px) {
+  [data-stop="about"] .metrics {
+    display: none;
+  }
+}
 @media (max-width: 1120px) {
   .root .home {
     display: none;
@@ -962,7 +968,7 @@
     font-size: 15px;
   }
   .place {
-    font-size: 14px;
+    font-size: 15px;
   }
   .root .card .title {
     font-size: 26px;
@@ -989,7 +995,7 @@
     font-size: 22px;
   }
   .metrics dt {
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.2;
   }
   .flow {
@@ -1131,17 +1137,31 @@
     grid-template-columns: 1fr;
   }
 }
+/* Contact on a phone: two columns, so the ringing phone above gets the room */
+@media (max-width: 860px) and (min-width: 380px) and (min-height: 521px), (max-aspect-ratio: 1/1) and (min-width: 380px) {
+  .links {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 14px;
+  }
+  .links li > span:first-child {
+    display: none; /* the values say what they are */
+  }
+  .links li {
+    min-height: 44px;
+  }
+}
 /* a phone on its side: the card keeps its side and scrolls */
 @media (max-height: 520px) and (min-aspect-ratio: 1001/1000) {
   .card {
     top: 62px;
-    bottom: calc(10px + var(--bars));
+    bottom: auto;
     translate: none;
     width: 44%;
     left: 10px;
     right: auto;
-    max-height: none;
-    padding: 12px 16px;
+    max-height: calc(100% - var(--bars) - 72px);
+    padding: 12px 16px 14px;
     overflow-y: auto;
     display: block;
     font-size: 15px;
@@ -1149,20 +1169,113 @@
   .right {
     left: auto;
     right: 10px;
-    bottom: calc(58px + var(--bars));
+    max-height: calc(100% - var(--bars) - 120px);
   }
-  .bottom {
-    width: auto;
-    right: 170px;
-    top: auto;
-    max-height: 46%;
+  .root .card .title {
+    font-size: 26px !important;
+  }
+  .card .line {
+    font-size: 15px;
+    line-height: 1.34;
+    margin-top: 5px !important;
+  }
+  .meta {
+    margin-top: 3px !important;
+    line-height: 1.34;
+  }
+  .metrics {
+    margin-top: 7px !important;
+  }
+  .metrics dd {
+    font-size: 22px;
+  }
+  .metrics dt {
+    line-height: 1.2;
+  }
+  /* a low screen holds the short version; the "Read more" sheet has all of it */
+  .flow,
+  .can,
+  .card > .sub,
+  .right > .line,
+  .left:not(.hero) > .line,
+  [data-stop="about"] .metrics {
+    display: none;
+  }
+  [data-stop="about"] > .line {
+    display: block;
+  }
+  .row,
+  .bottom .row,
+  .bottom .index {
+    margin-top: 10px !important;
+  }
+  .root .button {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+  .index {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .index li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .root .index button {
+    min-height: 48px;
+    padding: 6px 12px 7px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .root .tabs button {
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: 11px;
+    background: var(--tint);
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .root .tabs button[aria-pressed="true"] {
+    background: var(--dark);
+    color: #fff;
+  }
+  .skills > div:not([data-active]),
+  .skills .sub {
+    display: none;
+  }
+  .root .mail {
+    margin-top: 4px;
+    font-size: 25px;
+  }
+  .links {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 14px;
+    margin-top: 8px !important;
+  }
+  .links li > span:first-child {
+    display: none; /* the values say what they are */
+  }
+  .links li {
+    min-height: 40px;
+  }
+  .root .links a {
+    padding: 10px 0;
+  }
+  [data-stop="education"].bottom {
+    display: block;
   }
   .hero {
     left: 20px;
     padding: 0;
+    overflow: visible;
   }
   .root .name {
-    font-size: 42px;
+    font-size: 40px;
   }
   .headline {
     font-size: 17px;
@@ -1171,13 +1284,14 @@
   .hero .row {
     margin-top: 10px;
   }
-  .labels > div {
-    font-size: 13px;
+  .root .hero .button {
+    min-height: 44px;
+    padding: 0 16px;
   }
 }
 @media (max-width: 480px) {
   .labels > div {
-    font-size: 14px;
+    font-size: 15px;
     padding: 4px 9px 5px;
   }
 }

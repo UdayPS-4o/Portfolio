@@ -8,7 +8,7 @@ import type { Build } from "../types";
 const L = 6.4,
   H = 3.7,
   W = 3.2;
-type Room = { group: THREE.Group; play: (t: number, open: number) => void };
+type Room = { group: THREE.Group; play: (t: number) => void };
 
 /** Two containers side by side per floor, bright inside, name of the skill on the top rail. */
 function shell(kit: Kit, col: string, inner: string, title: string) {
@@ -72,7 +72,10 @@ function automation(kit: Kit): Room {
   const geo = kit.bake([
     { box: [0.5, 0.42, 0.08], at: [0, 0, 0.04], col: "#ffffff", r: 0.03 },
     { box: [0.5, 0.1, 0.02], at: [0, 0.16, 0.085], col: C.orange, r: 0.01 },
-    { box: [0.5, 0.42, 0.06], at: [0, 0, -0.03], col: C.orange, r: 0.03 },
+    // the back of every tile: done
+    { box: [0.5, 0.42, 0.06], at: [0, 0, -0.03], col: C.green, r: 0.03 },
+    { box: [0.08, 0.16, 0.03], at: [0.1, -0.04, -0.07], rot: [0, 0, 0.75], col: "#ffffff", r: 0.01 },
+    { box: [0.08, 0.28, 0.03], at: [-0.04, 0.01, -0.07], rot: [0, 0, -0.65], col: "#ffffff", r: 0.01 },
   ]);
   const n = 9 * 5,
     tiles = kit.instanced(geo, n),
@@ -184,7 +187,10 @@ export const buildAbout: Build = ({ kit, replay }) => {
   const group = new THREE.Group();
   const rooms = [product(kit), automation(kit), reverse(kit), agents(kit)];
   const pull = [0, 0, 0, 0],
-    clock = [0, 0, 0, 0];
+    clock = [5, 6, 7, 8]; // every room starts out finished
+  const DONE = 5,
+    AGAIN = 11,
+    BACK = 0.8;
   let chosen = 0,
     asked = false;
   rooms.forEach((r, i) => {
@@ -203,16 +209,19 @@ export const buildAbout: Build = ({ kit, replay }) => {
     steps: [],
     dur: 30,
     rest: 0,
+    loops: true,
     labels: [],
     run: (c) => choose(c ?? (chosen + 1) % 4),
-    update({ dt, u, reduced }) {
+    update({ dt, reduced }) {
       rooms.forEach((r, i) => {
         // every room works; the chosen one rolls out and starts over
         const out = asked && i === chosen ? 1 : 0;
         pull[i] = reduced ? out : damp(pull[i], out, 6, dt);
         r.group.position.z = pull[i] * 1.7;
-        clock[i] = reduced ? 5 : u < dt * 1.5 && !asked ? 0 : clock[i] + dt;
-        r.play(clock[i], pull[i]);
+        clock[i] = reduced ? DONE : clock[i] + dt;
+        if (clock[i] > AGAIN + BACK) clock[i] = 0;
+        // before a room starts over it runs back to its beginning, so nothing jumps
+        r.play(clock[i] < AGAIN ? clock[i] : AGAIN * (1 - (clock[i] - AGAIN) / BACK));
       });
     },
     hits: rooms.map((r, i) => ({ mesh: r.group, tap: () => choose(i) })),

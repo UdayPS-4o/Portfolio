@@ -26,17 +26,18 @@ export type Cam = {
   /** size of the view that has to fit */ w: number;
   h: number;
 };
-export type Tick = { t: number; dt: number; on: boolean };
+export type Tick = { t: number; dt: number };
 export type Stop = {
   crowd: Formation;
   cam: Cam;
-  /** ground colour */ ground: string;
   /** path of the one who walks the other way */ rogue?: { reach: number; z: number };
   update?: (k: Tick) => void;
   /** What the button does. Returns a line for the visitor. */
   act?: (choice?: number) => string | void;
   /** What one person in the crowd stands for. */
   who: (index: number) => string;
+  /** Tapping that person does something of its own. */
+  tap?: (index: number) => void;
 };
 export type Build = (kit: Kit, root: THREE.Group) => Stop;
 export type Kit = ReturnType<typeof createKit>;

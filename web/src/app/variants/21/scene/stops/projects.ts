@@ -37,7 +37,6 @@ export const projects: Build = (kit, root) => {
     time = 0;
   return {
     crowd,
-    ground: C.butter,
     cam: { at: [0, 1.5, 0.6], az: 0.2, el: 0.78, w: kit.portrait ? 91 : 82, h: deep * 2 * 0.72 + 11 },
     rogue: { reach: 46, z: deep + 6 },
     update({ t }) {

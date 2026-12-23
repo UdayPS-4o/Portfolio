@@ -89,12 +89,16 @@
 /* ------------------------------------------------------------- the menu --- */
 .menu {
   position: fixed;
-  left: 22px;
-  top: 20px;
+  left: 12px;
+  top: 12px;
   z-index: 5;
-  width: 170px;
-  color: var(--label);
-  transition: color 0.5s;
+  width: 192px;
+  padding: 7px 6px 7px 13px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 14px 20px 12px 24px / 20px 12px 22px 14px;
+  box-shadow: 0 10px 22px -12px rgb(19 36 72 / 0.4);
 }
 .menu ul ul,
 .barList ul ul {
@@ -118,6 +122,9 @@
   min-height: 27px;
   font-size: 21px;
 }
+.menu button[aria-current] {
+  color: var(--blue);
+}
 .menu ul ul button[aria-current] {
   text-decoration: underline;
   text-decoration-thickness: 3px;
@@ -139,10 +146,6 @@
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   transition: stroke-dashoffset 0.4s;
-}
-.root[data-board="blue"] .check,
-.root[data-board="red"] .check {
-  stroke: #ffc835;
 }
 [data-past] .check {
   stroke-dashoffset: 0;
@@ -173,10 +176,6 @@
     stroke-dashoffset: 0;
   }
 }
-.root[data-board="blue"] .ring,
-.root[data-board="red"] .ring {
-  stroke: #ffc835;
-}
 .bar {
   display: none;
 }
@@ -185,10 +184,10 @@
 .card {
   position: absolute;
   right: 26px;
-  top: 50%;
-  width: 404px;
-  max-height: calc(100% - 28px);
-  padding: 24px 26px 20px;
+  top: calc(50% - 18px);
+  width: 408px;
+  max-height: calc(100% - 76px);
+  padding: 22px 26px 17px;
   background: var(--paper);
   border: 3px solid var(--ink);
   border-radius: var(--wob);
@@ -277,9 +276,9 @@
 .flow li::before {
   content: attr(data-n);
   position: absolute;
-  left: 9px;
-  top: 2px;
-  font: 400 21px/1.1 var(--hand), cursive;
+  left: 11px;
+  top: 3px;
+  font: 700 16px/1.25 var(--text), sans-serif;
   color: var(--blue);
 }
 .flow b {
@@ -302,7 +301,7 @@
   gap: 6px;
 }
 .numbers b {
-  font: 400 31px/1 var(--hand), cursive;
+  font: 700 27px/1.1 var(--text), sans-serif;
   color: var(--red);
 }
 .actions {
@@ -345,11 +344,11 @@
   color: #45536f;
 }
 .lead {
-  margin: 6px 0 8px !important;
-  font-size: 16px;
+  margin: 4px 0 6px !important;
+  font-size: 15px;
 }
 .can li {
-  padding: 5px 10px;
+  padding: 4px 10px 5px;
   border-radius: 10px;
   transition: background 0.3s;
 }
@@ -493,6 +492,32 @@
   display: grid;
   grid-template-columns: 180px 1fr;
 }
+.card .years {
+  gap: 0;
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.years em {
+  font-style: normal;
+}
+.card .years em {
+  display: none;
+}
+.card .years li {
+  grid-template-columns: 148px 1fr;
+  padding: 2px 0 2px 10px;
+  border-left: 6px solid #2467f0;
+  line-height: 1.28;
+}
+.card .years li + li {
+  margin-top: 5px;
+}
+.card .years li[data-k="study"] {
+  border-left-color: #ff8427;
+}
+.card .years li[data-k="project"] {
+  border-left-color: #ffc835;
+}
 
 /* ------------------------------------------------- first screen, chapters --- */
 .hero {
@@ -561,7 +586,7 @@
   font: 400 110px/1 var(--hand), cursive;
 }
 .chapter > p {
-  max-width: 760px;
+  max-width: 960px;
   font-size: 22px;
   line-height: 1.35;
 }
@@ -596,6 +621,10 @@
 }
 .chapter li span {
   font-size: 15px;
+}
+.chapter li span i {
+  display: block;
+  font-style: normal;
 }
 .wall {
   position: absolute;
@@ -665,7 +694,7 @@
   margin-top: 10px !important;
 }
 .time b {
-  font: 400 34px/1 var(--hand), cursive;
+  font: 700 28px/1.1 var(--text), sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--red);
   margin-right: 4px;
@@ -776,6 +805,12 @@
   .hint {
     display: none;
   }
+  .can li:not([data-now]) p {
+    display: none;
+  }
+  .card .years {
+    display: none;
+  }
 }
 
 /* ------------------------------------- narrow, upright and small windows --- */
@@ -784,7 +819,8 @@
   .toolsWord,
   .pens,
   .sound,
-  .hint {
+  .hint,
+  .card .years {
     display: none;
   }
   .bar {
@@ -940,7 +976,7 @@
     right: 12px;
   }
   .numbers b {
-    font-size: 27px;
+    font-size: 23px;
   }
 }
 /* short cards: only the step that is happening */
@@ -1016,7 +1052,7 @@
     gap: 0 16px;
   }
   .numbers b {
-    font-size: 25px;
+    font-size: 22px;
   }
   .actions {
     margin-top: 9px;
@@ -1105,7 +1141,7 @@
     margin-top: 4px !important;
   }
   .time b {
-    font-size: 26px;
+    font-size: 23px;
   }
   .sheet {
     left: 0;
@@ -1132,6 +1168,66 @@
     bottom: auto;
     width: max-content;
     font-size: 16px;
+  }
+}
+
+/* a phone on its side: a short card that ends above the site switcher */
+@media (max-height: 519px) and (min-aspect-ratio: 95/100) {
+  .card,
+  .stop[data-on] .card {
+    top: 54px;
+    max-height: calc(100% - 108px);
+    padding: 10px 16px 10px;
+    transform: none;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 29px;
+  }
+  .role {
+    font-size: 15px;
+  }
+  .tabs {
+    margin: 0 0 6px;
+  }
+  .tabs button {
+    min-height: 44px;
+  }
+  .actions {
+    margin-top: 8px;
+  }
+  .card .numbers,
+  .card .can p,
+  .sub,
+  .wide,
+  .links li > span {
+    display: none;
+  }
+  .slim {
+    display: inline;
+  }
+  .links {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr;
+  }
+  .links a {
+    line-height: 44px;
+  }
+  .mail {
+    margin: 4px 0 0;
+  }
+  .time {
+    margin-top: 2px !important;
+  }
+  .hero h1 {
+    font-size: 38px;
+  }
+  .heroLinks {
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .heroLinks > * {
+    padding: 0 12px !important;
   }
 }
 

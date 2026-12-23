@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { role } from "../../../_shared/content";
 import { C, Parts, bubbleShape, drum, rbox, slab, tick, type XYZ } from "../lib";
 import type { MakeBay, Move } from "../types";
+import { worldMap } from "./worldmap";
 
 /* =================================================================== akin == */
 /** Builds an event: a city goes on the plate, guests arrive, the ticket goes into the phone. */
@@ -54,7 +55,12 @@ export const akin: MakeBay = (c) => {
     q.moveTo(1.1, 1);
     q.lineTo(1.8, 3);
     q.stroke();
-    for (const [x, y, a] of [[0.7, 1.5, C.cobalt], [1.6, 2.4, C.orange], [2.4, 1.6, C.sun], [2.3, 2.7, C.coral]] as const) {
+    for (const [x, y, a] of [
+      [0.7, 1.5, C.cobalt],
+      [1.6, 2.4, C.orange],
+      [2.4, 1.6, C.sun],
+      [2.3, 2.7, C.coral],
+    ] as const) {
       q.fillStyle = a;
       q.beginPath();
       q.arc(x, y, 0.17, 0, 7);
@@ -81,19 +87,49 @@ export const akin: MakeBay = (c) => {
     state.step = step;
     screen.draw(paint);
   };
+  const atlas = worldMap(k, () => cities[state.city]),
+    wall = k.board(12.6, 5.4, atlas, [-4.7, 7.1, -6.4], g, 70);
 
   // the four cities as small models
   const models: Parts[] = [
-    new Parts().add(rbox(0.38, 1.5, 0.5, 0.03), "#e9a15b", [-0.4, 0.75, 0]).add(rbox(0.38, 1.5, 0.5, 0.03), "#e9a15b", [0.4, 0.75, 0]).add(rbox(1.3, 0.36, 0.6, 0.03), "#d98842", [0, 1.6, 0]).add(rbox(0.8, 0.24, 0.45, 0.03), "#e9a15b", [0, 1.88, 0]),
-    new Parts().add(rbox(0.14, 2.0, 0.14, 0.03), C.white, [0, 1.0, 0]).add(rbox(1.5, 0.14, 0.42, 0.03), C.cobalt, [0, 0.5, 0]).add(new THREE.BoxGeometry(0.04, 1.6, 0.04), C.white, [-0.36, 1.2, 0], [0, 0, -0.5]).add(new THREE.BoxGeometry(0.04, 1.6, 0.04), C.white, [0.36, 1.2, 0], [0, 0, 0.5]).add(new THREE.BoxGeometry(0.04, 1.1, 0.04), C.white, [-0.2, 1.0, 0], [0, 0, -0.42]).add(new THREE.BoxGeometry(0.04, 1.1, 0.04), C.white, [0.2, 1.0, 0], [0, 0, 0.42]),
-    new Parts().add(rbox(0.95, 0.9, 0.7, 0.03), "#5f8df0", [0, 0.45, 0]).add(rbox(0.68, 0.7, 0.52, 0.03), "#7aa3f7", [0, 1.2, 0]).add(rbox(0.4, 0.45, 0.32, 0.03), "#5f8df0", [0, 1.7, 0]).add(rbox(0.07, 0.6, 0.07, 0.02), C.ink, [0, 2.1, 0]),
-    new Parts().add(drum(0.44, 0.6, 0.04, 20), "#46b98c", [0, 0.3, 0]).add(drum(0.32, 0.65, 0.04, 20), "#5fd0a3", [0, 0.9, 0]).add(drum(0.2, 0.6, 0.04, 16), "#46b98c", [0, 1.5, 0]).add(drum(0.08, 0.75, 0.02, 12), "#5fd0a3", [0, 2.1, 0]),
+    new Parts()
+      .add(rbox(0.38, 1.5, 0.5, 0.03), "#e9a15b", [-0.4, 0.75, 0])
+      .add(rbox(0.38, 1.5, 0.5, 0.03), "#e9a15b", [0.4, 0.75, 0])
+      .add(rbox(1.3, 0.36, 0.6, 0.03), "#d98842", [0, 1.6, 0])
+      .add(rbox(0.8, 0.24, 0.45, 0.03), "#e9a15b", [0, 1.88, 0]),
+    new Parts()
+      .add(rbox(0.14, 2.0, 0.14, 0.03), C.white, [0, 1.0, 0])
+      .add(rbox(1.5, 0.14, 0.42, 0.03), C.cobalt, [0, 0.5, 0])
+      .add(new THREE.BoxGeometry(0.04, 1.6, 0.04), C.white, [-0.36, 1.2, 0], [0, 0, -0.5])
+      .add(new THREE.BoxGeometry(0.04, 1.6, 0.04), C.white, [0.36, 1.2, 0], [0, 0, 0.5])
+      .add(new THREE.BoxGeometry(0.04, 1.1, 0.04), C.white, [-0.2, 1.0, 0], [0, 0, -0.42])
+      .add(new THREE.BoxGeometry(0.04, 1.1, 0.04), C.white, [0.2, 1.0, 0], [0, 0, 0.42]),
+    new Parts()
+      .add(rbox(0.95, 0.9, 0.7, 0.03), "#5f8df0", [0, 0.45, 0])
+      .add(rbox(0.68, 0.7, 0.52, 0.03), "#7aa3f7", [0, 1.2, 0])
+      .add(rbox(0.4, 0.45, 0.32, 0.03), "#5f8df0", [0, 1.7, 0])
+      .add(rbox(0.07, 0.6, 0.07, 0.02), C.ink, [0, 2.1, 0]),
+    new Parts()
+      .add(drum(0.44, 0.6, 0.04, 20), "#46b98c", [0, 0.3, 0])
+      .add(drum(0.32, 0.65, 0.04, 20), "#5fd0a3", [0, 0.9, 0])
+      .add(drum(0.2, 0.6, 0.04, 16), "#46b98c", [0, 1.5, 0])
+      .add(drum(0.08, 0.75, 0.02, 12), "#5fd0a3", [0, 2.1, 0]),
   ];
   const home = (i: number): XYZ => [-7 + i * 1.95, 1.02, 4.7];
-  k.mesh(new Parts().add(rbox(8.2, 0.9, 1.9, 0.1), C.white, [-4.1, 0.45, 4.7]).geometry(), k.painted, [0, 0, 0], g);
+  k.mesh(
+    new Parts().add(rbox(8.2, 0.9, 1.9, 0.1), C.white, [-4.1, 0.45, 4.7]).geometry(),
+    k.painted,
+    [0, 0, 0],
+    g,
+  );
   const tiles = models.map((m, i) => {
     const o = new THREE.Group(),
-      b = k.mesh(m.add(rbox(1.7, 0.26, 1.35, 0.06), C.ink, [0, -0.02, 0]).geometry(), k.painted, [0, 0, 0], o);
+      b = k.mesh(
+        m.add(rbox(1.7, 0.26, 1.35, 0.06), C.ink, [0, -0.02, 0]).geometry(),
+        k.painted,
+        [0, 0, 0],
+        o,
+      );
     void b;
     k.label(cities[i], 1.8, 0.56, [home(i)[0], 0.5, 5.66], g, { size: 0.5, weight: 800 });
     o.position.set(...home(i));
@@ -103,11 +139,27 @@ export const akin: MakeBay = (c) => {
   });
   // the event plate with its guests
   const plate: XYZ = [1.2, 0.72, 3.6];
-  k.mesh(new Parts().add(rbox(3.7, 0.5, 3.0, 0.1), C.coral, [1.2, 0.25, 3.6]).add(rbox(2.0, 0.1, 1.6, 0.04), C.white, [1.2, 0.52, 3.6]).geometry(), k.painted, [0, 0, 0], g);
+  k.mesh(
+    new Parts()
+      .add(rbox(3.7, 0.5, 3.0, 0.1), C.coral, [1.2, 0.25, 3.6])
+      .add(rbox(2.0, 0.1, 1.6, 0.04), C.white, [1.2, 0.52, 3.6])
+      .geometry(),
+    k.painted,
+    [0, 0, 0],
+    g,
+  );
   k.label("Event", 2, 0.44, [1.2, 0.25, 5.11], g, { size: 0.42, weight: 800 });
   const guests = [C.cobalt, C.sun, C.mint, C.white].map((col, i) => {
     const o = new THREE.Group();
-    k.mesh(new Parts().add(new THREE.CapsuleGeometry(0.24, 0.42, 6, 16), col, [0, 0.45, 0]).add(new THREE.SphereGeometry(0.2, 18, 14), "#c98a62", [0, 1.06, 0]).geometry(), k.painted, [0, 0, 0], o);
+    k.mesh(
+      new Parts()
+        .add(new THREE.CapsuleGeometry(0.24, 0.42, 6, 16), col, [0, 0.45, 0])
+        .add(new THREE.SphereGeometry(0.2, 18, 14), "#c98a62", [0, 1.06, 0])
+        .geometry(),
+      k.painted,
+      [0, 0, 0],
+      o,
+    );
     o.position.set(1.2 + [-1.5, -0.95, 0.95, 1.5][i], 0.5, 3.6 + [0.3, 1.0, 1.0, 0.3][i]);
     o.visible = false;
     g.add(o);
@@ -152,6 +204,7 @@ export const akin: MakeBay = (c) => {
     else if (last === i) c.move(o, h, 0.5, 1.6);
     last = i;
     state.city = i;
+    wall.draw(atlas);
     set(0);
     c.flow(0);
     const Hx = 2.15;
@@ -159,12 +212,59 @@ export const akin: MakeBay = (c) => {
       { p: [h[0], 4.8, h[2]], d: 0.8, b: h[0] * 0.5, f: 1, on: () => set(1), w: 0.2 },
       { p: [h[0], h[1] + Hx, h[2]], d: 0.35, g: 1, on: () => c.hold(o, [0, -Hx, 0]) },
       { p: [plate[0], 5.2, plate[2]], d: 0.8, arc: 0.8, b: 0.4, f: 2, on: () => set(2) },
-      { p: [plate[0], plate[1] + Hx, plate[2]], d: 0.35, g: 0, on: () => { c.hold(null); c.move(o, plate, 0.12); guests.forEach((x, n) => c.pop(x, 0.1 + n * 0.12)); } },
-      { p: [plate[0], 5.0, 4.4], d: 0.5, w: 0.35, on: () => { ticket.position.set(plate[0], 3.7, 5.0); ticket.rotation.set(0, 0, 0); c.pop(ticket); c.sfx("ok"); } },
+      {
+        p: [plate[0], plate[1] + Hx, plate[2]],
+        d: 0.35,
+        g: 0,
+        on: () => {
+          c.hold(null);
+          c.move(o, plate, 0.12);
+          guests.forEach((x, n) => c.pop(x, 0.1 + n * 0.12));
+        },
+      },
+      {
+        p: [plate[0], 5.0, 4.4],
+        d: 0.5,
+        w: 0.35,
+        on: () => {
+          ticket.position.set(plate[0], 3.7, 5.0);
+          ticket.rotation.set(0, 0, 0);
+          c.pop(ticket);
+          c.sfx("ok");
+        },
+      },
       { p: [plate[0], 4.35, 5.0], d: 0.3, g: 1, f: 3, on: () => c.hold(ticket, [0, -0.62, 0]), w: 0.2 },
       { p: [4.6, 4.9, 5.2], d: 0.7, b: 2.4, arc: 0.6 },
-      { p: [5.0, 4.6, 3.6], d: 0.4, g: 0, on: () => { c.hold(null); c.tween(0.25, (v) => { ticket.scale.setScalar(1 - v * 0.98); ticket.position.z -= 0.02; }, 0, () => (ticket.visible = false)); set(3); } },
-      { p: [3.0, 6.3, 5.0], d: 0.5, f: 4, r: [-0.4, 0.4, 0], on: () => { set(4); c.pop(note); c.sfx("ok"); }, w: 1.2 },
+      {
+        p: [5.0, 4.6, 3.6],
+        d: 0.4,
+        g: 0,
+        on: () => {
+          c.hold(null);
+          c.tween(
+            0.25,
+            (v) => {
+              ticket.scale.setScalar(1 - v * 0.98);
+              ticket.position.z -= 0.02;
+            },
+            0,
+            () => (ticket.visible = false),
+          );
+          set(3);
+        },
+      },
+      {
+        p: [3.0, 6.3, 5.0],
+        d: 0.5,
+        f: 4,
+        r: [-0.4, 0.4, 0],
+        on: () => {
+          set(4);
+          c.pop(note);
+          c.sfx("ok");
+        },
+        w: 1.2,
+      },
       { d: 0.2, f: 5, r: [-0.4, 0.4, 0], on: () => set(5), w: 0.8 },
     ];
   };
@@ -193,9 +293,20 @@ export const tradyon: MakeBay = (c) => {
   k.mesh(slab(bubbleShape(7.2, 6.0, 1, 0.5), 0.5, 0.1), C.white, [0, 0, 0], answer);
   k.mesh(rbox(6.3, 0.2, 1.3, 0.06), C.ink, [0, -2.25, 0.8], answer);
   const caption = k.board(6.4, 1.0, () => {}, [0, 2.15, 0.27], answer);
-  const say = (t: string) => caption.draw((q) => k.line(q, t, 0.1, 0.5, 0.78, C.ink, { align: "left", weight: 800, max: 6 }));
+  const say = (t: string) =>
+    caption.draw((q) => k.line(q, t, 0.1, 0.5, 0.78, C.ink, { align: "left", weight: 800, max: 6 }));
   say("Answer");
-  k.board(6.2, 3.6, (q) => { q.fillStyle = "#dfe6ea"; for (let y = 0; y < 4; y++) q.fillRect(0, 0.3 + y * 0.95, 6.2, 0.045); }, [0, -0.35, 0.265], answer, 60);
+  k.board(
+    6.2,
+    3.6,
+    (q) => {
+      q.fillStyle = "#dfe6ea";
+      for (let y = 0; y < 4; y++) q.fillRect(0, 0.3 + y * 0.95, 6.2, 0.045);
+    },
+    [0, -0.35, 0.265],
+    answer,
+    60,
+  );
   answer.position.set(4.9, 3.75, 2.2);
   g.add(answer);
   // BigQuery: a long bin with four compartments
@@ -203,7 +314,7 @@ export const tradyon: MakeBay = (c) => {
   k.mesh(
     new Parts()
       .add(rbox(7.2, 0.3, 2.2, 0.06), C.cobalt, [0, 0.15, 0])
-      .add(rbox(7.2, 1.35, 0.2, 0.06), C.cobalt, [0, 0.68, 1.05])
+      .add(rbox(7.2, 1.2, 0.2, 0.06), C.cobalt, [0, 0.6, 1.05])
       .add(rbox(7.2, 1.75, 0.2, 0.06), C.cobalt, [0, 0.88, -1.05])
       .add(rbox(0.2, 1.5, 2.2, 0.06), C.cobalt, [-3.55, 0.75, 0])
       .add(rbox(0.2, 1.5, 2.2, 0.06), C.cobalt, [3.55, 0.75, 0])
@@ -215,30 +326,114 @@ export const tradyon: MakeBay = (c) => {
     bin,
     g,
   );
-  k.label("BigQuery", 5, 1.1, [bin[0], 0.68, bin[2] + 1.16], g, { fg: "#fff", weight: 800, size: 0.95 });
-  const heap = new Parts();
-  for (let i = 0; i < 4; i++)
-    for (let n = 0; n < 5; n++) heap.add(rbox(0.72, 0.5, 0.72, 0.05), cols[i], [bin[0] - 2.66 + i * 1.78 + (n % 2 ? 0.36 : -0.36), 0.6 + Math.floor(n / 2) * 0.42, bin[2] + (n > 1 ? 0.35 : -0.35)], [0, n * 0.5, n * 0.05]);
-  k.mesh(heap.geometry(), k.painted, [0, 0, 0], g);
+  k.label("BigQuery", 5, 1.0, [bin[0], 0.6, bin[2] + 1.16], g, { fg: "#fff", weight: 800, size: 0.95 });
+  // four piles of trade data; the ones being read jump
+  const rows = cols.flatMap((col, i) =>
+    [0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
+      const top = Math.floor(n / 4),
+        o = k.mesh(
+          rbox(0.74, 0.46, 0.74, 0.05),
+          col,
+          [
+            bin[0] - 2.66 + i * 1.78 + (n % 2 ? 0.4 : -0.4) * (top ? 0.8 : 1),
+            1.1 + top * 0.47,
+            bin[2] + (n % 4 > 1 ? 0.42 : -0.42) * (top ? 0.8 : 1),
+          ],
+          g,
+        );
+      o.rotation.y = (n * 1.3 + i) % 0.5;
+      o.userData.y = o.position.y;
+      return o;
+    }),
+  );
+  const beam = k.mesh(rbox(0.16, 0.2, 2.5, 0.05), "#ffffff", [bin[0] - 3.3, 2.35, bin[2]], g);
+  beam.visible = false;
+  /** One pass over the whole bin, every row it meets hops up. */
+  const scan = () => {
+    beam.visible = true;
+    c.sfx("whoosh");
+    c.tween(
+      1.1,
+      (v) => {
+        beam.position.x = bin[0] - 3.3 + v * 6.6;
+        for (const o of rows) {
+          const near = Math.max(0, 1 - Math.abs(o.position.x - beam.position.x) / 0.9);
+          o.position.y = o.userData.y + near * 0.7;
+        }
+      },
+      0,
+      () => {
+        beam.visible = false;
+        for (const o of rows) o.position.y = o.userData.y;
+      },
+    );
+  };
   // the question and the three agent steps
   const q = new THREE.Group();
   k.mesh(slab(bubbleShape(2.9, 1.5, -1, 0.3), 0.4, 0.07), C.sun, [0, 0, 0], q);
   k.label("Question", 2.7, 1.1, [0, 0, 0.21], q, { weight: 800, size: 0.86 });
   g.add(q);
   c.pick(q, "question");
-  const flowAt: XYZ = [-4.7, 6.7, 0.9];
+  const flowAt: XYZ = [-5.1, 6.7, 0.9];
   const lamps = [0, 1, 2].map((i) => {
-    const m = k.mesh(rbox(1.7, 0.95, 0.4, 0.1), new THREE.MeshStandardMaterial({ color: "#e9eef2", roughness: 0.4 }), [flowAt[0] - 2.35 + i * 2.35, 0, 0]);
+    const m = k.mesh(
+      rbox(1.7, 0.95, 0.4, 0.1),
+      new THREE.MeshStandardMaterial({ color: "#e9eef2", roughness: 0.4 }),
+      [flowAt[0] - 2.35 + i * 2.35, 0, 0],
+    );
     return m;
   });
   const flow = new THREE.Group();
   flow.position.set(0, flowAt[1], flowAt[2]);
   lamps.forEach((m) => flow.add(m));
-  k.mesh(new Parts().add(rbox(5.4, 0.14, 0.14, 0.03), C.ink, [flowAt[0], 0, -0.1]).add(rbox(0.16, 6.4, 0.16, 0.03), C.ink, [flowAt[0] - 3.4, -3.4, -0.1]).add(rbox(1.1, 0.16, 0.16, 0.03), C.ink, [flowAt[0] - 2.9, 0, -0.1]).geometry(), k.painted, [0, 0, 0], flow);
-  k.label("Dify workflow", 4.6, 0.7, [flowAt[0], 1.05, 0.05], flow, { weight: 800, size: 0.56, bg: C.ink, fg: "#fff" });
+  k.mesh(
+    new Parts()
+      .add(rbox(5.4, 0.14, 0.14, 0.03), C.ink, [flowAt[0], 0, -0.1])
+      .add(rbox(0.16, 6.4, 0.16, 0.03), C.ink, [flowAt[0] - 3.4, -3.4, -0.1])
+      .add(rbox(1.1, 0.16, 0.16, 0.03), C.ink, [flowAt[0] - 2.9, 0, -0.1])
+      .geometry(),
+    k.painted,
+    [0, 0, 0],
+    flow,
+  );
+  k.label("Dify workflow", 4.6, 0.7, [flowAt[0], 1.05, 0.05], flow, {
+    weight: 800,
+    size: 0.56,
+    bg: C.ink,
+    fg: "#fff",
+  });
   ["Split", "Query", "Check"].forEach((t, i) => k.label(t, 1.6, 0.6, [0, 0, 0.206], lamps[i], { size: 0.5 }));
   g.add(flow);
-  const light = (n: number) => lamps.forEach((m, i) => (m.material as THREE.MeshStandardMaterial).color.set(i < n ? C.orange : "#e9eef2"));
+  const light = (n: number) =>
+    lamps.forEach((m, i) =>
+      (m.material as THREE.MeshStandardMaterial).color.set(i < n ? C.orange : "#e9eef2"),
+    );
+
+  // the question, split into one piece for each step
+  const pieces = lamps.map(() => {
+    const o = k.mesh(rbox(0.5, 0.5, 0.3, 0.08), C.sun, [0, 0, 0], g);
+    o.visible = false;
+    return o;
+  });
+  const split = () =>
+    pieces.forEach((o, i) => {
+      const x = q.position.x,
+        y = q.position.y,
+        z = q.position.z,
+        to = flowAt[0] - 2.35 + i * 2.35;
+      c.tween(
+        0.55,
+        (v) => {
+          o.visible = v < 1;
+          o.position.set(x + (to - x) * v, y + (flowAt[1] - y) * v + Math.sin(v * Math.PI) * 0.8, z + (1.4 - z) * v);
+        },
+        0.1 + i * 0.22,
+        () => {
+          light(i + 1);
+          c.sfx("ok");
+        },
+      );
+    });
 
   const bricks = cols.map((col, i) => {
     const o = new THREE.Group();
@@ -261,7 +456,11 @@ export const tradyon: MakeBay = (c) => {
   };
   const full = () => {
     const h = HEIGHTS[(round + 2) % 3];
-    bricks.forEach((b, i) => { b.visible = true; b.position.set(...slot(i)); b.scale.set(1, h[i], 1); });
+    bricks.forEach((b, i) => {
+      b.visible = true;
+      b.position.set(...slot(i));
+      b.scale.set(1, h[i], 1);
+    });
   };
   ready();
   full();
@@ -270,33 +469,92 @@ export const tradyon: MakeBay = (c) => {
     ready();
     light(0);
     say("Thinking");
-    bricks.forEach((b) => { if (b.visible) c.tween(0.3, (v) => (b.scale.y = Math.max(0.02, b.scale.y * (1 - v))), 0, () => (b.visible = false)); });
+    bricks.forEach((b) => {
+      if (b.visible)
+        c.tween(
+          0.3,
+          (v) => (b.scale.y = Math.max(0.02, b.scale.y * (1 - v))),
+          0,
+          () => (b.visible = false),
+        );
+    });
     const out: Move[] = [
       { p: [0.2, 2.9, 5.9], d: 0.8, b: 0, f: 0 },
       { p: [0.2, 1.95, 6.0], d: 0.25, g: 1, on: () => c.hold(q) },
-      { p: [-3.4, 6.2, 4.2], d: 0.9, b: -1.6, f: 1, on: () => [1, 2, 3].forEach((n) => c.tween(0.01, () => light(n), n * 0.18)), w: 0.6 },
-      { p: [-0.9, 6.6, 4.0], d: 0.4, g: 0, on: () => { c.hold(null); c.move(q, [0.2, 1.05, 6.0], 0.6); } },
+      {
+        p: [-1.6, 4.9, 5.0],
+        d: 0.8,
+        b: 0.6,
+        f: 1,
+        on: split,
+        w: 1.1,
+      },
+      {
+        p: [-0.6, 4.6, 5.2],
+        d: 0.4,
+        g: 0,
+        f: 2,
+        w: 0.7,
+        on: () => {
+          scan();
+          c.hold(null);
+          c.move(q, [0.2, 1.05, 6.0], 0.6);
+        },
+      },
     ];
     cols.forEach((_, i) => {
       const from: XYZ = [bin[0] - 2.66 + i * 1.78, 1.9, bin[2]],
         to = slot(i),
         b = bricks[i];
       out.push(
-        { p: [from[0], 3.6, from[2]], d: 0.5, b: -3.4 + i * 0.5, f: 2 },
-        { p: [from[0], from[1], from[2]], d: 0.2, g: 1, on: () => { b.visible = true; b.scale.set(1, 1, 1); b.position.set(from[0], from[1] - 1.1, from[2]); c.hold(b); } },
+        { p: [from[0], 3.6, from[2]], d: 0.5, b: -2.6 + i * 0.6, f: 2 },
+        {
+          p: [from[0], from[1], from[2]],
+          d: 0.2,
+          g: 1,
+          on: () => {
+            b.visible = true;
+            b.scale.set(1, 1, 1);
+            b.position.set(from[0], from[1] - 1.1, from[2]);
+            c.hold(b);
+          },
+        },
         { p: [to[0], to[1] + 2.6, to[2] + 0.5], d: 0.65, arc: 1.1, b: 2.2, f: 3 },
-        { p: [to[0], to[1] + 1.1, to[2] + 0.2], d: 0.2, g: 0, on: () => { c.hold(null); c.move(b, to, 0.1); c.tween(0.5, (v) => (b.scale.y = 1 + (h[i] - 1) * (1 + 2.4 * (v - 1) ** 3 + 1.4 * (v - 1) ** 2)), 0.1); } },
+        {
+          p: [to[0], to[1] + 1.1, to[2] + 0.2],
+          d: 0.2,
+          g: 0,
+          on: () => {
+            c.hold(null);
+            c.move(b, to, 0.1);
+            c.tween(
+              0.5,
+              (v) => (b.scale.y = 1 + (h[i] - 1) * (1 + 2.4 * (v - 1) ** 3 + 1.4 * (v - 1) ** 2)),
+              0.1,
+            );
+          },
+        },
       );
     });
-    out.push({ p: [3.4, 7.6, 4.4], d: 0.5, f: 4, r: [-0.4, 0.3, 0], on: () => { say("Answer"); c.sfx("ok"); }, w: 0.8 });
+    out.push({
+      p: [3.4, 7.6, 4.4],
+      d: 0.5,
+      f: 4,
+      r: [-0.4, 0.3, 0],
+      on: () => {
+        say("Answer");
+        c.sfx("ok");
+      },
+      w: 0.8,
+    });
     return out;
   };
   return {
     g,
     view: { at: [-0.1, 4.1, 2.6], az: -0.2, el: 0.12, w: 18.2, h: 10.4 },
     phone: { w: 18.4 },
-    rest: [0.4, 6.4, 4.4],
-    base: 0,
+    rest: [0.8, 6.0, 4.4],
+    base: 0.7,
     loop: 7,
     play: ask,
     tap: ask,
@@ -305,6 +563,9 @@ export const tradyon: MakeBay = (c) => {
       full();
       say("Answer");
       light(3);
+      beam.visible = false;
+      for (const o of rows) o.position.y = o.userData.y;
+      pieces.forEach((o) => (o.visible = false));
     },
   };
 };
@@ -321,24 +582,33 @@ export const delivo: MakeBay = (c) => {
   // the belt
   k.mesh(
     new Parts()
-      .add(rbox(12, 0.7, 2.1, 0.12), C.ink, [-7.2, 1.25, 4.0])
-      .add(rbox(12, 0.36, 0.16, 0.05), C.orange, [-7.2, 1.42, 5.12])
+      .add(rbox(6.6, 0.7, 2.1, 0.12), C.ink, [-4.5, 1.25, 4.0])
+      .add(rbox(6.6, 0.36, 0.16, 0.05), C.orange, [-4.5, 1.42, 5.12])
       .add(rbox(0.4, 1.0, 1.8, 0.06), C.white, [-2.2, 0.5, 4.0])
-      .add(rbox(0.4, 1.0, 1.8, 0.06), C.white, [-6.6, 0.5, 4.0])
+      .add(rbox(0.4, 1.0, 1.8, 0.06), C.white, [-5.2, 0.5, 4.0])
+      // the gate every order comes through
+      .add(rbox(2.5, 3.7, 0.3, 0.08), C.cobalt, [-7.5, 1.85, 5.35])
+      .add(rbox(2.5, 3.7, 0.3, 0.08), C.cobalt, [-7.5, 1.85, 2.65])
+      .add(rbox(2.5, 0.3, 3.0, 0.08), C.cobalt, [-7.5, 3.75, 4.0])
+      .add(rbox(0.3, 3.7, 3.0, 0.08), C.ink, [-8.7, 1.85, 4.0])
       .geometry(),
     k.painted,
     [0, 0, 0],
     g,
   );
-  k.label("Orders", 2.4, 0.72, [-3.6, 0.62, 4.99], g, { weight: 800, size: 0.6, bg: C.white });
-  const slats = new THREE.InstancedMesh(rbox(0.32, 0.05, 1.9, 0.02), k.mat("#3b4f6e"), 24),
+  k.label("Orders", 2.2, 0.72, [-3.7, 0.55, 5.06], g, { weight: 800, size: 0.6, bg: C.white });
+  k.label("REST", 2.3, 0.95, [-7.5, 2.55, 5.51], g, { fg: "#fff", weight: 800, size: 0.95 });
+  k.label("API", 2.3, 0.95, [-7.5, 1.65, 5.51], g, { fg: "#fff", weight: 800, size: 0.95 });
+  const SLATS = 12;
+  const slats = new THREE.InstancedMesh(rbox(0.32, 0.05, 1.9, 0.02), k.mat("#3b4f6e"), SLATS),
     m4 = new THREE.Matrix4();
   slats.frustumCulled = false;
   slats.receiveShadow = true;
   g.add(slats);
   let run = 0;
   const roll = () => {
-    for (let i = 0; i < 24; i++) slats.setMatrixAt(i, m4.makeTranslation(-13 + ((i * 0.5 + run) % 12), 1.62, 4.0));
+    for (let i = 0; i < SLATS; i++)
+      slats.setMatrixAt(i, m4.makeTranslation(-7.4 + ((i * 0.5 + run) % 6), 1.62, 4.0));
     slats.instanceMatrix.needsUpdate = true;
   };
   roll();
@@ -402,14 +672,29 @@ export const delivo: MakeBay = (c) => {
   // parcels
   const parcel = () => {
     const o = new THREE.Group();
-    k.mesh(new Parts().add(rbox(1.4, 1.05, 1.25, 0.05), C.card, [0, 0.52, 0]).add(new THREE.BoxGeometry(0.3, 1.07, 1.27), "#f0c48b", [0, 0.525, 0]).add(new THREE.BoxGeometry(0.46, 0.34, 0.02), C.white, [0.4, 0.55, 0.636]).geometry(), k.painted, [0, 0, 0], o);
+    k.mesh(
+      new Parts()
+        .add(rbox(1.4, 1.05, 1.25, 0.05), C.card, [0, 0.52, 0])
+        .add(new THREE.BoxGeometry(0.3, 1.07, 1.27), "#f0c48b", [0, 0.525, 0])
+        .add(new THREE.BoxGeometry(0.46, 0.34, 0.02), C.white, [0.4, 0.55, 0.636])
+        .geometry(),
+      k.painted,
+      [0, 0, 0],
+      o,
+    );
     g.add(o);
     return o;
   };
   const line: THREE.Group[] = [0, 1, 2, 3].map(parcel);
   line.forEach((p, i) => c.pick(p, "p" + i, true));
   const slot = (i: number): XYZ => [-2.1 - i * 2.2, 1.64, 4.0];
-  const settle = () => line.forEach((p, i) => { p.visible = true; p.scale.setScalar(1); p.position.set(...slot(i)); p.rotation.set(0, 0, 0); });
+  const settle = () =>
+    line.forEach((p, i) => {
+      p.visible = true;
+      p.scale.setScalar(1);
+      p.position.set(...slot(i));
+      p.rotation.set(0, 0, 0);
+    });
   settle();
   let speed = 0,
     turn = 0;
@@ -430,21 +715,59 @@ export const delivo: MakeBay = (c) => {
       line.splice(i, 1);
       line.push(p);
       c.tween(0.01, () => (speed = 3), 0.3);
-      line.slice(0, 3).forEach((o, n) => c.tween(0.75, (t) => { o.position.set(slot(n + 1)[0] + (slot(n)[0] - slot(n + 1)[0]) * t, 1.64, 4.0); }, 0.3));
-      c.tween(0.7, (t) => (p.scale.setScalar(Math.max(0.02, 1 - t))), 0.9, () => { p.scale.setScalar(1); p.position.set(...slot(3)); speed = 0; });
+      line.slice(0, 3).forEach((o, n) =>
+        c.tween(
+          0.75,
+          (t) => {
+            o.position.set(slot(n + 1)[0] + (slot(n)[0] - slot(n + 1)[0]) * t, 1.64, 4.0);
+          },
+          0.3,
+        ),
+      );
+      c.tween(
+        0.7,
+        (t) => p.scale.setScalar(Math.max(0.02, 1 - t)),
+        0.9,
+        () => {
+          p.scale.setScalar(1);
+          p.position.set(...slot(3));
+          speed = 0;
+        },
+      );
     };
     return [
       { p: [from[0], from[1] + 2.6, from[2]], d: 0.7, b: from[0] * 0.55, f: 0, g: 0 },
       { p: [from[0], from[1] + 1.2, from[2]], d: 0.25, g: 1, on: () => c.hold(p, [0, -1.2, 0]) },
-      { p: [at[0], 5.0, at[2]], d: 0.9, arc: 0.9, b: at[0] * 0.6, f: 1, on: () => { stage = 2; dash.draw(paint); } },
+      {
+        p: [at[0], 5.0, at[2]],
+        d: 0.9,
+        arc: 0.9,
+        b: at[0] * 0.6,
+        f: 1,
+        on: () => {
+          stage = 2;
+          dash.draw(paint);
+        },
+      },
       { p: [at[0], at[1] + 1.5, at[2]], d: 0.35, g: 0, f: 2, on: sent, w: 0.35 },
-      { p: [at[0] - 1, 5.8, 4.6], d: 0.5, f: 3, r: [-0.4, 0, 0], on: () => { stage = 4; dash.draw(paint); c.sfx("ok"); }, w: 0.5 },
+      {
+        p: [at[0] - 1, 5.8, 4.6],
+        d: 0.5,
+        f: 3,
+        r: [-0.4, 0, 0],
+        on: () => {
+          stage = 4;
+          dash.draw(paint);
+          c.sfx("ok");
+        },
+        w: 0.5,
+      },
       { d: 0.1, r: [-0.4, 0, 0], f: 4, w: 0.7 },
     ];
   };
   return {
     g,
-    view: { at: [0.5, 4.4, 1.6], az: 0.04, el: 0.25, w: 20.4, h: 11 },
+    view: { at: [0.4, 4.4, 1.6], az: 0.04, el: 0.25, w: 20.8, h: 11 },
     phone: { w: 19.4 },
     rest: [2.8, 5.8, 4.4],
     base: 2.8,
@@ -457,7 +780,9 @@ export const delivo: MakeBay = (c) => {
     },
     drop(id, at) {
       const p = line.find((o) => o.userData.pick.id === id)!;
-      const near = [0, 1, 2].sort((a, b) => Math.abs(vans[a].position.x - at.x) - Math.abs(vans[b].position.x - at.x))[0];
+      const near = [0, 1, 2].sort(
+        (a, b) => Math.abs(vans[a].position.x - at.x) - Math.abs(vans[b].position.x - at.x),
+      )[0];
       return ship(p, at.x > 0 ? near : turn++ % 3, [at.x, at.y, at.z]);
     },
     reset() {

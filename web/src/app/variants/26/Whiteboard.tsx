@@ -84,7 +84,7 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
       }
       const c = Math.abs(target - n) < 0.34;
       if (c !== calm) setSettled((calm = c));
-    });
+    }, 0.25);
     if (!hasWebGL())
       return () => {
         dead = true;
@@ -97,7 +97,7 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
         if (dead || !el || !canvas.current) return;
         const css = getComputedStyle(el),
           f = { hand: css.getPropertyValue("--hand").trim(), text: css.getPropertyValue("--text").trim() };
-        await document.fonts.load(`400 60px ${f.hand}`).catch(() => null);
+        await Promise.all([document.fonts.load(`400 60px ${f.hand}`), document.fonts.load(`700 60px ${f.text}`)]).catch(() => null);
         if (dead) return;
         const made = await createEngine(canvas.current, {
           fonts: f,
@@ -126,6 +126,7 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
     return () => {
       dead = true;
       stop();
+      clearTimeout(timer.current);
       engine.current?.dispose();
       engine.current = null;
       snd.dispose();
@@ -134,6 +135,11 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if ((e.key === "Home" || e.key === "End") && !e.defaultPrevented) {
+        // a long way for the browser's own smooth scroll: the snap waits until it has arrived
+        goal.current = { at: e.key === "Home" ? 0 : 1, until: performance.now() + 3500 };
+        setTravel(true);
+      }
       if (e.key !== "Escape") return;
       setSheet(-1);
       setMenu(false);
@@ -141,6 +147,16 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
+
+  /* the snap looks for its stop on scrolling only: give it a sign when a pause is over */
+  const paused = sheet >= 0 || menu || drag || travel;
+  useEffect(() => {
+    if (!paused) dispatchEvent(new Event("scroll"));
+  }, [paused]);
+
+  useEffect(() => {
+    if (ready) engine.current?.refit();
+  }, [ready]);
 
   const board = BOARDS[JOURNEY[now].board];
   const desk: Desk = {
@@ -225,7 +241,7 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
       <p className={s.toast} role="status" data-on={toast ? "" : undefined}>
         {toast}
       </p>
-      {(sheet >= 0 || menu || drag || travel) && <i data-snap-pause hidden />}
+      {paused && <i data-snap-pause hidden />}
       <div className={s.length} style={{ height: `${LAST * 104 + 100}vh` }} aria-hidden="true" />
     </div>
   );

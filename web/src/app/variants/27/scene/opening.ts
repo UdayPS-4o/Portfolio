@@ -193,8 +193,9 @@ export function about(): StopScene {
       }
       g.setLineDash([]);
     } },
-    look: { az: -24, el: 46, y: 1, mat: 0.45 },
-    update({ fold, run, t, dt, still, pick }) {
+    look: { az: -24, el: 46, y: 1, mat: 0.3 },
+    phone: { el: 38, phoneMat: 0 },
+    update({ fold, run, t, dt, still, pick, narrow }) {
       const m = /cap-(\d)/.exec(pick);
       if (m) chosen = +m[1];
       // the snap of the game: north and south meet, then east and west
@@ -223,7 +224,7 @@ export function about(): StopScene {
         p.inside.commit();
         p.outside.commit();
         put(p.label.position, az, r * 1.02, h + 0.1);
-        p.label.userData.k = part(fold, 0.7, 1) * (0.86 + p.open * 0.22);
+        p.label.userData.k = part(fold, 0.7, 1) * (narrow ? p.open * 1.15 : 0.86 + p.open * 0.22);
       });
     },
   };

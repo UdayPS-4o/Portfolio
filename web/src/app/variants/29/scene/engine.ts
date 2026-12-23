@@ -4,6 +4,7 @@ import { PERSON } from "../../_shared/content";
 import { clamp, createDprGovernor, damp, lerp, smooth, span, type createSound } from "../../_shared/kit";
 import { createReflections, warmUp } from "../../_shared/three";
 import { LAST, STOPS, stopIndex } from "../stops";
+import { addBlind } from "./blind";
 import { createBuilding } from "./building";
 import { createCat } from "./cat";
 import { createKit } from "./kit";
@@ -25,7 +26,7 @@ type Options = {
   go: (stop: number) => void;
   alive: () => boolean;
 };
-type Running = { room: Room; s: number; n: number; stop: number; seen: boolean; step: number; note: number };
+type Running = { room: Room; reveal: (open: number) => void; s: number; n: number; stop: number; seen: boolean; step: number; note: number };
 
 /** short labels that stand still: they grow a little on narrow screens */
 const fixedPlates = (house: THREE.Object3D) => {
@@ -114,7 +115,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     room.group.userData.stop = stop;
     house.add(room.group);
     room.pose(room.length, 1, 0);
-    plays[stop] = { room, s: room.length, n: 1, stop, seen: false, step: 0, note: 99 };
+    const reveal = addBlind(kit, room, STOPS[stop].tint, id === "contact" || id === "education");
+    plays[stop] = { room, reveal, s: room.length, n: 1, stop, seen: false, step: 0, note: 99 };
   };
   for (const [id, make] of makers) {
     await pause();
@@ -145,6 +147,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     renderer.setSize(W, H, false);
     // letters on plates stay readable on a narrow screen
     small.forEach((x) => x.scale.setScalar(portrait ? 1.3 : 1));
+    for (const r of plays) r?.room.narrow?.(portrait);
   };
   const gov = createDprGovernor(
     (d) => {
@@ -164,10 +167,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   addEventListener("resize", onResize);
 
   type Shot = { x: number; y: number; z: number; az: number; el: number; d: number; sx: number; sy: number; size: number };
+  const views: View[] = STOPS.map((x) => VIEWS[x.id]),
+    uprightViews: View[] = views.map((v) => ({ ...v, ...v.p }));
   const shot = (i: number, out: Shot): Shot => {
     const id = STOPS[i].id,
-      base = VIEWS[id],
-      v: View = portrait && base.p ? { ...base, ...base.p } : base,
+      v = (portrait ? uprightViews : views)[i],
       spot = SPOTS[id];
     let x0 = 0,
       x1 = W,
@@ -182,6 +186,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       x1 = menuLeft - 6;
       if (menuLeft > W - 10) y0 = 60;
     }
+    // while the page is still being laid out the boxes can be nonsense; the house must stay in the picture
+    if (!(x1 - x0 > 180)) [x0, x1] = [W * 0.3, W];
+    if (!(y1 - y0 > 90)) [y0, y1] = [0, H];
     const scale = Math.min((x1 - x0) / v.w, (y1 - y0) / v.h);
     out.d = H / (2 * Math.tan((camera.fov * Math.PI) / 360) * scale);
     out.sx = (x0 + x1) / 2 - W / 2;
@@ -197,7 +204,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   const blank = (): Shot => ({ x: 0, y: 0, z: 0, az: 0, el: 0, d: 50, sx: 0, sy: 0, size: 20 });
   const A = blank(),
     B = blank(),
-    C = blank();
+    C = blank(),
+    SHOT_KEYS = Object.keys(C) as (keyof Shot)[];
 
   /* ---------------------------------------------------------- plays --- */
   let now = 0,
@@ -339,7 +347,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   let shadowSize = 0,
     drawn = 0,
     clockAt = 0;
-  function frame(raw: number, dt: number, t: number) {
+  function frame(raw: number, dt: number, time: number) {
+    const t = o.reduced ? 0 : time; // idle motion stands still for people who asked for that
     gov.sample(dt); // first: a new resolution empties the canvas
     const at = o.reduced ? Math.round(raw) : clamp(raw, 0, LAST),
       i = Math.min(LAST - 1, Math.floor(at)),
@@ -348,7 +357,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     const e = smooth(f);
     shot(i, A);
     shot(i + 1, B);
-    for (const k of Object.keys(C) as (keyof Shot)[]) C[k] = lerp(A[k], B[k], e);
+    for (const k of SHOT_KEYS) C[k] = lerp(A[k], B[k], e);
     // step back between two rooms, so the way through the house can be seen
     const same = SPOTS[STOPS[i].id] && SPOTS[STOPS[i + 1].id];
     C.d = Math.exp(lerp(Math.log(A.d), Math.log(B.d), e)) * (1 + Math.sin(Math.PI * e) * (same ? 0.42 : 0.12));
@@ -377,6 +386,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       r.room.group.position.z = -ROOM.d / 2 + out;
       const far = Math.abs(C.y - r.room.group.position.y);
       r.room.group.visible = far < 18 + (w0 + w2 + w6) * 80;
+      const inView = Math.max(w0, r.stop < 6 ? w2 : w6) * 1.7;
+      r.reveal(clamp(Math.max(inView, 1 - smooth(span(Math.abs(at - r.stop), 0.6, 0.95)))));
       if (Math.abs(at - r.stop) < 0.35 && !r.seen) {
         r.seen = true;
         start(r, false);
@@ -442,7 +453,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     look.y = damp(look.y, o.reduced ? 0 : look.ty, 3, dt);
     drag.yaw = damp(drag.yaw, clamp(-drag.dx * 0.0042, -0.75, 0.75), drag.on ? 14 : 4.5, dt);
     drag.pitch = damp(drag.pitch, clamp(drag.dy * 0.003, -0.25, 0.35), drag.on ? 14 : 4.5, dt);
-    const az = C.az + drag.yaw + look.x * 0.045 + (o.reduced ? 0 : Math.sin(t * 0.35) * 0.012),
+    const az = C.az + drag.yaw + look.x * (0.05 + w0 * 0.07) + (o.reduced ? 0 : Math.sin(t * 0.35) * 0.012),
       el = clamp(C.el + drag.pitch + look.y * 0.02, -0.3, 1.1);
     L.set(C.x, C.y, C.z);
     P.set(L.x + Math.sin(az) * Math.cos(el) * C.d, L.y + Math.sin(el) * C.d, L.z + Math.cos(az) * Math.cos(el) * C.d);

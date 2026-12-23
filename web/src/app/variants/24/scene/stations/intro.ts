@@ -213,6 +213,7 @@ export const buildIntro: Build = ({ kit, sound, say, replay }) => {
     steps: [],
     dur: 11,
     rest: 0,
+    loops: true,
     labels: [],
     run: () => {
       mode = "auto";
@@ -241,6 +242,7 @@ export const buildIntro: Build = ({ kit, sound, say, replay }) => {
         hook = y;
       } else {
         fall += dt * 24;
+        x = damp(x, aimX, 14, dt);
         y = Math.max(fallTo, y - fall * dt);
         grip = false;
         if (mode === "fall" && y === fallTo) {
@@ -315,7 +317,7 @@ export const buildIntro: Build = ({ kit, sound, say, replay }) => {
             if (mode !== "held") return;
             mode = "fall";
             fall = 0;
-            fallTo = x > 8.7 ? -2.9 : x < 4.4 ? TOP : 0.05;
+            fallTo = aimX > 8.7 ? -2.9 : aimX < 4.4 ? TOP : 0.05; // where the finger let go, even if the crane still lags
           },
         },
       },

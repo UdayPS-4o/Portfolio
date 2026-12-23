@@ -8,7 +8,7 @@ import type { Ctx, StageSet } from "../types";
 const ROWS = 5, PER = 10, N = ROWS * PER, CROWD = 620;
 
 export function createTicketing({ kit, sound, step }: Ctx): StageSet {
-  const stage = createStage(kit, { floor: "#2f50ff", wall: "#4564ff", word: "TICKETING", ink: "#5b77ff" });
+  const stage = createStage(kit, { floor: "#2f50ff", wall: "#4564ff" });
   const { mat, box, tag, print, words, keep } = kit;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), L = new THREE.Matrix4(), c = new THREE.Color();
 
@@ -59,7 +59,7 @@ export function createTicketing({ kit, sound, step }: Ctx): StageSet {
   fifty.position.set(0, 4.3, -8.0);
   stage.add(fifty, 0.8, 0, -8);
   const users = tag("1M+ users in the queue", { size: 0.5, bg: INK, fg: "#fff" });
-  users.position.set(5.0, 0, 6.6);
+  users.position.set(2.4, 0, 6.8);
   stage.add(users, 0.7);
 
   // the crowd in the queue: runs along both sides towards the stands
@@ -92,7 +92,7 @@ export function createTicketing({ kit, sound, step }: Ctx): StageSet {
   };
   return {
     group: stage.group,
-    pose: { at: [0, 1.4, -0.4], az: 0, el: 0.5, w: 20.8, h: 11.6, phone: { w: 18.4, h: 12.4, at: [0, 1.4, -0.4] } },
+    pose: { at: [0, 1.4, -0.4], az: 0, el: 0.5, w: 22.6, h: 11.8, phone: { w: 18.6, h: 13.4, at: [0, 1.7, -0.4] } },
     unfold(k) {
       stage.unfold(k);
       const s = smooth(span(k, 0.5, 0.95));

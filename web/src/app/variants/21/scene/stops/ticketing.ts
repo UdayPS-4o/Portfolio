@@ -35,7 +35,7 @@ export const ticketing: Build = (kit, root) => {
     }
     return out;
   };
-  root.add(kit.flat(kit.rrect(70, rows * pitch + 1.6, 5, 0, -(z0 + ((rows - 1) * pitch) / 2)), "#ffe296"));
+  root.add(kit.flat(kit.rrect(70, rows * pitch + 1.6, 5, 0, -(z0 + ((rows - 1) * pitch) / 2)), "#fff3b0"));
   for (let i = 1; i < rows; i++) {
     const rail = kit.block(width - 2, 0.5, 0.18, C.navy, 0.06);
     rail.position.set(i % 2 ? 2.4 : -2.4, 0.5, z0 + (i - 0.5) * pitch);
@@ -58,7 +58,7 @@ export const ticketing: Build = (kit, root) => {
   bowl.scale.set(1.5, 1, 0.82);
   root.add(place(bowl, -7, 0, -23));
   root.add(place(kit.sign("Seats", { bg: C.leaf, fg: C.white, size: 2.4, post: 1.4 }), -7, 1.6, -23, az));
-  root.add(place(kit.sign("Queue", { bg: C.navy, fg: C.white, size: 2.4, post: 2.6 }), 22, null, -9.4, az));
+  root.add(place(kit.sign("Queue of 1M+", { bg: C.tomato, fg: C.white, size: 2.4, post: 2.2 }), 23, null, -9.6, az));
 
   /* the monitor: one lamp for each session */
   let phase = -1;
@@ -99,9 +99,10 @@ export const ticketing: Build = (kit, root) => {
   const padX = -12,
     padZ = 32.5;
   root.add(kit.flat(kit.rrect(33, 9.6, 2, padX + 2, -padZ), C.white));
-  const label = kit.word("Controller", kit.portrait ? 3.4 : 2.6, C.ink);
-  label.position.set(padX + 28, 0.06, padZ);
-  root.add(label);
+  // fifty places, which stay visible when the sessions have left
+  for (let q = 0; q < FIFTY; q++)
+    root.add(kit.flat(kit.disc(0.62, padX - 6 + (q % 10) * 2.4, 3.2 - Math.floor(q / 10) * 1.75 - padZ), "#ffc9c2"));
+  root.add(place(kit.sign("Controller", { bg: C.tomato, fg: C.white, size: 2.4, post: 0 }), padX + 29, 0, padZ + 1, az));
   crowd.x[boss] = padX - 11;
   crowd.z[boss] = padZ + 0.6;
   crowd.r[boss] = Math.PI / 2;
@@ -109,8 +110,7 @@ export const ticketing: Build = (kit, root) => {
     time = 0;
   return {
     crowd,
-    ground: C.butter,
-    cam: { at: [0, 0, 1.4], az, el: 0.88, w: 76, h: 65 },
+    cam: { at: [0, 1, 0.4], az, el: 0.88, w: 77, h: 71 },
     rogue: { reach: 42, z: 39 },
     update({ t }) {
       time = t;

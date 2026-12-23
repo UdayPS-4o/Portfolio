@@ -12,7 +12,7 @@ const COLS = 6,
 const TINT = ["#ffd23e", "#ff7a3d", "#ffffff", "#2b4bff", "#ff5ba6", "#12333a"];
 
 export function createTradyon({ kit, sound, step }: Ctx): StageSet {
-  const stage = createStage(kit, { floor: "#19b981", wall: "#2cc48f", word: "TRADYON", ink: "#46d1a1" });
+  const stage = createStage(kit, { floor: "#19b981", wall: "#2cc48f", word: { text: "TRADYON", ink: "#56d8ab", span: [0.44, 0.97] } });
   const { mat, box, mesh, keep, tag, print, words, round } = kit;
 
   // the answer: a chat bubble lying on the floor, the chart stands on it
@@ -110,6 +110,7 @@ export function createTradyon({ kit, sound, step }: Ctx): StageSet {
   const seq = createSequence();
   return {
     group: stage.group,
+    word: stage.word,
     pose: { at: [-0.2, 3.1, 0.4], az: -0.2, el: 0.17, w: 15.6, h: 8.6, phone: { w: 14.8, h: 8.6, at: [-0.1, 3.3, 0] } },
     unfold: stage.unfold,
     act,

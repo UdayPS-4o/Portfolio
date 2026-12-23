@@ -251,7 +251,8 @@
   padding-right: 20px;
 }
 .card[data-kind="work"] h2 {
-  font-size: 36px;
+  padding-right: 0;
+  font-size: 34px;
 }
 .card h3 {
   font-size: 22px;
@@ -571,6 +572,7 @@
 .long {
   height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 40px 48px 72px;
 }
 .long h2 {
@@ -598,10 +600,11 @@
   border-top: 1px solid var(--line);
 }
 .root .close {
-  position: absolute;
+  position: sticky;
+  float: right;
   z-index: 1;
-  top: 18px;
-  right: 22px;
+  top: 0;
+  margin: -14px -22px 8px 16px;
   height: 46px;
   padding: 0 20px;
   background: var(--ink);
@@ -640,6 +643,96 @@
   .corner {
     top: auto;
     bottom: 60px;
+  }
+}
+
+/* a tablet held upright: the scene above, the card below it */
+@media (min-width: 760px) and (max-width: 1100px) and (min-aspect-ratio: 1/2) and (max-aspect-ratio: 9/10) {
+  .card,
+  .card[data-kind] {
+    top: auto;
+    bottom: 40px;
+    width: 540px;
+    translate: none;
+  }
+}
+
+/* a phone on its side */
+@media (min-width: 760px) and (max-height: 480px) {
+  .card {
+    bottom: 8px;
+    width: 360px;
+  }
+  .panel,
+  .panel:first-child,
+  .panel:last-child {
+    padding-block: 7px;
+  }
+  .card h2,
+  .card[data-kind="work"] h2 {
+    font-size: 26px;
+  }
+  .card h3,
+  .bodies,
+  .hint,
+  .card .flow,
+  .card .skills p,
+  .card[data-kind="projects"] .list,
+  .card[data-kind="work"] .line,
+  .card[data-kind="about"] .line {
+    display: none;
+  }
+  .facts,
+  .tabs,
+  .card .numbers {
+    margin-top: 2px !important;
+  }
+  .card .numbers div {
+    flex-direction: row-reverse;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+  .card .numbers dd {
+    font-size: 23px;
+  }
+  .card .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .root .card .skills button {
+    min-height: 44px;
+    padding: 0 12px;
+    background: #fff;
+  }
+  .card .phoneOnly {
+    display: block;
+  }
+  .corner {
+    top: 6px;
+    right: 12px;
+    bottom: auto;
+  }
+  .root .card .primary,
+  .root .card .second {
+    padding: 0 14px;
+  }
+  .card[data-kind="hello"] {
+    translate: 0 -42%;
+  }
+  .hello h1 {
+    font-size: 42px;
+  }
+  .headline,
+  .hello .buttons {
+    margin-top: 9px !important;
+  }
+  .headline {
+    font-size: 18px;
+  }
+  .open {
+    margin-top: 4px !important;
   }
 }
 
@@ -740,12 +833,11 @@
   .facts {
     margin-top: 4px !important;
   }
-  .card .flow,
-  .card[data-kind="work"] .line {
+  .card .flow {
     display: none;
   }
   .card .numbers {
-    margin-top: 0 !important;
+    margin-top: 4px !important;
     gap: 4px 20px;
   }
   .card .numbers div {
@@ -827,15 +919,13 @@
   }
   .long h2 {
     font-size: 34px;
-    padding-right: 90px;
   }
   .steps li {
     grid-template-columns: 1fr;
     gap: 2px;
   }
   .root .close {
-    top: 12px;
-    right: 12px;
+    margin: -10px -4px 8px 12px;
   }
 }
 

@@ -51,8 +51,8 @@ export function buildPhone(w: Workshop) {
   const sheet = w.slab(W - 0.08, H - 0.08, 0.035, R - 0.04, clear, 0.012);
   sheet.castShadow = false;
   const rim = roundedShape(W - 0.08, H - 0.08, R - 0.04);
-  rim.holes.push(roundedShape(W - 0.27, H - 0.27, R - 0.12, new THREE.Path()));
-  const rimMesh = w.cut(rim, 0.012, w.mat("#0b0e17", 0.25), 0.002);
+  rim.holes.push(roundedShape(W - 0.22, H - 0.22, R - 0.1, new THREE.Path()));
+  const rimMesh = w.cut(rim, 0.012, w.mat("#0b0e17", 0.7), 0.002);
   const shine = w.print(W - 0.3, H - 0.3, R - 0.14, 60, (c, a, b) => {
     c.fillStyle = "rgba(255,255,255,.3)";
     for (const [x, d] of [
@@ -265,14 +265,14 @@ export function buildPhone(w: Workshop) {
 export type Phone = ReturnType<typeof buildPhone>;
 
 export const PHONE_POSE = {
-  intro: { x: 0, y: 4.05, z: 0, rx: 0.1, ry: -0.86, rz: 0.06, open: 0, gap: 1.18 },
+  intro: { x: 0, y: 4.05, z: 0, rx: 0.1, ry: -0.93, rz: 0.06, open: 0, gap: 1.26 },
   about: { x: 0, y: 4.3, z: 0, rx: -Math.PI / 2, ry: 0, rz: 0.62, open: 1, gap: 1.12 },
   contact: { x: 0, y: 3.95, z: 0, rx: -0.04, ry: 0.34, rz: -0.06, open: 0, gap: 0.92 },
 } satisfies Record<string, Pose>;
 
 /** The three stops that belong to the phone have no other objects of their own. */
 export function introStage(w: Workshop): Stage {
-  return { group: w.group(), look: [0, 4.0, 0], fit: [8.8, 7.7], yaw: 0, pitch: 0.12, beats: [1], pose: () => {} };
+  return { group: w.group(), look: [0, 4.0, 0], fit: [9.2, 7.7], yaw: 0, pitch: 0.12, beats: [1], pose: () => {} };
 }
 
 export const ABOUT_LAYER: Record<(typeof CAPABILITIES)[number]["id"], Layer> = {
@@ -288,7 +288,8 @@ export function aboutStage(w: Workshop, phone: Phone): Stage {
     fit: [8.6, 9.9],
     yaw: 0,
     pitch: 0.36,
-    beats: [1.6, 1.6, 1.6, 1.6],
+    beats: [2.4, 2.4, 2.4, 2.4],
+    playsOnArrival: true,
     labels: CAPABILITIES.map((k, i) => ({
       text: k.title,
       on: phone.layer[ABOUT_LAYER[k.id]],
@@ -321,8 +322,8 @@ export function contactStage(w: Workshop): Stage {
   return {
     group,
     look: [0, 3.95, 0],
-    fit: [8.4, 8.2],
-    fitPhone: [7.4, 7.5],
+    fit: [8, 7.5],
+    fitPhone: [7.4, 7.2],
     yaw: 0,
     pitch: 0.1,
     beats: [1.4],

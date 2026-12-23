@@ -218,7 +218,7 @@ function Education({ stop, act, more }: CardProps) {
         </p>
       </Panel>
       <Panel>
-        <p className={s.line}>The strip shows the same years with the jobs and projects in them.</p>
+        <p className={s.line}>The strip puts the degree next to the jobs and projects of the same years.</p>
         <Buttons stop={stop} act={act} more={more} label="All years" />
       </Panel>
     </>

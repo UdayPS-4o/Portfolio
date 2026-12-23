@@ -50,7 +50,7 @@ const PLAY: Record<StopId, [string, string]> = {
   ecommerce: ["Restock", "Or tap any locker."],
   ticketing: ["Open the sale", "Or tap the controller."],
   copytrading: ["Make a trade", "Or tap the lead boat."],
-  skills: ["Sort the cargo", "Drag crates onto the pallet."],
+  skills: ["Mix up and sort", "Drag three crates of one colour onto the orange pallet."],
   education: ["Play the years", "Tap a container to go to that work."],
   contact: ["Open the container", "Drag it to make it swing."],
 };

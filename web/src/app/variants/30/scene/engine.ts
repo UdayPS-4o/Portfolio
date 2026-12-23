@@ -16,10 +16,11 @@ import { createDelivo } from "./sets/delivo";
 import { createEducation } from "./sets/education";
 import { createEhr } from "./sets/ehr";
 import { createFieldOps } from "./sets/fieldops";
-import { createReceipt } from "./sets/receipt";
+import { createReceipt, type LinkKind } from "./sets/receipt";
 import { createSkills, FLAVOURS } from "./sets/skills";
 import { createTicketing } from "./sets/ticketing";
 import { createTradyon } from "./sets/tradyon";
+import { FLOOR } from "./stage";
 import type { Pose, Sound, StageSet } from "./types";
 
 /** The part of the window that belongs to the scene, in pixels. */
@@ -32,11 +33,13 @@ export type EngineOptions = {
   onStep: (stop: StopId, line: number) => void;
   onPick: (stop: StopId) => void;
   onEgg: () => void;
+  /** a contact object was pressed */ onLink: (kind: LinkKind) => void;
 };
 type View = { x: number; y: number; z: number; az: number; el: number; d: number; ox: number; oy: number };
 
 const EXPERIENCE: PackId[] = ["akin", "tradyon", "delivo"];
 const PROJECTS: PackId[] = ["fieldops", "ehr", "ecommerce", "ticketing", "copytrading"];
+const PROJECT_SCALE = 1.42; // the packs in the yellow machine
 const STAGE_Z = 17;
 const FOV = 28;
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -84,7 +87,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   scene.add(sun, sun.target, new THREE.HemisphereLight("#ffffff", "#f0d9c0", 0.6));
 
   /* ------------------------------------------------------------ the world */
-  scene.add(createStreet(kit));
+  const street = createStreet(kit);
+  scene.add(street);
   const packs = createPacks(kit);
   await breathe();
   const red = createMachine(kit, {
@@ -112,25 +116,31 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   red.group.add(experience);
   await breathe();
   const yellow = createMachine(kit, {
-    w: 20, h: 13.4, d: 7, color: "#ffc516", dark: "#a86a00", trim: "#ffffff", header: "FIVE SYSTEMS", headerColor: "#1b1a2e",
-    win: [-9.1, 6.1, 4.9, 10.5],
-    rows: [{ y: 5.75, title: "", big: true, slots: [...PROJECTS.map((id, i) => ({ x: -5.9 + i * 2.45, pack: packs.make(id), scale: 1.24, tag: id as string })), { x: 6.35, pack: new THREE.Group(), tag: "empty" }] }],
+    w: 20, h: 14.8, d: 7, color: "#ffc516", dark: "#a86a00", trim: "#ffffff", header: "PROJECTS", headerColor: "#2b4bff", headerSize: 0.66, screen: 0.6,
+    win: [-9.1, 6.1, 4.6, 10.7],
+    rows: [{ y: 5.9, title: "", big: true, slots: [...PROJECTS.map((id, i) => ({ x: -6.05 + i * 2.72, pack: packs.make(id), scale: PROJECT_SCALE, tag: id as string })), { x: 6.75, pack: new THREE.Group(), tag: "empty" }] }],
     keys: PROJECTS.map((id, i) => ({ label: STOPS[stopIndex(id)].label, color: i % 2 ? "#ffffff" : "#ffe48a" })),
   });
+  // a price tag with the name under every project
+  for (const p of yellow.packs) {
+    if (p.tag === "empty") continue;
+    const name = STOPS[stopIndex(p.tag)].label;
+    const label = kit.print(2.5, 0.72, (c, w, h) => {
+      kit.round(c, 0, 0, w, h, 14, "#ffffff");
+      kit.words(c, name, w / 2, h * 0.54, h * 0.52, "#1b1a2e", { align: "center", max: w * 0.9 });
+    }, 120).mesh;
+    label.position.set(p.home.x, p.home.y - 0.56, -0.28);
+    yellow.group.add(label);
+  }
   yellow.group.position.x = PLACE.yellow;
   scene.add(yellow.group);
-  const projects = new THREE.Group();
-  const word = kit.letters("PROJECTS", 2.05, 1, [mat("#2b4bff", 0.35), mat("#1a2fb0", 0.4)]);
-  projects.add(word);
-  projects.position.set(PLACE.yellow, 0, 5.2);
-  scene.add(projects);
   const spill = createSpill(kit, new THREE.Vector3(PLACE.yellow + yellow.hatch.x, 2, 0.6));
   scene.add(spill.mesh);
   // what has already been bought: three packs on the pavement, each hops in turn
   const bought = (["ehr", "fieldops", "copytrading"] as PackId[]).map((id, i) => {
     const p = packs.make(id);
     p.scale.setScalar([1.75, 1.7, 1.75][i]);
-    p.position.set([7.3, -7.5, 9.9][i], 0, [0.2, -0.4, 1.7][i]);
+    p.position.set([7.2, -7.7, 10][i], 0, [0.2, -2.2, 1.2][i]);
     p.rotation.y = [-0.2, 0.12, -0.35][i];
     p.userData.act = () => { hopAt[i] = 0; o.sound.tone(420 + i * 120, { dur: 0.15 }); };
     scene.add(p);
@@ -166,13 +176,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     ["copytrading", createCopyTrading, [PLACE.yellow, 0, STAGE_Z]],
     ["skills", (c) => createSkills(c, PLACE.skills)],
     ["education", (c) => createEducation(c, PLACE.education, packs)],
-    ["contact", (c) => createReceipt(c, red)],
+    ["contact", (c) => createReceipt(c, red, o.onLink)],
   ];
   const sets: (StageSet | undefined)[] = STOPS.map(() => undefined);
   const poses: Pose[] = STOPS.map(() => ({ at: [0, 0, 0], az: 0, el: 0, w: 1, h: 1 }));
-  poses[0] = { at: [PLACE.red + 0.4, 9.2, 0], az: -0.3, el: 0.07, w: 14.6, h: 18.7, phone: { at: [PLACE.red, 9.2, 0], w: 12, h: 18.9, az: -0.36 } };
+  poses[0] = { at: [PLACE.red + 0.4, 9.2, 0], az: -0.3, el: 0.07, w: 14.6, h: 19.1, phone: { at: [PLACE.red, 9.2, 0], w: 12, h: 18.9, az: -0.36 } };
   poses[stopIndex("experience")] = { at: [PLACE.red - 1.5, 11.75, 0], az: 0.2, el: 0.04, w: 7.9, h: 5.4, phone: { w: 7.6, h: 5 } };
-  poses[stopIndex("projects")] = { at: [PLACE.yellow + 0.1, 5.9, 2.6], az: -0.2, el: 0.12, w: 21.6, h: 13.4, phone: { w: 21, h: 14.8, at: [PLACE.yellow, 6.2, 2.6] } };
+  poses[stopIndex("projects")] = { at: [PLACE.yellow + 0.1, 7.4, 0], az: -0.26, el: 0.07, w: 21.6, h: 15.8, phone: { w: 20.6, h: 15.6, at: [PLACE.yellow, 7.4, 0] } };
   for (const [id, make, at] of makers) {
     const i = stopIndex(id);
     const set = make({ kit, sound: o.sound, step: (n) => o.onStep(id, n) });
@@ -195,22 +205,22 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     return { x: q.at[0], y: q.at[1], z: q.at[2], az: q.az, el: q.el, d, ox: f.x + f.w / 2 - W / 2, oy: f.y + f.h / 2 - H / 2 };
   };
   let rest: View[] = [], via: (View | null)[] = [];
-  const slotOf = (id: string): [Machine, number] | null => {
-    for (const m of [red, yellow]) {
-      const k = m.packs.findIndex((p) => p.tag === id);
-      if (k >= 0 && (EXPERIENCE as string[]).concat(PROJECTS).includes(id)) return [m, k];
-    }
-    return null;
-  };
+  /** For every stop with a product: its machine and the number of its slot. */
+  const slots = STOPS.map((s): [Machine, number] | null => {
+    if (!s.place) return null;
+    const m = s.chapter === "projects" ? yellow : red;
+    return [m, m.packs.findIndex((p) => p.tag === s.id)];
+  });
   const compose = () => {
     rest = poses.map((p, i) => view(p, o.free(i)));
     // on the way to a product the camera looks up at its slot in the machine and follows it down
-    via = STOPS.map((s, i) => {
-      const hit = slotOf(s.id);
-      if (!hit || !i) return null;
+    via = STOPS.map((_, i) => {
+      const hit = slots[i];
+      if (!hit) return null;
       const [m, k] = hit, home = m.packs[k].home;
       return view({ at: [m.group.position.x + home.x * 0.7, home.y - 1.2, 0], az: k % 2 ? 0.22 : -0.22, el: 0.05, w: 9, h: 9 }, o.free(i));
     });
+    fitWords();
   };
   const cam: View = { x: 0, y: 0, z: 0, az: 0, el: 0, d: 30, ox: 0, oy: 0 };
   const KEYS = Object.keys(cam) as (keyof View)[];
@@ -227,6 +237,32 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
       cam.d += arc(t) * (3 + far * 22);
       cam.y += arc(t) * far * 3;
     } else cam.d = Math.max(cam.d, 16);
+  };
+
+  /** Puts the camera where a view asks for it. */
+  const shoot = (v: View, az: number, el: number) => {
+    camera.position.set(v.x + Math.sin(az) * Math.cos(el) * v.d, v.y + Math.sin(el) * v.d, v.z + Math.cos(az) * Math.cos(el) * v.d);
+    camera.lookAt(v.x, v.y, v.z);
+    camera.setViewOffset(W, H, -v.ox, -v.oy, W, H);
+  };
+  /** Prints the names on the walls exactly into the free part of the window, so no card or edge cuts them. */
+  const fitWords = () => {
+    const eye = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), FLOOR.back - STAGE_Z);
+    const hit = (x: number, y: number) => {
+      eye.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), camera);
+      return eye.ray.intersectPlane(wall, new THREE.Vector3());
+    };
+    sets.forEach((s, i) => {
+      if (!s?.word) return;
+      const { mesh, tall, span: part } = s.word, f = o.free(i), y = f.y + f.h * 0.035;
+      shoot(rest[i], rest[i].az, rest[i].el);
+      camera.updateMatrixWorld();
+      const x0 = f.x + f.w * part[0], x1 = f.x + f.w * part[1], a = hit(x0, y), b = hit(x1, y);
+      if (!a || !b) return;
+      const wide = b.x - a.x, most = (f.h * 0.2 * wide) / (x1 - x0), k = Math.min(wide, most / tall);
+      mesh.scale.set(k, k, 1);
+      mesh.position.set((a.x + b.x) / 2 - s.group.position.x, Math.min(a.y, b.y) - (k * tall) / 2 - 0.06, 0.05);
+    });
   };
 
   /* -------------------------------------------------------------- size */
@@ -268,7 +304,6 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   emptyBox.position.copy(yellow.packs[5].home).y += 1.7;
   emptyBox.userData.act = egg;
   yellow.group.add(emptyBox);
-  projects.userData.act = () => yellow.bump();
   function egg() {
     yellow.bump(1.6);
     yellow.push();
@@ -280,7 +315,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     const r = canvas.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const roots = [sets[here]?.group.visible ? sets[here]!.group : null, red.group, yellow.group, projects, ...bought].filter(Boolean) as THREE.Object3D[];
+    const roots = [sets[here]?.group.visible ? sets[here]!.group : null, red.group, yellow.group, ...bought].filter(Boolean) as THREE.Object3D[];
     for (const hit of ray.intersectObjects(roots, true)) {
       let n: THREE.Object3D | null = hit.object, seen = true;
       for (let p: THREE.Object3D | null = n; p; p = p.parent) if (!p.visible) seen = false;
@@ -293,16 +328,18 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
 
   /* --------------------------------------------------------------- frame */
   let here = 0, met = new Set<number>(), stay = 0, view0 = 0;
+  let awake = 0, settled = -1; // with reduced motion a scene only moves for some seconds after it was pressed
   const amountOf = (i: number, step: number) => {
     const d = step - i;
     if (o.reduced) return Math.abs(d) < 0.5 ? 1 : 0;
     return d < 0 ? smooth(span(d, -0.42, -0.02)) : 1 - smooth(span(d, 0.02, 0.34));
   };
+  const landing = new THREE.Vector3(0, 0.1, STAGE_Z - 1);
   const drop = (step: number) => {
     STOPS.forEach((s, i) => {
-      const hit = slotOf(s.id);
+      const hit = slots[i];
       if (!hit) return;
-      const [m, k] = hit, p = m.packs[k], t = clamp(step - (i - 1)), g = p.obj, h = m.hatch, big = s.chapter === "projects" ? 1.24 : 0.98;
+      const [m, k] = hit, p = m.packs[k], t = clamp(step - (i - 1)), g = p.obj, h = m.hatch, big = s.chapter === "projects" ? PROJECT_SCALE : 0.98;
       // out of the coil, down behind the glass, through the hatch, onto the stage
       const push = smooth(span(t, 0.08, 0.3)), fall = span(t, 0.3, 0.46), hop = span(t, 0.5, 0.74), gone = span(t, 0.74, 0.82);
       g.visible = t < 0.82;
@@ -313,7 +350,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
       g.rotation.x = fall * 1.1 * (1 - hop);
       g.scale.setScalar(big * (1 + hop * 1.1) * (1 - gone * 0.999));
       if (hop > 0) {
-        g.position.lerp(new THREE.Vector3(0, 0.1, STAGE_Z - 1), smooth(hop));
+        g.position.lerp(landing, smooth(hop));
         g.position.y += arc(hop) * 3.4;
         if (hop < 0.2) m.flap.rotation.x = -1.2 * (hop / 0.2);
       }
@@ -331,13 +368,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     },
     /** Runs the system of a stop once. */
     act(i: number, which?: number) {
+      awake = 7;
       if (sets[i]) sets[i]!.act(which);
       else if (i === stopIndex("projects")) yellow.bump();
       else red.bump(i ? 0.7 : 1.2);
     },
     point(x: number, y: number) { look.tx = (x / W) * 2 - 1; look.ty = (y / H) * 2 - 1; },
     hover: (x: number, y: number) => !!pick(x, y),
-    press(x: number, y: number) { const f = pick(x, y); f?.(); return !!f; },
+    press(x: number, y: number) { const f = pick(x, y); if (f) awake = 7; f?.(); return !!f; },
     turn(dx: number) { turnTo = clamp(turnTo - dx * 0.006, -0.5, 0.5); },
     release() { turnTo = 0; },
     frame(raw: number, dt: number, t: number) {
@@ -352,22 +390,29 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
         met.add(here);
         if (sets[here] && !o.reduced && here !== LAST) sets[here]!.act(); // the receipt prints by itself, taking it is the visitor's part
       }
+      // behind an opened pack nothing of the street can be seen, so it is not drawn either
+      const covered = still && !!slots[here];
+      street.visible = !covered;
       drop(step);
       hopping(step, dt, t);
-      // the letters of the chapter sink into the floor before a pack opens on top of them
-      const up = o.reduced ? Number(here === stopIndex("projects")) : smooth(span(1 - Math.abs(step - stopIndex("projects")), 0.55, 0.9));
-      projects.visible = up > 0.01;
-      projects.position.y = (up - 1) * 3.2;
       sets.forEach((s, i) => {
         if (!s) return;
         const a = amountOf(i, step), id = STOPS[i].id;
-        if (id === "skills" || id === "education") s.group.visible = Math.abs(step - i) < 1.4 || (i > step && step > i - 3 && step > 10.2) || step > LAST - 1;
+        if (id === "skills" || id === "education") s.group.visible = !covered && (Math.abs(step - i) < 1.4 || (i > step && step > i - 3 && step > 10.2) || step > LAST - 1);
         else s.unfold(a);
-        if (s.group.visible) s.update(Math.min(dt, 0.066), t);
+        if (!s.group.visible) return;
+        if (!o.reduced) return s.update(Math.min(dt, 0.066), t);
+        if (i === here && settled !== here) {
+          settled = here;
+          awake = 0;
+          for (let k = 0; k < 24; k++) s.update(0.066, 0);
+        }
+        s.update(awake > 0 ? Math.min(dt, 0.066) : 0, 0);
       });
+      awake -= dt;
       // machines far behind the visitor are not drawn
-      red.group.visible = step < 6.6 || step > LAST - 0.9;
-      yellow.group.visible = step < 0.9 || (step > 5 && step < 12.6) || step > LAST - 0.9;
+      red.group.visible = !covered && (step < 6.6 || step > LAST - 0.9);
+      yellow.group.visible = !covered && (step < 0.9 || (step > 5 && step < 12.6) || step > LAST - 0.9);
       red.update(Math.min(dt, 0.033));
       yellow.update(Math.min(dt, 0.033));
       spill.update(Math.min(dt, 0.05));
@@ -377,9 +422,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
       look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k;
       turn = damp(turn, turnTo, turnTo ? 12 : 5, dt);
       const az = cam.az + turn + (o.reduced ? 0 : look.x * 0.035), el = Math.max(0.01, cam.el + (o.reduced ? 0 : look.y * 0.02));
-      camera.position.set(cam.x + Math.sin(az) * Math.cos(el) * cam.d, cam.y + Math.sin(el) * cam.d, cam.z + Math.cos(az) * Math.cos(el) * cam.d);
-      camera.lookAt(cam.x, cam.y, cam.z);
-      camera.setViewOffset(W, H, -cam.ox, -cam.oy, W, H);
+      shoot(cam, az, el);
       // tags always face the visitor
       const s = sets[here];
       if (s) for (const f of faces(s)) f.rotation.y = az;

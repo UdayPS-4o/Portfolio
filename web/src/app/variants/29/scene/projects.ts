@@ -4,7 +4,7 @@ import { rng } from "../../_shared/kit";
 import { project } from "../../_shared/content";
 import { PROJECT_FLOW } from "../../_shared/story";
 import { Parts, roundRect, type Kit } from "./kit";
-import { ease, place, pop, tray, travel, type Room } from "./room";
+import { bob, ease, person, place, pop, tray, travel, type Room } from "./room";
 
 const INK = "#22302b",
   WHITE = "#fffaf0";
@@ -21,26 +21,39 @@ export function fieldOpsRoom(kit: Kit): Room {
   const wall = "#fffaf0";
   p.slab(0.5, 1.6, 6.5, -0.3, 0, 0.2, wall).slab(0.5, 2, 6.5, -0.3, 3.5, 0.2, wall).slab(0.5, 1.9, 2.6, -0.3, 1.6, -1.8, wall).slab(0.5, 1.9, 1.6, -0.3, 1.6, 2.65, wall);
   p.slab(1, 0.14, 2.4, -0.3, 1.55, 0.7, "#e4502e").slab(0.24, 5.4, 0.06, -0.3, 0, 3.48, "#1f6b52");
-  // old side: cabinets, a boxy computer, paper, a clerk who looks up from nothing
+  // old side: cabinets, the old program on its screen, paper, a clerk who looks up from nothing
   for (let i = 0; i < 3; i++) {
     p.box(1.3, 3.5, 1.2, -5.6 + i * 1.45, 0, -2.2, "#8d9a83", { r: 0.05 });
     for (let k = 0; k < 4; k++) p.box(1.1, 0.72, 0.08, -5.6 + i * 1.45, 0.14 + k * 0.84, -1.58, "#a3b098", { r: 0.03 }).slab(0.4, 0.08, 0.1, -5.6 + i * 1.45, 0.5 + k * 0.84, -1.52, "#59634f");
   }
-  p.box(3.2, 1.35, 1.6, -4.2, 0, 1.5, "#8a5a35", { r: 0.06 }).box(1.3, 0.3, 1.1, -4.3, 1.35, 1.4, "#e5d9b8").box(1.35, 1.1, 1.05, -4.3, 1.65, 1.35, "#e5d9b8", { r: 0.1 });
+  p.box(3.2, 1.35, 1.6, -4.2, 0, 1.5, "#8a5a35", { r: 0.06 }).box(0.9, 0.1, 0.6, -4.3, 1.35, 1.3, "#e5d9b8").box(0.24, 0.5, 0.16, -4.3, 1.4, 1.25, "#e5d9b8").box(2.3, 1.6, 0.16, -4.3, 1.8, 1.35, "#e5d9b8", { r: 0.06 });
   for (let k = 0; k < 6; k++) p.slab(0.7, 0.08, 0.9, -3 + (k % 2) * 0.05, 1.35 + k * 0.08, 1.5, k % 2 ? "#fff6e0" : "#f0e2c0");
   p.person(-5.9, 0, 1.2, { shirt: "#d9c7a0", hair: "#c9c4bb", ry: 0.9, reach: 0.9 });
   // new side
   p.box(3, 1.3, 1.5, 2, 0, -0.3, WHITE, { r: 0.1 }).box(2.5, 0.7, 2.2, 5.4, 0, 1.5, "#4fb58e", { r: 0.14 });
-    group.add(p.mesh(kit.paint));
+  group.add(p.mesh(kit.paint));
   group.add(place(kit.plate(flow[3].name, { size: 0.46, bg: "#e5d9b8", w: 2.6 }), -4.2, 0.66, 2.33));
   group.add(place(kit.plate(flow[2].name, { size: 0.46, bg: "#e4502e", fg: "#fffaf0" }), 1.0, 3.96, 0.7, { ry: 0 }));
-  const oldScreen = kit.screen(0.95, 0.68, (g, W, H, v) => {
+  const oldScreen = kit.screen(2.1, 1.4, (g, W, H, v) => {
     g.fillStyle = "#153b7a";
     g.fillRect(0, 0, W, H);
-    g.fillStyle = "#ffe98a";
-    for (let i = 0; i < 3 + Math.round(v); i++) g.fillRect(W * 0.1, H * (0.12 + i * 0.15), W * (0.5 + ((i * 37) % 30) / 100), H * 0.07);
+    g.fillStyle = "#e5d9b8";
+    g.fillRect(0, 0, W, H * 0.24);
+    g.fillStyle = "#153b7a";
+    g.font = `700 ${H * 0.19}px ${kit.signFont}`;
+    g.fillText("FoxPro files", W * 0.05, H * 0.185);
+    const rows = 3 + Math.round(v);
+    for (let i = 0; i < rows; i++) {
+      const fresh = i === 3;
+      g.fillStyle = fresh ? "#ffd36b" : "#6f8fc4";
+      g.fillRect(W * 0.05, H * (0.31 + i * 0.165), W * (fresh ? 0.9 : 0.6 + ((i * 37) % 30) / 100), H * 0.13);
+      if (!fresh) continue;
+      g.fillStyle = INK;
+      g.font = `700 ${H * 0.13}px ${kit.signFont}`;
+      g.fillText("New order", W * 0.08, H * (0.415 + i * 0.165));
+    }
   }, 130, 0.8);
-  group.add(place(oldScreen.mesh, -4.3, 2.22, 1.89));
+  group.add(place(oldScreen.mesh, -4.3, 2.6, 1.44));
   // the phone with the message
   const wa = kit.screen(1.9, 3.3, (g, W, H, v) => {
     g.fillStyle = "#e8dccb";
@@ -137,12 +150,20 @@ export function ehrRoom(kit: Kit): Room {
   const flow = PROJECT_FLOW.ehr;
   const { group, p } = tray(kit, { wall: "#8fd0d8", floor: "#f2fbf9", core: "#e4502e", name: "EHR", side: "left", low: 0.6 });
   for (let i = 0; i < 10; i++) for (let k = 0; k < 5; k++) if ((i + k) % 2) p.slab(1.3, 0.02, 1.3, -5.9 + i * 1.3, 0, -2.4 + k * 1.3, "#cfeae9");
-  // the front: counter with a closed shutter, two waiting chairs
+  // the front: counter with a closed shutter, the patients in front of it
   const cx = -3.9;
   p.box(5.6, 1.5, 0.9, cx, 0, 1.2, WHITE, { r: 0.08 }).box(5.6, 0.2, 1.1, cx, 1.45, 1.2, "#e4502e");
   p.box(0.3, 1.9, 0.3, cx - 2.65, 1.6, 1.2, "#e4502e").box(0.3, 1.9, 0.3, cx + 2.65, 1.6, 1.2, "#e4502e").box(5.7, 0.6, 0.6, cx, 3.4, 1.2, "#e4502e");
   for (let k = 0; k < 7; k++) p.box(5.1, 0.24, 0.14, cx, 1.68 + k * 0.26, 1.2, k % 2 ? "#dfe7e6" : "#c9d5d4", { r: 0.03 });
-  p.person(-5.2, 0, 2.7, { shirt: "#f2b92c", ry: 2.8 }).person(-2.9, 0, 2.7, { shirt: "#a5476a", ry: 3.4 });
+  p.person(-5.2, 0, 2.7, { shirt: "#f2b92c", ry: 2.8 });
+  const visitor = person(kit, { shirt: "#a5476a" });
+  group.add(visitor);
+  // the consulting corner: once the appointment is in the calendar, somebody is seen
+  p.box(1.3, 0.9, 1.1, -0.7, 0, 1.9, "#3b57a6", { r: 0.1 }).box(1.3, 1.3, 0.24, -0.7, 0.8, 1.4, "#3b57a6", { r: 0.1 });
+  p.person(0.9, 0, 2.6, { shirt: "#ffffff", ry: -1.3, reach: 1.1 });
+  // the way of a booking, painted on the floor
+  for (let i = 0; i < 5; i++) p.slab(0.5, 0.03, 0.24, 2.9 + i * 0.36, 0, 0.1 + i * 0.22, "#f2b92c", { ry: -0.55 });
+  for (let i = 0; i < 4; i++) p.slab(0.24, 0.03, 0.5, 5.3, 0, 0.9 - i * 0.75, "#f2b92c");
   // listener with a table of slips: watching what goes over the wire
   p.box(2.6, 1.2, 1.2, -4.9, 0, -1.6, "#fff2cf", { r: 0.08 }).person(-4.9, 0, -2.6, { shirt: "#1f6b52", reach: 1 });
   p.box(2.4, 1.2, 1.2, -1.2, 0, -1.6, "#fff2cf", { r: 0.08 }).person(-1.2, 0, -2.6, { shirt: "#3b57a6", reach: 1 });
@@ -223,6 +244,9 @@ export function ehrRoom(kit: Kit): Room {
       travel(patient, [[4, 4.6, 1.9, -1], [4.7, 5, 1.75, 1.9, 1.2]], s);
       patient.rotation.set(-0.35, 0, 0);
       patient.scale.setScalar(Math.max(0.01, pop(s, 4)));
+      travel(visitor, [[0, -2.9, 0, 2.7], [5.2, -2.9, 0, 2.7], [6.2, -0.7, 0, 3.05], [6.5, -0.7, 0.5, 2.05, 0.3]], s);
+      bob(visitor, visitor.position.y, t, s > 5.2 && s < 6.2);
+      visitor.rotation.y = s < 5.2 ? 3.4 : s < 6.2 ? 1.5 : 0.7;
       cal.set(Math.min(15, n - 1) + ease(s, 5.2, 6) * 0.975);
     },
   };

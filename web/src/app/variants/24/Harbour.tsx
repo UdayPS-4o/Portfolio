@@ -36,7 +36,9 @@ export default function Harbour({ fonts }: { fonts: string }) {
     line = useRef<ReturnType<typeof createScrollTimeline> | null>(null),
     sounds = useRef<ReturnType<typeof createSound> | null>(null),
     sheetRef = useRef(-1),
-    sayTimer = useRef(0);
+    follow = useRef(-1), // the card that takes over the keyboard focus from a link on another card
+    sayTimer = useRef(0),
+    copyTimer = useRef(0);
   const [now, setNow] = useState(0),
     [step, setStep] = useState({ stop: 0, at: -1 }),
     [picked, setPicked] = useState<Record<number, number>>({}),
@@ -66,6 +68,7 @@ export default function Harbour({ fonts }: { fonts: string }) {
   const go = useCallback((id: string) => {
     const i = indexOf(id);
     sheetRef.current = -1;
+    follow.current = document.activeElement?.closest("[data-stop]") ? i : -1;
     setSheet(-1);
     setMenu(false);
     // the page arrives at once and the camera flies after it; from far away it joins on the last leg
@@ -120,6 +123,10 @@ export default function Harbour({ fonts }: { fonts: string }) {
         el.toggleAttribute("data-on", Math.abs(d) < 0.3);
         el.dataset.from = d < 0 ? "ahead" : "behind";
       });
+      if (follow.current === n && Math.abs(at - n) < 0.3) {
+        follow.current = -1;
+        cards.current[n]?.focus({ preventScroll: true });
+      }
       if (n !== cur) {
         cur = n;
         setNow(n);
@@ -189,6 +196,7 @@ export default function Harbour({ fonts }: { fonts: string }) {
       engine.current = null;
       sd.dispose();
       clearTimeout(sayTimer.current);
+      clearTimeout(copyTimer.current);
     };
   }, [go, say, openSheet]);
 
@@ -201,7 +209,8 @@ export default function Harbour({ fonts }: { fonts: string }) {
     if (!(await copyText(PERSON.email))) return;
     setCopied(true);
     engine.current?.point(LAST, 1);
-    setTimeout(() => setCopied(false), 4000);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(false), 8000);
   };
 
   return (
@@ -225,6 +234,7 @@ export default function Harbour({ fonts }: { fonts: string }) {
                 cards.current[i] = el;
               }}
               className={s.card}
+              tabIndex={-1}
               data-stop={stop.id}
               data-kind={stop.id === "intro" ? "intro" : stop.id === "experience" || stop.id === "projects" ? "chapter" : "card"}
               data-on={i === 0 ? "" : undefined}

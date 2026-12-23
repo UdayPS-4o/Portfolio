@@ -32,6 +32,7 @@
 .sub a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .sound { border: 0; background: none; color: inherit; font: 500 16px/1 var(--outfit), sans-serif; cursor: pointer; }
 .menu .sound { position: absolute; right: 24px; top: 6px; height: 40px; padding: 0 10px; pointer-events: auto; }
+.menu .resume { position: absolute; right: 130px; top: 6px; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .bar, .all { display: none; }
 
 /* ---- the words: they stand straight on the wall ---- */
@@ -45,10 +46,11 @@
 .place { font-size: 17px; font-weight: 600; }
 .meta { font-weight: 500; }
 .lead { font-size: 21px; line-height: 1.35; font-weight: 500; }
-.numbers { display: flex; flex-wrap: wrap; gap: 10px 26px; }
-.numbers li { max-width: 190px; line-height: 1.25; }
+.numbers { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.numbers li { max-width: 166px; line-height: 1.25; }
 .numbers li:only-child { max-width: none; }
-.numbers b { display: block; font: 400 40px/1.05 var(--gloock), serif; }
+.numbers b { display: block; font: 400 40px/1.05 var(--gloock), serif; white-space: nowrap; }
+.numbers b i { font: 700 0.8em/1 var(--outfit), sans-serif; padding: 0 1px; }
 .does { display: grid; gap: 4px; font-weight: 600; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 4px; }
 .solid, .open, .quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 22px; border-radius: 24px; border: 0; font: 600 17px/1 var(--outfit), sans-serif; cursor: pointer; text-decoration: none; white-space: nowrap; transition: transform 0.35s cubic-bezier(0.3, 2.2, 0.5, 1), background 0.2s, color 0.2s; }
@@ -78,16 +80,25 @@
 .write { display: flex; gap: 8px; }
 .write input { width: 150px; height: 46px; padding: 0 18px; border: 3px solid var(--ink); border-radius: 24px; background: transparent; color: var(--ink); font: 600 17px/1 var(--outfit), sans-serif; }
 .write input::placeholder { color: var(--ink); opacity: 0.75; }
-.opening { display: grid; grid-template-columns: 1fr 2.95fr; gap: 40px; width: 100%; }
-.panel .opening h2 { font-size: clamp(22px, 2.2vw, 36px); line-height: 1.15; }
-.opening ul { display: flex; flex-wrap: wrap; gap: 12px 34px; }
-.opening span { display: block; font-size: 16px; }
+.opening { display: grid; grid-template-columns: 1fr 3.3fr; gap: 40px; width: 100%; }
+.panel .opening h2 { font-size: clamp(20px, 1.8vw, 34px); line-height: 1.15; }
+.opening ul { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: space-between; }
+.opening span { display: block; font-size: clamp(16px, 1.35vw, 22px); }
 .opening a { display: block; text-decoration: none; line-height: 1.35; min-height: 44px; }
-.opening b { display: block; font: 400 32px/1.15 var(--gloock), serif; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; margin-bottom: 4px; }
-.panel[data-stop="experience"] .row, .panel[data-stop="projects"] .row { position: absolute; bottom: 8px; left: 0; }
+.opening b { display: block; font: 400 clamp(27px, 2.6vw, 48px)/1.15 var(--gloock), serif; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; margin-bottom: 4px; }
+.panel[data-stop="projects"] .opening { grid-template-columns: 1fr 3.9fr; }
+.panel[data-stop="projects"] .opening ul { gap: 12px 20px; }
+.panel[data-stop="projects"] .opening b { font-size: clamp(26px, 2.35vw, 46px); }
+.panel[data-stop="experience"] .opening b { font-size: clamp(30px, 3.6vw, 66px); }
+.panel[data-stop="experience"] .row, .panel[data-stop="projects"] .row { margin-top: 8px; }
 
 @media (min-width: 860px) {
-  .panel[data-stop="education"] { bottom: 140px; top: 100px; }
+  .panel[data-stop="education"] { bottom: 150px; top: 84px; }
+}
+@media (min-width: 860px) and (min-height: 481px) {
+  /* the button stands under the list, where there is room, not under the sentence */
+  .panel[data-stop="experience"] .row, .panel[data-stop="projects"] .row { position: absolute; margin: 0; bottom: 4px; left: calc((100% - 40px) / 4.3 + 40px); }
+  .panel[data-stop="projects"] .row { left: calc((100% - 40px) / 4.9 + 40px); }
 }
 
 /* skills sit on their shelves */
@@ -108,6 +119,7 @@
 .years i { grid-column: 2; font-style: normal; }
 .yearsHere h3 { margin: 6px 0 4px; font-size: 17px; }
 .yearsHere .years i { display: none; }
+.yearsHere .years li { padding: 1px 0; }
 .mail { font: 400 clamp(30px, 3.2vw, 48px)/1.1 var(--gloock), serif; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 22px; font-weight: 600; }
 .links a { display: inline-flex; align-items: center; min-height: 40px; text-underline-offset: 5px; text-decoration-thickness: 2px; }
@@ -130,6 +142,7 @@
 @media (max-width: 1023px) {
   .menu { display: none; }
   .bar { display: block; position: fixed; z-index: 7; top: 0; left: 0; right: 0; padding: max(4px, env(safe-area-inset-top)) 6px 0; }
+  .bar .resume { position: absolute; right: 84px; top: max(4px, env(safe-area-inset-top)); height: 46px; display: flex; align-items: center; padding: 0 12px; font: 600 17px/1 var(--outfit), sans-serif; text-decoration-thickness: 3px; text-underline-offset: 6px; }
   .bar button { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 46px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: 600 17px/1 var(--outfit), sans-serif; cursor: pointer; }
   .bar b { font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
   .all { display: block; position: fixed; z-index: 6; inset: 0; padding: 62px 18px 70px; overflow-y: auto; background: var(--ground); visibility: hidden; opacity: 0; transition: opacity 0.2s, visibility 0s 0.2s; }
@@ -155,29 +168,64 @@
   .panel[data-chapter="projects"]:not([data-stop="projects"]) h2 { font-size: 31px; }
   .hello { display: block; }
   .hello h1 { font-size: 42px; }
+  .cue { max-width: 195px; font-size: 15px; line-height: 1.3; }
   .opening { display: block; width: auto; }
   .panel .opening h2 { font-size: 22px; margin-bottom: 12px; }
   .opening ul { gap: 4px 22px; }
-  .opening b { font-size: 24px; margin-bottom: 1px; }
+  .opening ul { justify-content: flex-start; }
+  .opening b, .panel[data-stop="experience"] .opening b, .panel[data-stop="projects"] .opening b { font-size: 25px; margin-bottom: 1px; }
   .opening span { font-size: 15px; }
-  .panel[data-stop="experience"] .row, .panel[data-stop="projects"] .row { position: static; }
+  .panel[data-stop="experience"] .row, .panel[data-stop="projects"] .row { margin-top: 4px; }
   .labels span[data-shelf] { display: block; }
   .labels span { font-size: 14px; line-height: 19px; padding: 0 6px 1px; }
   .does { grid-template-columns: 1fr 1fr; gap: 3px 12px; font-size: 15px; line-height: 1.25; }
   .proof p { font-size: 16px; }
   .proof p b { font-size: 24px; }
-  .yearsHere { display: none; }
-  .panel[data-stop="skills"] { top: 37vh; top: 37svh; bottom: auto; }
+  .panel[data-stop="education"] { top: 44vh; top: 44svh; gap: 5px; }
+  .yearsHere h3 { display: none; }
+  .yearsHere .years li { grid-template-columns: 152px 1fr; font-size: 15px; letter-spacing: -0.01em; line-height: 1.18; padding: 0; }
+  .yearsHere b { white-space: nowrap; }
+  .panel[data-stop="skills"] { top: 33vh; top: 33svh; bottom: auto; }
   .skillHead { position: static; gap: 14px; flex-wrap: wrap; }
   .skillHead p { font-size: 15px; }
-  .shelves { display: grid; gap: 4px; }
+  .shelves { display: grid; gap: 0; }
   .shelves > li { position: static; transform: none; width: auto; display: block; }
-  .shelves h3 { font-size: 18px; }
+  .shelves h3 { font-size: 18px; line-height: 1.1; }
   .shelves ul { margin-left: -5px; }
-  .shelves button { font-size: 15px; padding: 2px 5px; }
+  .shelves button { font-size: 15px; padding: 5px 5px; }
   .sheet { top: 12vh; top: 12svh; width: 100vw; padding: 20px 20px 90px; border-left: 0; border-top: 10px solid var(--line); border-radius: 26px 26px 0 0; transform: translateY(102%); }
   .sheet h2 { font-size: 34px; }
   .years li { grid-template-columns: 140px 1fr; }
+}
+@media (max-width: 380px) and (max-aspect-ratio: 115/100) {
+  .yearsHere .years li { grid-template-columns: 146px 1fr; letter-spacing: -0.02em; }
+  .shelves button { padding: 3px 4px; }
+}
+/* upright tablets: the same order as on a phone, set larger */
+@media (min-width: 600px) and (max-width: 859px) and (max-aspect-ratio: 115/100) and (min-height: 860px) {
+  .root { font-size: 22px; }
+  .panel, .panel[data-text="below"], .panel[data-stop="education"] { left: 48px !important; right: 48px !important; width: auto; gap: 18px; }
+  .panel h2, .panel[data-chapter="projects"]:not([data-stop="projects"]) h2 { font-size: 62px; }
+  .hello h1 { font-size: 88px; margin-bottom: 14px; }
+  .hello > div { gap: 16px; }
+  .place, .lead { font-size: 25px; }
+  .numbers { gap: 12px 44px; }
+  .numbers b { font-size: 54px; }
+  .numbers li { max-width: 260px; font-size: 21px; }
+  .does, .proof p, .cue { font-size: 22px; line-height: 1.4; }
+  .cue { max-width: none; }
+  .proof p b { font-size: 38px; }
+  .solid, .open, .quiet { font-size: 21px; min-height: 58px; border-radius: 30px; }
+  .panel .opening h2 { font-size: 36px; margin-bottom: 28px; }
+  .opening ul { gap: 22px 44px; }
+  .opening b, .panel[data-stop="experience"] .opening b, .panel[data-stop="projects"] .opening b { font-size: 44px; }
+  .opening span { font-size: 21px; }
+  .yearsHere .years li { grid-template-columns: 250px 1fr; font-size: 21px; line-height: 1.4; }
+  .skillHead p { font-size: 22px; }
+  .shelves { gap: 8px; }
+  .shelves h3 { font-size: 30px; }
+  .shelves button { font-size: 22px; padding: 9px 9px; }
+  .labels span { font-size: 19px; line-height: 27px; padding: 0 9px 1px; }
 }
 /* phones on their side */
 @media (max-height: 480px) and (min-aspect-ratio: 115/100) {
@@ -200,9 +248,14 @@
   .opening { gap: 24px; }
   .panel .opening h2 { font-size: 20px; }
   .opening ul { gap: 2px 20px; }
-  .opening b { font-size: 21px; }
+  .opening b { margin-bottom: 7px; }
+  .opening b, .panel[data-stop="experience"] .opening b { font-size: 22px; }
+  .panel[data-stop="projects"] .opening { grid-template-columns: 1fr 4.4fr; }
+  .panel[data-stop="projects"] .opening h2 { font-size: 16px; }
+  .panel[data-stop="projects"] .opening ul { gap: 2px 12px; flex-wrap: nowrap; }
+  .panel[data-stop="projects"] .opening b { font-size: 19px; white-space: nowrap; }
   .opening span { font-size: 15px; line-height: 1.2; }
-  .panel[data-stop="experience"] .row, .panel[data-stop="projects"] .row { left: auto; right: 150px; bottom: 0; }
+  .panel[data-stop="experience"] .row, .panel[data-stop="projects"] .row { position: absolute; margin: 0; right: 170px; bottom: 0; }
   .panel[data-stop="skills"] { top: 0; left: 0; right: 0; bottom: 0; }
   .skillHead { top: 44px; left: 24px; }
   .skillHead h2 { font-size: 24px; }

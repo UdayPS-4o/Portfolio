@@ -8,6 +8,13 @@ import { bob, ease, person, place, pop, tray, travel, type Room } from "./room";
 const INK = "#22302b",
   WHITE = "#fffaf0";
 
+/** breaks a sentence into lines of at most `max` letters */
+const inLines = (text: string, max: number) =>
+  text
+    .split(" ")
+    .reduce<string[]>((a, w) => (a.length && `${a[a.length - 1]} ${w}`.length <= max ? [...a.slice(0, -1), `${a[a.length - 1]} ${w}`] : [...a, w]), [])
+    .join("\n");
+
 /* --------------------------------------------------------------- About --- */
 /** Four desks, one per thing he does. The desk in use slides forward and shows its trade. */
 export function aboutRoom(kit: Kit): Room {
@@ -17,8 +24,9 @@ export function aboutRoom(kit: Kit): Room {
   [0, 1, 6, 5].forEach((k, i) => {
     const m = HEADLINE_METRICS[k],
       x = -5.1 + i * 3.4;
-    p.box(2.5, 1.9, 0.14, x, 4.15, -3, WHITE, { r: 0.04 });
-    group.add(place(kit.plate(m.value, { size: 0.95, bare: true, flat: true }), x, 5.12, -2.9));
+    p.box(3, 2.35, 0.14, x, 3.85, -3, WHITE, { r: 0.04 });
+    group.add(place(kit.plate(m.value, { size: 0.95, bare: true, flat: true }), x, 5.62, -2.9));
+    group.add(place(kit.plate(inLines(m.label, 17), { size: 0.33, bare: true, flat: true }), x, 4.58, -2.9));
   });
   group.add(p.mesh(kit.paint));
   const names = ["Product\nengineering", "Automation\nand RPA", "Reverse\nengineering", "LLM and\nagentic systems"],
@@ -201,8 +209,11 @@ export function delivoRoom(kit: Kit): Room {
       const b = bays[(n - 1) % 3],
         k = (n - 1) % 3;
       travel(parcel, [[0, -5.7, 1.7, -0.2], [0.9, -5.2, 0.86, 1.55, 1], [1.9, b.x, 0.86, 1.55], [2.6, b.x, 0.86, 1.55], [3.4, 3.1, 0.86, 1.55], [3.9, 3.1, 0.86, 1.55], [4.9, 5.8, 0.86, 1.55]], s);
-      parcel.scale.setScalar(Math.max(0.01, pop(s, 0, 0.4)));
-      tapes.forEach((m, i) => (m.visible = i === k && s > 2.2));
+      // once it is on its way, the next parcel already waits on the order desk, ready to be picked up
+      const next = s > 6.4;
+      if (next) parcel.position.set(-5.7, 1.7, -0.2);
+      parcel.scale.setScalar(Math.max(0.01, next ? pop(s, 6.4, 6.9) : pop(s, 0, 0.4)));
+      tapes.forEach((m, i) => (m.visible = i === k && s > 2.2 && !next));
       crew.forEach((m, i) => {
         const go = i === k ? ease(s, 1.4, 2.0) - ease(s, 2.6, 3.3) : 0;
         m.position.set(bays[i].x, 0, -1.4 + go * 1.7);
@@ -210,7 +221,7 @@ export function delivoRoom(kit: Kit): Room {
       });
       const down = ease(s, 3.4, 3.62) - ease(s, 3.75, 4.0);
       stamp.position.set(3.1, 3 - down * 1.15, 1.55);
-      ok.visible = s > 3.62;
+      ok.visible = s > 3.62 && !next;
       dash.set(ease(s, 4.7, 6.4));
       waiting.forEach((m, i) => m.position.set(5.9, 0.76 + i * 0.72, 0.9));
     },
@@ -267,7 +278,7 @@ export function tradyonRoom(kit: Kit): Room {
   });
   const cols = ["#8fc7d6", "#f2b92c", "#f0715a", "#6fbf8f"],
     bars = cols.map((c, i) => {
-      const m = new Parts().box(0.62, 1, 1.4, 0, 0, 0, c, { r: 0.05 }).mesh(kit.gloss);
+      const m = new Parts().box(0.66, 1, 1.7, 0, 0, 0, c, { r: 0.05 }).mesh(kit.gloss);
       group.add(place(m, 3.95 + i * 0.7, 0.5, 0.8));
       return m;
     });
@@ -298,8 +309,10 @@ export function tradyonRoom(kit: Kit): Room {
           o = j >= 0 && j < 3 ? ease(s, 2.4 + j * 0.25, 2.8 + j * 0.25) - ease(s, 3.5 + j * 0.25, 3.9 + j * 0.25) : 0;
         m.position.z = cz + 0.15 + o * 1;
       });
-      const shape = shapes[(n - 1) % 3];
-      bars.forEach((m, i) => m.scale.setY(Math.max(0.06, shape[i] * pop(s, 4.8 + i * 0.16, 5.6 + i * 0.16))));
+      // the answer before this one stands there until the new question comes in
+      const shape = shapes[(n - 1) % 3],
+        last = shapes[(n + 1) % 3];
+      bars.forEach((m, i) => m.scale.setY(Math.max(0.06, last[i] * (1 - ease(s, 1.5 + i * 0.1, 2.2 + i * 0.1)) + shape[i] * pop(s, 4.8 + i * 0.16, 5.6 + i * 0.16))));
     },
   };
 }

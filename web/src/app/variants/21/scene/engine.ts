@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { clamp, createDprGovernor, lerp, smooth, type createSound } from "../../_shared/kit";
 import { createReflections, warmUp } from "../../_shared/three";
+import { STOPS } from "../copy";
 import { createCrowd, ROGUE, SUN } from "./crowd";
 import { createKit, type Stop } from "./kit";
 import { STOP_BUILDERS } from "./stops";
@@ -99,7 +100,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     scene.add(g);
     await pause();
   }
-  const colors = stops.map((s) => new THREE.Color(s.ground));
+  const colors = STOPS.map((s) => new THREE.Color(s.ground));
   const crowd = createCrowd({ fine: !soft && !touch, origins, forms: stops.map((s) => s.crowd) });
   scene.add(...crowd.group);
 
@@ -149,12 +150,29 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     lookAt = new THREE.Vector3();
 
   let step = 0,
-    time = 0,
     booted = false;
-  function frame(nextStep: number, dt: number, t: number) {
+  /* With reduced motion the scenes stand still in their best moment, and only run for a while after a button. */
+  const still = { at: -1, t: 0, until: 0 };
+  function hold(at: number, dt: number) {
+    if (at !== still.at) {
+      still.at = at;
+      still.until = 0;
+      for (let n = 0; n < 82; n++) stops[at].update?.({ t: (still.t += 0.05), dt: 0.05 });
+      crowd.settle();
+    }
+    if (still.until <= 0) return 0;
+    still.until -= dt;
+    return dt;
+  }
+  function frame(nextStep: number, realDt: number, realT: number) {
+    let dt = realDt,
+      t = realT;
     step = o.reduced ? Math.round(nextStep) : nextStep;
-    time = t;
-    gov.sample(dt);
+    if (o.reduced) {
+      dt = hold(step, realDt);
+      t = still.t += dt;
+    }
+    gov.sample(realDt);
     W = canvas.clientWidth || innerWidth;
     H = canvas.clientHeight || innerHeight;
     const last = stops.length - 1,
@@ -165,7 +183,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       hop = Math.sin(e * Math.PI);
     roots.forEach((g, k) => (g.visible = Math.abs(step - k) < 0.93));
     for (const k of i === j ? [i] : [i, j])
-      if (Math.abs(step - k) < 0.93) stops[k].update?.({ t, dt, on: Math.abs(step - k) < 0.2 });
+      if (Math.abs(step - k) < 0.93) stops[k].update?.({ t, dt });
     const A = poseOf(i, poseA),
       B = poseOf(j, poseB);
     const k = 1 - Math.exp(-5 * dt);
@@ -192,7 +210,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     wipe.uA.value.copy(colors[i]);
     wipe.uB.value.copy(colors[j]);
     const o1 = origins[j];
-    wipe.uC.value.set(o1.x, o1.z, i === j ? 0 : smooth((f - 0.1) / 0.75) * 210 - 0.6);
+    const sweep = smooth((f - 0.1) / 0.75);
+    wipe.uC.value.set(o1.x, o1.z, i === j ? 0 : sweep * 170 + sweep ** 6 * 900 - 0.6); // past the horizon in the end
     back.copy(colors[i]).lerp(colors[j], e);
     scene.background = back;
 
@@ -232,8 +251,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   };
   const move = (e: PointerEvent) => {
     where(e);
-    tilt.tx = (hover.x / W) * 2 - 1;
-    tilt.ty = (hover.y / H) * 2 - 1;
+    if (!o.reduced) {
+      tilt.tx = (hover.x / W) * 2 - 1;
+      tilt.ty = (hover.y / H) * 2 - 1;
+    }
     if (e.pointerType !== "touch") hover.on = e.target === canvas;
     if (!hover.down || !booted) return;
     const far = Math.hypot(hover.x - hover.sx, hover.y - hover.sy);
@@ -242,7 +263,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       o.dragging(true);
       o.cursor("crosshair");
     }
-    if (hover.drew && aimPointer()) crowd.drawTo(hit.x, hit.z);
+    if (!hover.drew || !aimPointer()) return;
+    // over a podium or a block, the line runs along its top
+    const top = ray.intersectObject(roots[Math.round(step)], true)[0]?.point ?? hit;
+    crowd.drawTo(top.x, top.z, Math.max(0, top.y));
   };
   const down = (e: PointerEvent) => {
     if (e.button) return;
@@ -272,9 +296,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       o.note("Caught! The one who always walks the other way.", hover.x, hover.y);
       return;
     }
-    crowd.callTo(hit.x, hit.z);
+    const stop = stops[Math.round(step)];
+    still.until = 4;
     o.sound.tone(480, { to: 760, dur: 0.18, gain: 0.14 });
-    if (who > 0) o.note(stops[Math.round(step)].who(who - 1), hover.x, hover.y);
+    if (who > 0) o.note(stop.who(who - 1), hover.x, hover.y);
+    if (who > 0 && stop.tap) stop.tap(who - 1);
+    else crowd.callTo(hit.x, hit.z);
   };
   const leave = () => {
     hover.on = false;
@@ -292,20 +319,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
 
   return {
     frame,
-    settle: () => crowd.settle(),
     act(i: number, choice?: number) {
       const s = stops[i],
         c = origins[i];
+      still.until = 6;
       const text = s.act?.(choice);
       if (!s.act) crowd.cheerFrom(c.x, c.z);
       o.sound.tone(392, { to: 588, dur: 0.2, gain: 0.16 });
       if (text) o.note(text);
-    },
-    cheer(i: number) {
-      crowd.cheerFrom(origins[i].x, origins[i].z);
-    },
-    get time() {
-      return time;
     },
     dispose() {
       removeEventListener("resize", onResize);

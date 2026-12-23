@@ -40,9 +40,9 @@ export function freeRect(kind: StopKind, w: number, h: number, cardTop = 0) {
     if (kind === "hero" || kind === "chapter") return { x: w * 0.46, y: 50, w: w * 0.53, h: h - 60 };
     return { x: 8, y: 50, w: w * 0.54, h: h - 60 };
   }
-  const menu = 196;
-  if (kind === "hero") return { x: menu - 30, y: 14, w: w - menu, h: h - 246 };
-  if (kind === "chapter") return { x: menu + 4, y: 90, w: w - menu - 34, h: h - 320 };
-  if (kind === "wall") return { x: menu - 10, y: 92, w: w - menu - 14, h: h - 118 };
+  const menu = 212;
+  if (kind === "hero") return { x: menu - 4, y: 14, w: w - menu - 6, h: h - 262 };
+  if (kind === "chapter") return { x: menu + 4, y: 40, w: w - menu - 34, h: h - 268 };
+  if (kind === "wall") return { x: menu - 4, y: 88, w: w - menu - 14, h: h - 146 };
   return { x: menu - 14, y: 16, w: w - menu - 430, h: h - 32 };
 }

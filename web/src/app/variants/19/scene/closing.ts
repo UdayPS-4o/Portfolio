@@ -259,7 +259,7 @@ export function years(c: Pal, k: Ctx): Station {
   for (let i = 0; i < n; i++) {
     const y = first + i;
     b.box(1.7, 0, zAt(y), 8.4, yAt(y), deep, "#fff4dd").box(1.7, yAt(y), zAt(y), 8.6, 0.14, deep + 0.06, tread[i]);
-    const s = carve(String(y), k.font, 2.5, 0.98, INK, "#ffffff");
+    const s = carve(String(y), k.text, 2.5, 0.98, INK, "#ffffff", 800);
     s.position.set(4.4, yAt(y) - 0.56, zAt(y) + deep / 2 + 0.05);
     g.add(s);
   }

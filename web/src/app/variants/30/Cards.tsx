@@ -153,14 +153,14 @@ function body(p: CardProps): ReactNode {
         <ul className={s.links}>
           <li>
             <b>Email</b>
-            <a href={PERSON.emailHref}>{PERSON.email}</a>
+            <a data-link="email" href={PERSON.emailHref}>{PERSON.email}</a>
             <button type="button" className={s.copy} onClick={p.copy}>
               {p.copied ? "Copied" : "Copy"}
             </button>
           </li>
           <li>
             <b>Phone</b>
-            <a href={PERSON.phoneHref}>{PERSON.phone}</a>
+            <a data-link="phone" href={PERSON.phoneHref}>{PERSON.phone}</a>
           </li>
           <li>
             <b>GitHub</b>
@@ -175,7 +175,7 @@ function body(p: CardProps): ReactNode {
             <span className={s.clock} suppressHydrationWarning>{p.clock || "--:--:--"}</span>
           </li>
         </ul>
-        <a className={`${s.key} ${s.primary}`} href={PERSON.resume} target="_blank" rel="noreferrer">
+        <a data-link="resume" className={`${s.key} ${s.primary}`} href={PERSON.resume} target="_blank" rel="noreferrer">
           Open résumé (PDF)
         </a>
       </>
@@ -219,7 +219,7 @@ export function Card(p: CardProps) {
           {stop.action}
         </button>
         {hasSheet(stop) && (
-          <button type="button" className={`${s.key} ${s.read}`} data-only={stop.place ? undefined : "phone"} onClick={() => p.more(stop.id)} aria-haspopup="dialog">
+          <button type="button" className={`${s.key} ${s.read}`} data-only={stop.place || stop.id === "about" ? undefined : "phone"} onClick={() => p.more(stop.id)} aria-haspopup="dialog">
             Read more
           </button>
         )}

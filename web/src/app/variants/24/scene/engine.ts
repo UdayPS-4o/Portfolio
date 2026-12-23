@@ -5,7 +5,7 @@ import type { createSound } from "../../_shared/kit";
 import { createReflections, warmUp } from "../../_shared/three";
 import { LAST, STOPS, type StopId } from "../stops";
 import { C, createKit } from "./kit";
-import type { Build, Hit, Station } from "./types";
+import type { Build, Hit, Station, View } from "./types";
 import { buildIntro } from "./stations/intro";
 import { buildAbout } from "./stations/about";
 import { buildExperience, buildProjects } from "./stations/chapters";
@@ -111,7 +111,7 @@ export function createEngine(
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 90 });
-  scene.add(sun, sun.target, new THREE.HemisphereLight("#dff1ff", "#b99d7c", 0.55));
+  scene.add(sun, sun.target, new THREE.HemisphereLight("#dff1ff", "#b99d7c", 0.7));
 
   /* sea with drifting crests */
   const waves = kit.canvas(512, 512, (g, w, h) => {
@@ -207,9 +207,41 @@ export function createEngine(
     lastStep = -1,
     disposed = false;
   const clock = new Float32Array(STOPS.length);
+  /** scenes that are running backwards to their first moment, so that nothing jumps when they start again */
+  const rewinding = new Uint8Array(STOPS.length);
+  const REWIND = 0.7; // seconds
   const replay = (i: number) => {
-    clock[i] = 0;
-    lastStep = -1;
+    const s = stations[i];
+    if (!s) return;
+    if (s.loops) clock[i] = 0;
+    else {
+      clock[i] = Math.min(clock[i], s.dur);
+      rewinding[i] = 1;
+    }
+  };
+  /** A scene is met finished; one that repeats starts over a moment later. */
+  const arrive = (i: number) => {
+    const s = stations[i];
+    lastStep = -2;
+    rewinding[i] = 0;
+    clock[i] = s.loops ? 0 : s.dur + (Number.isFinite(restOf(s)) ? Math.max(0, restOf(s) - 1.6) : 0);
+  };
+  const restOf = (s: Station) => s.rest ?? 4.5;
+  const tick = (i: number, dt: number) => {
+    const s = stations[i];
+    if (o.reduced) clock[i] = s.dur;
+    else if (rewinding[i]) {
+      clock[i] = Math.max(0, clock[i] - (dt * s.dur) / REWIND);
+      if (!clock[i]) rewinding[i] = 0;
+    } else {
+      clock[i] += dt;
+      if (clock[i] > s.dur + restOf(s)) replay(i);
+    }
+    // a picture of one moment: <canvas data-hold="4.2"> keeps the scene at that second
+    if (canvas.dataset.hold) {
+      clock[i] = Number(canvas.dataset.hold);
+      rewinding[i] = 0;
+    }
   };
   const run = (i: number, choice?: number) => {
     const s = stations[i];
@@ -246,12 +278,10 @@ export function createEngine(
     H = 1;
   type Pose = { d: number; ox: number; oy: number };
   const poses: Pose[] = [];
-  const viewOf = (i: number) => {
-    const v = stations[i].view;
-    return W / H < 0.85 ? { ...v, ...v.phone } : v;
-  };
+  const views: View[] = []; // for the present shape of the window
   const frameStop = (i: number) => {
-    const v = viewOf(i),
+    const wide = stations[i].view,
+      v = (views[i] = W / H < 0.85 ? { ...wide, ...wide.phone } : wide),
       f = o.free(i),
       half = Math.tan((FOV * Math.PI) / 360);
     const perPx = Math.max(v.w / f.w, v.h / f.h); // metres per pixel at the target
@@ -277,8 +307,8 @@ export function createEngine(
   const placeCamera = (step: number) => {
     const i = clamp(Math.floor(step), 0, LAST - 1),
       e = smooth(span(step - i, 0.04, 0.96)),
-      a = viewOf(i),
-      b = viewOf(i + 1),
+      a = views[i],
+      b = views[i + 1],
       p = poses[i],
       q = poses[i + 1];
     const arc = Math.sin(Math.PI * e);
@@ -301,7 +331,7 @@ export function createEngine(
     fog.color.copy(sky);
     seaPaint.color.lerpColors(skyA.set(A[1]), skyB.set(B[1]), m);
     sun.target.position.copy(target);
-    sun.position.set(target.x - 15, target.y + 34, target.z + 19);
+    sun.position.set(target.x - 15, target.y + 30, target.z + 25);
     // the travelling container
     const t = step - i;
     cargo.visible = t > 0.07 && t < 0.93 && !o.reduced;
@@ -421,7 +451,7 @@ export function createEngine(
     // a scene starts when the camera arrives
     if (runAt !== now && Math.abs(step - now) < 0.3) {
       runAt = now;
-      replay(now);
+      arrive(now);
     }
     pointer.sx = damp(pointer.sx, o.phone || o.reduced ? 0 : pointer.x, 3, dt);
     pointer.sy = damp(pointer.sy, o.phone || o.reduced ? 0 : pointer.y, 3, dt);
@@ -432,26 +462,28 @@ export function createEngine(
     stations.forEach((s, i) => {
       const near = Math.abs(step - i);
       s.group.visible = near < (i ? 0.97 : 1.6); // the ship at the first quay is still in sight from the second
-      if (!s.group.visible) return;
-      if (i === now) {
-        clock[i] = o.reduced ? s.dur : clock[i] + dt;
-        if (clock[i] > s.dur + (s.rest ?? 4.5) && !o.reduced) replay(i);
-        // a picture of one moment: <canvas data-hold="4.2"> keeps the scene at that second
-        if (canvas.dataset.hold) clock[i] = Number(canvas.dataset.hold);
+      if (!s.group.visible) {
+        clock[i] = s.loops ? 0 : s.dur;
+        rewinding[i] = 0;
+        return;
+      }
+      if (i === now && runAt === now) {
+        tick(i, dt);
         let k = -1;
         for (let j = 0; j < s.steps.length; j++) if (clock[i] >= s.steps[j]) k = j;
-        if (clock[i] > s.dur) k = s.steps.length; // everything done
+        if (clock[i] >= s.dur) k = s.steps.length; // everything done
+        if (rewinding[i]) k = -1;
         if (k !== lastStep) {
           lastStep = k;
           o.onStep(i, k);
-          s.labels.forEach((l, j) => l.light(j === k));
+          s.labels.forEach((l, j) => l.light(s.steps.length > 0 && j === k));
           if (k > 0 && k < s.steps.length) o.sound.tone(330 + k * 62, { dur: 0.12, gain: 0.12, type: "triangle" });
         }
       }
       const show = 1 - smooth(span(near, 0.04, 0.2));
       s.labels.forEach((l, j) => {
         // a small screen has room for one label: the step that is happening
-        const quiet = o.phone && W < 700 && s.steps.length > 0 && lastStep !== j;
+        const quiet = W < 700 && (s.wideLabels || (s.steps.length > 0 && Math.min(lastStep, s.steps.length - 1) !== j));
         l.visible = show > 0.01 && !quiet && (!s.late?.includes(j) || (i === now && lastStep >= j));
         l.material.opacity = show;
       });
@@ -480,6 +512,7 @@ export function createEngine(
       s.labels.forEach((l) => s.group.add(l));
       scene.add(s.group);
       stations.push(s);
+      if (!s.loops) clock[i] = s.dur;
       pier(i);
       await pause();
       if (disposed) return;

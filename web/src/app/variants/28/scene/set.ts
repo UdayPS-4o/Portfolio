@@ -84,8 +84,9 @@ export function createSet(tools: Tools, onStep: (n: number) => void) {
       step = n;
       onStep(n);
     },
-    start() {
-      set.run.t = tools.reduced ? set.run.total : 0;
+    /** Acts the work out from the beginning. On arrival, someone who asked for less motion gets the finished picture. */
+    start(arriving = false) {
+      set.run.t = arriving && tools.reduced ? set.run.total : 0;
       set.run.live = true;
     },
     /** A low plate the whole stop stands on. */

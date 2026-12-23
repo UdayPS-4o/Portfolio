@@ -6,7 +6,7 @@ import { Geo, PAL } from "./lib";
 type Area = { id: BoardId; x0: number; x1: number; z0: number; z1: number };
 export const AREAS: Area[] = [
   { id: "white", x0: -44, x1: 122, z0: -26, z1: 66 },
-  { id: "blue", x0: -64, x1: 142, z0: 98, z1: 242 },
+  { id: "blue", x0: -64, x1: 142, z0: 98, z1: 262 },
   { id: "green", x0: -64, x1: 100, z0: 276, z1: 376 },
   { id: "red", x0: 128, x1: 262, z0: 270, z1: 376 },
 ];

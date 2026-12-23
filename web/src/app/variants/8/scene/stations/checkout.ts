@@ -122,7 +122,7 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
   draw(0);
   add(box(4.7, 3.4, 0.3, mats.steel, 0.12), g, SX, 2.45, 1.75);
   add(new THREE.Mesh(new THREE.PlaneGeometry(4.35, 3.05), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })), g, SX, 2.45, 1.92);
-  tags[4].g.position.set(SX, 0.62, 2.5);
+  tags[4].g.position.set(SX, 0.3, 2.5);
   g.add(tags[4].g);
 
   const FIRE = 2.6,

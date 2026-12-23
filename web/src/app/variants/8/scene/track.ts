@@ -136,8 +136,9 @@ export function createTrack() {
   at(-1.2, 14.8, 0.95);
   for (let k = 0; k < 9; k++) {
     if (k === 4) REST();
-    at(k % 2 ? 0.95 : -0.75, 13.6 - k * 1.35, 0.95);
-    at(0.1, 13.1 - k * 1.35, 1.05);
+    // it stops in the gap left of the MySQL peg, where it hides no label
+    at(k === 3 ? 0.3 : k % 2 ? 0.95 : -0.75, k === 3 ? 10.3 : 13.6 - k * 1.35, 0.95);
+    at(k === 3 ? -0.95 : 0.1, k === 3 ? 9.35 : 13.1 - k * 1.35, 1.05);
   }
   at(0.6, 1.6, 1.2);
   rail = true;

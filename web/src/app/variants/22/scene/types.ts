@@ -26,6 +26,7 @@ export type Bay = {
   /** seconds of calm before it works again by itself; 0 = never */ loop: number;
   play(): Move[];
   tap?(id: string): Move[] | void;
+  /** the visitor takes hold of an object: put everything where that makes sense */ grab?(id: string): void;
   /** a dragged object was let go */ drop?(id: string, at: THREE.Vector3): Move[] | void;
   reset?(): void;
   tick?(t: number, dt: number): void;

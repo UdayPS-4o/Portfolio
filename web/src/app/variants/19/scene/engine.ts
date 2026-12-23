@@ -160,7 +160,7 @@ export async function createEngine(
     }
     tags.push(
       s.labels.map((l) => {
-        const q = tag(l.text, o.text);
+        const q = tag(l.text, o.text, l.below);
         scene.add(q);
         q.visible = false;
         return { s: q, at: new THREE.Vector3(...l.at), on: l.on ?? s.g, step: l.step ?? -1, only: !!l.only, k: 0, lift: 0 };
@@ -444,6 +444,7 @@ export async function createEngine(
     paper = new THREE.Color("#ffffff"),
     gold = new THREE.Color("#ffcf4d"),
     screenUp = new THREE.Vector3(),
+    screenRight = new THREE.Vector3(),
     placed: { x: number; y: number; w: number; h: number }[] = [], // name tags already on the screen
     view = { x: 0, y: 0, s: 40 };
   let first = true,
@@ -478,9 +479,9 @@ export async function createEngine(
         turning = false;
       }
     }
-    // a floor shows its system once by itself, as soon as the page rests on it
+    // a floor stands finished when the page arrives; after a moment it shows its system once by itself
     still = Math.abs(d) < 0.04 ? still + dt : 0;
-    if (still > 0.35 && !seen[near] && !o.reduced && near > 0 && near < LAST) {
+    if (still > 2.6 && pid < 0 && !seen[near] && !o.reduced && near > 0 && near < LAST) {
       seen[near] = true;
       if (st[near].marks.length || near === 2 || near === 6) k[near] = 0;
     }
@@ -565,7 +566,9 @@ export async function createEngine(
 
     // name tags: they keep their size, sit above everything and show the step that is running
     const small = W < 700 ? 0.86 : W > 1700 ? 1.15 : 1;
+    const room = o.box(near);
     screenUp.setFromMatrixColumn(cam.matrixWorld, 1);
+    screenRight.setFromMatrixColumn(cam.matrixWorld, 0);
     for (let j = 0; j < N; j++) {
       const show = j === near ? 1 - smooth(span(Math.abs(d), 0.1, 0.22)) : 0;
       placed.length = 0;
@@ -586,20 +589,21 @@ export async function createEngine(
           spot.copy(g.s.position).project(cam);
           const w = g.s.userData.w * small,
             h = g.s.userData.h * small,
-            x = ((spot.x + 1) / 2) * W,
-            y = ((1 - spot.y) / 2) * HT;
+            aside = ((spot.x + 1) / 2) * W,
+            x = clamp(aside, w / 2 + Math.max(6, room.left - 14), Math.min(W - 6, room.right + 14) - w / 2), // never under the card
+            y = ((1 - spot.y) / 2) * HT + (g.s.center.y ? h : 0);
           if (want > 0) {
             for (let turns = 0; turns < 3; turns++)
               for (const r of placed)
                 if (Math.abs(x - r.x) < (w + r.w) / 2 && y - lift > r.y - r.h && y - lift - h < r.y - 7)
                   lift = Math.max(lift, y - (r.y - r.h) + 1);
-            if (lift > 62) want = 0; // too far from its own thing: leave it out until its step comes
+            if (lift > (W < 700 ? 30 : 62)) want = 0; // too far from its own thing: leave it out until its step comes
             else placed.push({ x, y: y - lift, w, h });
           }
           g.k = o.reduced ? want : damp(g.k, want, 11, dt);
           g.lift = o.reduced ? lift : damp(g.lift, lift, 9, dt);
           g.s.visible = g.k > 0.02;
-          g.s.position.addScaledVector(screenUp, g.lift / view.s).addScaledVector(eye, 60);
+          g.s.position.addScaledVector(screenUp, g.lift / view.s).addScaledVector(screenRight, (x - aside) / view.s).addScaledVector(eye, 60);
           g.s.material.opacity = Math.min(1, g.k * 1.3);
           g.s.material.color.copy(active ? gold : paper);
           const z = (small * (0.7 + 0.3 * g.k) * (active ? 1.1 : 1)) / view.s;

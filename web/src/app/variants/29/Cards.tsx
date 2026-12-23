@@ -181,7 +181,7 @@ export function cardBody(i: number, t: CardTools): ReactNode {
             <br />
             {EDUCATION.years}
           </p>
-          <p className={s.note + " " + s.wide}>He studied while he built. The board in the classroom shows the years side by side.</p>
+          <p className={s.note + " " + s.wide}>I studied while I built. The board in the classroom shows the years side by side.</p>
         </>
       );
     default:
@@ -211,7 +211,7 @@ export function cardBody(i: number, t: CardTools): ReactNode {
             </li>
           </ul>
           <p className={s.now}>
-            {PERSON.location}. His time now: <time suppressHydrationWarning>{t.clock || "–"}</time>
+            {PERSON.location}. My time now: <time suppressHydrationWarning>{t.clock || "–"}</time>
           </p>
           <p className={s.pair}>
             <a className={s.main} href={PERSON.resume} target="_blank" rel="noreferrer">
@@ -283,11 +283,11 @@ export function sheetBody(i: number): ReactNode | null {
   if (stop.id === "about")
     return (
       <>
-        <h3>About {PERSON.first}</h3>
+        <h3>About me</h3>
         {ABOUT.map((x) => (
           <p key={x}>{x}</p>
         ))}
-        <h4>What he does</h4>
+        <h4>What I do</h4>
         <ul className={s.points}>
           {CAPABILITIES.map((c) => (
             <li key={c.id}>

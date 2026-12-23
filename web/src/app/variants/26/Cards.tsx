@@ -1,6 +1,6 @@
 "use client";
 /* What is written beside each scene. All words come from the shared content files. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, PROJECTS, ROLES, SKILLS, type Metric,
 } from "../_shared/content";
@@ -45,7 +45,9 @@ const HINT: Record<string, string> = {
   copytrading: "Tap the red wallet to trade again.",
 };
 
-export function StopView(p: ViewProps) {
+/** Only the stop in view, or one that comes or goes, is drawn again. */
+export const StopView = memo(StopBody, (a, b) => !a.on && !b.on && !a.sheet && !b.sheet);
+function StopBody(p: ViewProps) {
   const { stop, on } = p,
     ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -141,7 +143,10 @@ function Actions({ id, desk }: { id: string; desk: Desk }) {
 function Sheet({ open, title, desk, children }: { open: boolean; title: string; desk: Desk; children: ReactNode }) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (open) close.current?.focus({ preventScroll: true });
+    if (!open) return;
+    const before = document.activeElement as HTMLElement | null;
+    close.current?.focus({ preventScroll: true });
+    return () => before?.focus({ preventScroll: true });
   }, [open]);
   return (
     <div className={s.sheet} data-open={open ? "" : undefined} role="dialog" aria-label={title} aria-hidden={!open}>
@@ -201,7 +206,11 @@ function ChapterView({ stop, desk }: ViewProps) {
   const c = chapter(stop.chapter),
     side = (id: string) => {
       const r = ROLES.find((x) => x.id === id);
-      return r ? `${r.title}, ${r.start} to ${r.end}` : PROJECTS.find((x) => x.id === id)!.client;
+      return r ? (
+        <>
+          {r.title} <i>{`${r.start} to ${r.end}`}</i>
+        </>
+      ) : PROJECTS.find((x) => x.id === id)!.client;
     };
   return (
     <div className={s.chapter} data-panel="">
@@ -353,6 +362,22 @@ function SkillsWall({ sheet, desk }: ViewProps) {
     </>
   );
 }
+const Years = () => (
+  <ol className={s.years}>
+    {TIMELINE.map((t) => (
+      <li key={t.label} data-k={t.kind}>
+        <b>
+          {t.at}
+          {t.to ? ` to ${t.to}` : t.kind === "work" ? " to now" : ""}
+        </b>
+        <span>
+          {t.label}
+          <em>, {t.what}</em>
+        </span>
+      </li>
+    ))}
+  </ol>
+);
 function Education({ sheet, desk }: ViewProps) {
   return (
     <>
@@ -368,23 +393,12 @@ function Education({ sheet, desk }: ViewProps) {
           <li data-k="work">Work</li>
           <li data-k="project">Projects</li>
         </ul>
+        <Years />
         <Actions id="education" desk={desk} />
         <p className={s.hint}>Tap a bar for its dates, or the cap to throw it.</p>
       </Card>
       <Sheet open={sheet} title="Education and years" desk={desk}>
-        <ol className={s.years}>
-          {TIMELINE.map((t) => (
-            <li key={t.label}>
-              <b>
-                {t.at}
-                {t.to ? ` to ${t.to}` : t.kind === "work" ? " to now" : ""}
-              </b>
-              <span>
-                {t.label}, {t.what}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <Years />
       </Sheet>
     </>
   );

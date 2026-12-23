@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PERSON } from "../_shared/content";
+import { CAPABILITIES, PERSON } from "../_shared/content";
 import { clamp, copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, smooth, span, startLoop } from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { Back, Corner } from "./Back";
 import { Card, More, type Acts } from "./Cards";
 import { PhoneBar, Tabs } from "./Menu";
+import { keepFocus } from "./focus";
 import { createJump } from "./jump";
 import { LAST, SNAPS, STOPS, indexOf, type StopId } from "./journey";
 import type { Free, Stage } from "./scene/stage";
@@ -22,7 +23,9 @@ export default function Site({ font }: { font: string }) {
     line = useRef<ReturnType<typeof createScrollTimeline> | null>(null),
     sound = useRef<ReturnType<typeof createSound> | null>(null),
     jump = useRef<ReturnType<typeof createJump> | null>(null),
-    asked = useRef<StopId | null>(null);
+    asked = useRef<StopId | null>(null),
+    noScene = useRef(false),
+    walk = useRef(0);
   const [now, setNow] = useState(0),
     [step, setStep] = useState<Record<number, number>>({}),
     [ready, setReady] = useState(false),
@@ -49,9 +52,22 @@ export default function Site({ font }: { font: string }) {
     setTimeout(() => setCopied(false), 2200);
   }, []);
   const act = useCallback((id: StopId) => {
-    if (stage.current) stage.current.act(indexOf(id));
-    else asked.current = id;
+    if (stage.current) return stage.current.act(indexOf(id));
+    asked.current = id;
+    if (!noScene.current) return;
+    // without the 3D scene the steps on the card walk through the work
+    const i = indexOf(id),
+      count = STOPS[i].steps.length || CAPABILITIES.length;
+    clearInterval(walk.current);
+    let n = 0;
+    const next = () => {
+      setStep((v) => ({ ...v, [i]: n < count ? n : -1 }));
+      if (n++ >= count) clearInterval(walk.current);
+    };
+    walk.current = window.setInterval(next, 900);
+    next();
   }, []);
+  useEffect(() => () => clearInterval(walk.current), []);
   const flip = useCallback(() => {
     setNoise((v) => {
       sound.current?.setOn(!v);
@@ -70,6 +86,10 @@ export default function Site({ font }: { font: string }) {
 
   useEffect(() => {
     let dead = false;
+    const withoutScene = () => {
+      noScene.current = true;
+      setFlat(true);
+    };
     const reduced = prefersReducedMotion(),
       tl = createScrollTimeline({ lambda: 4.6 }),
       snd = createSound("v28-sound", 0.4);
@@ -88,7 +108,7 @@ export default function Site({ font }: { font: string }) {
         if (!el) return;
         const f = free[i],
           tab = tall && el.querySelector("[data-place]") ? 30 : 0,
-          top = W < 1024 ? 60 : st.side === "below" ? 60 : 24;
+          top = W < 1024 ? 60 : st.side === "below" ? 60 : st.id === "skills" ? 66 : 24; // the tall trays stay clear of the buttons above
         if (tall || st.side === "below") Object.assign(f, { x: tall ? 10 : 50, y: top, w: W - (tall ? 20 : 100), h: Math.max(120, el.offsetTop - top - 14 - tab) });
         else {
           const x = st.side === "left" ? el.offsetLeft + el.offsetWidth + 26 : 26;
@@ -137,7 +157,7 @@ export default function Site({ font }: { font: string }) {
       layout(at);
       stage.current?.frame(at, dt, time);
     }, 0.3);
-    if (!hasWebGL()) setFlat(true);
+    if (!hasWebGL()) withoutScene();
     else
       void (async () => {
         try {
@@ -172,7 +192,7 @@ export default function Site({ font }: { font: string }) {
           if (asked.current) made.act(indexOf(asked.current));
         } catch (e) {
           console.warn("3D scene unavailable", e);
-          setFlat(true);
+          withoutScene();
         }
       })();
     return () => {
@@ -189,6 +209,11 @@ export default function Site({ font }: { font: string }) {
   useEffect(() => stage.current?.inspect(names), [names, ready]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+      if ((e.key === "Home" || e.key === "End") && plain && !document.querySelector("[role=dialog]")) {
+        e.preventDefault();
+        jump.current?.to(e.key === "End" ? 1 : 0);
+      }
       if (e.key !== "Escape") return;
       setMenu(false);
       setSheet(null);
@@ -205,6 +230,17 @@ export default function Site({ font }: { font: string }) {
     else opener.current?.focus({ preventScroll: true });
     if (!sheet) opener.current = null;
   }, [sheet]);
+  // the menu and the back of the site hand the keyboard back to where they were opened
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const open = menu || turned;
+    if (wasOpen.current && !open) {
+      const where = root.current?.querySelector<HTMLElement>("[data-where]"),
+        corner = root.current?.querySelector<HTMLElement>("[data-corner]");
+      (where?.offsetParent || where?.offsetHeight ? where : corner)?.focus({ preventScroll: true });
+    }
+    wasOpen.current = open;
+  }, [menu, turned]);
 
   const acts = (i: number): Acts => ({
     go,
@@ -253,6 +289,9 @@ export default function Site({ font }: { font: string }) {
             </span>
           ))}
         <div className={s.tools}>
+          <a href={PERSON.resume} target="_blank" rel="noreferrer">
+            Résumé
+          </a>
           <button type="button" aria-pressed={names} onClick={() => setNames(!names)}>
             {names ? "Close the layers" : "Name the layers"}
           </button>
@@ -264,7 +303,7 @@ export default function Site({ font }: { font: string }) {
         <PhoneBar now={now} open={menu} setOpen={setMenu} go={go} sound={noise} flip={flip} back={() => { setMenu(false); setTurned(true); }} />
         {sheet && (
           <div className={s.veil} data-snap-pause="" onClick={(e) => e.target === e.currentTarget && setSheet(null)}>
-            <div ref={panel} className={s.sheet} role="dialog" aria-modal="true" aria-label={STOPS[indexOf(sheet)].title} tabIndex={-1}>
+            <div ref={panel} className={s.sheet} role="dialog" aria-modal="true" aria-label={STOPS[indexOf(sheet)].title} tabIndex={-1} onKeyDown={keepFocus}>
               <button type="button" className={s.close} onClick={() => setSheet(null)}>
                 Close
               </button>

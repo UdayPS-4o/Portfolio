@@ -154,7 +154,7 @@ export function tradyonStage(w: Workshop): Stage {
     beats: [1.4, 1.6, 1.8, 1.3, 1.9],
     labels: [
       { text: flow[0].name, on: bubble, at: [-1.0, 1.0, 0], step: 0 },
-      { text: "Processor", on: chip, at: [-1.4, 0.1, 1.4], step: 1 },
+      { text: "Processor", on: chip, at: [1.7, 0.45, -0.7], step: 1 },
       { text: "Trade data", on: bank, at: [3.3, 3.3, -2], step: 2 },
       { text: flow[3].name, on: screen, at: [1.5, 2.2, 0], step: 3 },
       { text: flow[4].name, on: screen, at: [1.9, -1.9, 0.3], step: 4 },

@@ -74,7 +74,7 @@ export const buildTicketing: Build = ({ kit, replay }) => {
     g.fillRect(0, 0, w, h);
     g.fillStyle = "#ffffff";
     g.textAlign = "left";
-    g.font = kit.font(120, true);
+    g.font = kit.font(132, false, 800);
     g.fillText("50", 34, 150);
     g.font = kit.font(46, false, 650);
     g.fillText("sessions", 38, 214);
@@ -119,7 +119,7 @@ export const buildTicketing: Build = ({ kit, replay }) => {
   let drawn = -1;
   return {
     group,
-    view: { at: [-0.8, 4.7, 0], az: -0.32, el: 0.36, w: 20.5, h: 15.4, phone: { w: 19, h: 17, at: [-0.8, 5.4, 0] } },
+    view: { at: [-0.8, 4.7, 0], az: -0.32, el: 0.36, w: 20.5, h: 15.4, phone: { w: 19, h: 18.4, at: [-0.8, 5.7, 0] } },
     steps: [0.2, 1.1, 2.1, 3.5, 4.7],
     dur: 6.6,
     labels,
@@ -186,6 +186,7 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
     for (let k = 0; k < 25; k++)
       floats.push({ cyl: [0.13, 0.13, 0.5], at: [-12 + k, -2.08, zOf(0) + LANE / 2 - l * LANE], rot: [0, 0, Math.PI / 2], col: k % 6 === 0 ? C.navy : k % 2 ? "#ffffff" : C.red });
   group.add(kit.model(floats));
+  const COPIERS = [C.cobalt, C.orange, C.green, C.pink];
   const boat = (col: string, load: number, lead: boolean) => {
     const g = new THREE.Group();
     g.add(
@@ -216,10 +217,7 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
   };
   const fleet = [
     boat(C.red, 1.6, true),
-    boat(C.cobalt, 1.25, false),
-    boat(C.orange, 0.65, false),
-    boat(C.green, 1, false),
-    boat(C.pink, 0.42, false),
+    ...[1.25, 0.65, 1, 0.42].map((share, i) => boat(COPIERS[i], share, false)),
   ];
   // the pool where one token becomes another: a gate over every lane
   const gate = kit.model([
@@ -249,12 +247,57 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
     kit.label("Share per wallet", [0, 0, 0]),
     kit.label("Next block", [0, 0, 0]),
   ];
+  // two blocks of the chain: the target's swap in the first, all four copies in the next
+  const chain = { lead: false, copies: false };
+  const blocks = kit.screen(8.4, 3.7, 900, (g, w, h) => {
+    g.fillStyle = C.navy;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#ffffff";
+    g.fillRect(w / 2 - 30, h / 2 + 14, 60, 14);
+    const tile = (x: number, y: number, s: number, col: string) => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.roundRect(x, y, s, s, 10);
+      g.fill();
+    };
+    ["Block n", "Block n + 1"].forEach((title, k) => {
+      const x = k ? w / 2 + 30 : 26;
+      
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.roundRect(x, 26, w / 2 - 56, h - 52, 14);
+      g.fill();
+      g.fillStyle = C.navy;
+      g.textAlign = "center";
+      g.font = kit.font(54, false, 750);
+      g.fillText(title, x + (w / 2 - 56) / 2, 88);
+      const cols = k ? COPIERS : [C.red],
+        s = k ? 78 : 150,
+        done = k ? chain.copies : chain.lead,
+        left = x + (w / 2 - 56 - cols.length * s - (cols.length - 1) * 12) / 2;
+      cols.forEach((c, i) => tile(left + i * (s + 12), 130 + (150 - s) / 2, s, done ? c : "#dbe2e8"));
+      g.fillStyle = C.navy;
+      g.font = kit.font(42, false, 650);
+      g.fillText(done ? (k ? "4 copies" : "1 swap") : "Open", x + (w / 2 - 56) / 2, 338);
+    });
+  });
+  const stand = kit.model([
+    { box: [8.9, 4.2, 0.36], at: [0, 0, -0.22], col: C.navy, r: 0.12 },
+    ...[-3, 3].map((x): Part => ({ box: [0.4, 5, 0.4], at: [x, -3.4, -0.5], col: C.navy })),
+    { box: [9.4, 0.7, 2.2], at: [0, -4.1, -0.4], col: C.yellow, r: 0.2 },
+  ]);
+  stand.add(blocks);
+  stand.position.set(5.2, 2.4, -9.8);
+  stand.rotation.y = -0.42;
+  group.add(stand);
+  const START = -4.9,
+    END = 2.3;
   /** Way along the lane: in from the left, through the gate, a turn, and out. */
-  const sail = (t: number) => (t < 3.4 ? lerp(-6.4, 3.3, ease(t, 0, 3.4)) : 3.3);
+  const sail = (t: number) => (t < 3.4 ? lerp(START, END, ease(t, 0, 3.4)) : END);
   const weave = (t: number) => Math.sin(ease(t, 0.5, 3) * Math.PI * 2) * 0.46;
   return {
     group,
-    view: { at: [1, 0.2, -0.2], az: -0.5, el: 0.46, w: 17.2, h: 12.4, phone: { w: 17, h: 12 } },
+    view: { at: [0.9, 0.9, -1.4], az: -0.42, el: 0.4, w: 17.4, h: 14.2, phone: { w: 17, h: 15.6, at: [0.9, 1.5, -1.4] } },
     steps: [0.2, 1.8, 3.3, 4.5],
     dur: 7.8,
     labels,
@@ -287,9 +330,15 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
       labels[1].position.set(lead.x - 0.4, 5.3, lead.z);
       labels[0].visible = labels[0].visible && u < 1.7;
       labels[1].visible = labels[1].visible && u >= 1.7;
-      const b = fleet[1].g.position;
-      labels[2].position.set(b.x + 0.3, 0.6, zOf(1));
-      labels[3].position.set(3.4, 1.9, zOf(4));
+      const passed = lead.x > 0.6,
+        copied = fleet[1].g.position.x > 0.6;
+      if (passed !== chain.lead || copied !== chain.copies) {
+        chain.lead = passed;
+        chain.copies = copied;
+        blocks.redraw();
+      }
+      labels[2].position.set(fleet[3].g.position.x + 0.3, 1.1, zOf(3));
+      labels[3].position.set(6.9, 4.7, -9.2);
     },
     hits: [
       { mesh: fleet[0].g, tap: () => replay() },

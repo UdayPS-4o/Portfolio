@@ -99,7 +99,7 @@ export function createPacks(kit: Kit) {
         c.fillRect(0, H * 0.85, W, 8);
         for (const x of [0.25, 0.75]) {
           round(c, W * x - 150, H * 0.22, 300, H * 0.54, 24, "#f4e7c5");
-          words(c, "FIELD OPS", W * x, H * 0.42, 48, "#1c3d6e", { align: "center" });
+          words(c, "FIELD OPS", W * x, H * 0.42, 48, "#1c3d6e", { align: "center", max: 268 });
           words(c, "FoxPro ERP", W * x, H * 0.62, 36, "#c2402c", { align: "center", body: true });
         }
       });

@@ -187,7 +187,7 @@ export function createBuilding(kit: Kit) {
     group.add(made.group);
     return made.items;
   };
-  const experience = band(-3.2, 17.3, BAND_EXPERIENCE, "#174f3d", "EXPERIENCE", 2.1, "#ffc93c");
+  const experience = band(-3.2, 17.3, BAND_EXPERIENCE, "#174f3d", "EXPERIENCE", 2.3, "#ffc93c");
   const projects = band(-17, 17, BAND_PROJECTS, RED, "PROJECTS", 3.3, "#ffffff");
 
   /* ---- steel frame of the upper block */

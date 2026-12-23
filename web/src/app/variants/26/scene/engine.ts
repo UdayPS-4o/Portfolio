@@ -14,20 +14,20 @@ import { about, akin, delivo, experience, intro, tradyon } from "./work";
 type Cam = { at: [number, number, number]; az: number; el: number; w: number; h: number; up?: { w?: number; h?: number; at?: [number, number, number]; el?: number } };
 /** Where the camera rests: what it looks at, from which side, and how wide and high the picture must be. */
 const CAMS: Cam[] = [
-  { at: [0.9, 3.1, 0.6], az: -0.2, el: 0.3, w: 23.2, h: 9, up: { w: 14.6, h: 10, at: [0, 3, 0.6] } },
+  { at: [1.1, 3.1, 0.6], az: -0.2, el: 0.3, w: 23.6, h: 9.9, up: { w: 15, h: 10, at: [0.1, 3, 0.6] } },
   { at: [0, 1.3, 0.9], az: 0.24, el: 0.66, w: 14.6, h: 13.6 },
-  { at: [0, 1.7, 0.7], az: -0.17, el: 0.34, w: 28, h: 8, up: { w: 29 } },
+  { at: [0, 2.5, 0.7], az: -0.17, el: 0.34, w: 28, h: 9, up: { w: 28, at: [0, 3.6, 0.7] } },
   { at: [-0.5, 2.5, 0.3], az: 0.2, el: 0.5, w: 15.6, h: 13.6 },
   { at: [0, 1.6, 0.6], az: -0.2, el: 0.6, w: 16.8, h: 14.2 },
   { at: [-0.3, 1.6, 0.6], az: 0.2, el: 0.54, w: 16.8, h: 13.6 },
-  { at: [0, 1.6, 0.8], az: 0.26, el: 0.66, w: 26, h: 9, up: { w: 26.5 } },
-  { at: [-0.1, 1.9, 0.6], az: -0.14, el: 0.52, w: 17.4, h: 15.4 },
+  { at: [0, 1.8, 0.8], az: 0.26, el: 0.66, w: 26, h: 9, up: { w: 26, at: [0, 2.6, 0.8] } },
+  { at: [-0.1, 2.1, 0.8], az: -0.14, el: 0.54, w: 17.4, h: 16.2 },
   { at: [-0.2, 1.7, 0.9], az: 0.2, el: 0.54, w: 17, h: 14.2 },
-  { at: [0.3, 1.2, 0], az: -0.16, el: 0.66, w: 17.6, h: 16.4 },
+  { at: [0, 1.6, 0], az: -0.16, el: 0.62, w: 17.2, h: 16.6, up: { w: 18.8, at: [0.35, 1.6, 0] } },
   { at: [0, 1.4, 0], az: 0.16, el: 0.58, w: 18, h: 17 },
-  { at: [0.2, 1.4, 0.6], az: -0.16, el: 0.5, w: 16.8, h: 14.4 },
-  { at: [-1.1, 0, 0.9], az: 0, el: 1.16, w: 28, h: 12, up: { w: 17.2, h: 12.5, at: [0, 0, 0] } },
-  { at: [0.2, 1.7, 0.4], az: -0.12, el: 0.62, w: 16.6, h: 16 },
+  { at: [0.1, 1.2, 1.4], az: -0.16, el: 0.58, w: 17, h: 15.4 },
+  { at: [-1.1, 0, 0.1], az: 0, el: 1.12, w: 29.8, h: 14, up: { w: 15, h: 11.6, at: [0, 0, 0], el: 1.25 } },
+  { at: [0.5, 1.7, 0.4], az: -0.12, el: 0.62, w: 17.4, h: 16, up: { w: 17, h: 17.6, el: 0.54 } },
   { at: [0, 3.4, 0.2], az: -0.2, el: 0.42, w: 14.4, h: 13 },
 ];
 const BUILD: ((s: Stage, upright: boolean) => SkillsStage | void)[] = [
@@ -138,7 +138,7 @@ export async function createEngine(
     dead = false;
   const build = (i: number) => {
     const b = BOARDS[JOURNEY[i].board],
-      ctx: Ctx = { fonts: o.fonts, reduced: o.reduced, onStep: (n) => o.onStep(i, n), say: o.say, sfx: (k) => stages[i]?.on && sfx(k) },
+      ctx: Ctx = { fonts: o.fonts, reduced: o.reduced, upright, onStep: (n) => o.onStep(i, n), say: o.say, sfx: (k) => stages[i]?.on && sfx(k) },
       s = new Stage(ctx, { board: b.color, ink: b.ink, label: b.label, arrow: b.label }, PLACES[i][0], PLACES[i][1]);
     const made = BUILD[i](s, upright);
     if (made) notes = made;
@@ -212,7 +212,7 @@ export async function createEngine(
     hit = new THREE.Vector3(),
     ndc = new THREE.Vector2();
   let now = 0,
-    grab: { p: Part; dx: number; dz: number; moved: boolean } | null = null,
+    grab: { p: Part; s: Stage; dx: number; dz: number; moved: boolean } | null = null,
     down: { x: number; y: number; id: number } | null = null,
     hover: Part | null = null,
     lastPick = 0;
@@ -245,7 +245,7 @@ export async function createEngine(
     ptr.in = true;
     const p = pick(),
       s = stages[now];
-    if (p && s) grab = { p, dx: s.group.position.x + p.x - hit.x, dz: s.group.position.z + p.z - hit.z, moved: false };
+    if (p && s) grab = { p, s, dx: s.group.position.x + p.x - hit.x, dz: s.group.position.z + p.z - hit.z, moved: false };
     else pen.begin(hit.x, hit.z);
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -270,8 +270,8 @@ export async function createEngine(
       return;
     }
     if (e.pointerId !== down.id) return;
-    const s = stages[now];
-    if (grab && s) {
+    if (grab) {
+      const { s } = grab;
       if (!grab.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) {
         grab.moved = true;
         s.held = !grab.p.o.fixed;
@@ -290,8 +290,8 @@ export async function createEngine(
     }
   };
   const finish = (cancel: boolean) => {
-    const s = stages[now];
-    if (grab && s) {
+    if (grab) {
+      const { s } = grab;
       if (!grab.moved && !cancel) {
         if (grab.p.o.onTap) {
           s.stopTweens();
@@ -303,12 +303,13 @@ export async function createEngine(
       } else if (!grab.p.o.fixed && grab.moved) {
         grab.p.hop = 0;
         grab.p.bump(1.4);
-        if (notes && JOURNEY[now].id === "skills") notes.drop(grab.p);
+        if (notes && s === stages[now] && JOURNEY[now].id === "skills") notes.drop(grab.p);
         else sfx("thud");
       }
       s.held = false;
     } else if (pen.drawing) {
-      const solid = pen.end();
+      if (cancel) pen.cancel();
+      const solid = !cancel && pen.end();
       o.onInk(pen.count, solid);
     }
     grab = null;
@@ -343,6 +344,12 @@ export async function createEngine(
       if (!stages[i]) build(i);
       await new Promise((r) => setTimeout(r, 30));
     }
+    // prepare the shaders of the later stops, so that arriving there does not stutter
+    const hidden = stages.filter((s) => s && !s.group.visible).map((s) => s!.group);
+    for (const g of hidden) g.visible = true;
+    const warm = warmUp(renderer, scene, camera, 5000);
+    for (const g of hidden) g.visible = false;
+    await warm;
   })();
   for (const s of stages) if (s) s.group.visible = true;
   await warmUp(renderer, scene, camera, 5000);
@@ -380,18 +387,18 @@ export async function createEngine(
         const s = stages[i];
         if (!s) continue;
         s.on = Math.abs(target - i) < 0.5 && Math.abs(step - i) < 0.62;
-        s.update(dt, t);
+        s.update(dt, o.reduced ? 0 : t); // ambient motion runs on t: with reduced motion it stands still
       }
       /* the big marker: at home on the first stop, elsewhere only while drawing */
       const drawing = pen.drawing,
         home = now === 0 && Math.abs(step) < 0.4;
       if (drawing || (home && ptr.in)) penAt.copy(hit);
       else {
-        const q = t * 0.55;
-        if (upright) penAt.set(5.4 + Math.sin(q) * 0.8, 0, 4.6 + Math.sin(q * 2) * 0.3);
-        else penAt.set(9.7 + Math.sin(q * 2.3) * 0.35, 0, 1.9 + Math.sin(q * 3.7) * 0.25);
+        const q = o.reduced ? 0 : t * 0.55;
+        if (upright) penAt.set(4 + Math.sin(q) * 0.5, 0, 5.2 + Math.sin(q * 2) * 0.3);
+        else penAt.set(8.5 + Math.sin(q * 2.3) * 0.3, 0, 3.2 + Math.sin(q * 3.7) * 0.25);
       }
-      pen.update(dt, penAt.x, penAt.z, drawing || home, drawing || (home && !ptr.in), home ? (upright ? 0.62 : 0.88) : 0.62);
+      pen.update(dt, penAt.x, penAt.z, drawing || home, drawing || (home && !ptr.in), home ? (upright ? 0.48 : 0.76) : 0.62);
       renderer.render(scene, camera);
     },
     run: (i: number) => {
@@ -415,10 +422,17 @@ export async function createEngine(
       pen.wipe();
       o.onInk(0, false);
     },
+    /** Fits the pictures to the cards again, once the cards have their final height. */
+    refit: compose,
     notesSorted: () => notes?.sorted() ?? true,
     dispose() {
       dead = true;
       removeEventListener("resize", onSize);
+      canvas.removeEventListener("pointerdown", onDown);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointercancel", onCancel);
+      canvas.removeEventListener("pointerleave", onLeave);
       scene.traverse((x) => {
         const m = x as THREE.Mesh;
         m.geometry?.dispose();

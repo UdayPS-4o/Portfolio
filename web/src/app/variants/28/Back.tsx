@@ -2,6 +2,7 @@
 /* The surprise: peel the page's top right corner far enough and the whole site turns over. */
 import { useRef, useState } from "react";
 import { CHAPTERS } from "../_shared/story";
+import { keepFocus } from "./focus";
 import { STOPS } from "./journey";
 import s from "./site.module.css";
 
@@ -17,6 +18,7 @@ export function Corner({ onTurn }: { onTurn(): void }) {
     <button
       type="button"
       className={s.corner}
+      data-corner=""
       aria-label="Turn the page over"
       data-held={peel > 0 || undefined}
       style={peel ? { ["--peel" as string]: `${peel}px` } : undefined}
@@ -44,7 +46,7 @@ export function Corner({ onTurn }: { onTurn(): void }) {
 
 export function Back({ now, go, close }: { now: number; go(id: string): void; close(): void }) {
   return (
-    <div className={s.back} role="dialog" aria-modal="true" aria-label="The back of the site" data-snap-pause="">
+    <div className={s.back} role="dialog" aria-modal="true" aria-label="The back of the site" data-snap-pause="" onKeyDown={keepFocus}>
       <h2>The back of the site</h2>
       <p>Everything you fly through, front to back. The number is its real z-index.</p>
       <ol>

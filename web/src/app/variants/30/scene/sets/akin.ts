@@ -8,7 +8,7 @@ const CITIES = ["Delhi", "Mumbai", "New York", "Dubai"];
 const COLORS = ["#ffd23e", "#19c6b0", "#2b4bff", "#ff7a3d"];
 
 export function createAkin({ kit, sound, step }: Ctx): StageSet {
-  const stage = createStage(kit, { floor: "#ff5ba6", wall: "#ff7ab8", word: "AKIN", ink: "#ff94c7" });
+  const stage = createStage(kit, { floor: "#ff5ba6", wall: "#ff7ab8", word: { text: "AKIN", ink: "#ff9fcd", span: [0.27, 0.73] } });
   const { mat, box, cyl, mesh, keep, tag, print, words, round } = kit;
   const cream = mat("#fff3dc", 0.6),
     sand = mat("#ffd9a0", 0.6);
@@ -178,7 +178,8 @@ export function createAkin({ kit, sound, step }: Ctx): StageSet {
   };
   return {
     group: stage.group,
-    pose: { at: [0, 3.5, 0], az: 0.04, el: 0.27, w: 17, h: 9.6, phone: { w: 16.4, h: 9, at: [0, 3.6, 0] } },
+    word: stage.word,
+    pose: { at: [0, 3.5, 0], az: 0.04, el: 0.27, w: 18, h: 9.6, phone: { w: 16.4, h: 9, at: [0, 3.6, 0] } },
     unfold: stage.unfold,
     act,
     update(dt, t) {

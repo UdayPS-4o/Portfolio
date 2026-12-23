@@ -137,7 +137,7 @@ export function ehrStage(w: Workshop): Stage {
     group: g,
     look: [-0.2, 2.3, 0],
     fit: [15.4, 8],
-    fitPhone: [15, 9],
+    fitPhone: [16.4, 9.4],
     yaw: -0.1,
     pitch: 0.24,
     beats: [1.5, 1.6, 1.4, 1.4, 1.5],

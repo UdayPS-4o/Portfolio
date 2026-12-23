@@ -44,7 +44,7 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
   ask.add(mesh(bubble(4, 3.4, 0.7, "right"), mats.cobalt));
   add(kit.letter("?", 2.3, 0.5, mats.cream, mats.cream).mesh, ask, 2, 0.6, 0.95);
   add(box(0.5, 7.2, 0.5, mats.birch, 0.06), g, -7.2, 3.6, -0.6);
-  add(tags[0].g, g, -7.2, 5.1, 0.2);
+  add(tags[0].g, g, -7.2, 10.5, 0.75);
 
   /* workflow: one path becomes three */
   add(box(5.6, 5.2, 0.4, mats.pale, 0.12), g, -4.6, 2.9, -0.5);
@@ -84,16 +84,21 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
   say.add(mesh(bubble(6.9, 7.6, 0.5, "left"), kit.paint("#fff8ea", 0.5)));
   add(tags[3].g, say, 3.45, 7.1, 0.7);
   add(box(6, 0.24, 1.2, mats.birch, 0.06), say, 3.45, 0.75, 0.95);
+  // the reply itself: two lines of text above the chart
+  const lines = [5.2, 3.6].map((w, k) => {
+    const o = add(box(w, 0.26, 0.1, kit.paint("#d8c49c", 0.7), 0.04), say, 0.85 + w / 2, 6.55 - k * 0.5, 0.62);
+    return { o, w };
+  });
   const bars = Array.from({ length: 6 }, (_, k) => {
     const o = add(box(0.72, 1, 0.72, [mats.cobalt, mats.sun, mats.tomato, mats.green, mats.cobalt, mats.tomato][k], 0.07), say, 0.95 + k, 1, 0.95);
     return { o, h: new Spring(0.05, 0.05, 90, 10) };
   });
   add(tags[4].g, say, 3.45, -0.5, 1.3);
   const SETS = [
-    [1.7, 2.5, 2.1, 3.6, 4.2, 5.2],
-    [4.8, 3.9, 4.3, 2.7, 3.2, 2],
-    [2.2, 4.4, 3, 5, 2.4, 3.8],
-    [3.1, 2, 3.7, 4.6, 5.1, 3.4],
+    [1.5, 2.2, 1.9, 3.2, 3.8, 4.5],
+    [4.4, 3.5, 3.9, 2.4, 2.9, 1.8],
+    [2, 4, 2.7, 4.5, 2.2, 3.4],
+    [2.8, 1.8, 3.3, 4.1, 4.6, 3],
   ];
 
   /* what travels: the question, then three steps, then three finds */
@@ -130,6 +135,7 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
   });
   const p = V(),
     out = V();
+  const NEW = 1.9; // the last answer stays on the board until the new question is being worked on
   let last = -1,
     grown = false;
   return {
@@ -183,21 +189,26 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
       }
       cubes.instanceMatrix.needsUpdate = true;
       if (cubes.instanceColor) cubes.instanceColor.needsUpdate = true;
-      const set = SETS[cyc.n % SETS.length],
+      const kept = run < NEW,
+        set = SETS[(cyc.n + (kept ? SETS.length - 1 : 0)) % SETS.length],
         on = run > 5.8;
       if (on !== grown) {
         grown = on;
         if (on) burst(say.localToWorld(V(3.4, 6, 1.5)), 14, 0.6);
       }
       bars.forEach((b, k) => {
-        const up = run > 5.8 + k * 0.16;
-        if (up && b.h.target < 0.1) sfx.note(k);
+        const up = kept || run > 5.8 + k * 0.16;
+        if (up && !kept && b.h.target < 0.1) sfx.note(k);
         b.h.target = up ? set[k] : 0.05;
         const h = Math.max(0.05, b.h.step(dt));
         b.o.scale.y = h;
         b.o.position.y = 0.87 + h / 2;
       });
-      say.scale.setScalar(1);
+      lines.forEach(({ o, w }, k) => {
+        const x = Math.max(0.001, kept ? 1 : smooth(span(run, 5 + k * 0.3, 5.5 + k * 0.3)));
+        o.scale.x = x;
+        o.position.x = 0.85 + (w * x) / 2;
+      });
     },
   };
 }

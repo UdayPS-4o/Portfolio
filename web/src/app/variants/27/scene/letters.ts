@@ -17,14 +17,15 @@ const GLYPHS: Record<string, { w: number; s: Stroke[] }> = {
   T: { w: 0.7, s: [[0, 1, 0.7, 1], [0.35, 1, 0.35, 0]] },
   S: { w: 0.6, s: [[0.6, 1, 0, 1], [0, 1, 0, 0.5], [0, 0.5, 0.6, 0.5], [0.6, 0.5, 0.6, 0], [0.6, 0, 0, 0]] },
 };
-const STRIP = 0.235;
 
-export function createWord(word: string, looks: { face: string; turn: string; fold: string }[]) {
+/** `tall`: height of a letter against its width, `STRIP`: width of the ribbon. */
+export function createWord(word: string, looks: { face: string; turn: string; fold: string }[], tall: number, STRIP = 0.235) {
   const root = new THREE.Group();
   const letters: { g: THREE.Group; strips: THREE.Object3D[]; corners: THREE.Object3D[] }[] = [];
   let x = 0;
   [...word].forEach((ch, n) => {
-    const { w, s } = GLYPHS[ch],
+    const { w } = GLYPHS[ch],
+      s = GLYPHS[ch].s.map(([x1, y1, x2, y2]): Stroke => [x1, y1 * tall, x2, y2 * tall]),
       look = looks[n % looks.length],
       g = group(x, STRIP / 2, 0);
     const strips: THREE.Object3D[] = [],
@@ -73,9 +74,9 @@ export function createWord(word: string, looks: { face: string; turn: string; fo
     });
     root.add(g);
     letters.push({ g, strips, corners });
-    x += w + STRIP + 0.17;
+    x += w + STRIP + 0.15;
   });
-  const width = x - 0.17 - STRIP;
+  const width = x - 0.15 - STRIP;
   for (const l of letters) l.g.position.x -= width / 2;
   return {
     root,

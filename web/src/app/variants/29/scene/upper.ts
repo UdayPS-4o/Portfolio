@@ -35,6 +35,8 @@ export function skillsRoom(kit: Kit): Room {
     });
     return { x, tags, drops };
   });
+  let upright = false;
+  const REST = -1.1;
   p.person(-4, 0, 1.7, { shirt: "#e4502e", ry: 2.7, reach: 1.4 }).person(4, 0, 1.9, { shirt: "#f2b92c", ry: 3.5, reach: 1.4 });
   p.box(1.1, 0.9, 0.7, 1.2, 0, 1.8, "#e4502e", { r: 0.08 }).box(0.5, 0.12, 0.12, 1.2, 0.95, 1.8, INK);
   group.add(p.mesh(kit.paint));
@@ -43,8 +45,12 @@ export function skillsRoom(kit: Kit): Room {
     length: 3,
     marks: [0],
     notes: [[0.1, 330], [0.4, 392], [0.7, 440], [1, 494]],
+    narrow(yes) {
+      upright = yes;
+    },
     pose(s, n) {
-      const on = (n - 1) % 5;
+      const on = (n - 1) % 5,
+        before = n > 1 ? (on + 4) % 5 : -1;
       lines.forEach((l, i) => {
         const run = i === on;
         l.drops.forEach((m, k) => {
@@ -54,10 +60,14 @@ export function skillsRoom(kit: Kit): Room {
           m.scale.setScalar(v ? 1 : 0.01);
         });
         l.tags.forEach((m, k) => {
-          const v = run ? pop(s, 0.15 + k * 0.1) : 0;
-          m.position.z = -1.1 + v * 0.95;
-          m.rotation.y = run && s < 2 ? Math.sin(Math.min(1, Math.max(0, (s - 0.15 - k * 0.1) / 0.5)) * Math.PI) * 0.5 : 0;
-          m.scale.setScalar(1 + v * 0.1);
+          // the open line steps out of the wall and grows until it can be read: one column, or two on a phone
+          const v = run ? pop(s, 0.25 + k * 0.07, 0.8 + k * 0.07) : i === before ? 1 - ease(s, k * 0.03, 0.4 + k * 0.03) : 0,
+            big = upright ? 1.95 : 1.42,
+            x = upright ? (l.tags.length - 1 === k && k % 2 === 0 ? 0 : k % 2 ? 2.15 : -2.15) : Math.max(-4.9, Math.min(4.9, l.x)),
+            y = upright ? 5.35 - Math.floor(k / 2) * 1.12 : 5.5 - k * 0.61;
+          m.position.set(l.x + 0.25 + (x - l.x - 0.25) * v, 5.3 - k * 0.5 + (y - 5.3 + k * 0.5) * v, REST + v * 3.9);
+          m.rotation.y = run && s < 2 ? Math.sin(Math.min(1, Math.max(0, (s - 0.25 - k * 0.07) / 0.55)) * Math.PI) * 0.5 : 0;
+          m.scale.setScalar(1 + v * (big - 1));
         });
       });
     },
@@ -76,7 +86,7 @@ export function educationRoom(kit: Kit): Room {
   const rl = Math.hypot(6.6, 1.8);
   for (const x of [-6.8, 6.8]) p.slab(0.2, 0.2, rl, x, 5.2, 0, WHITE, { rx: Math.atan2(1.8, 6.6) });
   // the board on its frame
-  p.box(9.6, 4.5, 0.2, -1.2, 1.1, -2.7, "#b06f36", { r: 0.06 }).box(9.4, 0.14, 0.4, -1.2, 1, -2.5, "#b06f36");
+  p.box(9.6, 4.5, 0.2, -1.2, 1.1, -2.7, "#b06f36", { r: 0.06 }).box(9.4, 0.14, 0.4, -1.2, 1, -2.5, "#b06f36").slab(9.2, 4.1, 0.02, -1.2, 1.3, -2.595, "#24513f");
   // the teacher and three rows of pupils seen from behind
   p.person(4.9, 0, -1.9, { shirt: "#e4502e", ry: -0.9, reach: 1.7 });
   for (let r = 0; r < 2; r++)
@@ -147,7 +157,7 @@ export function educationRoom(kit: Kit): Room {
       if (k > 0.9) g.fillText(b.label, fits ? x0 + 12 : x0 - tw - 14 > 0 && x0 + w + tw > W ? x0 - tw - 12 : x0 + w + 12, y + H * 0.105);
     });
   }, 110, 0.3);
-  group.add(place(board.mesh, -1.2, 3.35, -2.58));
+  group.add(place(board.mesh, -1.2, 3.35, -2.55));
   return {
     group,
     length: 4,

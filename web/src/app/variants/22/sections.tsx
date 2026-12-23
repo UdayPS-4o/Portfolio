@@ -23,7 +23,6 @@ export type Actions = {
   name: string;
   setName(v: string): void;
   write(): void;
-  written: boolean;
 };
 
 const Metrics = ({ list }: { list: readonly Metric[] }) => (
@@ -46,19 +45,19 @@ const Points = ({ list }: { list: string[] }) => (
 const Flow = ({ steps, at }: { steps: Step[]; at: number }) => {
   const now = steps[Math.min(steps.length - 1, Math.max(0, at))]; // `at` may still belong to a longer flow
   return (
-  <div className={s.flow}>
-    <ol>
-      {steps.map((x, i) => (
-        <li key={x.name} data-on={i === at || undefined} data-done={i < at || undefined}>
-          <b>{x.name}</b>
-          <span>{x.does}</span>
-        </li>
-      ))}
-    </ol>
-    <p>
-      <b>{now.name}.</b> {now.does}
-    </p>
-  </div>
+    <div className={s.flow}>
+      <ol>
+        {steps.map((x, i) => (
+          <li key={x.name} data-on={i === at || undefined} data-done={i < at || undefined}>
+            <b>{x.name}</b>
+            <span>{x.does}</span>
+          </li>
+        ))}
+      </ol>
+      <p>
+        <b>{now.name}.</b> {now.does}
+      </p>
+    </div>
   );
 };
 const Steps = ({ steps }: { steps: Step[] }) => (
@@ -71,6 +70,12 @@ const Steps = ({ steps }: { steps: Step[] }) => (
   </ol>
 );
 const Stack = ({ list }: { list: string[] }) => <p className={s.stack}>{list.join(", ")}</p>;
+
+const Built = ({ list }: { list: string[] }) => (
+  <p className={s.built}>
+    <b>Built with</b> {list.join(", ")}
+  </p>
+);
 
 export type Section = { crumb?: string; body: ReactNode; more?: ReactNode; title: string };
 
@@ -178,6 +183,7 @@ export function sections(a: Actions): Record<string, Section> {
           <p className={s.lead}>{r.line}</p>
           <Metrics list={r.metrics} />
           <Flow steps={FLOW(r.id)} at={a.step} />
+          <Built list={r.stack} />
         </>
       ),
       more: (
@@ -212,6 +218,7 @@ export function sections(a: Actions): Record<string, Section> {
           <p className={s.lead}>{p.tagline}</p>
           <Metrics list={[p.metric]} />
           <Flow steps={FLOW(p.id)} at={a.step} />
+          <Built list={p.stack} />
         </>
       ),
       more: (

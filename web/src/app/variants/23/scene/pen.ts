@@ -191,7 +191,7 @@ function separate(pos: Float32Array, n: number, step: number, gap: number) {
 
 /** The way in and out: along the bottom, with a loop where one colour ends and the next begins. */
 export function leadIn(pen: Pen) {
-  pen.line([-SPACING / 2, LEAD_Y]).curve([-21.4, LEAD_Y], [-19.2, LEAD_Y + 0.7], [-18.2, LEAD_Y + 2.6, 0.3], [-19.6, LEAD_Y + 3.6, 0.6], [-21, LEAD_Y + 2.5, 0.9], [-19.4, LEAD_Y + 0.5, 1], [-16, LEAD_Y, 0.6], [-10, LEAD_Y]);
+  pen.line([-SPACING / 2, LEAD_Y]).curve([-25.2, LEAD_Y], [-23, LEAD_Y + 0.7], [-22, LEAD_Y + 2.6, 0.3], [-23.4, LEAD_Y + 3.6, 0.6], [-24.8, LEAD_Y + 2.5, 0.9], [-23.2, LEAD_Y + 0.5, 1], [-19.8, LEAD_Y, 0.6], [-10, LEAD_Y]);
 }
 export function leadOut(pen: Pen) {
   pen.line([SPACING / 2, LEAD_Y]);

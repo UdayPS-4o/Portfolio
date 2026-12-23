@@ -35,6 +35,9 @@ export type SceneOptions = {
 };
 
 const FOV = 24;
+/** seconds a finished scene stands still before its story runs again, and before it runs for the first time */
+const REPLAY = 9,
+  FIRST_LOOK = 4;
 const TAN = Math.tan((FOV * Math.PI) / 360);
 const pause = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -171,7 +174,8 @@ export async function createScene(o: SceneOptions) {
     VH = 1,
     regions: Region[] = o.regions(),
     disposed = false,
-    tick = 0;
+    tick = 0,
+    pair = -1; // the two stops of the last picture
   const gov = createDprGovernor(
     (d) => {
       renderer.setPixelRatio(d);
@@ -409,16 +413,20 @@ export async function createScene(o: SceneOptions) {
         s = stages[n]!,
         near = n === i ? 1 - e : e,
         end = s.beats.length;
-      if (near > 0.72 && !c.on) {
+      if (near > 0.02 && !c.on) {
         c.on = true;
-        restart(n);
-      } else if (near < 0.05 && c.on) {
+        if (s.playsOnArrival) restart(n);
+        else {
+          c.s = end; // met finished, so the scene explains itself before anything moves
+          c.rest = REPLAY - FIRST_LOOK;
+        }
+      } else if (near <= 0.02 && c.on) {
         c.on = false;
         c.s = 0;
       }
       if (c.on && !reduced) {
         if (c.s < end) c.s = Math.min(end, c.s + dt / s.beats[Math.min(end - 1, Math.floor(c.s))]);
-        else if ((c.rest += dt) > 4.5 && end > 1) restart(n);
+        else if (end > 1 && near > 0.98 && (c.rest += dt) > REPLAY) restart(n);
       }
       if (s.group.visible) s.pose(c.s, reduced ? 2 : t, dt, near);
       const step = Math.min(end - 1, Math.floor(c.s));
@@ -535,7 +543,9 @@ export async function createScene(o: SceneOptions) {
       stages[here]?.hover?.(hit);
     }
 
-    if (tick++ % (weak ? 3 : 1) === 0) renderer.shadowMap.needsUpdate = true;
+    // the stops trade places when the visitor moves on, and the shadows have to follow at once
+    if (tick++ % (weak ? 3 : 1) === 0 || pair !== i * 100 + j) renderer.shadowMap.needsUpdate = true;
+    pair = i * 100 + j;
     renderer.render(scene, camera);
     if (photo) {
       photo = false;
@@ -557,11 +567,12 @@ export async function createScene(o: SceneOptions) {
       T = (G.cy - G.h / 2) * VH,
       Bt = (G.cy + G.h / 2) * VH;
     placed.length = 0;
+    const last = stages[here]?.beats.length ?? 1;
     // the running step goes first; an older name that would cover another one stays away
     for (let n = 0; n < list.length * 2; n++) {
       const l = list[n % list.length],
         el = tagFor(l);
-      const running = l.step === undefined || Math.floor(c.s) === l.step;
+      const running = l.step === undefined || Math.min(c.s, last - 0.01) >> 0 === l.step;
       if (running !== n < list.length) continue;
       const now = running;
       const passed = l.step !== undefined && c.s >= l.step;

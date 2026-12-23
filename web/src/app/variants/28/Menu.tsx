@@ -1,6 +1,7 @@
 "use client";
 /* The sections as index tabs along the bottom edge, one in front of the other. On phones: a bar at the top that opens
    the whole list. */
+import { PERSON } from "../_shared/content";
 import { CHAPTERS } from "../_shared/story";
 import { STOPS } from "./journey";
 import s from "./site.module.css";
@@ -43,13 +44,16 @@ export function PhoneBar({ now, open, setOpen, go, sound, flip, back }: Props) {
     c = CHAPTERS.find((x) => x.id === here.chapter)!;
   return (
     <nav className={s.bar} aria-label="Sections" data-open={open || undefined}>
-      <button type="button" className={s.where} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className={s.where} data-where="" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>
           <b>{c.title}</b>
           {here.title !== c.title && <> · {here.title}</>}
         </span>
         <span>{open ? "Close" : "Menu"}</span>
       </button>
+      <a className={s.cv} href={PERSON.resume} target="_blank" rel="noreferrer">
+        Résumé
+      </a>
       {open && (
         <div className={s.list} data-snap-pause="">
           <ul>

@@ -15,7 +15,7 @@ const clockNow = () => new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZ
 function freeSpace(i: number): Free {
   const w = innerWidth, h = innerHeight;
   if (w / h < 0.85) return { x: 4, y: 58, w: w - 8, h: Math.max(180, h * (i === 0 || STOPS[i].id === "skills" ? 0.55 : 0.46) - 62) };
-  const rail = w >= 1024 ? 66 : 62, top = w >= 1024 ? 14 : 58;
+  const rail = w >= 1024 ? 66 : 62, top = w >= 1024 && (i === 0 || i === 2) ? 14 : 58;
   if (i === 0) return { x: w * 0.45, y: top, w: w * 0.5, h: h - rail - top };
   const card = Math.min(430, Math.max(330, w * 0.32)) + 40, left = STOPS[i].chapter === "projects" || STOPS[i].id === "contact";
   return { x: left ? card : 14, y: top, w: w - card - 14, h: h - rail - top };
@@ -25,7 +25,7 @@ export default function VendingMachine({ fonts }: { fonts: string }) {
   useSnap(SNAPS);
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), shutter = useRef<HTMLDivElement>(null);
   const engine = useRef<Engine | null>(null), line = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null);
-  const queued = useRef(-1), nowRef = useRef(0), opener = useRef<HTMLElement | null>(null), goRef = useRef<(id: string) => void>(() => {});
+  const queued = useRef(-1), nowRef = useRef(0), opener = useRef<HTMLElement | null>(null), arriving = useRef(""), menuKey = useRef<HTMLButtonElement>(null), goRef = useRef<(id: string) => void>(() => {});
   const [now, setNow] = useState(0), [on, setOn] = useState(true), [ready, setReady] = useState(false), [flat, setFlat] = useState(false);
   const [menu, setMenu] = useState(false), [sheet, setSheet] = useState(""), [sound, setSound] = useState(false), [copied, setCopied] = useState(false), [clock, setClock] = useState(""), [note, setNote] = useState("");
 
@@ -34,21 +34,32 @@ export default function VendingMachine({ fonts }: { fonts: string }) {
     if (i < 0) return;
     setMenu(false);
     setSheet("");
-    const focus = () => document.getElementById(`stop-${id}`)?.focus({ preventScroll: true });
+    arriving.current = id;
     if (!l) return scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * SNAPS[i] });
     const from = l.progress * LAST;
-    if (Math.abs(i - from) <= 1.2 || prefersReducedMotion()) { l.goTo(SNAPS[i]); focus(); return; }
+    if (Math.abs(i - from) <= 1.2 || prefersReducedMotion()) { l.goTo(SNAPS[i]); return; }
     // further than one stop: the shutter comes down, and opens just before the place
     const el = shutter.current;
     el?.setAttribute("data-down", "");
     setTimeout(() => {
       l.goTo(SNAPS[i], "instant" as ScrollBehavior);
       l.progress = (i - Math.sign(i - from) * 0.42) / LAST;
-      focus();
       setTimeout(() => el?.removeAttribute("data-down"), 90);
     }, 270);
   }, []);
   goRef.current = go;
+
+  // the section takes the focus once its label is readable; a closed sheet gives it back to its button
+  useEffect(() => {
+    if (!on || arriving.current !== STOPS[now].id) return;
+    arriving.current = "";
+    document.getElementById(`stop-${STOPS[now].id}`)?.focus({ preventScroll: true });
+  }, [on, now]);
+  useEffect(() => {
+    if (sheet || !opener.current) return;
+    opener.current.focus({ preventScroll: true });
+    opener.current = null;
+  }, [sheet]);
 
   useEffect(() => {
     const id = setInterval(() => setClock(clockNow()), 1000);
@@ -69,8 +80,8 @@ export default function VendingMachine({ fonts }: { fonts: string }) {
     });
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setMenu(false);
-      setSheet((was) => { if (was) opener.current?.focus({ preventScroll: true }); return ""; });
+      setMenu((was) => { if (was) menuKey.current?.focus({ preventScroll: true }); return false; });
+      setSheet("");
     };
     addEventListener("keydown", key);
     if (!hasWebGL()) setFlat(true);
@@ -87,6 +98,7 @@ export default function VendingMachine({ fonts }: { fonts: string }) {
             fonts: { display, text }, reduced, sound: sd, free: freeSpace,
             onStep: (id, n) => document.querySelectorAll(`#stop-${id} [data-line]`).forEach((x) => x.toggleAttribute("data-run", x.getAttribute("data-line") === String(n))),
             onPick: (id) => setTimeout(() => goRef.current(id), 260),
+            onLink: (kind) => root.current?.querySelector<HTMLAnchorElement>(`#stop-contact [data-link="${kind}"]`)?.click(),
             onEgg: () => { setNote("The empty slot was not empty."); clearTimeout(toast); toast = window.setTimeout(() => setNote(""), 5000); },
           });
           if (dead) return made.dispose();
@@ -149,15 +161,15 @@ export default function VendingMachine({ fonts }: { fonts: string }) {
     setSheet(id);
     setTimeout(() => document.querySelector<HTMLElement>(`[data-close="${id}"]`)?.focus({ preventScroll: true }), 60);
   }, []);
-  const close = useCallback(() => { setSheet(""); opener.current?.focus({ preventScroll: true }); }, []);
-  const copy = useCallback(async () => { if (await copyText(PERSON.email)) { setCopied(true); setTimeout(() => setCopied(false), 1800); } }, []);
+  const close = useCallback(() => setSheet(""), []);
+  const copy = useCallback(async () => { if (await copyText(PERSON.email)) { setCopied(true); setTimeout(() => setCopied(false), 2600); } }, []);
   const toggleSound = useCallback(() => setSound((v) => { snd.current?.setOn(!v); if (!v) snd.current?.tone(660, { dur: 0.3 }); return !v; }), []);
 
   return (
     <div ref={root} data-variant="30" data-ready={ready || undefined} data-flat={flat || undefined} className={`${s.root} ${fonts}`}>
       <div className={s.track} style={{ height: `calc(${LAST * 110}vh + 100vh)` }} aria-hidden="true" />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-      <main className={s.stage}>
+      <main className={s.stage} inert={!!sheet}>
         <section id="stop-intro" className={s.intro} data-on={(on && now === 0) || undefined} tabIndex={-1} aria-label="Intro">
           <h1>{PERSON.name}</h1>
           <p className={s.headline}>{PERSON.headline}</p>
@@ -172,7 +184,7 @@ export default function VendingMachine({ fonts }: { fonts: string }) {
           <Card key={stop.id} stop={stop} index={i} on={on && now === i} act={act} more={more} go={go} clock={clock} copied={copied} copy={copy} />
         ))}
       </main>
-      <Menu now={now} go={go} open={menu} setOpen={setMenu} sound={sound} toggleSound={toggleSound} />
+      <Menu menuKey={menuKey} now={now} go={go} open={menu} setOpen={setMenu} sound={sound} toggleSound={toggleSound} />
       {SHEETS.map((x) => <Sheet key={x.id} stop={x} open={sheet === x.id} close={close} />)}
       <div ref={shutter} className={s.shutter} aria-hidden="true" />
       <p className={s.note} role="status" data-on={note ? true : undefined}>{note}</p>

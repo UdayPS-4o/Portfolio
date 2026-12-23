@@ -61,7 +61,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   const sun = new THREE.DirectionalLight("#fff6ea", 1.45);
   sun.castShadow = true;
   sun.shadow.mapSize.set(640, 640); // few pixels on purpose: the soft filter then blurs wide
-  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 13, bottom: -13, near: 1, far: 70 });
+  Object.assign(sun.shadow.camera, { left: -21, right: 21, top: 13, bottom: -13, near: 1, far: 70 });
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.05;
   scene.add(sun, sun.target, new THREE.HemisphereLight("#ffffff", "#ffe4d8", 0.4));
@@ -170,9 +170,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   const near = () => clamp(Math.round(step), 0, LAST);
   const v = new THREE.Vector3(), eye = new THREE.Vector3(), look = new THREE.Vector3();
 
+  // one pair of numbers and one list, used again on every call, so a frame makes no garbage
+  const spot = [0, 0], pulses: number[] = [], shelfY = [3.3, 1.55, -0.2, -1.95, -3.7], shelfPx = [0, 0, 0, 0, 0];
   const project = (i: number, x: number, y: number, z: number) => {
     v.set(x + i * SPACING, y, z).project(camera);
-    return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+    spot[0] = ((v.x + 1) / 2) * W;
+    spot[1] = ((1 - v.y) / 2) * H;
+    return spot;
   };
 
   const frame = (now: number, dt: number) => {
@@ -202,8 +206,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     shade.position.x = look.x;
     (shade.material as THREE.ShadowMaterial).color.lerpColors(shadows[a], shadows[a + 1], k);
     const wide = clamp(far / 34, 1, 2.2), sc = sun.shadow.camera;
-    if (Math.abs(sc.right - 17 * wide) > 0.6) {
-      Object.assign(sc, { left: -17 * wide, right: 17 * wide, top: 13 * Math.min(wide, 1.4), bottom: -13 * Math.min(wide, 1.4) });
+    if (Math.abs(sc.right - 21 * wide) > 0.6) {
+      Object.assign(sc, { left: -21 * wide, right: 21 * wide, top: 13 * Math.min(wide, 1.4), bottom: -13 * Math.min(wide, 1.4) });
       sc.updateProjectionMatrix();
     }
 
@@ -231,7 +235,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       const n = rope.drawing.n, own = i === near() ? 1 : 0;
       shape.move?.({ run: run.f, n: run.n, t: o.reduced ? 0 : time, set: rope.set });
       const yaw = shape.yaw + (o.reduced ? 0 : Math.sin(time * 0.45 + i) * 0.07 + lean.x * 0.16) + turn * own + (o.reduced ? 0 : clamp(gap, -1, 1) * -0.9 * smooth(Math.abs(gap)));
-      const pulses: number[] = [];
+      pulses.length = 0;
       if (run.f < 1) pulses.push(sparkAt(i, run.f));
       else if (!o.reduced) pulses.push(((time * 0.11 + i * 0.37) % 1.25) * n);
       for (const p of extraPulses) if (p.i === i) pulses.push(p.at);
@@ -250,12 +254,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
         if (Math.abs(e - t.shown) > 0.01 || (e === 0 && t.shown !== 0)) t.el.style.opacity = String((t.shown = e));
         if (!e) continue;
         const [x, y] = t.fixed ? project(i, t.fixed[0] * c + t.fixed[2] * s, t.fixed[1], t.fixed[2] * c - t.fixed[0] * s) : project(i, P[t.at * 3] + t.dx * c, P[t.at * 3 + 1] + t.dy, P[t.at * 3 + 2] - t.dx * s);
-        t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+        t.el.style.transform = `translate(${clamp(x, 48, W - 48).toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
         t.el.toggleAttribute("data-lit", !!lit && (STEP_OF[t.el.textContent!] ?? t.el.textContent) === lit);
       }
       if (i === SKILLS && Math.abs(gap) < 0.3) {
-        const ys = [3.3, 1.55, -0.2, -1.95, -3.7].map((y) => project(i, 0, y, 0)[1]);
-        o.onShelves(ys, project(i, -9.2, 0, 0)[0], project(i, 9.7, 0, 0)[0]);
+        for (let q = 0; q < shelfY.length; q++) shelfPx[q] = project(i, 0, shelfY[q], 0)[1];
+        o.onShelves(shelfPx, project(i, -9.2, 0, 0)[0], project(i, 9.7, 0, 0)[0]);
       }
     }
     for (let q = extraPulses.length - 1; q >= 0; q--) if ((extraPulses[q].at += dt * 420) > extraPulses[q].to) extraPulses.splice(q, 1);
@@ -392,14 +396,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       r.f = 0.0001;
       r.n++;
       [0, 2, 4, 5, 7].forEach((k, j) => setTimeout(() => note((k + 1) / 11, 0.14), j * 150));
-      if (!SHAPES[i].move && i !== TICKETS && i !== COPY) for (let k = 0; k < 3; k++) ropes[i].pluck(Math.round(ropes[i].drawing.n * (0.3 + k * 0.2)), 0, k % 2 ? -11 : 11, 8, 26);
+      if (!SHAPES[i].move && i !== TICKETS && i !== COPY) ropes[i].strum(Math.round(ropes[i].drawing.n * 0.22), Math.round(ropes[i].drawing.n * 0.8), 3.5, 0.95);
     },
     /** A pulse along one shelf of the skills. */
     shelf(row: number, u: number) {
-      const r = ropes[SKILLS], n = r.drawing.n, ys = [3.3, 1.55, -0.2, -1.95, -3.7], x = lerp(-9.7, 9.7, u);
+      const r = ropes[SKILLS], n = r.drawing.n, x = lerp(-9.7, 9.7, u);
       let best = 0, gap = 1e9;
       for (let k = 0; k < n; k++) {
-        const g = Math.abs(r.drawing.pos[k * 3 + 1] - ys[row]) * 4 + Math.abs(r.drawing.pos[k * 3] - x);
+        const g = Math.abs(r.drawing.pos[k * 3 + 1] - shelfY[row]) * 4 + Math.abs(r.drawing.pos[k * 3] - x);
         if (g < gap) [best, gap] = [k, g];
       }
       r.pluck(best, 0, 6, 9, 18);

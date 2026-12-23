@@ -28,6 +28,7 @@ export default function Headcount({ font }: { font: string }) {
     [audible, setAudible] = useState(false),
     [sheet, setSheet] = useState(-1),
     [drag, setDrag] = useState(false),
+    [heading, setHeading] = useState(-1), // the stop a button is taking the visitor to
     [note, setNote] = useState<Note | null>(null);
 
   const say = useCallback((text: string, x?: number, y?: number) => {
@@ -47,8 +48,34 @@ export default function Headcount({ font }: { font: string }) {
   const go = useCallback((i: number) => {
     setSheet(-1);
     line.current?.goTo(SNAPS[i]);
-    document.getElementById(`v21-${STOPS[i].id}`)?.focus({ preventScroll: true });
+    setHeading(i);
   }, []);
+  // a card that has left takes the focus with it, so on arrival the new card receives it
+  useEffect(() => {
+    if (heading !== now || !resting) return;
+    const t = setTimeout(() => {
+      setHeading(-1);
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body || getComputedStyle(el).visibility === "hidden" || !el.offsetParent)
+        document.getElementById(`v21-${STOPS[now].id}`)?.focus({ preventScroll: true });
+    }, 380);
+    return () => clearTimeout(t);
+  }, [heading, now, resting]);
+  // snapping waits until the page has arrived, unless the visitor takes over
+  useEffect(() => {
+    if (heading < 0) return;
+    const free = () => setHeading(-1),
+      t = setTimeout(free, 5000);
+    addEventListener("wheel", free, { passive: true });
+    addEventListener("touchstart", free, { passive: true });
+    addEventListener("keydown", free);
+    return () => {
+      clearTimeout(t);
+      removeEventListener("wheel", free);
+      removeEventListener("touchstart", free);
+      removeEventListener("keydown", free);
+    };
+  }, [heading]);
   const act = useCallback((i: number, choice?: number) => engine.current?.act(i, choice), []);
 
   useEffect(() => {
@@ -157,7 +184,7 @@ export default function Headcount({ font }: { font: string }) {
     >
       <div className={s.track} aria-hidden="true" />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-      {drag && <i data-snap-pause="" hidden />}
+      {(drag || heading >= 0) && <i data-snap-pause="" hidden />}
       <Menu now={now} go={go} />
       <main>
         {STOPS.map((stop, i) => (

@@ -69,6 +69,15 @@ export class Rope {
     }
     this.awake = 3;
   }
+  /** Pulls a whole stretch into waves at once and lets it go, the way a hand runs over strings. */
+  strum(from: number, to: number, waves: number, high: number) {
+    for (let i = from; i < to; i++) {
+      const u = (i - from) / (to - from), f = Math.sin(u * Math.PI * 2 * waves) * Math.min(1, u * 8, (1 - u) * 8) * high;
+      this.off[i * 3 + 1] += f;
+      this.off[i * 3 + 2] += f * 0.8;
+    }
+    this.awake = 3;
+  }
   hold(at: number, x: number, y: number, z: number) {
     this.held = { at, x, y, z };
     this.awake = 3;

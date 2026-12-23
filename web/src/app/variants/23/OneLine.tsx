@@ -24,10 +24,10 @@ const place = (stop: Stop) => {
 };
 
 /** Rides along the line to a stop. Snapping waits until we are there, and any input of the visitor ends the ride. */
-let ride = 0;
+let ride = 0, endRide = () => {};
 function travel(i: number, pause: HTMLElement | null) {
   const from = scrollY, to = (i / LAST) * (document.documentElement.scrollHeight - innerHeight), far = Math.abs(to - from) / innerHeight;
-  cancelAnimationFrame(ride);
+  endRide();
   if (prefersReducedMotion() || far < 0.02) return scrollTo({ top: to, behavior: "instant" });
   const ms = clamp(700 + far * 190, 900, 2400), t0 = performance.now(), stops = ["wheel", "touchstart", "keydown"];
   const end = () => {
@@ -35,6 +35,7 @@ function travel(i: number, pause: HTMLElement | null) {
     pause?.removeAttribute("data-snap-pause");
     stops.forEach((e) => removeEventListener(e, end));
   };
+  endRide = end;
   const step = (now: number) => {
     const t = clamp((now - t0) / ms);
     scrollTo({ top: from + (to - from) * smooth(smooth(t)), behavior: "instant" });
@@ -104,7 +105,7 @@ export default function OneLine({ fonts }: { fonts: string }) {
     /* where the picture stands: beside the words, or above them on phones and on the word stops */
     const room = (i: number) => {
       const W = innerWidth, H = probe.current?.offsetHeight ?? innerHeight, t = STOPS[i].text, id = STOPS[i].id;
-      if (W < 860 && W < H * 1.15 && id === "skills") return { x: 10, y: 56, w: W - 20, h: H * 0.37 - 66 };
+      if (W < 860 && W < H * 1.15 && id === "skills") return { x: 10, y: 56, w: W - 20, h: H * 0.33 - 62 };
       if (W < 860 && W < H * 1.15) return { x: 10, y: 60, w: W - 20, h: H * 0.45 - 66 };
       // phones on their side: less height for everything
       if (H < 480) {
@@ -180,6 +181,7 @@ export default function OneLine({ fonts }: { fonts: string }) {
     addEventListener("keydown", key);
     return () => {
       dead = true;
+      endRide();
       stop();
       removeEventListener("resize", resize);
       removeEventListener("keydown", key);

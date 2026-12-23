@@ -124,7 +124,9 @@ export function createTrain(kit: Kit, o: TrainOptions) {
     body = o.body ?? "#f7f8f8";
   const doorAt = [0.2, 0.5, 0.8].map((f) => f * (len - 1.6)),
     doorW = 1.5;
-  const px = 2048 / len,
+  // only the train of the first screen is seen from close by
+  const TW = o.doors ? 2048 : 1024,
+    px = TW / len,
     H = Math.round(TRAIN_H * px);
   const draw = (g2: CanvasRenderingContext2D, rough: boolean) => {
     const X = (x: number) => x * px,
@@ -138,15 +140,15 @@ export function createTrain(kit: Kit, o: TrainOptions) {
     const gloss = "rgb(0,20,0)",
       satin = "rgb(0,88,0)";
     g2.fillStyle = rough ? satin : body;
-    g2.fillRect(0, 0, 2048, H);
+    g2.fillRect(0, 0, TW, H);
     if (!rough) {
       g2.fillStyle = o.color;
-      g2.fillRect(0, Y(0.78), 2048, H);
-      g2.fillRect(0, 0, 2048, H - Y(0.36));
+      g2.fillRect(0, Y(0.78), TW, H);
+      g2.fillRect(0, 0, TW, H - Y(0.36));
       g2.fillStyle = INK;
-      g2.fillRect(0, Y(0.16), 2048, H);
+      g2.fillRect(0, Y(0.16), TW, H);
       g2.fillStyle = "rgba(20,32,58,.12)";
-      g2.fillRect(0, Y(0.8), 2048, 3);
+      g2.fillRect(0, Y(0.8), TW, 3);
     }
     const win = (x: number, w: number) => {
       if (rough) return rect(x, 1.12, w, 1.12, 0.16, gloss);
@@ -215,8 +217,8 @@ export function createTrain(kit: Kit, o: TrainOptions) {
     const lastDoor = doorAt[2] + doorW / 2 + 0.22;
     if (len - 1.35 - lastDoor > 0.4) win(lastDoor, len - 1.35 - lastDoor);
   };
-  const map = kit.canvasTexture(2048, H, (c) => draw(c, false)),
-    roughMap = kit.canvasTexture(2048, H, (c) => draw(c, true), false);
+  const map = kit.canvasTexture(TW, H, (c) => draw(c, false)),
+    roughMap = kit.canvasTexture(TW, H, (c) => draw(c, true), false);
   const skin = new THREE.MeshStandardMaterial({
     map,
     roughnessMap: roughMap,

@@ -100,10 +100,10 @@ export function intro(s: Stage) {
     return m;
   });
   const v = new THREE.Vector3();
-  s.word("idea", 0.9, -9.6, 1.1);
-  s.word("it runs", 0.95, 7.6, 1.9);
-  s.ink([[-8.6, 2.3], [-7.6, 2.9], [-6.4, 2.7]], PAL.red, 0.17, true);
-  s.ink([[6, 2.9], [7.2, 3.35], [8.2, 3]], PAL.green, 0.17, true, 0.5);
+  s.word("idea", 0.9, -9.2, 1.9);
+  if (!s.ctx.upright) s.word("it runs", 0.95, 6.7, 1.9);
+  s.ink([[-8.4, 3], [-7.4, 3.45], [-6.2, 3.1]], PAL.red, 0.17, true);
+  if (!s.ctx.upright) s.ink([[5.4, 3], [6.7, 3.45], [7.8, 3.15]], PAL.green, 0.17, true, 0.5);
   s.ink([[-7.3, 4.1], [-3, 4.45], [2, 4.2], [7.2, 4.5]], PAL.blue, 0.2, false, 0.4);
   s.tick = (_, t) => {
     const f = Math.sin(t * 1.5) * 0.05;
@@ -149,12 +149,12 @@ export function about(s: Stage) {
       .put(new THREE.BoxGeometry(0.26, 0.95, 0.3), PAL.white, 0.72, 1.72, 0.45, 0, 0, 0.75)
       .put(new THREE.BoxGeometry(0.26, 0.95, 0.3), PAL.white, 0.72, 1.16, 0.45, 0, 0, -0.75)
       .put(new THREE.BoxGeometry(0.24, 1.6, 0.3), PAL.yellow, 0, 1.45, 0.45, 0, 0, -0.3),
-    { x: -4.9, z: -4, ry: 0.35, delay: 0.1, r: 2.3, label: "Product", lz: 1.5 },
+    { x: -5.4, z: -4.4, ry: 0.35, delay: 0.1, r: 2.3, label: "Product", lz: 1.5, lx: -1.1 },
     true,
   );
   const bolt = s.part(
     s.geo().slab(poly([[0.5, 4.1], [-1.25, 1.75], [-0.15, 1.75], [-0.75, 0], [1.3, 2.45], [0.2, 2.45], [1.15, 4.1]]), 0.85, PAL.yellow, 0, 0, 0, 0.1),
-    { x: 4.7, z: -4.4, ry: -0.2, delay: 0.2, r: 2.6, label: "Automation", lz: 1.7 },
+    { x: 4.5, z: -4.9, ry: -0.2, delay: 0.2, r: 2.6, label: "Automation", lz: 2.3, lx: 0.3 },
     true,
   );
   const lens = s.part(
@@ -166,7 +166,7 @@ export function about(s: Stage) {
     { x: -4.6, z: 5, ry: 0.35, delay: 0.3, r: 2.2, label: "Reverse engineering", lz: 1.3 },
     true,
   );
-  onFace(s, lens, "0x4f", 0.92, 0, 2.95, 0.09);
+  onFace(s, lens, "0x4f", 0.78, 0, 2.95, 0.09);
   const star = new THREE.Shape();
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 2,
@@ -217,15 +217,15 @@ export function about(s: Stage) {
 
 /* ------------------------------------------------------------- chapters --- */
 /** The chapter's name as giant lettering, one solid per letter. */
-export function lettering(s: Stage, word: string, size: number, depth: number, colors: string[], z = 0) {
+export function lettering(s: Stage, word: string, size: number, depth: number, colors: string[], tall = 1) {
   const gap = size * 0.035,
     wide = [...word].reduce((a, c) => a + letterWidth(c, size) + gap, -gap);
   let x = -wide / 2;
   const list = [...word].map((c, i) => {
     const w = letterWidth(c, size),
       p = s.part(
-        s.geo().text(c, size, depth, colors[i % colors.length]),
-        { x: x + w / 2, z: z + Math.sin(i * 2.1) * 0.25, ry: Math.sin(i * 1.7) * 0.06, delay: i * 0.055, r: w / 2 },
+        s.geo().text(c, size, depth, colors[i % colors.length], 0, 0, 0, tall),
+        { x: x + w / 2, z: Math.sin(i * 2.1) * 0.25, ry: Math.sin(i * 1.7) * 0.06, delay: i * 0.055, r: w / 2 },
         true,
       );
     x += w + gap;
@@ -250,7 +250,7 @@ export function lettering(s: Stage, word: string, size: number, depth: number, c
   return { list, wide };
 }
 export function experience(s: Stage) {
-  lettering(s, "EXPERIENCE", 4.6, 1.3, [PAL.red]);
+  lettering(s, "EXPERIENCE", 4.6, 1.3, [PAL.red], s.ctx.upright ? 2.3 : 1.35);
   s.ink([[-11.4, 1.9], [-6, 2.3], [0, 1.8], [6, 2.35], [11.6, 1.75]], PAL.ink, 0.26, false, 0.3);
   s.ink([[-9.5, 2.75], [-3, 3], [4, 2.6], [9.8, 2.95]], PAL.ink, 0.16, false, 0.5);
 }
@@ -371,7 +371,7 @@ export function akin(s: Stage) {
     c.textAlign = "center";
     c.font = `400 ${h * 0.42}px ${hand}`;
     c.fillText(cities[city], w / 2, h * 0.46);
-    c.font = `400 ${h * 0.22}px ${hand}`;
+    c.font = `400 ${h * 0.24}px ${hand}`;
     c.fillText("Admit one", w / 2, h * 0.8);
   };
   const tf = panel(3.5, 2.2, 90, face());
@@ -401,7 +401,7 @@ export function akin(s: Stage) {
         .put(new THREE.ConeGeometry(0.42, 1.1, 20), [PAL.blue, PAL.green, PAL.orange, PAL.pink][i], 0, 0.55, 0, Math.PI)
         .ball(0.55, [PAL.blue, PAL.green, PAL.orange, PAL.pink][i], 0, 1.35, 0)
         .ball(0.24, PAL.white, 0, 1.4, 0.4),
-      { x: -6.4 + (i % 2) * 2.3, z: -4.4 + i * 2.7, delay: 0.3 + i * 0.07, r: 0.9, label: name, lz: 0.95, size: 0.82 },
+      { x: [-6.8, -4.1, -7.1, -3.7][i], z: [-4.6, -2.2, 0.9, 4.4][i], delay: 0.3 + i * 0.07, r: 0.9, label: name, lz: 0.95, size: 0.82 },
       true,
     );
     p.o.onTap = () => book(i);
@@ -419,7 +419,6 @@ export function akin(s: Stage) {
     s.stopTweens();
     city = i;
     code = 0;
-    tf.visible = false;
     see(0);
     for (let k = 1; k < 5; k++)
       s.after(0.16 * k, () => {
@@ -435,7 +434,6 @@ export function akin(s: Stage) {
     s.send(go[i], 0.7, 1.8, undefined, () => see(2));
     s.send(out, 0.6, 3.2, undefined, () => {
       see(3);
-      tf.visible = true;
       tf.repaint(face());
     });
     s.tween(0.9, (k) => {
@@ -456,7 +454,7 @@ export function akin(s: Stage) {
 /* -------------------------------------------------------------- tradyon --- */
 export function tradyon(s: Stage) {
   const ask = s.part(s.geo().slab(speech(3.6, 2.7, 0.9), 0.7, PAL.blue, 0, 0, 0, 0.1).text("?", 2.1, 0.4, PAL.white, 0, 1.25, 0.35), {
-    x: -6.2, z: 3.9, ry: 0.25, r: 1.9, label: "Question", lz: 1.2,
+    x: -6.5, z: 4.5, ry: 0.25, r: 1.9, label: "Question", lz: 1.2,
   }, true);
   const step3 = [0, 1, 2].map((i) =>
     s.part(
@@ -483,7 +481,7 @@ export function tradyon(s: Stage) {
   cols.group.position.y = 1.18;
   const wash = { x: -9, on: 0 };
   /* the answer, with bars that grow out of it */
-  const bubble = s.part(s.geo().slab(speech(6.6, 5.2, 1, 1), 0.7, PAL.white, 0, 0, 0, 0.12).box(5.4, 0.16, 0.5, PAL.ink, 0, 1.75, 0.3, 0.05), {
+  const bubble = s.part(s.geo().slab(speech(6.6, 5.2, 1, 1), 0.7, PAL.white, 0, 0, 0, 0.12).box(5.4, 0.16, 0.5, PAL.ink, 0, 1.75, 0.3, 0.05).box(2.7, 0.26, 0.2, PAL.steel, -1.2, 5.35, 0.3, 0.07).box(1.7, 0.26, 0.2, PAL.grey, -1.7, 4.85, 0.3, 0.07), {
     x: 5.3, z: -0.3, ry: -0.22, delay: 0.3, r: 2.6, label: "Answer", lz: 1.3,
   }, true);
   const sizes = [1.1, 1.7, 1.4, 2.4, 3.1],
@@ -553,7 +551,7 @@ export function delivo(s: Stage) {
   const m = ROLES.find((r) => r.id === "delivo")!.metrics,
     { hand } = s.ctx.fonts;
   const stack = s.part(parcel(parcel(parcel(s.geo(), 1.7, -0.9, 0, 0), 1.7, 0.95, 0, 0.1, "#eebc80"), 1.5, 0, 1.4, 0), {
-    x: -6.4, z: 0.6, lay: "grow", r: 2, label: "Order", lz: 1.6,
+    x: -7.1, z: -1.5, lay: "grow", r: 2, label: "Order", lz: 1.8, lx: -0.5,
   });
   const gate = s.part(
     s
@@ -561,7 +559,7 @@ export function delivo(s: Stage) {
       .box(0.9, 4.6, 1.1, PAL.green, 0, 0, -2, 0.12)
       .box(0.9, 4.6, 1.1, PAL.green, 0, 0, 2, 0.12)
       .box(1.3, 1.2, 5.6, PAL.white, 0, 4.2, 0, 0.16),
-    { x: 2.8, z: 4.8, delay: 0.2, r: 1.6, fixed: true, label: "Compliance", lz: 3.6, lx: 0 },
+    { x: 2.1, z: 4.8, delay: 0.2, r: 1.6, fixed: true, label: "Compliance", lz: 3.6, lx: 0 },
     true,
   );
   const lamp = s.solid(s.geo().cyl(0.5, 0.5, 0.35, PAL.red, 0, 0, 0, 24, 0, Math.PI / 2), true);
@@ -570,7 +568,7 @@ export function delivo(s: Stage) {
   ok.position.set(-0.6, 4.8, 2.35);
   gate.body.add(lamp, ok);
 
-  const truck = s.part(null, { x: -3.4, z: 4.8, delay: 0.1, r: 2.2, fixed: true, label: "Bluedart", lz: 2.6, lx: 0.2 });
+  const truck = s.part(null, { x: -2.5, z: 4.9, delay: 0.1, r: 2.2, fixed: true, label: "Bluedart", lz: 2.6, lx: 0.2 });
   const tg = s
     .geo()
     .box(3.5, 2.5, 2.1, PAL.white, -0.7, 0.55, 0, 0.12)
@@ -584,7 +582,7 @@ export function delivo(s: Stage) {
   const lorry = s.solid(tg, true);
   truck.body.add(lorry);
 
-  const plane = s.part(null, { x: -2.4, z: -4.6, delay: 0.25, r: 2.6, label: "Bombino Exp", lz: 2.5, lx: 0.4 });
+  const plane = s.part(null, { x: -2.8, z: -5.2, delay: 0.25, r: 2.6, label: "Bombino Exp", lz: 2.9, lx: -0.5 });
   const wing = poly([[0.75, 0], [-0.45, 0], [-1.5, 3.3], [-0.85, 3.3]]),
     pg = s
       .geo()
@@ -609,7 +607,7 @@ export function delivo(s: Stage) {
       .box(6.2, 4.2, 0.45, PAL.ink, 0, 1, 0, 0.2)
       .box(0.24, 1.3, 0.24, PAL.steel, -2, 0, 0, 0.05)
       .box(0.24, 1.3, 0.24, PAL.steel, 2, 0, 0, 0.05),
-    { x: 4.6, z: -4.4, ry: -0.2, delay: 0.35, r: 2.8, label: "Dashboard", lz: 1.2, lx: 0.6 },
+    { x: 4.6, z: -4.8, ry: -0.2, delay: 0.35, r: 2.8, label: "Dashboard", lz: 1.3, lx: 0.6 },
     true,
   );
   let live = 0;
@@ -626,7 +624,7 @@ export function delivo(s: Stage) {
       c.roundRect(l, h * 0.07, w * 0.43, h * 0.4, 14);
       c.fill();
       c.fillStyle = "#fff";
-      c.font = `400 ${h * 0.21}px ${hand}`;
+      c.font = `700 ${h * 0.165}px ${s.ctx.fonts.text}`;
       c.fillText(x.value, l + w * 0.03, h * 0.27);
       c.font = `400 ${h * 0.125}px ${hand}`;
       c.fillText(x.label, l + w * 0.03, h * 0.41);
@@ -700,7 +698,7 @@ export function delivo(s: Stage) {
       s.after(4.5, () => (air.k = 0));
       s.tween(0.5, (k) => jet.scale.setScalar(Math.max(0.001, k)), 4.6, ease.back);
     } else {
-      s.tween(2.6, (k) => (drive.x = k * 11.4), 1.7);
+      s.tween(2.6, (k) => (drive.x = k * 10.5), 1.7);
       s.tween(0.4, (k) => lorry.scale.setScalar(1 - k + 0.001), 4.3);
       s.after(4.8, () => (drive.x = 0));
       s.tween(0.5, (k) => lorry.scale.setScalar(Math.max(0.001, k)), 4.9, ease.back);

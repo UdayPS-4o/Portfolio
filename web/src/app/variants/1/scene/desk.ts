@@ -119,6 +119,7 @@ export function desk(ctx: Ctx): World {
   // the answer lands on its own plate
   const plate = touchable(group(scene, -0.9, 0.08, 2.0), () => run.start(3), "Chart");
   plate.add(box(4.1, 0.16, 1.7, paint("#ffffff", 0.5), 0, 0.08, 0, 0.07));
+  for (let i = 0; i < 5; i++) plate.add(box(0.46, 0.03, 0.46, paint("#ffd6c8", 0.7), -1.5 + i * 0.75, 0.165, 0, 0.012)); // one pale square for each bar to come
   const N = 20,
     S = 0.36,
     cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(S, S, S), own("#ffffff", { roughness: 0.45 }), N * 2),

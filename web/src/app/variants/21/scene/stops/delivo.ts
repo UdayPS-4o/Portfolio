@@ -126,7 +126,6 @@ export const delivo: Build = (kit, root) => {
   };
   return {
     crowd,
-    ground: C.cobalt,
     cam: { at: [0, 2, -7.4], az, el: 0.74, w: 70, h: 63 },
     rogue: { reach: 36, z: 34 },
     update({ t }) {

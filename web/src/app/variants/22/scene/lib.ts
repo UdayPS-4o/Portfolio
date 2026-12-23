@@ -28,9 +28,7 @@ export class Parts {
     const g = geo.index ? geo.toNonIndexed() : geo;
     for (const n of Object.keys(g.attributes)) if (n !== "position" && n !== "normal") g.deleteAttribute(n);
     g.applyMatrix4(
-      new THREE.Matrix4()
-        .makeRotationFromEuler(new THREE.Euler(...rot))
-        .setPosition(at[0], at[1], at[2]),
+      new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot)).setPosition(at[0], at[1], at[2]),
     );
     const c = new THREE.Color(color),
       n = g.attributes.position.count,
@@ -161,7 +159,12 @@ export function createKit(fonts: { label: string; text: string }, anisotropy: nu
     return m;
   };
   const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
-  const mesh = (geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[] | string, at: XYZ = [0, 0, 0], parent?: THREE.Object3D) => {
+  const mesh = (
+    geo: THREE.BufferGeometry,
+    m: THREE.Material | THREE.Material[] | string,
+    at: XYZ = [0, 0, 0],
+    parent?: THREE.Object3D,
+  ) => {
     const o = new THREE.Mesh(geo, typeof m === "string" ? mat(m) : m);
     o.position.set(...at);
     o.castShadow = o.receiveShadow = true;
@@ -169,7 +172,14 @@ export function createKit(fonts: { label: string; text: string }, anisotropy: nu
     return o;
   };
   /** A flat picture drawn on a canvas; `ppu` pixels per unit. */
-  const board = (w: number, h: number, draw: Draw, at: XYZ = [0, 0, 0], parent?: THREE.Object3D, ppu = 120): Board => {
+  const board = (
+    w: number,
+    h: number,
+    draw: Draw,
+    at: XYZ = [0, 0, 0],
+    parent?: THREE.Object3D,
+    ppu = 120,
+  ): Board => {
     const cv = document.createElement("canvas");
     cv.width = Math.round(w * ppu);
     cv.height = Math.round(h * ppu);

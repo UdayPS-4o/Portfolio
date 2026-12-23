@@ -116,7 +116,7 @@ export function educationStage(w: Workshop): Stage {
   const turn = w.group(top, crown, legs, knob, cord, tassel);
   turn.rotation.y = Math.PI / 4 - 0.25;
   cap.add(turn);
-  cap.position.set(8.1, 3.5, -0.8);
+  cap.position.set(7.8, 3.5, -0.8);
   turn.scale.setScalar(1.25);
   turn.rotation.x = 0.2;
   g.add(cap);
@@ -126,9 +126,9 @@ export function educationStage(w: Workshop): Stage {
   g.add(bead);
   return {
     group: g,
-    look: [0, 1.75, -0.2],
-    fit: [21, 8.4],
-    fitPhone: [19.6, 10],
+    look: [0.45, 1.75, -0.2],
+    fit: [21.8, 8.4],
+    fitPhone: [21.6, 10],
     yaw: 0.1,
     pitch: 0.36,
     beats: [4.2],

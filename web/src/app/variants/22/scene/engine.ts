@@ -8,7 +8,8 @@ import { buildRoom } from "./room";
 import type { Bay, Ctx, Move } from "./types";
 import { about, chapterPlate, contact, education, intro, skills, type Plate } from "./bays/general";
 import { akin, delivo, tradyon } from "./bays/experience";
-import { checkout, copyTrading, ehr, fieldOps, ticketing } from "./bays/projects";
+import { ehr } from "./bays/ehr";
+import { checkout, copyTrading, fieldOps, ticketing } from "./bays/projects";
 
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
 export type Engine = Awaited<ReturnType<typeof createEngine>>;
@@ -43,8 +44,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     renderer,
     (pm) => {
       const room = new THREE.Scene(),
-        lit = (c: string, i: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) });
-      room.add(new THREE.Mesh(new THREE.BoxGeometry(40, 24, 40), new THREE.MeshBasicMaterial({ color: "#a9b8b6", side: THREE.BackSide })));
+        lit = (c: string, i: number) =>
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) });
+      room.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(40, 24, 40),
+          new THREE.MeshBasicMaterial({ color: "#a9b8b6", side: THREE.BackSide }),
+        ),
+      );
       const put = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
         const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
         b.position.set(x, y, z);
@@ -68,8 +75,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 14, bottom: -12, near: 1, far: 60 });
   scene.add(sun, sun.target, new THREE.HemisphereLight("#ffffff", "#e6d8bd", 0.55));
 
-  const room = buildRoom(k);
-  scene.add(room.g);
+  scene.add(buildRoom(k));
   const arm = new Arm(k, C.orange, C.white, "UDAY");
   scene.add(arm.g);
   await pause();
@@ -122,7 +128,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     pop(obj, delay = 0, size = 1) {
       obj.visible = true;
       obj.scale.setScalar(0.001);
-      addTween(0.55, (v) => obj.scale.setScalar(Math.max(0.001, size * (1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2))), delay);
+      addTween(
+        0.55,
+        (v) => obj.scale.setScalar(Math.max(0.001, size * (1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2))),
+        delay,
+      );
     },
     pick(obj, id, drag = false) {
       obj.userData.pick = { id, drag };
@@ -166,16 +176,6 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     if (!o.alive()) break;
   }
 
-  // the painted words hang in the middle of each view, whatever its angle
-  bays.forEach((b, i) => {
-    const w = room.words[i];
-    const v = b.view,
-      back = v.at[2] + 6.5,
-      tall = Math.max(v.h, v.w * 0.7);
-    w.position.x += v.at[0] - Math.tan(v.az) * back;
-    w.position.y = Math.max(3.4, v.at[1] - Math.tan(v.el) * back + 0.27 * (tall + back / 2));
-  });
-
   /* ------------------------------------------------------------- the robot --- */
   const tip = new THREE.Vector3(1, 5, 4),
     goal = new THREE.Vector3(),
@@ -187,6 +187,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   let base = 0,
     baseOff = bays[0].base,
     baseGoal = bays[0].base,
+    baseFrom = 0, // where the carriage stood when the current move began
     grip = 0,
     gripGoal = 0;
   const follow = () => {
@@ -218,8 +219,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     fired = false;
     from.copy(tip).sub(bays[current].g.position);
     fromRot.copy(rot);
-    const m = script?.[at];
-    if (m?.b !== undefined) baseGoal = m.b;
+    baseFrom = baseOff;
   };
   /** Jumps through moves: everything ends up where it would have. */
   const finish = (list: Move[], quiet = false) => {
@@ -261,6 +261,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     } else goal.copy(from);
     const r = m.r ?? ([0, 0, 0] as XYZ);
     rotGoal.set(lerp(fromRot.x, r[0], e), lerp(fromRot.y, r[1], e), lerp(fromRot.z, r[2], e));
+    if (m.b !== undefined) baseGoal = lerp(baseFrom, m.b, e); // hand and carriage arrive together
     if (v >= 1 && !fired) {
       fired = true;
       if (m.g !== undefined) gripGoal = m.g;
@@ -332,7 +333,15 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     hit = new THREE.Vector3(),
     armHit = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6));
   armHit.visible = false;
-  let drag: { o: THREE.Object3D; id: string; home: THREE.Vector3; pid: number; moved: number; x: number; y: number } | null = null,
+  let drag: {
+      o: THREE.Object3D;
+      id: string;
+      home: THREE.Vector3;
+      pid: number;
+      moved: number;
+      x: number;
+      y: number;
+    } | null = null,
     hover: THREE.Object3D | null = null;
   const aim = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
@@ -379,7 +388,16 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     if (!p.drag) return;
     interrupt();
     stopTweens();
-    drag = { o: f, id: p.id, home: f.position.clone(), pid: e.pointerId, moved: 0, x: e.clientX, y: e.clientY };
+    bays[active].grab?.(p.id);
+    drag = {
+      o: f,
+      id: p.id,
+      home: f.position.clone(),
+      pid: e.pointerId,
+      moved: 0,
+      x: e.clientX,
+      y: e.clientY,
+    };
     drag.home.copy(f.position);
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -443,7 +461,17 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     const b = bays[active].base;
     run([
       { p: [b + 1.2, 6.6, 3.2], r: [-2.5, 0, 0], d: 0.55, g: 0 },
-      { p: [b + 1.2, 6.4, 5.0], r: [-2.2, 0, 0], d: 0.16, w: 0.1, on: () => { sfx("place"); o.sound.noise({ dur: 0.08, freq: 1500, gain: 0.4 }); o.say("High five."); } },
+      {
+        p: [b + 1.2, 6.4, 5.0],
+        r: [-2.2, 0, 0],
+        d: 0.16,
+        w: 0.1,
+        on: () => {
+          sfx("place");
+          o.sound.noise({ dur: 0.08, freq: 1500, gain: 0.4 });
+          o.say("High five.");
+        },
+      },
       { p: [b + 1.2, 6.8, 3.4], r: [-2.4, 0, 0.3], d: 0.25 },
       { p: [b + 1.2, 6.8, 3.4], r: [-2.4, 0, -0.3], d: 0.2 },
     ]);
@@ -453,13 +481,23 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       out: Move[] = [];
     for (let n = 0; n < 8; n++) {
       const s = n % 2 ? 1 : -1;
-      out.push({ p: [b + s * 2.4, n % 4 < 2 ? 6.4 : 4.6, 3.2], r: [-0.4, s * 0.5, s * 0.6], b: b + s * 0.7, d: 0.4, w: 0.02, g: n % 2, on: () => o.sound.tone(n % 2 ? 330 : 247, { dur: 0.14, gain: 0.12, type: "triangle" }) });
+      out.push({
+        p: [b + s * 2.4, n % 4 < 2 ? 6.4 : 4.6, 3.2],
+        r: [-0.4, s * 0.5, s * 0.6],
+        b: b + s * 0.7,
+        d: 0.4,
+        w: 0.02,
+        g: n % 2,
+        on: () => o.sound.tone(n % 2 ? 330 : 247, { dur: 0.14, gain: 0.12, type: "triangle" }),
+      });
     }
     return out;
   };
 
-  const plates = [bays[2], bays[6]].map((b, n) => ({ stop: n ? 6 : 2, plate: (b as Bay & { plate: Plate }).plate }));
-  const words = room.words;
+  const plates = [bays[2], bays[6]].map((b, n) => ({
+    stop: n ? 6 : 2,
+    plate: (b as Bay & { plate: Plate }).plate,
+  }));
   let last = -1;
 
   const frame = (step: number, dt: number, t: number) => {
@@ -473,6 +511,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     if (active >= 0 && (near !== active || off > 0.09)) leave();
     if (active < 0 && off < 0.035) {
       active = current = near;
+      asleep = 0;
       baseGoal = bays[near].base;
       calm = bays[near].loop - 0.5;
       o.onFlow(near, -1);
@@ -481,9 +520,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     if (last !== near) {
       last = near;
       bays.forEach((b, n) => (b.g.visible = Math.abs(n - step) < 1.2));
-      words.forEach((w, n) => (w.visible = Math.abs(n - near) < 2 && !w.userData.off));
     }
-    for (let n = Math.max(0, i - 1); n <= Math.min(LAST, i + 2); n++) bays[n].g.visible = Math.abs(n - step) < 1.2;
+    for (let n = Math.max(0, i - 1); n <= Math.min(LAST, i + 2); n++)
+      bays[n].g.visible = Math.abs(n - step) < 1.2;
 
     // tweens
     for (let n = 0; n < tweens.length; n++) {
@@ -499,7 +538,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     }
 
     // carriage
-    baseOff = damp(baseOff, baseGoal, 5, dt);
+    baseOff = damp(baseOff, baseGoal, script ? 14 : 5, dt);
     const lastBase = base;
     base = ax * D + baseOff;
     arm.g.position.x = base;
@@ -535,7 +574,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       } else {
         const breathe = o.reduced ? 0 : Math.sin(t * 1.3) * 0.1;
         goal.set(b.rest[0] + look.x * 0.7, b.rest[1] + look.y * 0.5 + breathe, b.rest[2]);
-        rotGoal.set(-0.35 - look.y * 0.4, clamp(look.x * 0.7, -0.7, 0.7), Math.sin(t * 0.8) * 0.05);
+        rotGoal.set(-0.35 - look.y * 0.4, clamp(look.x * 0.7, -0.7, 0.7), o.reduced ? 0 : Math.sin(t * 0.8) * 0.05);
         lambda = 5;
       }
       goal.x += origin;
@@ -566,7 +605,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       tip.x = damp(tip.x, goal.x, lambda, dt);
       tip.y = damp(tip.y, goal.y, lambda, dt);
       tip.z = damp(tip.z, goal.z, lambda, dt);
-      rot.set(damp(rot.x, rotGoal.x, lambda, dt), damp(rot.y, rotGoal.y, lambda, dt), damp(rot.z, rotGoal.z, lambda, dt));
+      rot.set(
+        damp(rot.x, rotGoal.x, lambda, dt),
+        damp(rot.y, rotGoal.y, lambda, dt),
+        damp(rot.z, rotGoal.z, lambda, dt),
+      );
       grip = damp(grip, gripGoal, 14, dt);
     } else {
       tip.copy(goal);
@@ -583,7 +626,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     bayTip.copy(arm.reached);
     bayTip.x += base - origin;
     follow();
-    for (let n = Math.max(0, near - 1); n <= Math.min(LAST, near + 1); n++) if (bays[n].g.visible) bays[n].tick?.(t, o.reduced ? 0 : dt);
+    for (let n = Math.max(0, near - 1); n <= Math.min(LAST, near + 1); n++)
+      if (bays[n].g.visible) bays[n].tick?.(o.reduced ? 0 : t, o.reduced ? 0 : dt);
 
     // camera
     const a = viewOf(i),
@@ -667,7 +711,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       removeEventListener("keydown", wake);
       removeEventListener("resize", resize);
       document.documentElement.removeAttribute("data-snap-pause");
-      scene.traverse((x) => (x as THREE.Mesh).geometry?.dispose());
+      scene.traverse((x) => {
+        const m = x as THREE.Mesh;
+        m.geometry?.dispose();
+        for (const one of [m.material ?? []].flat()) {
+          (one as THREE.MeshStandardMaterial).map?.dispose();
+          one.dispose();
+        }
+      });
       k.dispose();
       env.dispose();
       renderer.dispose();

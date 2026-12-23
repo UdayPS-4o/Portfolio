@@ -21,7 +21,7 @@ export const tradyon: Build = (kit, root) => {
     N = 1 + bars * per + table + runners,
     r = rng(31);
   const crowd = formation(N);
-  root.add(kit.flat(kit.rrect(62, 46, 5, 0, 0), "#3a5cf3"));
+  root.add(kit.flat(kit.rrect(62, 46, 5, 0, 0), "#2787dc"));
   /* the question */
   const bubble = new THREE.Shape(kit.rrect(17, 11, 2.6).getPoints(12));
   const say = kit.slab(bubble, 1.4, C.white, 0.3);
@@ -95,7 +95,6 @@ export const tradyon: Build = (kit, root) => {
   const ASK = 5.4;
   return {
     crowd,
-    ground: C.cobalt,
     cam: { at: [-0.5, 3.4, 1], az, el: 0.68, w: 60, h: 45 },
     rogue: { reach: 34, z: 26 },
     update({ t, dt }) {
@@ -138,10 +137,12 @@ export const tradyon: Build = (kit, root) => {
       }
     },
     act() {
-      if (time - asked < ASK - 2) return;
-      asked = time;
-      set = (set + 1) % SETS.length;
-      shown = 0;
+      if (time - asked > ASK - 2) {
+        asked = time;
+        set = (set + 1) % SETS.length;
+        shown = 0;
+      }
+      return "Asked. The answer comes back as a chart.";
     },
     who: (k) =>
       k === 0

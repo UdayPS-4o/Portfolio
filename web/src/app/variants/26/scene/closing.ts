@@ -3,10 +3,11 @@ import * as THREE from "three";
 import { EDUCATION, PERSON, PROJECTS, SKILLS } from "../../_shared/content";
 import { TIMELINE } from "../../_shared/story";
 import { clamp, lerp, rng } from "../../_shared/kit";
-import { PAL, TAU, panel, poly, words } from "./lib";
+import { Geo, PAL, TAU, drawn, panel, poly, words } from "./lib";
 import { Part, Stage, ease } from "./stage";
 import { onFace } from "./work";
 
+const MAGNETS = [PAL.red, PAL.blue, PAL.green, PAL.ink, PAL.orange];
 export const NOTE_COLORS = ["#6fb4ff", "#ffd84a", "#ff9dbb", "#ffa45c", "#ffffff"];
 
 /* --------------------------------------------------------------- skills --- */
@@ -16,49 +17,56 @@ export function skills(s: Stage, upright: boolean): SkillsStage {
   const { hand } = s.ctx.fonts,
     r = rng(12),
     STEP = 2.42,
-    ROW = 1.86,
+    ROW = upright ? 1.92 : 2.86,
+    TALL = upright ? 1.8 : 2.28,
     notes: Note[] = [];
-  /* every group is one row (narrower on a phone) */
-  const per = upright ? 7 : 9;
+  /* every group is one row; on a phone the notes run on, six to a row, so that they stay large enough to read */
+  const per = upright ? 6 : 9;
   let z = 0;
   const places: { x: number; z: number }[][] = [];
   const heads: THREE.Mesh[] = [];
-  const rowH = ROW;
+  let placed = 0;
   const title = (t: string, at: number, gi: number) => {
     const m = s.word(t.replace("& ", "&\n"), 0.98, 0, at, "#0b4a34", 0.2 + gi * 0.05);
     m.position.x = -9.5 - m.geometry.parameters.width / 2;
     return m;
   };
   SKILLS.forEach((g, gi) => {
-    const rows = Math.ceil(g.items.length / per);
-    if (!upright) heads.push(title(g.title, z, gi));
-    places.push(
-      g.items.map((_, i) => ({ x: (upright ? -7.26 : -8.1) + (i % per) * STEP, z: z + Math.floor(i / per) * rowH })),
-    );
-    z += rows * rowH + (upright ? 0.12 : 0.55);
+    if (upright) {
+      places.push(g.items.map((_, i) => ({ x: ((placed + i) % per) * STEP - 6.05, z: Math.floor((placed + i) / per) * ROW })));
+      placed += g.items.length;
+      z = Math.floor((placed - 1) / per) * ROW;
+      return;
+    }
+    heads.push(title(g.title, gi * ROW, gi));
+    places.push(g.items.map((_, i) => ({ x: -8.1 + i * STEP, z: gi * ROW })));
+    z = gi * ROW;
   });
-  const mid = (z - rowH - 0.55) / 2;
+  const mid = z / 2;
   heads.forEach((h) => (h.position.z -= mid));
-  const curl = new THREE.PlaneGeometry(2.28, 1.74, 6, 6);
+  const curl = new THREE.PlaneGeometry(2.28, TALL, 6, 6);
   const p = curl.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
-      d = Math.max(0, -y / 0.87) ** 2;
+      d = Math.max(0, (-y * 2) / TALL) ** 2;
     p.setZ(i, d * (0.2 + 0.12 * (x + 0.93)));
   }
   curl.computeVertexNormals();
   curl.rotateX(-Math.PI / 2);
-  SKILLS.forEach((g, gi) =>
+  const round = upright ? 0.19 : 0.27;
+  SKILLS.forEach((g, gi) => {
+    const magnet = new Geo().cyl(round, round * 1.12, 0.3, MAGNETS[gi], 0, 0, 0, 20).build();
     g.items.forEach((name, i) => {
       const at = places[gi][i],
         part = s.part(null, { x: at.x, z: at.z - mid, lay: "grow", delay: (gi + i) * 0.03, r: 0.9 }),
-        cv = document.createElement("canvas");
+        cv = document.createElement("canvas"),
+        high = Math.round((252 * TALL) / 2.28);
       cv.width = 252;
-      cv.height = 192;
+      cv.height = high;
       const c = cv.getContext("2d")!;
       c.fillStyle = NOTE_COLORS[gi];
-      c.fillRect(0, 0, 252, 192);
+      c.fillRect(0, 0, 252, high);
       c.fillStyle = "rgba(20,35,60,.07)";
       c.fillRect(0, 0, 252, 30);
       c.fillStyle = PAL.ink;
@@ -68,17 +76,19 @@ export function skills(s: Stage, upright: boolean): SkillsStage {
       let px = lines.length > 2 ? 52 : 64;
       c.font = `400 ${px}px ${hand}`;
       while (Math.max(...lines.map((l) => c.measureText(l).width)) > 238 && px > 20) c.font = `400 ${--px}px ${hand}`;
-      lines.forEach((l, k) => c.fillText(l, 126, 108 + (k - (lines.length - 1) / 2) * px * 0.95));
+      lines.forEach((l, k) => c.fillText(l, 126, high / 2 + 22 + (k - (lines.length - 1) / 2) * px * 0.95));
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 8;
       const m = new THREE.Mesh(curl, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.3 }));
       m.castShadow = m.receiveShadow = true;
-      part.body.add(m);
+      const hold = drawn(magnet, s.mats, true);
+      hold.position.set((r() - 0.5) * 0.3, 0.03, 0.2 - TALL / 2);
+      part.body.add(m, hold);
       part.body.rotation.y = (r() - 0.5) * 0.12;
       notes.push({ part, group: gi, home: new THREE.Vector2(at.x, at.z - mid) });
-    }),
-  );
+    });
+  });
   const glide = (list: { n: Note; x: number; z: number }[]) => {
     s.stopTweens();
     list.forEach(({ n, x, z: tz }, i) => {
@@ -213,7 +223,7 @@ export function education(s: Stage) {
     const fit = Math.min(1, Math.max(0.62, room));
     l.scale.set(fit, 1.15 * Math.max(0.75, fit), 1);
     l.rotation.x = -Math.PI / 2;
-    l.position.y = h + 0.012;
+    l.position.set(t.kind === "study" ? -w * 0.26 : 0, h + 0.012, 0);
     if (t.kind === "work" && w < 1.6) {
       // too short for its name: the name stands behind it on the board
       l.material.map!.dispose();

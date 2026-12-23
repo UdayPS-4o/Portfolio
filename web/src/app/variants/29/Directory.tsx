@@ -1,17 +1,16 @@
 "use client";
-/* The house directory. On wide screens a board on the right, read like the building itself: roof on top, street at the
-   bottom. On phones a bar at the top edge that says where you are and opens the full list. */
+/* The house directory. On wide screens a board on the right, in reading order: Intro on top, Contact at the bottom. On phones a bar at the top edge that says where you are and opens the full list. */
 import { CHAPTERS } from "../_shared/story";
 import { STOPS } from "./stops";
 import s from "./house.module.css";
 
-type Props = { now: number; open: boolean; setOpen: (v: boolean) => void; go: (i: number) => void };
+type Props = { now: number; open: boolean; setOpen: (v: boolean) => void; go: (i: number) => void; /** a sheet lies on top */ behind: boolean };
 
-export default function Directory({ now, open, setOpen, go }: Props) {
+export default function Directory({ now, open, setOpen, go, behind }: Props) {
   const here = STOPS[now],
     title = CHAPTERS.find((c) => c.id === here.chapter)!.title;
   return (
-    <nav className={s.directory} aria-label="Sections" data-open={open || undefined}>
+    <nav className={s.directory} aria-label="Sections" data-open={open || undefined} inert={behind}>
       <button type="button" className={s.where} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>
           {title}

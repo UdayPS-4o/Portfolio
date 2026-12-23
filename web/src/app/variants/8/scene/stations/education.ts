@@ -54,15 +54,24 @@ export function education({ kit, sfx, burst, say, step, calm }: Ctx): Station {
       w = Math.max(0.5, x1 - x0 - 0.16),
       row = rows[it.label] ?? 3,
       y = 7.35 - row * 1.72,
-      tone = it.kind === "study" ? "#2f8565" : it.kind === "work" ? C.cobalt : C.tomato,
+      tone = it.kind === "study" ? C.green : it.kind === "work" ? C.cobalt : C.tomato,
       mat = it.kind === "study" ? mats.green : it.kind === "work" ? mats.cobalt : mats.tomato;
     const o = new THREE.Group(),
       name = short[it.label] ?? it.label;
+    // its place on the board, always there, so the whole plan can be read before the beams have grown
+    const pale = it.kind === "study" ? "#b5d6c6" : it.kind === "work" ? "#b4c5ee" : "#f2b5a7";
+    add(box(w, 1.12, 0.1, kit.paint(pale, 0.7), 0.04), g, x0 + 0.08 + w / 2, y, -0.1);
     add(o, g, x0 + 0.08, y, 0.25);
     const wide = box(w, 1.18, 0.8, mat, 0.14);
     add(wide, o, w / 2, 0, 0);
     const need = name.length * 0.42 + 0.5;
-    if (it.kind !== "work" || need < w + 0.7) add(kit.label(name, Math.min(w - 0.2, need + 0.6), 0.9, { bg: tone, fg: "#fff8ea", px: 74 }), o, Math.min(w - 0.2, need + 0.6) / 2 + 0.1, 0, 0.42);
+    if (it.kind !== "work" || need < w + 0.7) {
+      const lw = Math.min(w - 0.2, need + 0.6),
+        front = kit.label(name, lw, 0.9, { bg: tone, fg: "#fff8ea", px: 74 });
+      (front.material as THREE.MeshStandardMaterial).roughness = mat.roughness; // the same sheen as the beam
+      add(front, o, lw / 2 + 0.1, 0, 0.42);
+      add(kit.label(name, lw, 0.8, { bg: pale, fg: "#3a3f4a", px: 74 }), g, x0 + 0.18 + lw / 2, y, -0.04);
+    }
     else {
       // too short for its own name: a plate after it
       const t = kit.tag(name, { h: 0.86, w: need });

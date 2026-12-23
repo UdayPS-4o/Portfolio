@@ -22,7 +22,7 @@ export const ehr: Build = (kit, root) => {
     m.position.set(x, 3.7, 0);
     root.add(m);
   };
-  root.add(kit.flat(kit.rrect(84, 30, 6, 0, -17), C.sky));
+  root.add(kit.flat(kit.rrect(84, 40, 6, 0, 21), C.butter)); // the ground behind the wall
   wall(-30.4, 19);
   wall(5.4, 15.6);
   wall(31.6, 18.6);
@@ -105,7 +105,6 @@ export const ehr: Build = (kit, root) => {
     TRIP = 2.6;
   return {
     crowd,
-    ground: C.butter,
     cam: { at: [-1.5, 1.6, -2.6], az, el: 0.7, w: 56, h: 46 },
     rogue: { reach: 36, z: 22 },
     update({ t, dt }) {

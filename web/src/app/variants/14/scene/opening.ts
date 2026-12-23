@@ -5,6 +5,17 @@ import { clamp, damp } from "../../_shared/kit";
 import { C, rr } from "./kit3d";
 import { Spring, type SceneDef, type Stage } from "./stage";
 
+/** Breaks a text into lines of at most `most` letters. */
+const wrap = (text: string, most: number) => {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const last = lines.length - 1;
+    if (last >= 0 && `${lines[last]} ${word}`.length <= most) lines[last] += ` ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+};
+
 /** Four giant caps floating over their switches. They type U D A Y by themselves and give way under the pointer. */
 export function hero(s: Stage): SceneDef {
   const { M, box, cyl, mesh, group, key, geo, lettering } = s.kit;
@@ -111,13 +122,8 @@ export function about(s: Stage): SceneDef {
     [M.cream, C.plum, "#c23f28"],
     [M.coral, C.plum, C.plum],
   ];
-  const split = (text: string) => {
-    const w = text.split(" ");
-    let best = 1;
-    const len = (n: number) => Math.max(w.slice(0, n).join(" ").length, w.slice(n).join(" ").length);
-    for (let n = 1; n < w.length; n++) if (len(n) < len(best)) best = n;
-    return [w.slice(0, best).join(" "), w.slice(best).join(" ")].filter(Boolean);
-  };
+  // two lines, or three when the words are long, so that every caption can be large
+  const split = (text: string) => wrap(text, text.length > 28 ? 14 : Math.max(11, Math.ceil(text.length / 2) + 1));
   const rows = [
     [0, 1, 2, 3],
     [4, 5, 6],
@@ -133,8 +139,10 @@ export function about(s: Stage): SceneDef {
       const g = group(p, 0, high, 0),
         body = mesh(cap(w, d, 0.8), looks[n][0], g),
         face = picture(w - 0.7, d - 0.65, (c, W, H) => {
-          write(c, m.value, W / 2, portrait ? H * 0.5 : H * 0.36, portrait ? 1.3 : 1.02, looks[n][2], { max: W * 0.96, weight: 900 });
-          if (!portrait) split(m.label).forEach((line, k) => write(c, line, W / 2, H * 0.72 + k * 0.27, 0.27, looks[n][1], { max: W }));
+          const lines = portrait ? [] : split(m.label),
+            long = lines.length > 2;
+          write(c, m.value, W / 2, portrait ? H * 0.5 : H * (long ? 0.25 : 0.32), portrait ? 1.3 : long ? 0.82 : 0.98, looks[n][2], { max: W * 0.96, weight: 900 });
+          lines.forEach((line, k) => write(c, line, W / 2, H * (long ? 0.55 : 0.67) + k * 0.31, 0.32, looks[n][1], { max: W }));
         });
       face.rotation.x = -Math.PI / 2;
       face.position.y = 0.79;
@@ -173,29 +181,26 @@ export function about(s: Stage): SceneDef {
   };
 }
 
-/** The arrow keys, one for each thing he does, each with a small model of it on top. */
+/** A staircase of four tall keys seen from low down, one for each thing he does, with a model of it on top. */
 export function whatIDo(s: Stage): SceneDef {
   const { M, mesh, cap, box, cyl, ball, group, picture, write, lettering, bubble, geo } = s.kit;
-  s.deck(12.4, 8.2, M.plum, 0.8, 0.5);
-  const spots: [number, number, THREE.Material, string][] = [
-    [0, -2, M.coral, "Product engineering"],
-    [-3.95, 1.9, M.mint, "Automation and RPA"],
-    [0, 1.9, M.sun, "Reverse engineering"],
-    [3.95, 1.9, M.violet, "LLM and agentic systems"],
-  ];
-  const keys = spots.map(([x, z, m], i) => {
-    const p = s.part(x, 0, z, i + 1),
+  const looks = [M.coral, M.mint, M.sun, M.violet];
+  const keys = looks.map((m, i) => {
+    const high = 1.75 + i * 0.8,
+      p = s.part((i - 1.5) * 3.95, -0.2, 0.9 - i * 0.5, i + 1),
       g = group(p),
-      body = mesh(cap(3.75, 3.75, 1.1), m, g),
-      name = CAPABILITIES[i].title.split(" "),
-      half = Math.ceil(name.length / 2),
-      front = lettering([name.slice(0, half).join(" "), name.slice(half).join(" ")], 3.1, 1, C.plum, 0.8);
-    front.rotation.x = -Math.PI / 2;
-    front.position.set(0, 1.09, 1.03);
+      body = mesh(box(3.6, high, 3.4, 0.2), m, g, 0, high / 2, 0),
+      lid = mesh(cap(3.75, 3.55, 0.8), m, g, 0, high, 0),
+      name = wrap(CAPABILITIES[i].title, 11),
+      front = lettering(name, 3.4, name.length * 0.6, C.plum, 0.94);
+    front.position.set(0, high - 0.1 - name.length * 0.3, 1.72);
     g.add(front);
-    const spr = new Spring(200, 10);
+    const spr = new Spring(200, 10),
+      top = group(g, 0, high + 0.76, 0.1);
+    top.scale.setScalar(1.22);
     s.touch(body, () => press(i));
-    return { g, spr, top: group(g, 0, 1.06, -0.55), on: 0 };
+    s.touch(lid, () => press(i));
+    return { g, spr, top, on: 0 };
   });
   // product: a page and a phone that carry the same product
   const web = group(keys[0].top, -0.45, 0, -0.3);
@@ -221,17 +226,20 @@ export function whatIDo(s: Stage): SceneDef {
   });
   app.position.set(0, 0.82, 0.09);
   phone.add(app);
-  // automation: nine keys that press themselves
-  const bots = Array.from({ length: 9 }, (_, i) =>
-    mesh(cap(0.74, 0.62, 0.34), i % 2 ? M.white : M.coral, keys[1].top, ((i % 3) - 1) * 0.92, 0, (((i / 3) | 0) - 1) * 0.72),
+  // automation: a pad of twelve keys that press themselves
+  const pad = group(keys[1].top, 0, 1, 0);
+  pad.rotation.x = 1.18;
+  mesh(box(3, 0.24, 2.2, 0.1), M.plum, pad, 0, -0.1, 0);
+  const bots = Array.from({ length: 12 }, (_, i) =>
+    mesh(cap(0.66, 0.62, 0.34), ((i % 4) + ((i / 4) | 0)) % 2 ? M.white : M.coral, pad, ((i % 4) - 1.5) * 0.7, 0, (((i / 4) | 0) - 1) * 0.67),
   );
   // reverse engineering: a lens that turns raw bytes into words
-  const strip = group(keys[2].top, 0, 0, 0);
+  const strip = group(keys[2].top, 0, 0.35, 0);
   mesh(box(3, 0.9, 0.14, 0.06), M.plum, strip, 0, 0.5, -0.1);
   const bytes = picture(2.9, 0.8, (c, W, H) => write(c, "7b 22 69 64 22", W / 2, H / 2, 0.44, C.mint, { max: W * 0.92 }));
   bytes.position.set(0, 0.5, -0.02);
   strip.add(bytes);
-  const lens = group(keys[2].top, 0, 0.55, 0.2);
+  const lens = group(keys[2].top, 0, 0.9, 0.2);
   mesh(geo("rim", () => new THREE.TorusGeometry(0.62, 0.1, 14, 40)), M.coral, lens);
   const handle = mesh(cyl(0.1, 0.85, 16), M.coral, lens, 0.75, -0.62, 0);
   handle.rotation.z = 0.86;
@@ -260,8 +268,9 @@ export function whatIDo(s: Stage): SceneDef {
     s.host.picked(i);
   };
   return {
-    foot: [13, 9],
-    land: (dx, dz) => (dz < -4.4 ? 0.5 + 0.35 * ((Math.round(dx) + 40) % 3) : 0),
+    foot: [16.4, 5.8],
+    // the keys behind climb in the same four steps
+    land: (dx, dz) => (dz < -3 ? clamp(Math.floor((dx + 8) / 4), 0, 3) * 0.55 : 0),
     run: () => {
       press(next);
       next = (next + 1) % 4;
@@ -275,8 +284,8 @@ export function whatIDo(s: Stage): SceneDef {
       const life = (i: number) => calm * 0.6 + keys[i].on * 2;
       phone.position.y = 0.05 + Math.abs(Math.sin(t * 2.2)) * 0.12 * life(0);
       web.rotation.y = Math.sin(t * 0.8) * 0.08 * life(0);
-      const n = Math.floor(t * 6) % 9;
-      bots.forEach((b, i) => (b.position.y = damp(b.position.y, i === n && life(1) > 0.1 ? 0 : 0.22, 18, dt)));
+      const n = Math.floor(t * 6) % bots.length;
+      bots.forEach((b, i) => (b.position.y = damp(b.position.y, i === n && life(1) > 0.1 ? -0.14 : 0.06, 18, dt)));
       lens.position.x = Math.sin(t * 0.9) * 0.95 * Math.min(1, life(2) + 0.001);
       bars.forEach(({ b, h }, i) => {
         const y = h * (0.75 + 0.25 * Math.sin(t * 2 + i * 1.4) * Math.min(1, life(3)));

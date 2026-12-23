@@ -272,7 +272,7 @@ export async function createStage(
       if (wait > 0.25) {
         arrived = now;
         wait = 0;
-        sets[now].start();
+        sets[now].start(true);
       }
     }
     sets.forEach((set, i) => {

@@ -12,7 +12,7 @@ export const education: Build = (kit, root) => {
   const az = 0.26,
     r = rng(141),
     wide = 50,
-    rise = 3.7,
+    rise = 4.6,
     run = 6,
     per = 84,
     crowd = formation(YEARS.length * per),
@@ -29,11 +29,11 @@ export const education: Build = (kit, root) => {
     );
     const words = y === 2027 ? [EDUCATION.degree] : did.length ? did : ["Akin"];
     const ink = tones[i] === C.butter ? C.ink : C.white,
-      year = kit.word(String(y), 2.9, ink, true),
-      line = kit.word(words.join(", "), 1.7, ink, true);
+      year = kit.word(String(y), 3, ink, true),
+      line = kit.word(words.join(", "), 1.9, ink, true);
     const yw = (year.geometry as THREE.PlaneGeometry).parameters.width,
       lw = (line.geometry as THREE.PlaneGeometry).parameters.width,
-      fy = h - rise / 2 - 0.1,
+      fy = h - rise / 2 + 0.55,
       left = -(wide - i * 1.2) / 2 + 1;
     year.position.set(left + yw / 2, fy, z + run / 2 + 0.03);
     line.position.set(left + yw + 1 + lw / 2, fy - 0.1, z + run / 2 + 0.03);
@@ -66,8 +66,7 @@ export const education: Build = (kit, root) => {
   const AIR = 1.9;
   return {
     crowd,
-    ground: C.pink,
-    cam: { at: [0, 8.4, 1], az, el: 0.42, w: 58, h: 38 },
+    cam: { at: [0, 10.4, 1], az, el: 0.4, w: 59, h: 42 },
     rogue: { reach: 34, z: 21 },
     update({ t }) {
       time = t;
@@ -94,6 +93,7 @@ export const education: Build = (kit, root) => {
     },
     act() {
       if (time - from > AIR + 0.4) from = time;
+      return `Caps up. Degree years: ${EDUCATION.years}.`;
     },
     who: (k) => `Class photo, ${YEARS[Math.floor(k / per)]}.`,
   };

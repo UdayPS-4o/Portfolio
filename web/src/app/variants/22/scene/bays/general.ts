@@ -54,7 +54,11 @@ export const intro: MakeBay = (c) => {
       m = k.mesh(rbox(SIDE, SIDE, SIDE, 0.12), bg, [0, 0, 0], b);
     for (const r of [0, 1, 3]) {
       const l = k.label(t, 1.4, 0.7, [0, 0, 0], m, { fg, size: 0.5, weight: 800 });
-      l.mesh.position.set(r === 1 ? SIDE / 2 + 0.005 : r === 3 ? -SIDE / 2 - 0.005 : 0, 0, r ? 0 : SIDE / 2 + 0.005);
+      l.mesh.position.set(
+        r === 1 ? SIDE / 2 + 0.005 : r === 3 ? -SIDE / 2 - 0.005 : 0,
+        0,
+        r ? 0 : SIDE / 2 + 0.005,
+      );
       l.mesh.rotation.y = (r * Math.PI) / 2;
     }
     g.add(b);
@@ -85,9 +89,24 @@ export const intro: MakeBay = (c) => {
     return [
       { p: [at[0], at[1] + 2.0, at[2]], d: 0.8, g: 0, b: at[0] * 0.45, r: [-0.1, 0, 0] },
       { p: [at[0], at[1] + top, at[2]], d: 0.35, g: 1, w: 0.2, on: () => c.hold(b, [0, -top, 0]) },
-      { p: [(at[0] + to[0]) / 2, 7, 4.2], d: 0.7, b: 0, r: [-0.35, 0, 0], on: () => c.tween(0.4, (v) => (b.rotation.y = yaw + (goal - yaw) * v)) },
+      {
+        p: [(at[0] + to[0]) / 2, 7, 4.2],
+        d: 0.7,
+        b: 0,
+        r: [-0.35, 0, 0],
+        on: () => c.tween(0.4, (v) => (b.rotation.y = yaw + (goal - yaw) * v)),
+      },
       { p: [to[0], to[1] + 1.6, to[2]], d: 0.6, b: to[0] * 0.4 },
-      { p: [to[0], to[1] + top, to[2]], d: 0.35, w: 0.1, g: 0, on: () => { c.hold(null); c.move(b, to, 0.12); } },
+      {
+        p: [to[0], to[1] + top, to[2]],
+        d: 0.35,
+        w: 0.1,
+        g: 0,
+        on: () => {
+          c.hold(null);
+          c.move(b, to, 0.12);
+        },
+      },
       { p: [to[0] - 0.4, to[1] + 2.2, to[2]], d: 0.4, r: [-0.6, -0.3, 0] },
     ];
   };
@@ -207,7 +226,11 @@ export const about: MakeBay = (c) => {
   });
   const home = (i: number): XYZ => [x(i), h(i) + 1.05, 3.1],
     low = (i: number): XYZ => [x(i) * 0.8, 1.05, 6.4];
-  const set = () => cubes.forEach((b, i) => { b.position.set(...home(i)); b.rotation.set(0, 0, 0); });
+  const set = () =>
+    cubes.forEach((b, i) => {
+      b.position.set(...home(i));
+      b.rotation.set(0, 0, 0);
+    });
   set();
   const show = (i: number): Move[] => {
     const b = cubes[i],
@@ -215,10 +238,32 @@ export const about: MakeBay = (c) => {
       bx = x(i) * 0.75;
     return [
       { p: [p[0], p[1] + 2.2, p[2]], d: 0.6, g: 0, b: bx },
-      { p: [p[0], p[1] + 1.15, p[2]], d: 0.3, g: 1, on: () => { c.hold(b, [0, -1.15, 0]); c.flow(i); } },
-      { p: [p[0] * 0.8, p[1] + 2.4, 5.4], d: 0.55, r: [-0.2, 0, 0], on: () => c.tween(1, (v) => (b.rotation.y = v * Math.PI * 2)), w: 1.6 },
+      {
+        p: [p[0], p[1] + 1.15, p[2]],
+        d: 0.3,
+        g: 1,
+        on: () => {
+          c.hold(b, [0, -1.15, 0]);
+          c.flow(i);
+        },
+      },
+      {
+        p: [p[0] * 0.8, p[1] + 2.4, 5.4],
+        d: 0.55,
+        r: [-0.2, 0, 0],
+        on: () => c.tween(1, (v) => (b.rotation.y = v * Math.PI * 2)),
+        w: 1.6,
+      },
       { p: [p[0], p[1] + 1.7, p[2]], d: 0.45 },
-      { p: [p[0], p[1] + 1.15, p[2]], d: 0.25, g: 0, on: () => { c.hold(null); c.move(b, p, 0.12); } },
+      {
+        p: [p[0], p[1] + 1.15, p[2]],
+        d: 0.25,
+        g: 0,
+        on: () => {
+          c.hold(null);
+          c.move(b, p, 0.12);
+        },
+      },
     ];
   };
   let turn = 0;
@@ -238,9 +283,25 @@ export const about: MakeBay = (c) => {
           q = low(i);
         return [
           { p: [q[0], 3.4, q[2] - 0.3], d: i ? 0.45 : 0.8, g: 0, b: x(i) * 0.75, r: [-0.2, 0, 0] },
-          { p: [q[0], 2.2, q[2]], d: 0.22, g: 1, on: () => { c.hold(b, [0, -1.15, 0]); c.flow(i); } },
+          {
+            p: [q[0], 2.2, q[2]],
+            d: 0.22,
+            g: 1,
+            on: () => {
+              c.hold(b, [0, -1.15, 0]);
+              c.flow(i);
+            },
+          },
           { p: [p[0], p[1] + 1.7, p[2]], d: 0.55, arc: 0.8 },
-          { p: [p[0], p[1] + 1.15, p[2]], d: 0.2, g: 0, on: () => { c.hold(null); c.move(b, p, 0.12); } },
+          {
+            p: [p[0], p[1] + 1.15, p[2]],
+            d: 0.2,
+            g: 0,
+            on: () => {
+              c.hold(null);
+              c.move(b, p, 0.12);
+            },
+          },
         ];
       });
     },
@@ -277,8 +338,16 @@ export const chapterPlate =
       new Parts()
         .add(rbox(w + 1.1, 0.62, 1.7, 0.1), exp ? C.white : C.coral, [0, 0.31, 0])
         .add(rbox(w + 0.2, 0.34, 0.5, 0.1), exp ? C.white : C.coral, [0, top - 0.32, 0])
-        .add(rbox(0.34, top - 0.4, 0.5, 0.1), exp ? C.white : C.coral, [-w / 2 - 0.3, (top - 0.4) / 2 + 0.2, 0])
-        .add(rbox(0.34, top - 0.4, 0.5, 0.1), exp ? C.white : C.coral, [w / 2 + 0.3, (top - 0.4) / 2 + 0.2, 0])
+        .add(rbox(0.34, top - 0.4, 0.5, 0.1), exp ? C.white : C.coral, [
+          -w / 2 - 0.3,
+          (top - 0.4) / 2 + 0.2,
+          0,
+        ])
+        .add(rbox(0.34, top - 0.4, 0.5, 0.1), exp ? C.white : C.coral, [
+          w / 2 + 0.3,
+          (top - 0.4) / 2 + 0.2,
+          0,
+        ])
         .add(rbox(1.0, 0.3, 0.6, 0.08), C.ink, [0, top - 0.06, 0])
         .geometry(),
       k.painted,
@@ -323,7 +392,14 @@ export const chapterPlate =
               c.thump(Math.min(1, -vy / 7));
               crates.forEach((q, i) => {
                 const y = q.position.y;
-                c.tween(0.42, (v) => { q.position.y = y * (1 - v) + Math.sin(v * Math.PI) * 0.55; q.rotation.z = Math.sin(v * Math.PI * 2) * 0.06; }, i * 0.035);
+                c.tween(
+                  0.42,
+                  (v) => {
+                    q.position.y = y * (1 - v) + Math.sin(v * Math.PI) * 0.55;
+                    q.rotation.z = Math.sin(v * Math.PI * 2) * 0.06;
+                  },
+                  i * 0.035,
+                );
               });
             }
             vy = 0;
@@ -345,8 +421,27 @@ export const chapterPlate =
       loop: 0,
       play: () => [
         { p: [0, top + 1.2, 3.1], d: 0.6, g: 0 },
-        { p: [0, top + 0.05, 3.1], d: 0.25, g: 1, on: () => { byHand = true; c.hold(body); } },
-        { p: [0, top + 3, 3.1], d: 0.6, w: 0.25, r: [0, 0, 0.05], g: 0, on: () => { c.hold(null); lift = body.position.y; go(); } },
+        {
+          p: [0, top + 0.05, 3.1],
+          d: 0.25,
+          g: 1,
+          on: () => {
+            byHand = true;
+            c.hold(body);
+          },
+        },
+        {
+          p: [0, top + 3, 3.1],
+          d: 0.6,
+          w: 0.25,
+          r: [0, 0, 0.05],
+          g: 0,
+          on: () => {
+            c.hold(null);
+            lift = body.position.y;
+            go();
+          },
+        },
         { p: [0, top + 3.2, 3.6], d: 0.5, w: 0.4, r: [-0.5, 0, 0] },
       ],
       tap(q) {
@@ -441,7 +536,12 @@ export const skills: MakeBay = (c) => {
       names.push(name);
     });
   });
-  const reset = () => tools.forEach((t) => { t.o.position.set(...t.home); t.o.scale.setScalar(1); t.o.rotation.set(0, 0, 0); });
+  const reset = () =>
+    tools.forEach((t) => {
+      t.o.position.set(...t.home);
+      t.o.scale.setScalar(1);
+      t.o.rotation.set(0, 0, 0);
+    });
   const fetch = (name: string): Move[] => {
     const t = tools.get(name);
     if (!t) return [];
@@ -451,8 +551,28 @@ export const skills: MakeBay = (c) => {
     return [
       { p: [x, y + 1.0, z + 1.4], d: 0.75, b, g: 0, r: [0.3, 0, 0] },
       { p: [x, y + 0.2, z + 0.25], d: 0.35, g: 1, r: [0.2, 0, 0], on: () => c.hold(t.o) },
-      { p: [b + (x > 2 ? 1.2 : -1.2), 5.4, 4.4], d: 0.9, r: [-0.1, 0, 0], w: 1.7, on: () => { c.tween(0.35, (v) => t.o.scale.setScalar(1 + v * 0.75)); c.say(name); c.sfx("ok"); } },
-      { p: [x, y + 0.2, z + 0.25], d: 0.7, g: 0, r: [0.2, 0, 0], on: () => { c.hold(null); c.move(t.o, t.home, 0.15); c.tween(0.15, (v) => t.o.scale.setScalar(1.75 - 0.75 * v)); } },
+      {
+        p: [b + (x > 2 ? 1.2 : -1.2), 5.4, 4.4],
+        d: 0.9,
+        r: [-0.1, 0, 0],
+        w: 1.7,
+        on: () => {
+          c.tween(0.35, (v) => t.o.scale.setScalar(1 + v * 0.75));
+          c.say(name);
+          c.sfx("ok");
+        },
+      },
+      {
+        p: [x, y + 0.2, z + 0.25],
+        d: 0.7,
+        g: 0,
+        r: [0.2, 0, 0],
+        on: () => {
+          c.hold(null);
+          c.move(t.o, t.home, 0.15);
+          c.tween(0.15, (v) => t.o.scale.setScalar(1.75 - 0.75 * v));
+        },
+      },
       { p: [x, y + 1, z + 1.2], d: 0.4 },
     ];
   };
@@ -494,9 +614,18 @@ export const education: MakeBay = (c) => {
       [0, 0, 0],
       b,
     );
-    k.label(t, 1.6, h - 0.22, [-w / 2 + 1.0, h / 2, d / 2 + 0.006], b, { fg: fg[i], weight: 800, size: h * 0.72 });
+    k.label(t, 1.6, h - 0.22, [-w / 2 + 1.0, h / 2, d / 2 + 0.006], b, {
+      fg: fg[i],
+      weight: 800,
+      size: h * 0.72,
+    });
     const side = i === 0 ? EDUCATION.degree : i === 1 ? EDUCATION.school : i === 2 ? EDUCATION.place : "";
-    if (side) k.label(side, w - 2.1, h - 0.3, [0.85, h / 2, d / 2 + 0.006], b, { fg: fg[i], size: h * 0.52, weight: 600 });
+    if (side)
+      k.label(side, w - 2.1, h - 0.3, [0.85, h / 2, d / 2 + 0.006], b, {
+        fg: fg[i],
+        size: h * 0.52,
+        weight: 600,
+      });
     b.position.set(0, y, 3.2);
     b.rotation.y = [0.05, -0.07, 0.08, -0.05, 0.06][i];
     y += h + 0.01;
@@ -519,9 +648,7 @@ export const education: MakeBay = (c) => {
   );
   const tassel = new THREE.Group();
   k.mesh(
-    new Parts()
-      .add(new THREE.BoxGeometry(0.06, 0.06, 1.5), C.sun, [0, 0, 0.72])
-      .geometry(),
+    new Parts().add(new THREE.BoxGeometry(0.06, 0.06, 1.5), C.sun, [0, 0, 0.72]).geometry(),
     k.painted,
     [0, 0.83, 0],
     hat,
@@ -541,7 +668,12 @@ export const education: MakeBay = (c) => {
   c.pick(cap, "cap", true);
   const desk: XYZ = [-5.4, 1.5, 3.6],
     on: XYZ = [0, top, 3.1];
-  k.mesh(new Parts().add(rbox(3, 1.5, 2.6, 0.1), C.white, [-5.4, 0.75, 3.6]).geometry(), k.painted, [0, 0, 0], g);
+  k.mesh(
+    new Parts().add(rbox(3, 1.5, 2.6, 0.1), C.white, [-5.4, 0.75, 3.6]).geometry(),
+    k.painted,
+    [0, 0, 0],
+    g,
+  );
   k.label(EDUCATION.years, 2.8, 0.9, [-5.4, 0.8, 4.92], g, { weight: 800, size: 0.62 });
   let placed = false,
     swing = 0;
@@ -551,7 +683,14 @@ export const education: MakeBay = (c) => {
     swing = 1;
     books.forEach((b, i) => {
       const r = b.rotation.y;
-      c.tween(0.4, (v) => { b.rotation.y = r; b.scale.y = 1 - Math.sin(v * Math.PI) * 0.05; }, i * 0.03);
+      c.tween(
+        0.4,
+        (v) => {
+          b.rotation.y = r;
+          b.scale.y = 1 - Math.sin(v * Math.PI) * 0.05;
+        },
+        i * 0.03,
+      );
     });
   };
   const crown = (at: XYZ): Move[] => [
@@ -559,7 +698,18 @@ export const education: MakeBay = (c) => {
     { p: [at[0], at[1] + 0.95, at[2]], d: 0.3, g: 1, on: () => c.hold(cap, [0, -0.95, 0]) },
     { p: [-2, 7.4, 4.6], d: 0.7, r: [-0.35, 0, 0], b: 0, on: () => (swing = 1) },
     { p: [0, top + 1.9, 3.1], d: 0.6 },
-    { p: [0, top + 0.95, 3.1], d: 0.3, g: 0, w: 0.15, on: () => { c.hold(null); placed = true; c.move(cap, on, 0.12, 0, wobble); c.sfx("ok"); } },
+    {
+      p: [0, top + 0.95, 3.1],
+      d: 0.3,
+      g: 0,
+      w: 0.15,
+      on: () => {
+        c.hold(null);
+        placed = true;
+        c.move(cap, on, 0.12, 0, wobble);
+        c.sfx("ok");
+      },
+    },
     { p: [3.4, 6.4, 4], d: 0.6, r: [-0.4, -0.5, 0] },
   ];
   return {
@@ -575,7 +725,20 @@ export const education: MakeBay = (c) => {
         const spin = cap.rotation.y;
         return [
           { p: [0, top + 0.95, 3.1], d: 0.6, g: 1, on: () => c.hold(cap, [0, -0.95, 0]) },
-          { p: [0, top + 1.8, 3.2], d: 0.25, g: 0, w: 1.3, on: () => { c.hold(null); c.move(cap, on, 1.25, 3.4, wobble); c.tween(1.25, (v) => { cap.rotation.y = spin + v * Math.PI * 4; }); c.sfx("whoosh"); } },
+          {
+            p: [0, top + 1.8, 3.2],
+            d: 0.25,
+            g: 0,
+            w: 1.3,
+            on: () => {
+              c.hold(null);
+              c.move(cap, on, 1.25, 3.4, wobble);
+              c.tween(1.25, (v) => {
+                cap.rotation.y = spin + v * Math.PI * 4;
+              });
+              c.sfx("whoosh");
+            },
+          },
           { p: [3.4, 6.4, 4], d: 0.6, r: [-0.4, -0.5, 0] },
         ];
       }
@@ -612,7 +775,11 @@ export const contact: MakeBay = (c): Bay & { write(n: string): void; pen(n: stri
   const paint = (shown: string) => (q: CanvasRenderingContext2D) => {
     q.fillStyle = C.orange;
     q.fillRect(0.4, 0.42, 1.1, 0.16);
-    k.line(q, shown ? `Hello, ${shown}` : "Hello", 0.4, 1.35, 1.15, C.ink, { align: "left", weight: 800, max: CWd - 0.9 });
+    k.line(q, shown ? `Hello, ${shown}` : "Hello", 0.4, 1.35, 1.15, C.ink, {
+      align: "left",
+      weight: 800,
+      max: CWd - 0.9,
+    });
     k.line(q, "Write to Uday:", 0.4, 2.38, 0.5, "#4a5a70", { align: "left", weight: 600 });
     k.line(q, PERSON.email, 0.4, 3.0, 0.78, C.cobalt, { align: "left", weight: 800, max: CWd - 0.9 });
     k.line(q, PERSON.availability, 0.4, 3.76, 0.42, C.ink, { align: "left", weight: 600, max: CWd - 0.9 });
@@ -624,7 +791,7 @@ export const contact: MakeBay = (c): Bay & { write(n: string): void; pen(n: stri
   c.pick(card, "card");
   k.mesh(
     new Parts()
-      .add(rbox(6.4, 0.9, 2.2, 0.1), C.cobalt, [-0.6, 0.5, 2.9])
+      .add(rbox(6.4, 0.9, 1.6, 0.1), C.white, [-0.6, 0.5, 2.6])
       .add(rbox(0.3, 1.2, 0.5, 0.08), C.ink, [-3.2, 1.2, 2.5])
       .add(rbox(0.3, 1.2, 0.5, 0.08), C.ink, [2, 1.2, 2.5])
       .geometry(),
@@ -649,7 +816,7 @@ export const contact: MakeBay = (c): Bay & { write(n: string): void; pen(n: stri
   pencil.rotation.set(0, 0, -0.18);
   g.add(pencil);
   const word = letters("HIRE UDAY", 0.95, 0.5);
-  k.mesh(word, [k.mat(C.coral), k.mat("#b8402f")], [-0.6, 0.0, 6.1], g);
+  k.mesh(word, [k.mat(C.cobalt), k.mat("#122f86")], [-0.6, 0.0, 6.4], g);
   const reset = () => {
     pencil.position.set(cup[0], cup[1] + 0.6, cup[2]);
     pencil.rotation.z = -0.18;
@@ -660,7 +827,15 @@ export const contact: MakeBay = (c): Bay & { write(n: string): void; pen(n: stri
       w = Math.min(6.2, 1.6 + n.length * 0.45),
       out: Move[] = [
         { p: [cup[0], 3.2, cup[2]], d: 0.5, g: 0, b: 2.2 },
-        { p: [cup[0], 2.5, cup[2]], d: 0.25, g: 1, on: () => { c.hold(pencil); pencil.rotation.z = 0; } },
+        {
+          p: [cup[0], 2.5, cup[2]],
+          d: 0.25,
+          g: 1,
+          on: () => {
+            c.hold(pencil);
+            pencil.rotation.z = 0;
+          },
+        },
       ];
     const steps = Math.max(1, n.length);
     for (let i = 0; i <= steps; i++) {
@@ -671,12 +846,24 @@ export const contact: MakeBay = (c): Bay & { write(n: string): void; pen(n: stri
         d: i ? 0.09 : 0.6,
         w: 0.01,
         b: 1.2,
-        on: () => { face.draw(paint(n.slice(0, i))); c.sound.noise({ dur: 0.05, freq: 3200, gain: 0.07 }); },
+        on: () => {
+          face.draw(paint(n.slice(0, i)));
+          c.sound.noise({ dur: 0.05, freq: 3200, gain: 0.07 });
+        },
       });
     }
     out.push(
       { p: [cup[0], 3.0, cup[2]], d: 0.6, b: 2.2 },
-      { p: [cup[0], 2.5, cup[2]], d: 0.2, g: 0, on: () => { c.hold(null); reset(); c.sfx("ok"); } },
+      {
+        p: [cup[0], 2.5, cup[2]],
+        d: 0.2,
+        g: 0,
+        on: () => {
+          c.hold(null);
+          reset();
+          c.sfx("ok");
+        },
+      },
       { p: [3.4, 6.2, 4.4], d: 0.4, r: [-0.6, 0, 0.2] },
     );
     return out;
@@ -692,7 +879,17 @@ export const contact: MakeBay = (c): Bay & { write(n: string): void; pen(n: stri
       const b = 3.2;
       return [
         { p: [b, 6.4, 3.4], r: [-2.5, 0, 0], d: 0.6, g: 0 },
-        { p: [b, 6.2, 5.2], r: [-2.2, 0, 0], d: 0.16, w: 0.15, on: () => { c.sfx("place"); c.sound.noise({ dur: 0.08, freq: 1500, gain: 0.4 }); c.say("High five."); } },
+        {
+          p: [b, 6.2, 5.2],
+          r: [-2.2, 0, 0],
+          d: 0.16,
+          w: 0.15,
+          on: () => {
+            c.sfx("place");
+            c.sound.noise({ dur: 0.08, freq: 1500, gain: 0.4 });
+            c.say("High five.");
+          },
+        },
         { p: [b, 6.6, 3.6], r: [-2.4, 0, 0.35], d: 0.25 },
         { p: [b, 6.6, 3.6], r: [-2.4, 0, -0.35], d: 0.22 },
         { p: [b, 6.6, 3.6], r: [-2.4, 0, 0.35], d: 0.22 },

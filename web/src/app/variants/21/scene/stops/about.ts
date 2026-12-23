@@ -1,9 +1,17 @@
+import * as THREE from "three";
 import { CAPABILITIES } from "../../../_shared/content";
 import { C, type Build } from "../kit";
 import { formation, paint, stamp, type Spot } from "../shapes";
 
-const COUNT = 1800;
-/** One very large person made of 1,800 small ones. Each thing he does turns the crowd into its picture. */
+const COUNT = 3000;
+/** The four capabilities, each with the part of the giant it belongs to and that part's colour. */
+const PARTS = [
+  { name: "The body", color: C.coral, plate: [17.5, -1], reach: [8, -1] },
+  { name: "The arms", color: C.leaf, plate: [-33.5, 1], reach: [-17, -12] },
+  { name: "The legs", color: C.sky, plate: [17.5, 14], reach: [7, 14] },
+  { name: "The head", color: C.butter, plate: [13, -17], reach: [5, -17] },
+] as const;
+/** One very large person made of 3,000 small ones. Each capability turns the crowd into its picture. */
 export const about: Build = (kit, root) => {
   const round = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, c: string) => {
     g.fillStyle = c;
@@ -18,23 +26,41 @@ export const about: Build = (kit, root) => {
     g.fill();
   };
   const skin = "#d99a6c",
-    armCount = 190;
+    armCount = 330;
   const body = stamp(
       34,
       50,
       (g) => {
-        round(g, -8.6, 2, 7.6, 22, 3, C.cobalt);
-        round(g, 1, 2, 7.6, 22, 3, C.cobalt);
-        round(g, -10, -11, 20, 18, 5, C.coral);
-        round(g, 10.6, -10.4, 5, 16, 2.5, C.coral);
-        dot(g, 13.1, 6.4, 2.3, skin);
-        dot(g, 0, -17.6, 6, skin);
-        g.fillStyle = C.ink;
+        round(g, -8.4, 2, 7.8, 21, 2, C.sky);
+        round(g, 0.6, 2, 7.8, 21, 2, C.sky);
+        round(g, -9.6, 20.6, 9, 4, 1.8, C.white);
+        round(g, 0.6, 20.6, 9, 4, 1.8, C.white);
+        // the arm at his side, in the colour of the sleeves
+        g.save();
+        g.translate(9, -8.4);
+        g.rotate(-0.2);
+        round(g, -2.4, -1.6, 5, 16, 2.5, C.leaf);
+        dot(g, 0.1, 15, 2.4, skin);
+        g.restore();
+        round(g, -9.4, -10.6, 18.8, 17.4, 4.6, C.coral);
+        round(g, -5, 0.4, 10, 4.2, 1.4, C.tomato);
+        round(g, -2.2, -13, 4.4, 4, 1, skin);
+        dot(g, 0, -17.4, 6.2, skin);
+        // a cap, two eyes and a smile
+        g.fillStyle = C.butter;
         g.beginPath();
-        g.arc(0, -18.4, 6.4, Math.PI * 0.98, Math.PI * 2.02);
+        g.arc(0, -18.6, 6.7, Math.PI, Math.PI * 2);
         g.fill();
-        dot(g, -2.2, -16.6, 0.8, C.ink);
-        dot(g, 2.2, -16.6, 0.8, C.ink);
+        round(g, -6.5, -18.4, 1.7, 4.2, 0.6, C.ink);
+        round(g, 4.8, -18.4, 1.7, 4.2, 0.6, C.ink);
+        round(g, -8, -20, 16, 2.1, 0.9, C.ink);
+        dot(g, -2.3, -15.9, 0.75, C.ink);
+        dot(g, 2.3, -15.9, 0.75, C.ink);
+        g.strokeStyle = C.tomato;
+        g.lineWidth = 0.9;
+        g.beginPath();
+        g.arc(0, -14.6, 2.3, 0.35, Math.PI - 0.35);
+        g.stroke();
       },
       { count: COUNT - armCount, seed: 2 },
     ),
@@ -42,7 +68,7 @@ export const about: Build = (kit, root) => {
       8,
       40,
       (g) => {
-        round(g, -2.5, -15, 5, 16, 2.5, C.coral);
+        round(g, -2.5, -15, 5, 16, 2.5, C.leaf);
         dot(g, 0, -17, 3, skin);
       },
       { count: armCount, seed: 3 },
@@ -132,6 +158,7 @@ export const about: Build = (kit, root) => {
   ];
   const crowd = formation(COUNT);
   let shown = -1,
+    held = false, // chosen in the card: it stays until the next choice
     since = 0,
     time = 0;
   const wear = (list: Spot[], from = 0) => list.forEach((p, i) => paint(crowd, from + i, p.c!));
@@ -140,7 +167,34 @@ export const about: Build = (kit, root) => {
     wear(arm, body.length);
   };
   greet();
-  root.add(kit.flat(kit.disc(28), "#ffe9b8"));
+  root.add(kit.flat(kit.rrect(74, 54, 9, 1, 0), "#ffe9b8"));
+  /* what I do: a plate for each part of him, with a painted line to it */
+  const labels = new THREE.Group(),
+    size = kit.portrait ? 3 : 2.5;
+  CAPABILITIES.forEach((c, i) => {
+    const part = PARTS[i],
+      lines = c.title.split(/ (?=engineering|RPA|agentic)/),
+      words = lines.map((l) => kit.word(l, size, C.ink)),
+      w = Math.max(...words.map((m) => (m.geometry as THREE.PlaneGeometry).parameters.width)) + 1.6,
+      h = lines.length * size * 1.12 + 1.6,
+      [px, z] = part.plate,
+      x = kit.portrait && px < 0 ? px - 3 : px,
+      cx = x + w / 2,
+      [tx, tz] = part.reach,
+      bandage = kit.flat(kit.rrect(Math.hypot(tx - cx, tz - z), 1, 0.4), part.color, 0.034);
+    bandage.position.set((cx + tx) / 2, 0.034, (z + tz) / 2);
+    bandage.rotation.y = -Math.atan2(tz - z, tx - cx);
+    labels.add(bandage, kit.flat(kit.rrect(w, h, 1, cx, -z), part.color, 0.04));
+    words.forEach((m, j) => {
+      const own = (m.geometry as THREE.PlaneGeometry).parameters.width;
+      m.position.set(x + 0.8 + own / 2, 0.06, z + (j - (lines.length - 1) / 2) * size * 1.12 + 0.1);
+      labels.add(m);
+    });
+  });
+  const title = kit.word("What I do", kit.portrait ? 4.4 : 3.8, C.ink);
+  title.position.set(-23, 0.06, 20);
+  labels.add(title);
+  root.add(labels);
   const names = CAPABILITIES.map((c) => {
     const m = kit.word(c.title, kit.portrait ? 4.4 : 3, C.ink);
     m.position.set(0, 0.06, kit.portrait ? 27 : 25.6);
@@ -148,22 +202,31 @@ export const about: Build = (kit, root) => {
     root.add(m);
     return m;
   });
-  const hello = kit.word("What Uday does", kit.portrait ? 4.4 : 3, C.ink);
-  hello.position.set(0, 0.06, kit.portrait ? 27 : 25.6);
-  root.add(hello);
+  /** Which part of him somebody belongs to. */
+  const partOf = (k: number) => {
+    const p = body[k];
+    if (!p) return 1;
+    if (p.z < -11) return 3;
+    if (p.x > 9.6) return 1;
+    return p.z < 5.5 ? 0 : 2;
+  };
+  const show = (choice: number) => {
+    shown = choice;
+    since = time;
+    wear(pictures[choice]);
+  };
   return {
     crowd,
-    ground: "#fff3dc",
-    cam: { at: [0, 0, 1.6], az: -0.1, el: 1.02, w: 54, h: 49 },
+    cam: { at: [1, 0, 0], az: -0.07, el: 1.06, w: kit.portrait ? 78 : 70, h: 50 },
     rogue: { reach: 32, z: 30 },
     update({ t }) {
       time = t;
-      if (shown >= 0 && t - since > 9) {
+      if (shown >= 0 && !held && t - since > 7) {
         shown = -1;
         greet();
       }
       names.forEach((m, i) => (m.visible = i === shown));
-      hello.visible = shown < 0;
+      labels.visible = shown < 0;
       if (shown < 0) {
         body.forEach((p, k) => {
           crowd.x[k] = p.x;
@@ -188,11 +251,18 @@ export const about: Build = (kit, root) => {
         });
       }
     },
-    act(choice = (shown + 1) % 4) {
-      shown = choice;
-      since = time;
-      wear(pictures[choice]);
+    act(choice = -1) {
+      held = choice >= 0;
+      if (held) return show(choice);
+      shown = -1;
+      greet();
     },
-    who: () => (shown < 0 ? "One of 1,800 people waving." : `Part of: ${CAPABILITIES[shown].title}.`),
+    tap(k) {
+      if (shown < 0) show(partOf(k));
+    },
+    who: (k) => {
+      const i = shown < 0 ? partOf(k) : shown;
+      return shown < 0 ? `${PARTS[i].name}: ${CAPABILITIES[i].title.toLowerCase().replace("rpa", "RPA").replace("llm", "LLM")}.` : `Part of: ${CAPABILITIES[i].title}.`;
+    },
   };
 };

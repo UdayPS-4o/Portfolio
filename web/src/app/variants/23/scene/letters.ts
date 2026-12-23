@@ -55,3 +55,37 @@ export function word(text: string, size: number, slant = 0.22, track = 0.12): { 
   const mid = x / 2, place = ([a, b]: P): P => [(a - mid + b * slant) * size, b * size];
   return { path: through(p.map(place), 12), dots: dots.map(place), width: x * size };
 }
+
+/* Capitals bent from one tube, the way a sign maker does it: where the pen must go back, it goes back behind (z < 0). */
+const B = -0.34;
+const CAPITALS: Record<string, { w: number; p: P[] }> = {
+  P: { w: 1.45, p: [[0, 0.1], [0, 2.4], ...bowl(0.85, 1.78, 0.62), [0, 1.16], [0, 1.1, B], [0, 0, B], [1.4, 0, B]] },
+  R: { w: 1.5, p: [[0, 0, B], [0, 0.1], [0, 2.4], ...bowl(0.85, 1.78, 0.62), [0.3, 1.16], [0.62, 1.05], [1.42, 0]] },
+  O: { w: 1.75, p: [[0.6, 0, B], ...oval(0.87, 1.2, 0.87, 1.2), [1.1, 0, B]] },
+  J: { w: 1.2, p: [[0.1, 0, B], [0, 0.62], ...oval(0.55, 0.55, 0.55, 0.55, 0.5, 1), [1.1, 2.4], [1.1, 2.3, B], [1.1, 0, B]] },
+  E: { w: 1.25, p: [[1.2, 0, B], [1.2, 0], [0, 0], [0, 1.2], [0.95, 1.2], [0.95, 1.2, B], [0, 1.2, B], [0, 1.3], [0, 2.4], [1.2, 2.4], [1.25, 2.4, B]] },
+  C: { w: 1.55, p: [[1.4, 2.1, B], [1.5, 1.85], ...oval(0.85, 1.2, 0.85, 1.2, 0.09, 0.91), [1.5, 0, B]] },
+  T: { w: 1.5, p: [[0.75, 0, B], [0.75, 0], [0.75, 2.4], [0, 2.4], [0, 2.4, B], [1.4, 2.4, B], [1.5, 2.4]] },
+  S: { w: 1.4, p: [[1.2, 2.2, B], [1.3, 1.9], ...oval(0.69, 1.8, 0.62, 0.6, 0.06, 0.75), ...oval(0.69, 0.6, 0.66, 0.6, 0.25, -0.44), [0.3, 0, B], [1.3, 0, B]] },
+};
+function oval(cx: number, cy: number, rx: number, ry: number, from = -0.25, to = -1.25): P[] {
+  return Array.from({ length: 33 }, (_, k): P => {
+    const a = (from + ((to - from) * k) / 32) * Math.PI * 2;
+    return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry];
+  });
+}
+/** The round of a P or an R, from the top edge to the middle. */
+function bowl(x: number, y: number, r: number): P[] {
+  return oval(x, y, r, r, 0.25, -0.25);
+}
+/** A word in tube capitals, centred on x = 0 with the baseline at y = 0; `size` scales letters 2.4 high. */
+export function block(text: string, size: number): { letters: { path: P[]; mid: number }[]; width: number } {
+  const gap = 0.55, wide = [...text].reduce((sum, c) => sum + CAPITALS[c].w + gap, -gap);
+  let x = -wide / 2;
+  const letters = [...text].map((c) => {
+    const q = CAPITALS[c], path = q.p.map(([a, b, z = 0]): P => [(x + a) * size, b * size, z * size]), mid = (x + q.w / 2) * size;
+    x += q.w + gap;
+    return { path, mid };
+  });
+  return { letters, width: wide * size };
+}

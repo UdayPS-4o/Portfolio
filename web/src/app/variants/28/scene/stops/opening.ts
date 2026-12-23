@@ -63,9 +63,9 @@ export const hero: Builder = (k) => {
   const pins = (
     [
       [-1.2, 1.4, C.tomato],
-      [2.1, 0.5, C.ink],
-      [3.3, 1.9, C.sun],
-      [0.9, 1.9, C.white],
+      [0.7, 0.3, C.ink],
+      [2.1, 1, C.sun],
+      [0.5, 1.9, C.white],
     ] as const
   ).map(([x, y, c]) => {
     const m = new THREE.Mesh(pinGeo, [plain(c), plain(edgeOf(c))]);
@@ -95,12 +95,12 @@ export const hero: Builder = (k) => {
     0,
   );
   k.hit(list);
-  const chart = k.put(cards, slab(3.7, 2.8, { color: C.paper, d: 0.32 }), 6.7, 1.95, 0.2);
+  const chart = k.put(cards, slab(3.7, 2.8, { color: C.paper, d: 0.32 }), 6.4, 7.75, 0.2);
   k.hit(chart);
   const bars = [0.7, 1.25, 0.95, 1.6, 2.05].map((h, i) => {
     const m = slab(0.44, 1, { color: [C.sky, C.blue, C.sky, C.blue, C.tomato][i], d: 0.34, r: 0.08 });
     m.userData.h = h;
-    k.put(cards, m, 5.35 + i * 0.66, 1, 0.5);
+    k.put(cards, m, 5.05 + i * 0.66, 7, 0.5);
     return m;
   });
 
@@ -170,9 +170,9 @@ export const hero: Builder = (k) => {
       bars.forEach((b, i) => {
         const h = b.userData.h * (0.86 + 0.14 * wide * Math.sin(t * 1.5 + i * 1.1));
         b.scale.y = h;
-        b.position.y = 0.85 + h / 2;
+        b.position.y = 6.62 + h / 2;
       });
-      pins.forEach((m, i) => (m.position.y = [1.4, 0.5, 1.9, 1.9][i] + wide * 0.13 * Math.abs(Math.sin(t * 1.7 + i))));
+      pins.forEach((m, i) => (m.position.y = [1.4, 0.3, 1, 1.9][i] + wide * 0.13 * Math.abs(Math.sin(t * 1.7 + i))));
       // someone who points leads the cursor; otherwise it wanders between the button and the name
       if (on && (p.x || p.y)) goal.set(clamp(p.x * 9 - 3, -6, 6), clamp(p.y * 5.4 + 4.6, 2.3, 9.4));
       else {
@@ -180,7 +180,7 @@ export const hero: Builder = (k) => {
         const c = t % 7;
         if (c < 2.4) goal.set(2.3, 1.5);
         else goal.set(3.6 + Math.sin(t * 0.55) * 2.2, 4 + Math.sin(t * 0.9) * 1.3);
-        if (c > 1.7 && clicked < 0) {
+        if (c > 1.7 && clicked < 0 && !k.reduced) {
           clicked = 0;
           press.v = -6;
         }

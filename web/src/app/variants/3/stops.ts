@@ -85,3 +85,5 @@ export const indexOf = (id: string) => STOPS.findIndex((s) => s.id === id);
 
 /** Object on top, card below: phones and upright tablets. Keep in step with v3.module.css. */
 export const STACK = "(max-width: 860px) and (min-height: 521px), (max-aspect-ratio: 1/1)";
+/** A phone on its side: every card stands at the side and scrolls. */
+export const LOW = "(max-height: 520px) and (min-aspect-ratio: 1001/1000)";

@@ -64,7 +64,7 @@ export const buildExperience: Build = ({ kit, go }) => {
     view: { at: [0, 3.2, 1], az: 0.2, el: 0.12, w: 27.4, h: 10, phone: { az: 0.12, w: 26, h: 12, at: [0, 3.4, 1] } },
     steps: [],
     dur: 3.4,
-    rest: 1e6,
+    rest: Infinity,
     labels: [],
     point: (i) => (pointed = i),
     update({ dt, u, reduced }) {
@@ -164,7 +164,7 @@ export const buildProjects: Build = ({ kit, sound, go }) => {
     view: { at: [0, 3.4, 0], az: -0.3, el: 0.07, w: 31.4, h: 15.8, phone: { w: 31.5, h: 14, az: -0.2 } },
     steps: [],
     dur: 4,
-    rest: 1e6,
+    rest: Infinity,
     labels: [],
     run: () => {
       sound.tone(98, { dur: 1.1, type: "sawtooth", gain: 0.16 });

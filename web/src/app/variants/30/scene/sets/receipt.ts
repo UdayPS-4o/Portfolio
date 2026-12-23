@@ -1,4 +1,5 @@
-/* Contact: the machine prints a receipt with every way to reach him and the time in Indore right now. */
+/* Contact: the machine prints a receipt with every way to reach me and the time in Indore right now.
+   Beside it stand a letter, a phone and the résumé: pressing one opens it. */
 import * as THREE from "three";
 import { PERSON, PROJECTS, ROLES } from "../../../_shared/content";
 import { damp, smooth } from "../../../_shared/kit";
@@ -6,14 +7,17 @@ import { INK } from "../kit";
 import type { Machine } from "../machine";
 import type { Ctx, StageSet } from "../types";
 
-const W = 2.75, LEN = 8.6, SEG = 60;
+const W = 2.75, LEN = 6.9, SEG = 60;
+
+/** What a pressed object opens. */
+export type LinkKind = "email" | "phone" | "resume";
 
 export function indoreTime(seconds = true) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) }).format(new Date());
 }
 
-export function createReceipt({ kit, sound, step }: Ctx, machine: Machine): StageSet {
-  const { words, texture, keep } = kit;
+export function createReceipt({ kit, sound, step }: Ctx, machine: Machine, open: (kind: LinkKind) => void): StageSet {
+  const { words, texture, keep, mat, box, mesh, print, tag, round } = kit;
   const group = new THREE.Group();
   const PXW = 640, PXH = Math.round((PXW * LEN) / W);
   const paint = (c: CanvasRenderingContext2D, w: number, h: number) => {
@@ -32,13 +36,12 @@ export function createReceipt({ kit, sound, step }: Ctx, machine: Machine): Stag
     }
     dash(y - 14); y += 68;
     words(c, "Indore", 40, y, 54, INK, { body: true });
-    words(c, indoreTime(false), w - 40, y, 112, INK, { align: "right" });
+    words(c, indoreTime(false), w - 40, y, 128, INK, { align: "right", body: true });
     y += 88; dash(y); y += 62;
-    for (const r of [...ROLES.map((r) => r.company), ...PROJECTS.map((p) => p.short)]) {
-      words(c, r, 40, y, 48, INK, { body: true });
-      words(c, "1 ×", w - 40, y, 48, INK, { body: true, align: "right" });
-      y += 68;
-    }
+    [...ROLES.map((r) => r.company), ...PROJECTS.map((p) => p.short)].forEach((name, i, all) => {
+      words(c, name, i % 2 ? w / 2 + 14 : 40, y, 46, INK, { body: true, max: w / 2 - 50 });
+      if (i % 2 || i === all.length - 1) y += 64;
+    });
     dash(y); y += 70;
     words(c, "Open to remote", mid, y, 60, "#e2301f", { align: "center" });
     words(c, "contract or full-time", mid, y + 74, 50, INK, { align: "center", body: true });
@@ -51,6 +54,45 @@ export function createReceipt({ kit, sound, step }: Ctx, machine: Machine): Stag
   paper.position.set(machine.px, 0, 0);
   paper.userData.act = () => act();
   group.add(paper);
+
+  // the letter, the phone and the résumé, leaning back a little so their faces read from above
+  const lean = (name: string, kind: LinkKind, x: number, z: number, turn: number) => {
+    const g = new THREE.Group(), body = new THREE.Group(), label = tag(name, { size: 0.35, bg: INK, fg: "#fff" });
+    body.rotation.set(-0.38, turn, 0);
+    label.position.set(0, 0, 0.62);
+    g.add(body, label);
+    g.position.set(machine.px + x, 0, z);
+    g.userData.act = () => { hops.set(g, 5.5); sound.tone(620, { dur: 0.15 }); open(kind); };
+    group.add(g);
+    return { g, body, y: 0 };
+  };
+  const hops = new Map<THREE.Object3D, number>();
+  const letter = lean("Email", "email", -2.95, 3.6, 0.06), phone = lean("Phone", "phone", -7.4, 3.6, 0.16), cv = lean("Résumé", "resume", -5.25, 4.1, 0.1);
+  const flap = new THREE.Shape([new THREE.Vector2(-1.18, 0), new THREE.Vector2(0, -0.98), new THREE.Vector2(1.18, 0)]);
+  letter.body.add(
+    box(2.5, 1.65, 0.2, mat("#fff6e2", 0.55), 0, 0, 0, 0.07),
+    mesh(keep(new THREE.ExtrudeGeometry(flap, { depth: 0.05, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.03, bevelSegments: 2 })), mat("#ffd23e", 0.45), 0, 1.55, 0.12),
+    box(0.46, 0.46, 0.12, mat("#e8301f", 0.3), 0, 0.42, 0.18, 0.1),
+  );
+  const callFace = print(1.12, 2.1, (c, w, h) => {
+    round(c, 0, 0, w, h, 16, "#19b981");
+    round(c, w * 0.12, h * 0.68, w * 0.76, h * 0.2, 14, "#ffffff");
+    words(c, "Call", w / 2, h * 0.785, h * 0.12, INK, { align: "center" });
+    words(c, "Uday", w / 2, h * 0.24, h * 0.13, "#ffffff", { align: "center" });
+    words(c, "Indore", w / 2, h * 0.38, h * 0.09, "#ffffff", { align: "center", body: true });
+  }, 130, false).mesh;
+  callFace.position.set(0, 1.2, 0.125);
+  phone.body.add(box(1.32, 2.4, 0.22, mat(INK, 0.25, 0.3), 0, 0, 0, 0.14), callFace);
+  const cvFace = print(1.7, 2.2, (c, w, h) => {
+    c.fillStyle = "#2b4bff";
+    c.fillRect(0, 0, w, h * 0.2);
+    words(c, "Résumé", w / 2, h * 0.105, h * 0.1, "#ffffff", { align: "center" });
+    [0.8, 0.62, 0.74, 0.5, 0.8, 0.66, 0.4].forEach((k, i) => round(c, w * 0.1, h * (0.28 + i * 0.095), w * k, h * 0.04, 4, i % 3 ? "#cdd2e2" : INK));
+  }, 130).mesh;
+  cvFace.position.set(0, 1.15, 0.09);
+  const under = box(1.8, 2.3, 0.05, mat("#dfe4f4", 0.6), 0.1, -0.02, -0.06, 0.02);
+  under.rotation.z = -0.06;
+  cv.body.add(box(1.8, 2.3, 0.14, mat("#ffffff", 0.6), 0, 0, 0, 0.03), under, cvFace);
 
   let out = 0, want = 1, taken = 0, clock = "", wave = 0;
   const p = geo.attributes.position;
@@ -89,10 +131,16 @@ export function createReceipt({ kit, sound, step }: Ctx, machine: Machine): Stag
   lay(0);
   return {
     group,
-    pose: { at: [machine.px - 0.1, 2.7, 3.7], az: 0.22, el: 0.58, w: 7, h: 9.1, phone: { w: 7, h: 9, at: [machine.px, 2.7, 3.7], el: 0.6, az: 0.2 } },
+    pose: { at: [machine.px - 3, 1.95, 3.2], az: 0.14, el: 0.5, w: 11.4, h: 7.9, phone: { w: 10.8, h: 7.6, at: [machine.px - 3.1, 2, 3.2] } },
     unfold(k) { want = k > 0.4 ? 1 : 0; group.visible = k > 0.01 || out > 0.02; },
     act,
     update(dt, t) {
+      for (const o of [letter, phone, cv]) {
+        const v = (hops.get(o.g) ?? 0) - 26 * dt;
+        o.y = Math.max(0, o.y + v * dt);
+        hops.set(o.g, o.y > 0 ? v : 0);
+        o.g.position.y = o.y;
+      }
       wave = 0.5 + 0.5 * Math.sin(t);
       if (taken > 0) {
         taken += dt * 1.1;

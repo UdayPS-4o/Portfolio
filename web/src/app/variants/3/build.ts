@@ -249,6 +249,8 @@ export type Stage = {
   picks?: THREE.Object3D[];
   /** return true to run the story from the start */ press?: (o: THREE.Object3D) => boolean | void;
   /** called each time the story starts again */ restart?: () => void;
+  /** plays its story on arrival; every other stop is met finished, and tells its story a little later or on a press */
+  playsOnArrival?: boolean;
   hover?: (o: THREE.Object3D | null) => void;
 };
 

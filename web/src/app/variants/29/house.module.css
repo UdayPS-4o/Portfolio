@@ -174,6 +174,7 @@
 .numbers div {
   display: flex;
   flex-direction: column-reverse;
+  justify-content: flex-end;
   max-width: 190px;
 }
 .numbers dt {
@@ -428,16 +429,13 @@
   padding: 0;
 }
 .directory > ol {
-  display: flex;
-  flex-direction: column-reverse;
+  display: block;
 }
 .directory > ol > li {
   position: relative;
-  display: flex;
-  flex-direction: column-reverse;
 }
 .directory > ol > li + li {
-  border-bottom: 2px solid #ece6d6;
+  border-top: 2px solid #ece6d6;
 }
 .directory button {
   font: 700 17px/1 var(--signs), sans-serif;
@@ -458,8 +456,7 @@
   display: none;
 }
 .directory li[data-on] ol {
-  display: flex;
-  flex-direction: column-reverse;
+  display: block;
   padding: 4px 0;
 }
 .directory ol ol button {
@@ -631,6 +628,14 @@
   .sound:hover {
     text-decoration: underline;
   }
+}
+
+.card[data-kind="contact"] .run {
+  background: #fff;
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    0 4px 0 #cfc7b2;
 }
 
 /* ----------------------------------------- laptops with little height --- */
@@ -879,6 +884,33 @@
     bottom: auto;
     top: 64px;
     width: max-content;
+  }
+}
+
+/* --------------------------------------------------- narrow phones --- */
+@media (max-width: 379px) and (orientation: portrait) {
+  .open {
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .reach {
+    gap: 0 10px;
+  }
+  .reach a {
+    letter-spacing: -0.015em;
+  }
+  .card[data-kind="intro"] .body button,
+  .card[data-kind="contact"] .pair a,
+  .card[data-kind="contact"] .run {
+    font-size: 15px;
+    padding-inline: 10px;
+  }
+  .card[data-kind="intro"] .body .run {
+    padding-inline: 0;
+  }
+  .card[data-kind="intro"] .pair,
+  .card[data-kind="contact"] .pair {
+    margin-right: 4px !important;
   }
 }
 

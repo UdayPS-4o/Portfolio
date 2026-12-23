@@ -217,11 +217,11 @@ export function sign(
 
 /** Set by the engine: the scene sits in the small upper part of a phone. */
 export const stage = { tall: false };
-/** The sign of the step that is running stands out. On a phone it is the only one, twice as big. */
+/** The sign of the step that is running stands out. On a phone it is the only one, much bigger. */
 export const mark = (signs: THREE.Object3D[], now: number, dt: number) =>
   signs.forEach((s, i) => {
     const on = i === now;
-    s.scale.setScalar(damp(s.scale.x, stage.tall ? (on ? 2.1 : 0.001) : on ? 1.22 : 1, 9, dt));
+    s.scale.setScalar(damp(s.scale.x, stage.tall ? (on ? 1.8 : 0.001) : on ? 1.22 : 1, 9, dt));
   });
 
 /** Turn signs towards a camera that stands at this angle. */

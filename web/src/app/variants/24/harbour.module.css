@@ -87,6 +87,9 @@
     opacity 0.25s,
     transform 0.6s cubic-bezier(0.2, 1.25, 0.4, 1);
 }
+.card:focus {
+  outline: none;
+}
 /* the cast corners of a container */
 .card[data-kind="card"]::before {
   content: "";
@@ -154,8 +157,8 @@
   max-width: 150px;
 }
 .metrics dt {
-  font-family: var(--stencil), Impact, sans-serif;
-  font-size: 27px;
+  font-size: 29px;
+  font-weight: 800;
   line-height: 1;
 }
 .metrics dd {
@@ -470,14 +473,15 @@
   list-style: none;
 }
 .years li {
+  position: relative;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: baseline;
   padding: 3px 0;
   border-top: 1px solid #d9dfe4;
 }
 .years span {
-  flex: 0 0 142px;
+  flex: 0 0 146px;
   color: var(--soft);
   white-space: nowrap;
 }
@@ -691,11 +695,24 @@
 .menu > ul > li.sound > button {
   width: 104px;
   min-height: 34px;
-  margin-top: 8px;
+  margin-top: 5px;
   font-size: 15px !important;
   font-weight: 600 !important;
   color: #14283c;
   background: #fffdf8;
+}
+.menu .resume a {
+  display: block;
+  width: 104px;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 5px 10px 7px 16px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #14283c;
+  background: #ffffff;
+  border-radius: 0 4px 4px 0;
+  box-shadow: 0 5px 9px -5px rgb(20 40 60 / 0.6);
 }
 .note {
   position: fixed;
@@ -824,6 +841,16 @@
     width: 100%;
     min-height: 44px;
     border-radius: 4px;
+  }
+  .menu .resume a {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 5px;
+    background: #ffc21a;
+    border-radius: 4px;
+    font-size: 17px;
   }
   .menu li ul,
   .menu li[data-here] ul {
@@ -1047,12 +1074,36 @@
     font-size: 13.5px;
     line-height: 1.2;
   }
+  .years {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
   .years li {
-    padding: 1px 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 2px 8px 4px;
+    background: #eef1f3;
+    border: 0;
+    border-radius: 3px;
   }
   .years span {
-    flex-basis: 136px;
+    flex: none;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .years button {
     font-size: 14px;
+    line-height: 1.1;
+  }
+  /* the whole tile answers the finger */
+  .years button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
   .mail {
     margin-top: 4px !important;

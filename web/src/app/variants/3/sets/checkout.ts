@@ -133,7 +133,7 @@ export function checkoutStage(w: Workshop): Stage {
   return {
     group: g,
     look: [-0.3, 1.75, -0.5],
-    fit: [16.2, 13.2],
+    fit: [16.2, 13.9],
     fitPhone: [14.8, 14.2],
     yaw: 0.3,
     pitch: 0.7,

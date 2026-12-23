@@ -101,8 +101,9 @@ function About({ stop, act, openSheet, go }: Props) {
               type="button"
               aria-pressed={on === i}
               onClick={() => {
-                setOn(i);
-                act(i);
+                const next = on === i ? -1 : i; // pressing it again brings the giant back
+                setOn(next);
+                act(next);
               }}
             >
               {c.title}
@@ -276,7 +277,7 @@ function Contact(p: Props) {
           onClick={async () => {
             if (!(await copyText(PERSON.email))) return;
             setCopied(true);
-            setTimeout(() => setCopied(false), 1800);
+            setTimeout(() => setCopied(false), 2400);
           }}
         >
           <span aria-live="polite">{copied ? "Copied" : "Copy email"}</span>

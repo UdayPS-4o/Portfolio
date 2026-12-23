@@ -48,6 +48,10 @@ export function boardModule(
     const plate = w.slab(lw - 0.02, o.depth, 0.16, 0.45, steel, 0.05);
     const text = w.words(halves === 2 ? (i ? "eting" : "Tick") : o.name, 1.1, "#2a3550", 800);
     text.position.z = 0.09;
+    if (o.lid === "step") {
+      text.scale.setScalar(0.72); // in front of what will stand on it
+      text.position.y = -o.depth / 2 + 0.52;
+    }
     const flat = w.group(plate, text);
     if (o.lid === "hinge") {
       const inner = w.words(o.name, 1.3, "#5a6785", 800); // on the inside, upright once the lid is open
@@ -86,8 +90,8 @@ export function boardModule(
         p.visible = e < 0.98;
       } else if (o.lid === "split") {
         const side = i ? 1 : -1;
-        p.position.set((side * o.width) / 4 + side * e * (o.width / 2 + 1.1), y - e * 0.6, 0);
-        p.visible = e < 0.98 || true;
+        p.position.set((side * o.width) / 4 + side * e * (o.width / 2 + 1.1), y - e * 1.1, 0);
+        p.visible = e < 0.98; // slid away under the stands
         p.rotation.z = -side * Math.sin(e * Math.PI) * 0.35;
       } else {
         // turns over once and becomes the step in front

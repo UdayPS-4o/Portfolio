@@ -59,7 +59,24 @@ export function contact({ kit, sfx, burst, say, calm }: Ctx): Station {
       c.fillStyle = C.sun;
       c.fillRect(434, 38, 40, 54);
     }),
-    paper = [mats.cream, mats.cream, mats.cream, mats.cream, new THREE.MeshStandardMaterial({ map: front, roughness: 0.7 }), mats.cream];
+    back = canvas(512, 336, (c) => {
+      c.fillStyle = "#f3e3c2";
+      c.fillRect(0, 0, 512, 336);
+      c.fillStyle = "#fffaf0";
+      c.strokeStyle = "#cdb283";
+      c.lineWidth = 6;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(256, 200);
+      c.lineTo(512, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = C.tomato;
+      c.fillRect(220, 160, 72, 72);
+    }),
+    sheet = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: 0.7 }),
+    paper = [mats.cream, mats.cream, mats.cream, mats.cream, sheet(front), sheet(back)];
   const letters = Array.from({ length: 4 }, (_, k) => {
     const o = mesh(new THREE.BoxGeometry(3.5, 2.3, 0.12), paper);
     g.add(o);

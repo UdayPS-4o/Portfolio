@@ -26,11 +26,11 @@ export function createSkills({ kit, sound, step }: Ctx, x0: number): StageSet {
   const wood = mat("#fff7e8", 0.5), H = SKILLS.length * ROW;
   group.add(box(0.5, H + 1.1, 3, wood, -W / 2 - 0.25, 0, -1.2, 0.14), box(0.5, H + 1.1, 3, wood, W / 2 + 0.25, 0, -1.2, 0.14), box(W, H + 0.6, 0.2, mat("#ffd9c2", 0.8), 0, 0.3, -2.6, 0));
   const title = kit.letters("SKILLS", 1.4, 0.7, mat("#ff5a3c", 0.35));
-  title.position.set(0, H + 1.05, -1.4);
+  title.position.set(0, H + 1.08, -0.6);
   group.add(title, box(W + 1, 0.4, 3, wood, 0, H + 0.68, -1.2, 0.14));
 
   const shapes = [
-    { geo: keep(pouchGeometry(2, 1.95, 0.8)), z: 0.39, y: 0.95 },
+    { geo: keep(pouchGeometry(2, 1.95, 0.8)), z: 0.47, y: 0.95 },
     { geo: keep(kit.boxGeo(1.9, 1.85, 0.8, 0.05).clone().translate(0, 0.925, 0)), z: 0.405, y: 0.95 },
     { geo: keep(new THREE.CylinderGeometry(0.9, 0.9, 1.7, 44).translate(0, 0.9, 0)), z: 0.91, y: 0.9 },
     { geo: keep(new THREE.LatheGeometry([[0, 0], [0.7, 0], [0.8, 0.08], [0.8, 1.35], [0.6, 1.62], [0.3, 1.75], [0.3, 1.86], [0, 1.86]].map(([x, y]) => new THREE.Vector2(x, y)), 36)), z: 0.81, y: 0.74 },
@@ -50,10 +50,10 @@ export function createSkills({ kit, sound, step }: Ctx, x0: number): StageSet {
       if (r === 2) g.add(cyl(0.84, 0.88, 0.08, mat("#e2e6ee", 0.25, 0.8), 0, 1.75));
       if (r === 3) g.add(cyl(0.34, 0.34, 0.26, "#ffffff", 0, 1.84, 0, 24));
       const lines = wrapWords(item, r === 4 ? 12 : 9), long = Math.max(...lines.map((l) => l.length));
-      const lh = 0.42, w = [1.7, 1.72, 1.62, 1.5, 1.95][r], h = Math.max(0.72, lines.length * lh + 0.22);
+      const lh = 0.42, w = [1.86, 1.84, 1.78, 1.74, 2.05][r], h = Math.max(0.8, lines.length * lh + 0.24);
       const lab = print(w, h, (c, cw, ch) => {
         round(c, 0, 0, cw, ch, 16, "#ffffff");
-        const px = Math.min((ch / lines.length) * 0.74, (cw * 1.6) / long, ch * 0.44);
+        const px = Math.min((ch / lines.length) * 0.74, (cw * 1.72) / long, ch * 0.6);
         lines.forEach((l, k) => words(c, l, cw / 2, ch / 2 + (k - (lines.length - 1) / 2) * px * 1.14 + 2, px, INK, { align: "center", max: cw * 0.93, body: true }));
       }, 130).mesh;
       lab.position.set(0, sh.y, sh.z + 0.035);

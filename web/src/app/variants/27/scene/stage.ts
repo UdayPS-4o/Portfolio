@@ -1,13 +1,15 @@
 /* One studio, one sheet. The scenes take turns on the sheet: a scene folds flat, the sheet turns over in the air,
    and the next one folds up from its other side. */
 import * as THREE from "three";
-import { clamp, createDprGovernor, damp, isTouch, lerp, rng, span } from "../../_shared/kit";
+import { clamp, createDprGovernor, damp, isTouch, lerp, span } from "../../_shared/kit";
 import { PROJECT_FLOW, ROLE_FLOW } from "../../_shared/story";
 import { warmUp } from "../../_shared/three";
-import { C, FONTS, captionStrip, ease, forgetPaper, paper, print, rect, sheet, type Look, type StopScene, type Tag } from "./paper";
+import { C, FONTS, captionStrip, ease, forgetPaper, paper, print, rect, sheet, type Frame, type Look, type StopScene, type Tag } from "./paper";
 import { about, intro, type Intro } from "./opening";
 import { akin, delivo, experience, tradyon } from "./experience";
-import { checkout, copytrading, ehr, fieldops, projects, ticketing } from "./projects";
+import { ehr } from "./ehr";
+import { checkout, copytrading, fieldops, projects, ticketing } from "./projects";
+import { createFloor } from "./floor";
 import { contact, education, skills } from "./closing";
 
 export type Free = { x0: number; y0: number; x1: number; y1: number };
@@ -37,46 +39,6 @@ type Options = {
   onRustle: (kind: "turn" | "fold" | "press" | "fly") => void;
 };
 
-/** The studio floor: one enormous sheet that was folded once and laid out again. */
-function studioFloor() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 1024;
-  const g = c.getContext("2d")!,
-    r = rng(8),
-    n = 8,
-    s = 1024 / n;
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++)
-      for (let half = 0; half < 2; half++) {
-        const v = 243 + Math.round(r() * 12);
-        g.fillStyle = `rgb(${v},${v},${v})`;
-        const flip = (x + y) % 2;
-        g.beginPath();
-        if (flip) {
-          g.moveTo(x * s, y * s);
-          g.lineTo((x + 1) * s, (y + 1) * s);
-          g.lineTo((x + half) * s, (y + 1 - half) * s);
-        } else {
-          g.moveTo((x + 1) * s, y * s);
-          g.lineTo(x * s, (y + 1) * s);
-          g.lineTo((x + half) * s, (y + half) * s);
-        }
-        g.fill();
-      }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(5, 5);
-  t.anisotropy = 8;
-  const base = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.24, color: "#1b1c3c" }));
-  base.rotation.x = shade.rotation.x = -Math.PI / 2;
-  base.position.y = -0.06;
-  shade.position.y = -0.045;
-  shade.receiveShadow = true;
-  return { base, shade };
-}
-
 export async function createStage(canvas: HTMLCanvasElement, o: Options) {
   FONTS.head = o.fonts.head;
   FONTS.body = o.fonts.body;
@@ -97,11 +59,11 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.03;
   Object.assign(key.shadow.camera, { left: -9.5, right: 9.5, top: 9, bottom: -9, near: 1, far: 34 });
-  const floor = studioFloor();
+  const floor = createFloor();
   const turntable = new THREE.Group(),
     leaf = new THREE.Group();
   turntable.add(leaf);
-  scene.add(sky, key, key.target, floor.base, floor.shade, turntable);
+  scene.add(sky, key, key.target, ...floor.meshes, turntable);
   const mat = sheet(rect(1, 1, -0.5, -0.5), print(1, 1, C.white, () => {}), paper(C.white), 0.05);
   mat.rotation.order = "YXZ";
   mat.rotation.x = -Math.PI / 2;
@@ -120,7 +82,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
         out.push(new THREE.Vector3(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z).applyMatrix4(w));
     };
     for (const run of [...(s.look.moments ?? []), 99]) {
-      s.update({ fold: 1, run, t: 0, dt: 0.1, still: true, pick: "", picks: 0 });
+      s.update({ fold: 1, run, t: 0, dt: 0.1, still: true, pick: "", picks: 0, narrow: W < 760 });
       s.root.updateMatrixWorld(true);
       s.root.traverseVisible((x) => {
         const q = x as THREE.Mesh;
@@ -137,7 +99,8 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
         q.geometry.boundingBox = null; // the folded shapes move, so this box is good for this pose only
       });
     }
-    const share = (W < 760 && s.look.phoneMat) || s.look.mat || 0,
+    const look = lookOf(s),
+      share = (W < 760 ? look.phoneMat : undefined) ?? look.mat ?? 0,
       e = (share * s.mat.size) / 2,
       a = THREE.MathUtils.degToRad(s.mat.turn ?? 0);
     if (e) for (const [x, z] of [[-e, -e], [e, -e], [e, e], [-e, e]]) out.push(new THREE.Vector3(x * Math.cos(a) - z * Math.sin(a), 0, x * Math.sin(a) + z * Math.cos(a)));
@@ -215,8 +178,15 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
   const act = (i: number, name = "") => {
     pick[i] = name;
     picks[i]++;
-    if (!o.still) runs[i] = 0;
+    runs[i] = 0;
     steps[i] = -1;
+    if (o.still && i === 0) {
+      // without motion the button shows the other end of the fold: the flat sheet, or the crane
+      const { hand } = made[0].s as Intro;
+      hand.k = hand.on && hand.k < 0.5 ? 1 : 0;
+      hand.on = true;
+      handUntil = Infinity;
+    }
     o.onRustle(i === 14 ? "fly" : "press");
   };
 
@@ -259,7 +229,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       canvas.dataset.snapPause = "";
       canvas.style.cursor = "grabbing";
     }
-    if (here === 0 && drag.name === "crane") {
+    if (here === 0) {
       const c = made[0].s as Intro;
       c.hand.on = true;
       c.hand.k = clamp(drag.k + dx / 330);
@@ -271,9 +241,9 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     release();
-    if (e.type === "pointercancel") return;
+    if (e.type !== "pointerup") return;
     if (d.moved && here === 14 && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 40) return act(14, "plane");
-    if (d.moved && here === 0 && d.name === "crane") {
+    if (d.moved && here === 0) {
       const c = made[0].s as Intro;
       // folded all the way by hand: it has somewhere to be
       if (d.low < 0.5 && c.hand.k > 0.97) {
@@ -311,7 +281,13 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     qa = new THREE.Quaternion(),
     qb = new THREE.Quaternion(),
     world = new THREE.Vector3();
-  const lookOf = (s: StopScene): Look => (W < 760 ? { ...s.look, ...s.phone } : s.look);
+  const narrowLooks = new Map<StopScene, Look>();
+  const lookOf = (s: StopScene): Look => {
+    if (W >= 760 || !s.phone) return s.look;
+    let l = narrowLooks.get(s);
+    if (!l) narrowLooks.set(s, (l = { ...s.look, ...s.phone }));
+    return l;
+  };
   const right = new THREE.Vector3(),
     upwards = new THREE.Vector3(),
     ahead = new THREE.Vector3(),
@@ -322,17 +298,16 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     upwards.crossVectors(right, ahead);
   };
   /** Where the camera aims and how far it stands, so that the finished scene just fills the free part of the window. */
-  const shots = new Map<string, { aim: THREE.Vector3; d: number }>();
+  const shots: ({ aim: THREE.Vector3; d: number; w: number; h: number; x0: number; x1: number; y1: number } | undefined)[] = [];
   const shot = (i: number) => {
     const m = need(i),
       l = lookOf(m.s),
       r = o.free(i),
-      id = [i, W, H, r.x0, r.x1, r.y0, r.y1].map(Math.round).join();
-    const have = shots.get(id);
-    if (have) return have;
+      have = shots[i];
+    if (have && have.w === W && have.h === H && have.x0 === r.x0 && have.x1 === r.x1 && have.y1 === r.y1) return have;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
       room = W < 760 ? 40 : 34, // for the labels
-      hw = tan * ((x1of(r) - r.x0) / H) * 0.97,
+      hw = tan * ((x1of(r) - r.x0) / H) * (W < 760 ? 0.93 : 0.97),
       hh = tan * ((r.y1 - r.y0 - room) / H) * 0.97;
     facing(THREE.MathUtils.degToRad(l.az), THREE.MathUtils.degToRad(l.el));
     const to = new THREE.Vector3(0, l.y, 0);
@@ -353,10 +328,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       d *= Math.max((b - a) / 2 / hw, (e - c) / 2 / hh);
     }
     to.addScaledVector(upwards, ((room / H) * tan * d));
-    const made_ = { aim: to, d };
-    if (shots.size > 90) shots.clear();
-    shots.set(id, made_);
-    return made_;
+    return (shots[i] = { aim: to, d, w: W, h: H, x0: r.x0, x1: r.x1, y1: r.y1 });
   };
   const x1of = (r: Free) => Math.max(r.x1, r.x0 + 120);
   const place = (a: StopScene, b: StopScene, i: number, j: number, f: number) => {
@@ -384,6 +356,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     camera.updateMatrixWorld();
   };
 
+  const state: Frame = { fold: 1, run: 0, t: 0, dt: 0, still: o.still, pick: "", picks: 0, narrow: false };
   /** `p` counts stops. A jump folds straight from one stop into another one further away. */
   const frame = (p: number, dt: number, t: number, jump: { a: number; b: number; f: number } | null = null) => {
     resize();
@@ -420,7 +393,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     m[2] = paper(now.s.mat.color);
     // the studio
     colour.lerpColors(A.back, B.back, ease(span(f, 0.28, 0.72)));
-    (floor.base.material as THREE.MeshBasicMaterial).color.copy(colour);
+    floor.show(i, j, ease(span(f, 0.28, 0.72)), colour);
     sky.groundColor.copy(colour).lerp(WHITE, 0.72);
     // the scene on it
     for (const [q, x] of made.entries()) if (x) x.s.root.visible = q === n;
@@ -446,14 +419,18 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       }
     }
     const fold = o.still ? 1 : second ? span(f, 0.62, 0.96) : 1 - span(f, 0.02, 0.36);
-    now.s.update({ fold, run: runs[n], t: o.still ? 0 : t, dt, still: o.still, pick: pick[n], picks: picks[n] });
+    // without motion a start is two pictures: how it was, and how it is afterwards
+    const run = !o.still ? runs[n] : runs[n] < 0.9 ? 0 : 99;
+    Object.assign(state, { fold, run, t: o.still ? 0 : t, dt, pick: pick[n], picks: picks[n], narrow: W < 760 });
+    now.s.update(state);
     if (now.strip) {
       const seen = 1 - span(fold, 0.1, 0.42);
       now.strip.visible = seen > 0.01;
       (now.strip.material as THREE.MeshBasicMaterial).opacity = seen;
     }
     if (now.s.steps) {
-      const s = now.s.steps.filter((x) => runs[n] >= x).length - 1;
+      let s = -1;
+      for (const x of now.s.steps) if (run >= x) s++;
       if (s !== steps[n] && live[n]) o.onStep(n, (steps[n] = s));
     }
     place(A.s, B.s, i, j, f);
@@ -497,6 +474,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       await pause(30);
       if (gone) return;
       pictures(m.s.root);
+      renderer.initTexture(floor.picture(i));
       renderer.initTexture((m.top as THREE.MeshStandardMaterial).map!);
       await warmUp(renderer, scene, camera, 4000);
     }
@@ -533,6 +511,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
         (x.top as THREE.MeshStandardMaterial).map?.dispose();
         x.top.dispose();
       }
+      floor.dispose();
       forgetPaper();
       renderer.dispose();
     },

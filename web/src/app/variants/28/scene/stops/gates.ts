@@ -37,7 +37,7 @@ export const experienceGate: Builder = (k) => {
   const lift = letters.map(() => 0);
   return {
     cam: { at: [0.7, 4.6, 0], az: 0.12, el: 0.11, w: 33.5, h: 10.6 },
-    tall: { at: [0, 5, 0], az: 0.2, el: 0.12, w: 31, h: 13 },
+    tall: { at: [0, 5, 0], az: 0.14, el: 0.12, w: 33, h: 13 },
     update(dt, t, on, p) {
       const gone = Math.abs(k.layers[0].obj.position.x - k.layers[0].base.x) / 14;
       letters.forEach((m, i) => {
@@ -78,7 +78,7 @@ export const projectsGate: Builder = (k) => {
   const folds = panels.map(() => 0.42);
   return {
     cam: { at: [0, 4, 0], az: -0.12, el: 0.1, w: 24, h: 9.3 },
-    tall: { at: [0, 4, 0], az: 0.3, el: 0.12, w: 22.5, h: 10 },
+    tall: { at: [0, 4, 0], az: 0.2, el: 0.12, w: 25, h: 10 },
     update(dt, t, on) {
       since += dt;
       // walking up to the screen folds it open in the middle

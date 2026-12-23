@@ -84,7 +84,7 @@
   margin: auto 0;
   height: fit-content;
   max-height: calc(100% - 56px);
-  width: clamp(380px, 31vw, 470px);
+  width: clamp(340px, 28vw, 440px);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -108,7 +108,7 @@
 }
 @media (min-width: 1000px) and (min-height: 561px) {
   .card[data-roomy]:not([data-open]) {
-    width: clamp(420px, 37vw, 540px);
+    width: clamp(420px, 33vw, 500px);
   }
 }
 .scroll {
@@ -143,12 +143,18 @@
 .card h2 {
   font-size: clamp(34px, 3.3vw, 52px);
 }
+.card[data-side] h2 {
+  font-size: clamp(32px, 2.85vw, 46px);
+}
 .card h3 {
   font-size: 22px;
   margin-top: 4px;
 }
 .sub {
   line-height: 1.42;
+}
+.dates {
+  white-space: nowrap;
 }
 .card[data-hero] {
   background: none;
@@ -203,9 +209,11 @@
   max-width: 190px;
 }
 .nums dd {
-  font-family: var(--forum), serif;
-  font-size: 36px;
-  line-height: 1.05;
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .nums dt {
   font-size: 15px;
@@ -392,9 +400,9 @@
   font-size: clamp(26px, 2.2vw, 33px);
 }
 .links {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
 }
 .links a {
   text-decoration: underline;
@@ -407,14 +415,16 @@
   text-underline-offset: 4px;
 }
 .time {
+  flex: 1 1 100%;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .time time {
-  font-family: var(--forum), serif;
-  font-size: 25px;
-  min-width: 2.4em;
+  font-weight: 800;
+  font-size: 20px;
+  font-variant-numeric: lining-nums tabular-nums;
+  min-width: 2.8em;
 }
 
 /* the opening of a chapter: the word stands in the scene, its strip lies along the foot */
@@ -434,7 +444,7 @@
   align-items: start;
 }
 .card[data-opening] h2 {
-  font-size: 36px;
+  font-size: 46px;
   margin-bottom: 7px;
 }
 .card[data-opening] p {
@@ -466,10 +476,11 @@
 .items b {
   font-family: var(--forum), serif;
   font-weight: 400;
-  font-size: 22px;
+  font-size: 27px;
+  line-height: 1.05;
 }
 .items span {
-  font-size: 14px;
+  font-size: 15px;
 }
 .card[data-opening] .acts {
   position: absolute;
@@ -538,6 +549,7 @@
   background: #ffcf4d;
 }
 .sound,
+.cv,
 .menu {
   pointer-events: auto;
   min-height: 44px;
@@ -550,11 +562,18 @@
     3px 3px 0 #d9b7a4,
     4px 4px 0 #d9b7a4;
 }
-.sound {
+.sound,
+.cv {
   position: absolute;
   right: 20px;
   top: 14px;
   z-index: 4;
+}
+.cv {
+  right: 142px;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
 }
 @media (hover: hover) {
   .nav ol button:hover:not([aria-current]) {
@@ -588,10 +607,10 @@
   transform: translate(-50%, 0);
 }
 
-/* the points stand on the card when the window is high enough */
+/* About and Education show their list on the card when the window is high enough */
 @media (min-width: 1000px) and (min-height: 690px),
   (min-width: 700px) and (min-height: 1000px) and (max-aspect-ratio: 1/1) {
-  .main {
+  .card[data-roomy] .main {
     display: grid;
   }
   /* nothing is folded away then */
@@ -626,6 +645,9 @@
 .card[data-open] .main,
 .card[data-open] .more {
   display: grid;
+}
+.card:not([data-open]) .does dd {
+  display: none;
 }
 .card[data-open] .hint {
   display: none;
@@ -692,6 +714,8 @@
   .acts {
     padding-top: 6px;
   }
+  .card[data-hero] .cue,
+  .card[data-contact] .resume, /* the same link stands at the top */
   .card:not([data-open]) .tag:not(.lead + .tag),
   .card:not([data-open]) .skills dd {
     display: none;
@@ -726,201 +750,6 @@
   .items span,
   .card[data-opening] .acts {
     display: none;
-  }
-}
-
-/* --------------------------------------------------------- phone, upright --- */
-@media (max-width: 860px) and (max-aspect-ratio: 1/1) {
-  .card,
-  .card[data-side="right"],
-  .card[data-opening] {
-    left: 14px;
-    right: 24px;
-    width: auto;
-    top: auto;
-    bottom: 60px;
-    margin: 0;
-    padding: 13px 16px 12px;
-    max-height: calc(55% - 62px);
-  }
-  .card[data-hero] {
-    left: 20px;
-    right: 14px;
-    width: auto;
-    padding: 0;
-    max-height: calc(58% - 62px);
-  }
-  .card[data-hero] .cue {
-    display: none;
-  }
-  .card[data-hero] .head {
-    gap: 9px;
-  }
-  .card h1 {
-    font-size: clamp(38px, 11.6vw, 60px);
-  }
-  .card h2,
-  .card[data-opening] h2 {
-    font-size: 31px;
-    margin: 0;
-  }
-  .scroll,
-  .head {
-    gap: 6px;
-  }
-  .lead {
-    font-size: 16.5px;
-  }
-  .lead2,
-  .tag {
-    font-size: 15px;
-    line-height: 1.38;
-  }
-  .sub,
-  .hint {
-    font-size: 15px;
-    line-height: 1.35;
-  }
-  .start {
-    gap: 8px 10px;
-    padding-top: 2px;
-  }
-  .start .act,
-  .start .plain {
-    padding: 0 14px;
-  }
-  .nums {
-    padding: 5px 0 !important;
-    gap: 4px 18px;
-  }
-  .nums dd {
-    font-size: 26px;
-  }
-  .nums dt {
-    line-height: 1.2;
-  }
-  .nums div {
-    max-width: 170px;
-  }
-  .card:not([data-open]) .nums dt {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .card:not([data-open]) .nums div {
-    min-width: 0;
-  }
-  .card:not([data-hero], [data-open]) .tag {
-    display: none;
-  }
-  .card:not([data-open]) .skills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-  }
-  .card:not([data-open]) .skills dd {
-    display: none;
-  }
-  .mail {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .mail a {
-    font-size: clamp(21px, 6.2vw, 28px);
-  }
-  .copy {
-    padding: 0 12px;
-    white-space: nowrap;
-    min-width: 104px;
-  }
-  .links a {
-    min-height: 44px;
-  }
-  .acts {
-    padding-top: 8px;
-    gap: 6px 10px;
-  }
-  .hint {
-    min-height: 2.7em;
-  }
-  .card[data-opening] .head {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  .card[data-opening] p {
-    line-height: 1.35;
-    margin-top: 3px;
-  }
-  .items {
-    grid-auto-flow: row;
-    grid-template-columns: 1fr 1fr;
-    gap: 7px;
-  }
-  .items button {
-    min-height: 46px;
-    padding: 3px 10px;
-  }
-  .items b {
-    font-size: 20px;
-  }
-  .items span {
-    font-size: 13px;
-  }
-  .card[data-opening] .acts {
-    display: none;
-  }
-  .card[data-open] {
-    max-height: calc(100% - 134px);
-    z-index: 3;
-  }
-  .card[data-open] .act {
-    display: none;
-  }
-  .card[data-open] .read {
-    background: #3a2b56;
-    color: #fff8ea;
-    text-decoration: none;
-    padding: 0 18px;
-  }
-  .toast {
-    top: auto;
-    left: 14px;
-    bottom: 5px;
-    padding: 6px 12px !important;
-    font-size: 15px;
-    transform: translateY(12px);
-  }
-  .toast[data-show] {
-    transform: none;
-  }
-}
-@media (max-width: 389px) and (max-aspect-ratio: 1/1) {
-  .card:not([data-hero]) {
-    padding: 11px 13px;
-  }
-  .card:not([data-open]) {
-    max-height: calc(62% - 62px);
-  }
-  .act,
-  .read,
-  .copy,
-  .plain {
-    font-size: 15px !important;
-    padding: 0 10px !important;
-  }
-  .mail a {
-    font-size: 20px;
-  }
-}
-/* a tablet held upright has room for the whole text */
-@media (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1/1) {
-  .card:not([data-open]) .skills {
-    display: grid;
-  }
-  .card:not([data-open]) .skills dd,
-  .card:not([data-hero], [data-open]) .tag {
-    display: block;
   }
 }
 
@@ -994,12 +823,252 @@
     font-size: 16px;
     font-weight: 600;
   }
+  .cv {
+    right: 128px;
+    top: 10px;
+  }
   .sound {
     right: 12px;
     top: 10px;
     padding: 0 10px;
   }
 }
+/* --------------------------------------------------------- phone, upright --- */
+@media (max-width: 860px) and (max-aspect-ratio: 1/1) {
+  .card,
+  .card[data-side="right"],
+  .card[data-opening] {
+    left: 14px;
+    right: 24px;
+    width: auto;
+    top: auto;
+    bottom: 62px;
+    margin: 0;
+    padding: 13px 16px 12px;
+    max-height: calc(55% - 62px);
+  }
+  .card[data-hero] {
+    left: 20px;
+    right: 14px;
+    width: auto;
+    padding: 0;
+    max-height: calc(58% - 62px);
+  }
+  .card[data-hero] .cue {
+    display: none;
+  }
+  .card[data-hero] .head {
+    gap: 9px;
+  }
+  .card h1 {
+    font-size: clamp(38px, 11.6vw, 60px);
+  }
+  .card h2,
+  .card[data-opening] h2 {
+    font-size: 31px;
+    margin: 0;
+  }
+  .scroll,
+  .head {
+    gap: 6px;
+  }
+  .lead {
+    font-size: 16.5px;
+  }
+  .lead2,
+  .tag {
+    font-size: 15px;
+    line-height: 1.38;
+  }
+  .sub,
+  .hint {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .start {
+    gap: 8px 10px;
+    padding-top: 2px;
+  }
+  .start .act,
+  .start .plain {
+    padding: 0 14px;
+  }
+  .nums {
+    padding: 5px 0 !important;
+    gap: 4px 18px;
+  }
+  .nums dd {
+    font-size: 26px;
+  }
+  .nums dt {
+    line-height: 1.2;
+  }
+  .nums div {
+    max-width: 170px;
+  }
+  /* the short label on the card, the whole one behind "Read more" */
+  .card:not([data-open]) .nums div:not(:only-child) dt span {
+    display: none;
+  }
+  .card:not([data-open]) .nums div {
+    min-width: 0;
+  }
+  .card:not([data-hero], [data-open]) .tag {
+    display: none;
+  }
+  .card:not([data-open]) .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+  .card:not([data-open]) .skills dd {
+    display: none;
+  }
+  .mail {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mail a {
+    font-size: clamp(21px, 6.2vw, 28px);
+  }
+  .copy {
+    padding: 0 12px;
+    white-space: nowrap;
+    min-width: 104px;
+  }
+  .links a {
+    min-height: 44px;
+  }
+  .acts {
+    padding-top: 8px;
+    gap: 6px 10px;
+  }
+  .hint {
+    min-height: 2.7em;
+  }
+  /* every way to reach Uday is on the card at once: the clock moves up beside the heading */
+  .card[data-contact] {
+    max-height: calc(60% - 62px);
+  }
+  .card[data-contact] .links {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .card[data-contact] .time {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+  }
+  .card[data-contact] .hint {
+    display: none;
+  }
+  .card[data-opening] .head {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .card[data-opening] p {
+    line-height: 1.35;
+    margin-top: 3px;
+  }
+  .items {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .items button {
+    min-height: 46px;
+    padding: 3px 3px 3px 8px;
+    border-left-width: 5px;
+  }
+  .items b {
+    font-size: 20px;
+  }
+  .items span {
+    font-size: 14px;
+    letter-spacing: -0.01em;
+  }
+  /* the button takes the free place at the end of the list */
+  .card[data-opening] .acts {
+    top: auto;
+    right: 16px;
+    bottom: 12px;
+    width: calc(50% - 19.5px);
+  }
+  .card[data-opening] .act {
+    width: 100%;
+    padding: 0 8px;
+    line-height: 1.15;
+  }
+  .beside {
+    position: absolute;
+    right: 16px;
+    top: 17px;
+  }
+  .cv {
+    right: 14px;
+    top: 10px;
+  }
+  .sound {
+    top: auto;
+    right: auto;
+    left: 14px;
+    bottom: 5px;
+  }
+  .card[data-open] {
+    max-height: calc(100% - 134px);
+    z-index: 3;
+  }
+  .card[data-open] .act {
+    display: none;
+  }
+  .card[data-open] .read {
+    background: #3a2b56;
+    color: #fff8ea;
+    text-decoration: none;
+    padding: 0 18px;
+  }
+  .toast {
+    top: 66px;
+    left: 14px;
+    padding: 6px 12px !important;
+    font-size: 15px;
+    transform: translateY(-12px);
+  }
+  .toast[data-show] {
+    transform: none;
+  }
+}
+@media (max-width: 389px) and (max-aspect-ratio: 1/1) {
+  .card:not([data-hero]) {
+    padding: 11px 13px;
+  }
+  .card:not([data-open]) {
+    max-height: calc(62% - 62px);
+  }
+  .act,
+  .read,
+  .copy,
+  .plain {
+    font-size: 15px !important;
+    padding: 0 10px !important;
+  }
+  .mail a {
+    font-size: 20px;
+  }
+}
+/* a tablet held upright has room for the whole text */
+@media (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1/1) {
+  .card:not([data-open]) .skills {
+    display: grid;
+  }
+  .card:not([data-open]) .skills dd,
+  .card:not([data-hero], [data-open]) .tag {
+    display: block;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .root * {
     transition: none !important;
@@ -1009,6 +1078,7 @@
 /* without a graphics card the cards become a plain page */
 .root[data-flat] .track,
 .root[data-flat] .nav,
+.root[data-flat] .cv,
 .root[data-flat] .sound {
   display: none;
 }

@@ -25,6 +25,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.LinearToneMapping;
   renderer.toneMappingExposure = 0.72;
+  renderer.localClippingEnabled = true; // the trains of Copy Trading end at their tunnel mouths
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -256,6 +257,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   // then every station is drawn once into a corner two pixels wide, so its pictures and shapes are on the graphics
   // card before the first ride. A slow machine gets less than a second of this and does the rest on the way.
   const since = performance.now();
+  renderer.setViewport(0, 0, 2, 2);
+  for (const up of [false, true]) {
+    // the doors and the floor between stops are a scene of their own, so they are prepared here too
+    passage.set(0, 1, 0.5, up);
+    passage.render(renderer);
+    await pause();
+  }
   for (let i = 0; i < stations.length && performance.now() - since < 900; i++) {
     stations.forEach((s, k) => {
       s.group.visible = k === i;

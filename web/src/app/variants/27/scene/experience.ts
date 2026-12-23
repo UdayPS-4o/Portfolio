@@ -12,9 +12,9 @@ const HALF = Math.PI / 2;
 /* ---------------------------------------------------------------- chapter --- */
 export function experience(): StopScene {
   const root = new THREE.Group(),
-    word = createWord("EXPERIENCE", WORD_COLOURS.experience);
+    word = createWord("EXPERIENCE", WORD_COLOURS.experience, 1.95);
   word.root.position.set(0, 0.03, -0.5);
-  word.root.scale.set(1, 1.35, 1.1);
+  word.root.scale.set(1, 1.05, 1.2);
   root.add(pressable(word.root, "word"));
   // three small folded name cards at the front, one for each company
   const cards = (
@@ -539,7 +539,7 @@ export function delivo(): StopScene {
       labels.comply.userData.k = on * popped(run, 1.1, 1.3) * (1 - part(run, 2.6, 2.8));
       labels.carrier.position.set(vans[1 - pickVan].g.position.x + 1.1, 1.42, vans[1 - pickVan].z);
       labels.carrier.userData.k = on;
-      labels.dash.position.set(2.75, 2.2, -0.1);
+      labels.dash.position.set(2.75, 2.5, -0.1);
       labels.dash.userData.k = on;
     },
   };

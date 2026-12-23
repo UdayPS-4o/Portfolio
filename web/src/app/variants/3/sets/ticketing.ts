@@ -135,9 +135,9 @@ export function ticketingStage(w: Workshop): Stage {
     col = new THREE.Color();
   return {
     group: g,
-    look: [0, 2.3, -1.4],
+    look: [0, 2.6, -1.4],
     fit: [19.4, 11.4],
-    fitPhone: [19, 11.6],
+    fitPhone: [19, 12.4],
     yaw: 0,
     pitch: 0.42,
     beats: [1.2, 1.5, 1.6, 1.3, 1.6],

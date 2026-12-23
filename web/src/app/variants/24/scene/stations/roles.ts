@@ -8,6 +8,8 @@ import type { Build } from "../types";
 
 /* ------------------------------------------------------------------ Akin --- */
 const PHONES = 6;
+/** Second at which each phone has its turn, and at which the last one ends. */
+const TURN = [0.5, 1.6, 2.7, 3.8, 5.6, 7.2, 8.1];
 /** One screen of the app per step. */
 function appScreen(kit: Kit, step: number) {
   return kit.screen(1.62, 3.1, 260, (g, w, h) => {
@@ -205,16 +207,15 @@ export const buildAkin: Build = ({ kit, sound, replay }) => {
   return {
     group,
     view: { at: [0, 4.3, 0.6], az: -0.27, el: 0.13, w: 14.6, h: 11, phone: { w: 13.6, h: 9.4, az: -0.12, at: [0, 4, 0.6] } },
-    steps: [0.5, 1.6, 2.7, 3.8, 5.6, 7.2],
+    steps: TURN.slice(0, PHONES),
     dur: 8.4,
     labels,
     run: (c) => (city = c ?? (city + 1) % 4),
     update({ u, time, dt, reduced }) {
       const x = (city - 1.5) * bay;
       phones.forEach((p, i) => {
-        const start = [0.5, 1.6, 2.7, 3.8, 5.6, 7.2][i],
-          on = ease(u, start - 0.1, start + 0.25),
-          off = i < 5 ? ease(u, [1.6, 2.7, 3.8, 5.6, 7.2][i], [1.9, 3, 4.1, 5.9, 7.5][i]) : ease(u, 8.2, 8.4);
+        const on = ease(u, TURN[i] - 0.1, TURN[i] + 0.25),
+          off = ease(u, TURN[i + 1], TURN[i + 1] + 0.3);
         const lit = on * (1 - off);
         p.g.position.z = lit * 0.9;
         p.g.position.y = 1.85 + lit * 0.16;
@@ -285,7 +286,8 @@ export const buildTradyon: Build = ({ kit, replay }) => {
   const askText = kit.letters("How is trade moving?", 3.8, 0.9, { folds: false, stencil: false, col: C.navy, pad: 0.96 });
   askText.position.z = 0.18;
   ask.add(askText);
-  group.add(reply, ask);
+  const packet = kit.model([{ box: [0.7, 0.44, 0.3], col: C.yellow, r: 0.08 }]);
+  group.add(reply, ask, packet);
   // the workflow: three readers on one bridge
   const bridge = kit.model([
     { box: [0.5, 0.36, 7.6], at: [0, 2.5, 1.6], col: C.yellow, r: 0.08 },
@@ -323,30 +325,33 @@ export const buildTradyon: Build = ({ kit, replay }) => {
     o = new THREE.Object3D(),
     wave = Array.from({ length: n }, () => r());
   const labels = [
-    kit.label("Question", [-4.4, 5.5, 5.2]),
+    kit.label("Question", [-5, 5.05, 2.6]),
     kit.label("Dify workflow", [0, 2.9, 3.4]),
-    kit.label("BigQuery", [5, 1.7, 5]),
-    kit.label("Answer", [-2.2, 7.2, -4]),
-    kit.label("Chart", [4.1, 6, -3.4]),
+    kit.label("BigQuery", [1.2, 1.7, 5]),
+    kit.label("Answer", [-2.2, 7.1, -4]),
+    kit.label("Chart", [4.2, 7.1, -4]),
   ];
   return {
     group,
-    view: { at: [-0.3, 2.9, 0], az: 0.24, el: 0.42, w: 14.4, h: 12.4, phone: { w: 13.4, h: 11.6, az: 0.14 } },
-    late: [0, 3, 4],
+    view: { at: [-0.5, 2.9, 0], az: 0.24, el: 0.42, w: 15.2, h: 12.4, phone: { w: 13.4, h: 11.6, az: 0.14 } },
+    late: [0, 1, 3, 4],
     steps: [0.3, 1.5, 2.6, 4.4, 5.2],
     dur: 7.8,
     labels,
     update({ u, time, reduced }) {
       const a = spring(u, 0.2, 0.9),
-        fly = ease(u, 1.1, 1.7);
-      ask.position.set(-4 + fly * 1.6, 4.4 - fly * 1.2, 4.6 - fly * 1.4);
-      ask.scale.setScalar(Math.max(0.001, u < 0.2 ? 0 : a * (1 - fly * 0.98)));
-      labels[0].position.y = 5.4;
+        fly = ease(u, 1, 1.7);
+      // the question stays in view, like the first line of a chat; a copy of it goes to the workflow
+      ask.position.set(-5, 4.1, 2.6);
+      ask.scale.setScalar(u < 0.2 ? 0.001 : a);
+      packet.visible = u > 1 && u < 1.8;
+      packet.position.set(lerp(-4.6, -5.4, fly), lerp(4, 2.8, fly) + Math.sin(fly * Math.PI) * 0.5, lerp(3, 1.6, fly));
+      packet.rotation.y = fly * 3;
       const go = ease(u, 1.5, 2.2),
         scan = ease(u, 2.2, 4.2),
         bx = lerp(-5.5, lerp(-5.6, 5.2, scan), go);
       bridge.position.x = bx;
-      labels[1].position.x = bx;
+      labels[1].position.set(bx, 3, lerp(-2, 3.4, scan));
       beam.visible = u > 2.1 && u < 4.3;
       const open = ease(u, 4, 4.7);
       reply.scale.set(0.55 + open * 0.45, 0.55 + open * 0.45, 1);

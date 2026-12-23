@@ -85,6 +85,26 @@
   opacity: 0;
   transition: opacity 0.6s;
 }
+/* fills the scene's place until the scene is there */
+.loading {
+  position: fixed;
+  z-index: 1;
+  left: 74%;
+  top: 48%;
+  padding: 10px 20px !important;
+  background: var(--sun);
+  font-family: var(--label), sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: arrive 0.4s 0.5s backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
 .root[data-ready] .canvas {
   opacity: 1;
 }
@@ -343,6 +363,40 @@
 .card[data-kind="panel"][data-id="about"] {
   width: 520px;
 }
+.card[data-hall="projects"] h2 {
+  font-size: 34px;
+}
+/* what it is built with, where the window leaves room for it */
+.built {
+  margin-top: 10px !important;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.card[data-hall="projects"] .metrics li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.card[data-kind="panel"][data-hall="projects"] {
+  padding-top: 18px;
+}
+.card[data-hall="projects"] .do {
+  margin-top: 14px;
+}
+@media (min-width: 900px) and (min-height: 700px) {
+  .card[data-id="contact"] .mail,
+  .card[data-id="contact"] .ways,
+  .card[data-id="contact"] .clock,
+  .card[data-id="contact"] .name,
+  .card[data-id="contact"] .do {
+    margin-top: 24px !important;
+  }
+}
+@media (max-width: 899px), (max-height: 714px) {
+  .built {
+    display: none;
+  }
+}
 .crumb {
   font-family: var(--label), sans-serif;
   font-weight: 700;
@@ -392,9 +446,7 @@
   font-weight: 700;
   font-size: 17px;
   background: rgba(255, 255, 255, 0.5);
-  transition:
-    background 0.25s,
-    transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 .card[data-hall="projects"] .flow li {
   background: rgba(255, 255, 255, 0.16);
@@ -797,6 +849,12 @@
   }
 }
 @media (min-width: 900px) and (max-height: 700px) {
+  .card[data-hall="projects"] .meta b {
+    width: auto;
+  }
+  .card[data-hall="projects"] .flow p {
+    min-height: 0;
+  }
   .card[data-kind="panel"] {
     padding-top: 16px;
   }
@@ -882,6 +940,10 @@
   .full a[aria-current] {
     background: var(--orange);
   }
+  .full .sound {
+    display: grid;
+    margin: 4px 0 0 4px;
+  }
   .full .resume {
     margin: 10px 16px 0;
     width: max-content;
@@ -948,6 +1010,7 @@
     display: none;
   }
   .card h2,
+  .card[data-hall="projects"] h2,
   .card[data-kind="band"] h2 {
     font-size: 29px;
   }
@@ -1110,6 +1173,10 @@
   }
   .toast {
     top: 58px;
+  }
+  .loading {
+    left: 50%;
+    top: 30%;
   }
   .sheet header {
     padding: 12px 16px 8px;

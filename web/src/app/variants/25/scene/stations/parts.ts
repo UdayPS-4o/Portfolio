@@ -22,6 +22,12 @@ export function rails(
   return g;
 }
 
+/** The time in a city as digits. The formatter is made once, because making one is slow. */
+export function cityClock(zone: string) {
+  const format = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone });
+  return () => format.format(new Date());
+}
+
 /** Eased 0..1 inside a time window. */
 export const ease = (t: number, from: number, to: number) => {
   const x = Math.min(1, Math.max(0, (t - from) / (to - from)));

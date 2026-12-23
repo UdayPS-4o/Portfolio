@@ -3,11 +3,10 @@ import { role } from "../../../_shared/content";
 import { damp, rng } from "../../../_shared/kit";
 import { ROLE_FLOW } from "../../../_shared/story";
 import { BLUE, GREEN, INK, MAGENTA, ORANGE, RED, TEAL, VIOLET, YELLOW, type Builder } from "../kit";
-import { ease, pop, story } from "./parts";
+import { cityClock, ease, pop, story } from "./parts";
 
-const ZONES = ["Asia/Kolkata", "Asia/Kolkata", "America/New_York", "Asia/Dubai"];
-const cityTime = (zone: string) =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(new Date());
+/** Delhi, Mumbai, New York, Dubai */
+const CLOCKS = ["Asia/Kolkata", "Asia/Kolkata", "America/New_York", "Asia/Dubai"].map(cityClock);
 
 /** Akin: a guest books in the app, gets a ticket and walks into the city's event. */
 export const akin: Builder = ({ kit, sfx, step, reduced }) => {
@@ -71,7 +70,7 @@ export const akin: Builder = ({ kit, sfx, step, reduced }) => {
     kit.mesh(gate, new THREE.PlaneGeometry(2.7, 4.4), glow, 0, 2.2, -0.62, false);
     const board = kit.sign(
       gate,
-      [city, cityTime(ZONES[i])],
+      [city, CLOCKS[i]()],
       3.5,
       1.62,
       { bg: "#ffffff", fg: INK, size: 0.66 },
@@ -256,10 +255,10 @@ export const akin: Builder = ({ kit, sfx, step, reduced }) => {
         },
       ]),
     update(t, dt) {
-      const now = cityTime(ZONES[2]);
+      const now = CLOCKS[2]();
       if (now !== minute) {
         minute = now;
-        gates.forEach((q, i) => q.board.write([cities[i], cityTime(ZONES[i])]));
+        gates.forEach((q, i) => q.board.write([cities[i], CLOCKS[i]()]));
       }
       const s = run.update(dt),
         k = s < 0 ? 0 : Math.min(5, Math.floor((s / LEN) * 6.001));
@@ -392,7 +391,7 @@ export const tradyon: Builder = ({ kit, sfx, step, reduced }) => {
     tone = [YELLOW, ORANGE, RED, MAGENTA, VIOLET, BLUE];
   const flip = new Float32Array(COLS * ROWS).fill(1),
     shown: string[] = Array(COLS * ROWS).fill("#24324f");
-  let q = -1;
+  let q = 0;
   const colorAt = (x: number, y: number, chart: number) => {
     const bar = Math.floor(x / 5),
       inBar = x % 5 > 0 && x % 5 < 4.5;
@@ -429,12 +428,16 @@ export const tradyon: Builder = ({ kit, sfx, step, reduced }) => {
   );
   const LEN = 6;
   let last = -1;
-  const run = story(LEN, 3, reduced, () => {
+  // the page arrives at a finished answer; the next question comes a little later
+  for (let i = 0; i < COLS * ROWS; i++)
+    cells.color(i, (shown[i] = colorAt(i % COLS, Math.floor(i / COLS), chart)));
+  const run = story(LEN, 3.4, reduced, () => {
     q = (q + 1) % QUESTIONS.length;
     top.write(QUESTIONS[q]);
     chart = -1;
     last = -1;
   });
+  run.wait = 4.5;
   return {
     group: g,
     sky: "#8fded4",
@@ -463,7 +466,7 @@ export const tradyon: Builder = ({ kit, sfx, step, reduced }) => {
     ],
     update(t, dt) {
       const s = run.update(dt),
-        k = s < 0 ? 0 : Math.min(4, Math.floor(s / 1.05));
+        k = s < 0 ? 4 : Math.min(4, Math.floor(s / 1.05));
       if (k !== last) {
         last = k;
         step(k);
@@ -471,7 +474,7 @@ export const tradyon: Builder = ({ kit, sfx, step, reduced }) => {
         if (k === 3) chart = Math.max(0, q);
         if (k) sfx.tick();
       }
-      const px = Math.min(4, Math.max(0, s / 1.05 - 0.3));
+      const px = s < 0 ? 4 : Math.min(4, Math.max(0, s / 1.05 - 0.3));
       const i0 = Math.floor(px),
         f = ease(px - i0, 0.35, 0.95);
       pulse.position.x = pods[i0].x + ((pods[i0 + 1]?.x ?? pods[i0].x) - pods[i0].x) * f;
@@ -484,9 +487,7 @@ export const tradyon: Builder = ({ kit, sfx, step, reduced }) => {
         const want =
           chart >= 0 && s > 3.15 + x * 0.045 + y * 0.05
             ? colorAt(x, y, chart)
-            : chart >= 0 && s < 0
-              ? "#24324f"
-              : s >= LEN || s < 0
+            : s >= LEN || s < 0
                 ? shown[i]
                 : (Math.floor(s * 7) + x * 3 + y * 5) % 17 === 0 && s < 3
                   ? "#3f5f8c"
@@ -640,7 +641,7 @@ export const delivo: Builder = ({ kit, sfx, step, reduced }) => {
     parcel = kit.many(g, kit.round(1, 0.86, 1, 0.05), kit.mat("#ffffff", { rough: 0.75 }), N),
     tape = kit.many(g, kit.round(1.02, 0.1, 0.24, 0.02), kit.mat("#ffffff", { rough: 0.5 }), N);
   for (let i = 0; i < N; i++) parcel.color(i, ["#d9a066", "#c98d52", "#e2b27c"][i % 3]);
-  const age = Array.from({ length: N }, (_, i) => (reduced ? 9 : i < 6 ? 0.6 + i * 1.1 : -1));
+  const age = Array.from({ length: N }, (_, i) => (i < 6 ? 0.6 + i * 1.1 : -1));
   let next = 6,
     gap = 0,
     lastStep = -1,
@@ -660,7 +661,7 @@ export const delivo: Builder = ({ kit, sfx, step, reduced }) => {
     group: g,
     sky: "#a9c6fa",
     cam: { at: [0, 2.5, -0.8], az: 0.3, el: 0.42, w: 23, h: 13 },
-    phone: { at: [0, 2.4, -0.4], w: 21.6, h: 13 },
+    phone: { at: [0.2, 2.6, -0.4], w: 25, h: 13 },
     sun: { from: [-12, 24, 14], power: 3, ambient: 0.55 },
     act,
     picks: [
@@ -683,7 +684,7 @@ export const delivo: Builder = ({ kit, sfx, step, reduced }) => {
           continue;
         }
         const before = age[i];
-        age[i] += dt;
+        if (!reduced || i === follow) age[i] += dt; // with reduced motion only the visitor's own parcel moves
         const a = age[i],
           c = i % 3,
           w = wagons[c].x,

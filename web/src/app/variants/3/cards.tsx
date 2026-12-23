@@ -305,9 +305,9 @@ export function card(id: string, t: CardTools): ReactNode {
               </a>
             </li>
             <li>
-              <span>{PERSON.location}</span>
+              <span>Local time</span>
               <span>
-                <LocalTime /> right now
+                <LocalTime /> in {PERSON.location.split(",")[0]}
               </span>
             </li>
           </ul>

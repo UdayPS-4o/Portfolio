@@ -6,6 +6,7 @@ import { C, Cycle, Spring, V, back } from "../lib";
 import { lightTags, type Ctx, type Pick, type Station } from "./types";
 
 const { PI } = Math;
+const UP = V(0, 1, 0);
 const CARRIERS = ["Bluedart", "Bombino Exp", "Partners"];
 
 /** A parcel comes in, rides the belt, gets a carrier, passes compliance, and every metre of the way shows on the board. */
@@ -231,7 +232,7 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
         parcel.rotation.set(0, 0, 0);
         parcel.scale.setScalar(1);
       } else {
-        parcel.position.set(-0.55, 1.5, 0).applyAxisAngle(V(0, 1, 0), me.rotation.y).add(me.position);
+        parcel.position.set(-0.55, 1.5, 0).applyAxisAngle(UP, me.rotation.y).add(me.position);
         parcel.rotation.y = me.rotation.y;
       }
       queue.forEach((o, k) => {

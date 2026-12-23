@@ -170,16 +170,16 @@ export function projectsWord(c: Pal, k: Ctx): Station {
     el: 1.02,
     dur: 2.8,
     marks: [],
-    labels: names.map((q, i) => ({ text: q.label, at: [0, 2.7, 0], on: fleet[i] })),
+    labels: names.map((q, i) => (i % 2 ? { text: q.label, at: [0, 2.7, 0], on: fleet[i] } : { text: q.label, at: [0, -0.1, 0.5], on: fleet[i], below: true })),
     path: [[-width / 2 - 0.4, -0.7, 0], ...path],
     tap: jump.tap,
     play: (p, t) => {
       jump.move(p, Math.min(0.1, Math.max(0, t - last)));
       last = t;
       fleet.forEach((m, i) => {
-        const x = -width / 2 + (i + 0.5) * (width / 5) + Math.sin(t * 0.22 + i * 1.3) * 0.7,
+        const x = -width / 2 + (i + 0.5) * (width / 5) - [0.7, 0, 0.6, 0, 2.6][i] + Math.sin(t * 0.22 + i * 1.3) * 0.5, // the last one leaves room for the button
           front = i % 2 === 0;
-        m.position.set(x, Math.sin(t * 1.4 + i) * 0.05 - 1.08 + hop(p, i * 0.12, i * 0.12 + 0.3) * 0.5, front ? 4.1 : -3.9);
+        m.position.set(x, Math.sin(t * 1.4 + i) * 0.05 - 1.08 + hop(p, i * 0.12, i * 0.12 + 0.3) * 0.5, front ? 4.3 : -3.8);
         m.rotation.set(Math.sin(t * 1.1 + i) * 0.06, Math.cos(t * 0.22 + i * 1.3) > 0 ? 0 : Math.PI, 0);
       });
     },

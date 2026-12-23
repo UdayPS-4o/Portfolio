@@ -1,4 +1,5 @@
 /* The way around: a checklist lettered on the board (wide windows) or a bar that says where you are (phones). */
+import { useEffect, useRef } from "react";
 import { CHAPTERS } from "../_shared/story";
 import { JOURNEY } from "./stops";
 import s from "./whiteboard.module.css";
@@ -73,10 +74,16 @@ export function PhoneBar({
 }: Props & { open: boolean; setOpen: (v: boolean) => void; loud: boolean; setLoud: (v: boolean) => void }) {
   const here = JOURNEY[now],
     c = CHAPTERS.find((x) => x.id === here.chapter)!,
-    n = c.items.findIndex((x) => x.id === here.id);
+    n = c.items.findIndex((x) => x.id === here.id),
+    button = useRef<HTMLButtonElement>(null),
+    was = useRef(false);
+  useEffect(() => {
+    if (was.current && !open) button.current?.focus({ preventScroll: true });
+    was.current = open;
+  }, [open]);
   return (
     <nav className={s.bar} aria-label="Sections" data-open={open ? "" : undefined}>
-      <button type="button" className={s.barButton} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button ref={button} type="button" className={s.barButton} aria-expanded={open} onClick={() => setOpen(!open)}>
         <b>{c.title}</b>
         {n >= 0 && <span>{here.label}</span>}
         {n >= 0 && (

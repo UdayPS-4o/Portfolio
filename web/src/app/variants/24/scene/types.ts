@@ -30,9 +30,13 @@ export type Station = {
   /** length of one run; the scene then rests and runs again */
   dur: number;
   rest?: number;
+  /** ends the way it begins, so it starts over without running backwards */
+  loops?: boolean;
   labels: Label[];
   /** labels that only appear once their step has begun */
   late?: number[];
+  /** the card says the same on a phone, where the labels would not fit */
+  wideLabels?: boolean;
   update: (f: Frame) => void;
   hits: Hit[];
   /** called when the visitor asks for a run, with the option chosen on the card */

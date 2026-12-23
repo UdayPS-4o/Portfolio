@@ -65,17 +65,18 @@ export function fieldops(s: Stage): SceneDef {
     1.75,
     0,
   );
-  sign("Gemini agent", agent, [-0.4, 2.55, 0], { yaw: s.yaw, size: 0.42 });
+  sign("Gemini agent", agent, [-0.1, 2.75, 0.2], { yaw: s.yaw, size: 0.45 });
   // the screens that follow along
   const screens = s.part(5.55, 0, 0.3, 4);
   screens.rotation.y = s.yaw * 0.8;
+  screens.scale.setScalar(1.18);
   mesh(box(3.1, 2.2, 0.2, 0.14), M.plum, screens, 0, 1.5, -0.8);
   mesh(box(1.1, 0.4, 0.5, 0.1), M.plum, screens, 0, 0.2, -0.8);
   mesh(box(1.25, 2.3, 0.2, 0.16), M.white, screens, 0.75, 1.2, 0.75);
   const table = (c: CanvasRenderingContext2D, W: number, H: number, fresh: boolean, head: string) => {
     rr(c, 0, 0, W, H, 0.1, C.white);
     rr(c, 0, 0, W, 0.5, 0.1, C.violet);
-    write(c, head, W / 2, 0.28, 0.32, C.plum, { max: W * 0.9 });
+    write(c, head, W / 2, 0.28, 0.4, C.plum, { max: W * 0.92 });
     for (let i = 0; i < 4; i++) rr(c, 0.12, 0.64 + i * 0.33, W - 0.24, 0.22, 0.05, fresh && i === 1 ? C.coral : C.lilac);
   };
   const web = picture(2.85, 1.95, (c, W, H) => table(c, W, H, false, "Web")),
@@ -84,15 +85,16 @@ export function fieldops(s: Stage): SceneDef {
   mob.position.set(0.75, 1.2, 0.86);
   screens.add(web, mob);
   // the desktop software, which never notices
-  const erp = s.part(-5.5, 0, -2.3, 5);
-  mesh(box(2.2, 1.6, 0.2, 0.1), M.plum, erp, -0.4, 1.35, 0);
-  mesh(box(0.8, 0.5, 0.4, 0.08), M.plum, erp, -0.4, 0.3, 0);
+  const erp = s.part(-5.3, 0, -2.5, 5);
+  erp.scale.setScalar(1.4);
+  mesh(box(2.2, 1.6, 0.2, 0.1), M.plum, erp, -0.4, 2.25, 0);
+  mesh(box(0.9, 1.5, 0.5, 0.1), M.violet, erp, -0.4, 0.75, 0);
   const old = picture(2, 1.4, (c, W, H) => {
     rr(c, 0, 0, W, H, 0.06, C.cream);
-    write(c, "Desktop ERP", W / 2, 0.3, 0.32, C.plum, { max: W * 0.92 });
+    write(c, "Desktop ERP", W / 2, 0.3, 0.34, C.plum, { max: W * 0.94 });
     for (let i = 0; i < 3; i++) rr(c, 0.14, 0.58 + i * 0.27, W - 0.28, 0.16, 0.02, C.sun);
   });
-  old.position.set(-0.4, 1.35, 0.11);
+  old.position.set(-0.4, 2.25, 0.11);
   erp.add(old);
   const note = group(s.root);
   mesh(box(1.1, 0.75, 0.14, 0.12), M.coral, note);
@@ -194,12 +196,12 @@ export function ehr(s: Stage): SceneDef {
   const line = s.part(-0.8, 0, 1.5, 2);
   mesh(box(8.4, 0.16, 0.5, 0.07), M.plum, line, 0, 0.1, 0);
   const hex = ["7b", "22", "61", "70", "69"],
-    plain = ["{", "name", ":", "date", "}"];
+    plain = ["{", "who", ":", "day", "}"];
   const packets = hex.map((h, i) => {
     const g = group(s.root),
       a = mesh(box(0.86, 0.86, 0.86, 0.14), i % 2 ? M.violet : M.mint, g, 0, 0.43, 0);
     const back1 = picture(0.76, 0.76, (c, W, H) => write(c, h, W / 2, H / 2, 0.5, C.plum)),
-      front = picture(0.76, 0.76, (c, W, H) => write(c, plain[i], W / 2, H / 2, 0.42, C.plum, { max: W * 0.9 }));
+      front = picture(0.76, 0.76, (c, W, H) => write(c, plain[i], W / 2, H / 2, 0.5, C.plum, { max: W * 0.98 }));
     back1.position.set(0, 0.43, 0.44);
     front.position.set(0, 0.87, 0);
     front.rotation.x = -Math.PI / 2;
@@ -602,14 +604,15 @@ export function ticketing(s: Stage): SceneDef {
 
 /** Copy Trading: a trade lands in one block of the chain; its copies, each with their own share, land in the next. */
 export function copytrading(s: Stage): SceneDef {
-  const { M, mesh, box, cyl, cap, group, key, sign, lettering } = s.kit,
-    flow = new Flow(4, 1.35);
-  s.deck(14.6, 5, M.cream, 0.8, 0.5);
+  const { M, mesh, box, cyl, cap, group, key, sign } = s.kit,
+    flow = new Flow(4, 1.35),
+    tag = s.kit.portrait ? 0.35 : 0.47; // signs grow on a phone, and here three of them stand close together
+  s.deck(14.6, 5.9, M.cream, 0.8, 0.5);
   // the chain
   const BLOCKS = 6,
     GAP = 3.1,
     rail = s.part(0, 4.3, -1.1, 5),
-    glass = s.kit.mat("#f4fff9", 0.15, { transparent: true, opacity: 0.6, envMapIntensity: 1, depthWrite: false });
+    glass = s.kit.mat("#f4fff9", 0.15, { transparent: true, opacity: 0.32, envMapIntensity: 1, depthWrite: false });
   const chain = Array.from({ length: BLOCKS }, (_, i) => {
     const g = group(rail);
     mesh(box(2.1, 2.1, 2.1, 0.2), glass, g).castShadow = false;
@@ -620,8 +623,8 @@ export function copytrading(s: Stage): SceneDef {
     mesh(box(1, 0.3, 0.3, 0.1), M.sun, g, 1.55, 0, 0);
     return g;
   });
-  sign("Next block", s.part(GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], { yaw: s.yaw, size: 0.48, bg: M.mint, ink: C.plum });
-  sign("Block", s.part(-GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], { yaw: s.yaw, size: 0.48, bg: M.coral, ink: C.plum });
+  sign("Next block", s.part(GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], { yaw: s.yaw, size: tag, bg: M.mint, ink: C.plum });
+  sign("Block", s.part(-GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], { yaw: s.yaw, size: tag, bg: M.coral, ink: C.plum });
   // the wallet that is followed
   const left = s.part(-4.5, 0, 0.9, 1),
     target = key(["Target", "wallet"], 3.4, 2.7, M.coral, C.plum, left, [0, 0, 0], 1, 0.8),
@@ -631,15 +634,14 @@ export function copytrading(s: Stage): SceneDef {
   const shares = [3, 1, 2];
   const copiers = shares.map((n, i) => {
     const p = s.part(0.9 + i * 2.35, 0, 0.9, 2 + i),
-      k = key("", 2.15, 2.2, [M.mint, M.violet, M.sun][i], C.plum, p, [0, 0, 0], 0.8),
-      no = lettering(`Copier ${i + 1}`, 1.9, 0.5, C.plum, 0.95);
-    no.rotation.x = -Math.PI / 2;
-    no.position.set(0, 0.79, 0.72);
-    k.add(no);
+      k = key("", 2.15, 2.2, [M.mint, M.violet, M.sun][i], C.plum, p, [0, 0, 0], 0.8);
+    // a phone has room for one sign, in front of the middle one
+    if (!s.kit.portrait) sign(`Copier ${i + 1}`, p, [0.1, 0, 1.68], { yaw: s.yaw, pitch: -0.3, size: 0.39 });
+    else if (i === 1) sign("Copiers", p, [0.6, 0, 1.75], { yaw: s.yaw, pitch: -0.3, size: 0.5 });
     const coins = Array.from({ length: n }, (_, c) => mesh(cap(0.95, 0.95, 0.42), M.coral, k, 0, 0.75 + c * 0.42, -0.25));
     return { k, coins, spr: new Spring(280, 12), n };
   });
-  sign("Allocation", s.part(-1.55, 0, 1.6, 5), [0, 0, 0], { yaw: s.yaw, pitch: -0.35, size: 0.46 });
+  sign("Allocation", s.part(s.kit.portrait ? -1.1 : -1.5, 0.1, s.kit.portrait ? 0.3 : -0.4, 5), [0, 0, 0], { yaw: s.yaw, pitch: -0.35, size: tag });
   // what the target did, taken apart
   const swap = group(s.root),
     halves = [-1, 1].map((q) => {
@@ -661,7 +663,7 @@ export function copytrading(s: Stage): SceneDef {
     s.host.click(0.7);
   };
   return {
-    foot: [15.2, 6.4],
+    foot: [15.2, 7],
     // the keys on the right copy the ones on the left, one beat later
     land: (dx, dz, t) => {
       if (dz > -3) return 0;

@@ -2,10 +2,11 @@ import * as THREE from "three";
 import { role } from "../../../_shared/content";
 import { ITEM } from "../crowd";
 import { C, place, type Build } from "../kit";
-import { formation, paint, stamp } from "../shapes";
+import { formation, paint } from "../shapes";
 
 const COUNT = 6000,
   EACH = COUNT / 4,
+  GUESTS = 12,
   LOOP = 5.2;
 /** Six thousand registrations inside a phone as big as a square: four cities, and tickets going up in one of them. */
 export const akin: Build = (kit, root) => {
@@ -36,34 +37,29 @@ export const akin: Build = (kit, root) => {
     ],
     CW = 20.6,
     CH = 22.8,
-    hole = 3.4;
+    table = 3;
   const crowd = formation(COUNT),
     dist = new Float32Array(COUNT);
   centre.forEach(([cx, cz], i) => {
     add(kit.flat(kit.rrect(CW, CH, 2.6, cx, -cz), fields[i]), top + 0.04);
-    stamp(
-      CW,
-      CH,
-      (g) => {
-        g.beginPath();
-        g.roundRect(-CW / 2 + 0.4, -CH / 2 + 0.4, CW - 0.8, CH - 0.8, 2.4);
-        g.fill();
-        g.globalCompositeOperation = "destination-out";
-        g.beginPath();
-        g.ellipse(0, 0, hole + 1.4, hole, 0, 0, 7);
-        g.fill();
-      },
-      { count: EACH, seed: 20 + i },
-    ).forEach((p, q) => {
+    // an invite-only event: a set table with twelve guests, and everyone else in rings around it
+    const top0 = kit.slab(kit.disc(table), 1.1, C.white, 0.2);
+    root.add(place(top0, cx, top, cz));
+    const people = Array.from({ length: GUESTS }, (_, q) => {
+      const a = (q / GUESTS) * Math.PI * 2;
+      return { x: Math.cos(a) * (table + 1.3), z: Math.sin(a) * (table + 1.3), ring: -1 };
+    }).concat(rings(EACH - GUESTS, CW - 0.9, CH - 0.9, table + 3.2));
+    people.forEach((p, q) => {
       const k = q * 4 + i;
+      crowd.s[k] = p.ring < 0 ? 2.5 : 1;
       crowd.x[k] = cx + p.x;
       crowd.z[k] = cz + p.z;
       crowd.y[k] = top;
       crowd.r[k] = Math.atan2(-p.x, -p.z);
       dist[k] = Math.hypot(p.x, p.z);
-      paint(crowd, k, shirts[i][q % 3]);
+      paint(crowd, k, p.ring < 0 ? (q % 2 ? C.ink : C.white) : shirts[i][p.ring % 3]);
     });
-    root.add(place(kit.sign(cities[i], { size: 2.5, post: 2.2, bg: C.white }), cx, top, cz, az));
+    root.add(place(kit.sign(cities[i], { size: 2.5, post: 3.4, bg: C.ink, fg: C.white }), cx, top, cz, az));
   });
   const tabs = ["Find", "Book", "Ticket"].map((t, i) => {
     const m = kit.word(t, 2.5, C.navy);
@@ -110,7 +106,6 @@ export const akin: Build = (kit, root) => {
   };
   return {
     crowd,
-    ground: C.cobalt,
     cam: { at: [0, 1, 1.5], az, el: 0.95, w: 62, h: 69 },
     rogue: { reach: 36, z: H / 2 + 5 },
     update({ t }) {
@@ -143,3 +138,21 @@ export const akin: Build = (kit, root) => {
     who: (k) => `One of 6,000+ registrations. This one is in ${cities[k & 3]}.`,
   };
 };
+
+/** Rings around a table, cut off at the edge of the card. They get closer to each other until everyone fits. */
+function rings(count: number, w: number, h: number, from: number) {
+  let out: { x: number; z: number; ring: number }[] = [];
+  for (let gap = 0.6; out.length < count; gap *= 0.98) {
+    out = [];
+    for (let ring = 0, d = from; d < Math.hypot(w, h) / 2; d += gap * 1.7, ring++) {
+      const n = Math.floor((Math.PI * 2 * d) / (gap * 0.8));
+      for (let q = 0; q < n; q++) {
+        const a = (q / n) * Math.PI * 2,
+          x = Math.cos(a) * d,
+          z = Math.sin(a) * d;
+        if (Math.abs(x) < w / 2 && Math.abs(z) < h / 2) out.push({ x, z, ring });
+      }
+    }
+  }
+  return out.slice(0, count);
+}

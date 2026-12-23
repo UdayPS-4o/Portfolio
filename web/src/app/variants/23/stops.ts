@@ -19,7 +19,7 @@ const look = {
   akin: ["#93d6f7", "#1450d6", "#ffe15a", "#0a1c5e", "left", "Book an event"],
   tradyon: ["#b4ead0", "#f2402c", "#ffe15a", "#093a30", "right", "Ask a question"],
   delivo: ["#1c58d4", "#ffa21f", "#ffffff", "#ffffff", "left", "Send a shipment"],
-  projects: ["#ff7d22", "#fff0d2", "#ffd078", "#3a1300", "below", "Pluck the word"],
+  projects: ["#ff7d22", "#fff0d2", "#ffd078", "#3a1300", "below", "Bounce the letters"],
   fieldops: ["#ffcb45", "#0b7a48", "#ffffff", "#10301f", "right", "Send a catalog message"],
   ehr: ["#ffd6c6", "#00857f", "#ffd23c", "#083a3c", "left", "Book by API"],
   ecommerce: ["#ff5c8e", "#fff0a8", "#ffffff", "#38000f", "right", "Drop the stock"],

@@ -54,14 +54,14 @@ export const intro: Builder = ({ kit, sfx, say, reduced }) => {
   glass.side = THREE.DoubleSide;
   kit.mesh(g, glassG, glass, 0, 0, 0, false);
   // hanging sign with the true state of things
-  for (const x of [-9.4, -3.6]) kit.box(g, 0.08, 3.4, 0.08, kit.steel(), x, 6.6, 4.3, 0.02);
+  for (const x of [-7.2, -1.4]) kit.box(g, 0.08, 3.4, 0.08, kit.steel(), x, 6.6, 4.3, 0.02);
   kit.sign(
     g,
     ["Open to remote", "contract or full-time work"],
     7.4,
     1.7,
     { bg: INK, fg: "#ffffff", size: 0.62, depth: 0.3 },
-    -6.5,
+    -4.3,
     6.1,
     4.3,
   );
@@ -110,7 +110,7 @@ export const intro: Builder = ({ kit, sfx, say, reduced }) => {
   return {
     group: g,
     sky: "#cdeefb",
-    cam: { at: [-1.9, 4.0, 1.2], az: 0.82, el: 0.17, w: 15.6, h: 10.6 },
+    cam: { at: [-1.7, 3.8, 1.2], az: 0.82, el: 0.17, w: 14, h: 9.6 },
     phone: { at: [0.6, 3.1, 1.2], az: 0.98, w: 9.8, h: 8 },
     sun: { from: [-7, 25, 13], power: 3.2, ambient: 0.62 },
     act: (n) => (n ? nextTrain() : toggle()),
@@ -188,7 +188,7 @@ export const intro: Builder = ({ kit, sfx, say, reduced }) => {
 };
 
 /** About: a concourse where four signs point to the four things he does. */
-export const about: Builder = ({ kit, sfx, step }) => {
+export const about: Builder = ({ kit, sfx, step, reduced }) => {
   const g = new THREE.Group(),
     C = ["#ee3d25", "#1c4fe0", "#0a9a63", "#6b45e8"];
   kit.slab(
@@ -349,7 +349,7 @@ export const about: Builder = ({ kit, sfx, step }) => {
     picks,
     update(t, dt) {
       idle += dt;
-      if (idle > 3.6) {
+      if (!reduced && idle > 7) {
         idle = 0;
         choose((chosen + 1) % 4, false);
       }

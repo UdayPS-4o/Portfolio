@@ -89,7 +89,6 @@ export const contact: Build = (kit, root) => {
     flying = false;
   return {
     crowd,
-    ground: C.coral,
     cam: { at: [0, 0, 6.6], az: 0.12, el: 0.98, w: 54, h: 46 },
     rogue: { reach: 34, z: -18 },
     update({ t }) {

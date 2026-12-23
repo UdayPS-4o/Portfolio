@@ -54,7 +54,7 @@ export const VIEWS: Record<StopId, View> = {
   ecommerce: { at: [0, 2.8, 0], az: -0.42, el: 0.32, w: 17.4, h: 10.4, out: 9.5, sky: ["#c5e2ea", "#5aa2be"] },
   ticketing: { at: [0, 2.6, 0], az: 0.2, el: 0.5, w: 16.4, h: 11, out: 10, sky: ["#bcd9e8", "#5490b6"] },
   copytrading: { at: [0, 2.8, 0], az: 0.5, el: 0.2, w: 17.2, h: 10, out: 9, sky: ["#b7d0e4", "#4b80ab"] },
-  skills: { at: [0, 3, 0], az: 0, el: 0.1, w: 15.6, h: 8.6, out: 9, sky: ["#cfcfe6", "#5c7fae"] },
+  skills: { at: [0, 3, 0], az: -0.08, el: 0.3, w: 15.6, h: 9.4, out: 10, sky: ["#cfcfe6", "#5c7fae"] },
   education: { at: [0, 2.6, 0], az: -0.42, el: 0.36, w: 16.8, h: 10.6, out: 3, sky: ["#f2c9a2", "#4d6f9d"] },
   contact: { at: [0, 4.4, 0], az: 0.26, el: 0.17, w: 18, h: 13, out: 0, sky: ["#f0a66b", "#2f5480"] },
 };

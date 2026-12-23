@@ -1,7 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PERSON } from "../_shared/content";
-import { copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, startLoop } from "../_shared/kit";
+import {
+  copyText,
+  createScrollTimeline,
+  createSound,
+  hasWebGL,
+  prefersReducedMotion,
+  startLoop,
+} from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { CHAPTERS } from "../_shared/story";
 import { sections } from "./sections";
@@ -10,9 +17,12 @@ import type { Engine, Rect } from "./scene/engine";
 import s from "./robot.module.css";
 
 const time = () =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(
-    new Date(),
-  );
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: PERSON.timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(new Date());
 
 export default function Robot({ fonts }: { fonts: string }) {
   useSnap(SNAPS);
@@ -21,7 +31,7 @@ export default function Robot({ fonts }: { fonts: string }) {
     cards = useRef<(HTMLElement | null)[]>([]),
     nav = useRef<HTMLElement>(null),
     marker = useRef<HTMLSpanElement>(null),
-    tip = useRef<HTMLParagraphElement>(null);
+    menuButton = useRef<HTMLButtonElement>(null);
   const engine = useRef<Engine | null>(null),
     line = useRef<ReturnType<typeof createScrollTimeline> | null>(null),
     snd = useRef<ReturnType<typeof createSound> | null>(null),
@@ -57,8 +67,6 @@ export default function Robot({ fonts }: { fonts: string }) {
   }, []);
   const closeSheet = useCallback(() => {
     setSheet(null);
-    opener.current?.focus({ preventScroll: true });
-    opener.current = null;
   }, []);
   const open = (id: string, from: HTMLElement) => {
     opener.current = from;
@@ -73,16 +81,34 @@ export default function Robot({ fonts }: { fonts: string }) {
   }, []);
   useEffect(() => {
     if (sheet) document.getElementById("v22-close-" + sheet)?.focus({ preventScroll: true });
+    else {
+      // back to the button that opened it, unless the visitor has scrolled on
+      if (opener.current?.closest("[data-on]")) opener.current.focus({ preventScroll: true });
+      opener.current = null;
+    }
   }, [sheet]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (menu) menuButton.current?.focus();
       setMenu(false);
       if (sheet) closeSheet();
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [sheet, closeSheet]);
+  }, [sheet, menu, closeSheet]);
+  // without 3D the page is a plain document: the menu follows the section in view
+  useEffect(() => {
+    if (!flat) return;
+    const seen = new IntersectionObserver(
+      (list) => {
+        for (const e of list) if (e.isIntersecting) setNow(cards.current.indexOf(e.target as HTMLElement));
+      },
+      { rootMargin: "-30% 0px -65%" },
+    );
+    cards.current.forEach((el) => el && seen.observe(el));
+    return () => seen.disconnect();
+  }, [flat]);
   // the orange block slides along the menu to the current word
   useEffect(() => {
     const put = () => {
@@ -151,7 +177,9 @@ export default function Robot({ fonts }: { fonts: string }) {
         if (dead || !root.current || !canvas.current) return;
         const cs = getComputedStyle(root.current),
           f = { label: cs.getPropertyValue("--label"), text: cs.getPropertyValue("--text") };
-        await Promise.all([600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${f.label}`).catch(() => null)));
+        await Promise.all(
+          [600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${f.label}`).catch(() => null)),
+        );
         if (dead) return;
         measure();
         const made = await createEngine(canvas.current, {
@@ -197,7 +225,6 @@ export default function Robot({ fonts }: { fonts: string }) {
     clock,
     name,
     setName,
-    written: false,
     write: () => {
       engine.current?.write(name.trim() || "you");
       (document.activeElement as HTMLElement | null)?.blur();
@@ -219,20 +246,47 @@ export default function Robot({ fonts }: { fonts: string }) {
     group = CHAPTERS.find((c) => c.id === here.chapter)!,
     where = here.id === here.chapter ? group.title : `${group.title} · ${here.label}`;
 
+  const soundButton = (
+    <button
+      type="button"
+      className={s.sound}
+      aria-pressed={sound}
+      onClick={() => {
+        snd.current?.setOn(!sound);
+        setSound(!sound);
+        if (!sound) snd.current?.tone(660, { dur: 0.25, gain: 0.2 });
+      }}
+    >
+      {sound ? "Sound on" : "Sound off"}
+    </button>
+  );
+
   return (
     <div
       ref={root}
       data-variant="22"
       data-ready={ready || undefined}
       data-flat={flat || undefined}
+      data-snap-pause={flat ? "" : undefined}
       data-hall={here.chapter}
       className={`${s.root} ${fonts}`}
     >
       <div className={s.track} aria-hidden="true" />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-      <nav ref={nav} className={s.nav} aria-label="Sections">
+      {!ready && !flat && (
+        <p className={s.loading} aria-hidden="true">
+          The robot is on its way
+        </p>
+      )}
+      <nav ref={nav} className={s.nav} aria-label="Sections" inert={!!sheet}>
         <div className={s.bar} data-bar="">
-          <button type="button" className={s.where} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <button
+            ref={menuButton}
+            type="button"
+            className={s.where}
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+          >
             <span>{where}</span>
             <b>{menu ? "Close" : "Menu"}</b>
           </button>
@@ -250,18 +304,7 @@ export default function Robot({ fonts }: { fonts: string }) {
               </li>
             ))}
           </ul>
-          <button
-            type="button"
-            className={s.sound}
-            aria-pressed={sound}
-            onClick={() => {
-              snd.current?.setOn(!sound);
-              setSound(!sound);
-              if (!sound) snd.current?.tone(660, { dur: 0.25, gain: 0.2 });
-            }}
-          >
-            {sound ? "Sound on" : "Sound off"}
-          </button>
+          {soundButton}
           <a className={s.resume} href={PERSON.resume}>
             Résumé
           </a>
@@ -298,9 +341,10 @@ export default function Robot({ fonts }: { fonts: string }) {
           <a className={s.resume} href={PERSON.resume}>
             Résumé (PDF)
           </a>
+          {soundButton}
         </div>
       </nav>
-      <main className={s.main}>
+      <main className={s.main} inert={!!sheet}>
         {STOPS.map((x, i) => {
           const c = all[x.id],
             chapterStop = x.id === "experience" || x.id === "projects";
@@ -330,7 +374,12 @@ export default function Robot({ fonts }: { fonts: string }) {
                 </button>
                 {i === 0 && <span className={s.hint}>or drag one to the robot</span>}
                 {c.more && (
-                  <button type="button" className={s.moreBtn} aria-haspopup="dialog" onClick={(e) => open(x.id, e.currentTarget)}>
+                  <button
+                    type="button"
+                    className={s.moreBtn}
+                    aria-haspopup="dialog"
+                    onClick={(e) => open(x.id, e.currentTarget)}
+                  >
                     Read more
                   </button>
                 )}
@@ -367,7 +416,7 @@ export default function Robot({ fonts }: { fonts: string }) {
           </div>
         );
       })}
-      <p ref={tip} className={s.toast} role="status" data-show={toast ? "" : undefined}>
+      <p className={s.toast} role="status" data-show={toast ? "" : undefined}>
         {toast}
       </p>
     </div>

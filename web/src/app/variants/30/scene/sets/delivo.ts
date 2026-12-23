@@ -21,8 +21,7 @@ export function createDelivo({ kit, sound, step }: Ctx): StageSet {
       ]),
   );
   const stage = createStage(kit, {
-    floor: "#e0ad72", wall: "#ff8a35", word: "DELIVO", ink: "#ffa35c",
-    draw: (c) => {
+    floor: "#e0ad72", wall: "#ff8a35",     draw: (c) => {
       const to = (v: THREE.Vector3): [number, number] => [230 + v.x * 10, 90 + v.z * 10];
       // fold lines of the opened box
       c.strokeStyle = "#cc9557"; c.lineWidth = 0.7; c.setLineDash([4, 3]);

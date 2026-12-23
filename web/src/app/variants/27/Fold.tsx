@@ -35,6 +35,7 @@ export default function Fold({ fonts }: { fonts: string }) {
 
   const go = useCallback((to: number) => {
     setMenu(false);
+    opener.current = null;
     setMore(-1);
     const l = line.current;
     if (!l) return cards.current[to]?.scrollIntoView();
@@ -73,12 +74,15 @@ export default function Fold({ fonts }: { fonts: string }) {
     const measure = () => {
       const w = innerWidth,
         h = innerHeight,
-        phone = w < 760;
+        phone = w < 760,
+        upright = !phone && w <= 1100 && w / h <= 0.9;
       cards.current.forEach((c, i) => {
         if (!c) return;
         free[i] = phone
           ? { x0: 0, x1: w, y0: 54, y1: c.offsetTop - 6 }
-          : { x0: c.offsetLeft + c.offsetWidth + 12, x1: w - 24, y0: 84, y1: h - 30 };
+          : upright
+            ? { x0: 16, x1: w - 16, y0: 120, y1: c.offsetTop - 16 }
+            : { x0: c.offsetLeft + c.offsetWidth + 12, x1: w - 24, y0: 84, y1: h - 30 };
       });
     };
     measure();
@@ -156,12 +160,14 @@ export default function Fold({ fonts }: { fonts: string }) {
     opener.current = document.activeElement as HTMLElement;
     setMore(i);
   };
-  const closeMore = useCallback(() => {
-    setMore(-1);
-    opener.current?.focus({ preventScroll: true });
-  }, []);
+  const closeMore = useCallback(() => setMore(-1), []);
   useEffect(() => {
     if (more >= 0) closeButton.current?.focus({ preventScroll: true });
+    else {
+      // back to the button that opened it; by now it can take the focus again
+      opener.current?.focus({ preventScroll: true });
+      opener.current = null;
+    }
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (more >= 0) closeMore();
@@ -189,12 +195,12 @@ export default function Fold({ fonts }: { fonts: string }) {
       data-variant="27"
       data-ready={ready || undefined}
       data-flat={flat || undefined}
-      data-dark={STOPS[now].id === "projects" || undefined}
+      data-snap-pause={flat || undefined}
       style={{ "--back": STOPS[now].back } as React.CSSProperties}
     >
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-      <Menu now={now} open={menu} setOpen={setMenu} go={go} />
-      <div className={s.corner}>
+      <Menu now={now} open={menu} setOpen={setMenu} go={go} covered={more >= 0} />
+      <div className={s.corner} inert={more >= 0}>
         <a href={PERSON.resume} target="_blank" rel="noreferrer">
           Résumé
         </a>
@@ -214,7 +220,7 @@ export default function Fold({ fonts }: { fonts: string }) {
             className={s.card}
             data-kind={stop.id === "intro" ? "hello" : stop.id === stop.chapter && stop.place === "" ? stop.id : "work"}
             data-on={shown === i || undefined}
-            inert={!flat && shown !== i}
+            inert={!flat && (shown !== i || more >= 0)}
           >
             <Card
               stop={stop}
@@ -241,10 +247,10 @@ export default function Fold({ fonts }: { fonts: string }) {
             data-open={more === i || undefined}
             inert={!flat && more !== i}
           >
-            <button ref={more === i ? closeButton : undefined} type="button" className={s.close} onClick={closeMore}>
-              Close
-            </button>
             <div className={s.long}>
+              <button ref={more === i ? closeButton : undefined} type="button" className={s.close} onClick={closeMore}>
+                Close
+              </button>
               <More id={stop.id} />
             </div>
           </section>

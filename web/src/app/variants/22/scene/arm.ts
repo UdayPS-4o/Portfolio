@@ -49,7 +49,13 @@ export class Arm {
   private q = new THREE.Quaternion();
   private p = [0, 1, 2, 3].map(() => new THREE.Vector3());
 
-  constructor(k: Kit, color: string = C.orange, trim: string = C.white, name = "", finger: string = C.cobalt) {
+  constructor(
+    k: Kit,
+    color: string = C.orange,
+    trim: string = C.white,
+    name = "",
+    finger: string = C.cobalt,
+  ) {
     const mesh = (p: Parts, parent: THREE.Object3D) => {
       const m = new THREE.Mesh(p.geometry(), k.painted);
       m.castShadow = m.receiveShadow = true;
@@ -134,7 +140,11 @@ export class Arm {
         ang = (i / 3) * Math.PI * 2 + Math.PI / 2,
         f = new Parts();
       for (let j = 0; j < 4; j++)
-        f.add(rbox(0.36 - j * 0.035, 0.17, 0.27 - j * 0.03, 0.06), finger, [0, -0.07 - j * 0.165, 0.02 + Math.sin(j * 0.9) * 0.05]);
+        f.add(rbox(0.36 - j * 0.035, 0.17, 0.27 - j * 0.03, 0.06), finger, [
+          0,
+          -0.07 - j * 0.165,
+          0.02 + Math.sin(j * 0.9) * 0.05,
+        ]);
       f.add(rbox(0.26, 0.6, 0.08, 0.03), finger, [0, -0.34, -0.06]);
       mesh(f, pivot);
       pivot.position.set(Math.cos(ang) * 0.44, -1.32, Math.sin(ang) * 0.38);
@@ -190,8 +200,15 @@ export class Arm {
     for (let i = 0; i < n; i++) {
       const u = i / (n - 1),
         v = 1 - u;
-      a.set(0, 0, 0).addScaledVector(p0, v * v).addScaledVector(p1, 2 * u * v).addScaledVector(p2, u * u);
-      t.set(0, 0, 0).addScaledVector(p0, -2 * v).addScaledVector(p1, 2 * (v - u)).addScaledVector(p2, 2 * u).normalize();
+      a.set(0, 0, 0)
+        .addScaledVector(p0, v * v)
+        .addScaledVector(p1, 2 * u * v)
+        .addScaledVector(p2, u * u);
+      t.set(0, 0, 0)
+        .addScaledVector(p0, -2 * v)
+        .addScaledVector(p1, 2 * (v - u))
+        .addScaledVector(p2, 2 * u)
+        .normalize();
       this.q.setFromUnitVectors(w.set(0, 1, 0), t);
       this.m4.compose(a, this.q, w.set(1, 1, 1));
       this.hose.setMatrixAt(i, this.m4);

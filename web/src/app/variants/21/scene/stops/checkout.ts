@@ -110,7 +110,6 @@ export const checkout: Build = (kit, root) => {
     laneZ = (k: number) => ((k % LANES) - (LANES - 1) / 2) * 1.16;
   return {
     crowd,
-    ground: C.butter,
     cam: { at: [3, 4.8, -1.5], az, el: 0.56, w: 68, h: 51 },
     rogue: { reach: 40, z: 19 },
     update({ t }) {
@@ -137,9 +136,11 @@ export const checkout: Build = (kit, root) => {
     },
     act() {
       const running = time - from - WAIT;
-      if (running > 0 && running < RUN) return;
-      from = time - WAIT + 0.35;
-      crowd.jump.fill(1);
+      if (running <= 0 || running >= RUN) {
+        from = time - WAIT + 0.35;
+        crowd.jump.fill(1);
+      }
+      return "Back in stock. 500 orders go in at once.";
     },
     who: (k) => `Order ${k + 1} of 500, all placed at once.`,
   };

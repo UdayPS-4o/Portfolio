@@ -420,11 +420,11 @@ export function delivo(s: Stage): SceneDef {
     return { v, mark, spr: new Spring(180, 8) };
   });
   // the dashboard for the operations staff
-  const board = s.part(-4.2, 0, -2.7, 3);
-  for (const x of [-2, 2]) mesh(box(0.2, 1.3, 0.2, 0.05), M.steel, board, x, 0.6, 0);
-  mesh(box(6, 3.3, 0.26, 0.2), M.plum, board, 0, 2.55, 0);
+  const board = s.part(-4.6, 0, -2.8, 3);
+  for (const x of [-2, 2]) mesh(box(0.2, 1.9, 0.2, 0.05), M.steel, board, x, 0.9, 0);
+  mesh(box(6, 3.3, 0.26, 0.2), M.plum, board, 0, 3, 0);
   const dash = picture(5.6, 2.95, () => {}, 170);
-  dash.position.set(0, 2.55, 0.15);
+  dash.position.set(0, 3, 0.15);
   board.add(dash);
   board.rotation.y = s.yaw * 0.6;
   let van = 0,
@@ -436,13 +436,15 @@ export function delivo(s: Stage): SceneDef {
       write(c, "Dashboard", 0.2, 0.32, 0.36, C.plum, { align: "left" });
       d.metrics.forEach((m, i) => {
         rr(c, 0.2 + i * 2.65, 0.62, 2.5, 0.98, 0.1, i ? C.mint : C.sun);
-        write(c, m.value, 0.36 + i * 2.65, 0.98, 0.54, C.plum, { align: "left", weight: 900 });
-        write(c, m.label, 0.36 + i * 2.65, 1.4, 0.27, C.plum, { align: "left" });
+        write(c, m.value, 0.36 + i * 2.65, 0.92, 0.54, C.plum, { align: "left", weight: 900 });
+        write(c, m.label, 0.36 + i * 2.65, 1.35, 0.34, C.plum, { align: "left" });
       });
       row.forEach((r, i) => {
-        const done = k > i || k < 0;
-        rr(c, 0.2 + i * 1.32, 1.85, 1.22, 0.32, 0.08, done ? C.coral : C.lilac);
-        write(c, r, 0.81 + i * 1.32, 2.48, 0.25, C.plum, { max: 1.24 });
+        const done = k > i || k < 0,
+          x = 0.2 + (i % 2) * 2.65,
+          y = 1.7 + ((i / 2) | 0) * 0.6;
+        rr(c, x, y, 2.5, 0.52, 0.1, done ? C.coral : C.lilac);
+        write(c, r, x + 1.25, y + 0.27, 0.36, C.plum, { max: 2.3 });
       });
     });
   draw(-1);

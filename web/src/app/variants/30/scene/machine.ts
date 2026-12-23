@@ -14,6 +14,8 @@ export type MachineOptions = {
   trim: string;
   header: string;
   headerColor: string;
+  /** height of the letters, as a part of the header (default 0.56) */ headerSize?: number;
+  /** height of the touch panel, as a part of its width (default 1.25) */ screen?: number;
   /** window: left, right, bottom, top (from the middle of the foot) */ win: [number, number, number, number];
   rows: Row[];
   keys: { label: string; color: string }[];
@@ -134,10 +136,11 @@ export function createMachine(kit: Kit, o: MachineOptions) {
   const headH = h - top - 0.9;
   const head = box(w - 1.3, headH, 0.3, mat(o.trim, 0.35), 0, top + 0.5, 0.1, 0.25);
   group.add(head);
-  const title = kit.letters(o.header, headH * 0.56, 0.22, mat(o.headerColor, 0.3));
+  const letterH = headH * (o.headerSize ?? 0.56);
+  const title = kit.letters(o.header, letterH, o.headerSize ? 0.5 : 0.22, mat(o.headerColor, 0.3));
   const fit = Math.min(1, (w - 2.1) / title.userData.width);
   title.scale.setScalar(fit);
-  title.position.set(0, top + 0.5 + (headH - headH * 0.56 * fit) / 2, 0.26);
+  title.position.set(0, top + 0.5 + (headH - letterH * fit) / 2, 0.26);
   group.add(title);
 
   // hatch with a flap, and the panel with flat square keys
@@ -151,17 +154,19 @@ export function createMachine(kit: Kit, o: MachineOptions) {
   group.add(flap);
 
   const px = (r + w / 2) / 2 + 0.1,
-    pw = w / 2 - r - 0.75;
-  const screen = print(pw, pw * 1.25, (c, W, H) => paintPanel(kit, c, W, H, "Pick one"), 150, false);
-  const screenY = top - pw * 0.7;
-  group.add(box(pw + 0.24, pw * 1.25 + 0.24, 0.16, mat("#1b1a2e", 0.3), px, screenY - pw * 0.625 - 0.12, 0.02, 0.16));
+    pw = w / 2 - r - 0.75,
+    sh = pw * (o.screen ?? 1.25);
+  const screen = print(pw, sh, (c, W, H) => paintPanel(kit, c, W, H), 150, false);
+  const screenY = top - sh / 2 - pw * 0.075;
+  group.add(box(pw + 0.24, sh + 0.24, 0.16, mat("#1b1a2e", 0.3), px, screenY - sh / 2 - 0.12, 0.02, 0.16));
   screen.mesh.position.set(px, screenY, 0.12);
   group.add(screen.mesh);
   const keys = o.keys.map((k, i) => {
     const n = o.keys.length,
-      kh = Math.min(0.62, (screenY - pw * 0.7 - b - 0.3) / n - 0.14);
+      gap = o.screen ? 0.3 : 0.62,
+      kh = Math.min(0.62, (screenY - sh / 2 - gap - b) / n - 0.14);
     const key = new THREE.Group();
-    key.position.set(px, screenY - pw * 0.625 - 0.62 - (i + 0.5) * (kh + 0.14), 0.02);
+    key.position.set(px, screenY - sh / 2 - gap - (i + 0.5) * (kh + 0.14), 0.02);
     key.add(box(pw, kh, 0.26, k.color, 0, -kh / 2, 0.02, 0.1));
     const face = print(pw * 0.94, kh * 0.9, (c, W, H) => words(c, k.label, W / 2, H * 0.54, H * 0.56, "#1b1a2e", { align: "center", max: W * 0.94 }), 170).mesh;
     face.position.z = 0.16;
@@ -206,14 +211,14 @@ export function createMachine(kit: Kit, o: MachineOptions) {
 }
 export type Machine = ReturnType<typeof createMachine>;
 
-export function paintPanel(kit: Kit, c: CanvasRenderingContext2D, W: number, H: number, line: string) {
+export function paintPanel(kit: Kit, c: CanvasRenderingContext2D, W: number, H: number) {
   kit.round(c, 0, 0, W, H, 18, "#fff6dc");
-  const finger = isTouch() ? "Tap" : "Press";
-  kit.words(c, finger, W / 2, H * 0.24, H * 0.15, "#1b1a2e", { align: "center" });
-  const parts = line.split("\n");
-  parts.forEach((p, i) => kit.words(c, p, W / 2, H * (0.44 + i * 0.15), H * 0.13, "#e2301f", { align: "center", max: W * 0.9 }));
+  const finger = isTouch() ? "Tap" : "Press", wide = W > H * 1.3;
+  kit.words(c, finger, W / 2, H * (wide ? 0.27 : 0.24), W * (wide ? 0.15 : 0.19), "#1b1a2e", { align: "center" });
+  kit.words(c, "a pack", W / 2, H * (wide ? 0.62 : 0.46), W * (wide ? 0.15 : 0.19), "#e2301f", { align: "center", max: W * 0.9 });
+  if (wide) return;
   c.fillStyle = "#1b1a2e";
   c.beginPath();
-  c.moveTo(W * 0.36, H * 0.72); c.lineTo(W * 0.64, H * 0.72); c.lineTo(W * 0.5, H * 0.88);
+  c.moveTo(W * 0.62, H * 0.64); c.lineTo(W * 0.62, H * 0.88); c.lineTo(W * 0.36, H * 0.76); // towards the window
   c.fill();
 }

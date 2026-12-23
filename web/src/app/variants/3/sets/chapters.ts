@@ -1,7 +1,8 @@
 /* The two chapter openings. EXPERIENCE stands on three steps of paper, PROJECTS is soldered on a circuit board. */
 import * as THREE from "three";
 import { PROJECTS, ROLES } from "../../_shared/content";
-import { C, ease, hump, pop, type Stage, type Workshop } from "../build";
+import { clamp } from "../../_shared/kit";
+import { C, hump, pop, type Stage, type Workshop } from "../build";
 
 const ROLE_COLOR = { akin: "#ff8fab", tradyon: "#3fc493", delivo: "#ffc02e" } as const;
 
@@ -33,8 +34,8 @@ export function experienceStage(w: Workshop): Stage {
   let over: THREE.Object3D | null = null;
   return {
     group: w.group(word, base, ...plates),
-    look: [0, 1.35, 0.4],
-    fit: [17.6, 7.6],
+    look: [0, 1.65, 0.2],
+    fit: [17.6, 8.3],
     fitPhone: [17.4, 9],
     yaw: -0.2,
     pitch: 0.62,
@@ -137,10 +138,12 @@ export function projectsStage(w: Workshop): Stage {
     beats: [2.4],
     picks: names,
     hover: (o) => (over = o),
-    pose: (s, t, dt) => {
+    pose: (s, t, dt, near) => {
       word.children.forEach((l, i) => {
-        l.position.z = (1 - pop(s, i * 0.06, i * 0.06 + 0.4)) * 2.4;
-        l.scale.setScalar(Math.max(0.001, ease(s, i * 0.06, i * 0.06 + 0.2)));
+        // the letters land while the camera arrives, and once more on a press
+        const by = Math.min(pop(s, i * 0.06, i * 0.06 + 0.4), pop(near, 0.3 + i * 0.05, 0.6 + i * 0.05));
+        l.position.z = (1 - by) * 2.4;
+        l.scale.setScalar(clamp(by * 2, 0.001, 1));
       });
       names.forEach((g, i) => {
         const to = 0.3 + (over === g ? 0.35 : 0) + hump(s, 0.5 + i * 0.08, 0.75 + i * 0.08) * 0.4;

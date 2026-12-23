@@ -183,7 +183,7 @@ export function createCrowd(o: { fine: boolean; origins: THREE.Vector3[]; forms:
     call = { x: 0, z: 0, until: -1 },
     cheer = { x: 0, z: 0, at: -99 },
     slot = new Int32Array(N),
-    line: { x: number; z: number }[] = [];
+    line: { x: number; y: number; z: number }[] = [];
   let lineUntil = -1,
     now = 0,
     used = 1,
@@ -254,9 +254,11 @@ export function createCrowd(o: { fine: boolean; origins: THREE.Vector3[]; forms:
         const L = line[slot[k] - 1];
         x = L.x;
         z = L.z;
-        y = Math.min(y, 0);
+        y = L.y;
         ease *= 0.6;
         arm = 0;
+        s *= 1.45; // the line has to read against the crowd: taller, and in white
+        col[o3] = col[o3 + 1] = col[o3 + 2] = 255;
       } else if (callOn) {
         const dx = x - call.x,
           dz = z - call.z,
@@ -373,7 +375,7 @@ export function createCrowd(o: { fine: boolean; origins: THREE.Vector3[]; forms:
       Object.assign(cheer, { x, z, at: now });
     },
     /** People leave their places to stand on a drawn line. */
-    drawTo(x: number, z: number) {
+    drawTo(x: number, z: number, y = 0) {
       const before = line[line.length - 2];
       if (before && Math.hypot(before.x - x, before.z - z) < 0.55) return;
       if (line.length > 900) return;
@@ -386,10 +388,10 @@ export function createCrowd(o: { fine: boolean; origins: THREE.Vector3[]; forms:
         const more = Math.min(14, Math.floor(d / 0.62));
         for (let m = 1; m < more; m++) {
           const c = m / more;
-          place(before.x + (x - before.x) * c, before.z + (z - before.z) * c, nx, nz);
+          place(before.x + (x - before.x) * c, before.z + (z - before.z) * c, nx, nz, c < 0.5 ? before.y : y);
         }
       }
-      place(x, z, nx, nz);
+      place(x, z, nx, nz, y);
     },
     release(after = 4.5) {
       lineUntil = now + after;
@@ -422,11 +424,11 @@ export function createCrowd(o: { fine: boolean; origins: THREE.Vector3[]; forms:
       shade.material.dispose();
     },
   };
-  function place(x: number, z: number, nx: number, nz: number) {
+  function place(x: number, z: number, nx: number, nz: number, y: number) {
     for (const side of [1, -1]) {
       const X = x + nx * side,
         Z = z + nz * side;
-      line.push({ x: X, z: Z });
+      line.push({ x: X, y, z: Z });
       let best = 1e9,
         who = 0;
       for (let k = 1; k < used; k++) {

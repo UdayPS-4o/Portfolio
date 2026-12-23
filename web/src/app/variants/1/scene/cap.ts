@@ -1,12 +1,28 @@
 import * as THREE from "three";
 import { EDUCATION } from "../../_shared/content";
 import {
-  CREAM, INK, YELLOW, clamp, damp, group, light, mesh, own, paint, rng, sign, smooth, tube, touchable, type Ctx, type World,
+  CREAM, INK, RED, TEAL, YELLOW, box, clamp, damp, group, light, mesh, own, paint, rng, sign, smooth, tube, touchable, words, type Ctx, type World,
 } from "./kit3d";
 
-const S = 0.36; // from one atom to the next
+const S = 0.36, // from one atom to the next
+  PILE = 1.98; // height of the books
 
-/** Education: a graduation cap built from atoms. Throw it and it comes back together. */
+/** One book of the pile, its spine to the front with the words on it. */
+function book(ctx: Ctx, text: string, color: string, fg: string, w: number, h: number, d: number) {
+  const g = new THREE.Group(),
+    cover = paint(color, 0.5);
+  g.add(box(w - 0.24, h - 0.2, d - 0.2, paint(CREAM, 0.9), 0, h / 2, -0.06, 0.03));
+  g.add(box(w, 0.13, d, cover, 0, 0.065, 0, 0.05), box(w, 0.13, d, cover, 0, h - 0.065, 0, 0.05), box(w, h, 0.26, cover, 0, h / 2, d / 2 - 0.05, 0.1));
+  for (const x of [-1, 1]) g.add(box(0.12, h + 0.02, 0.28, paint(YELLOW, 0.35), x * (w / 2 - 0.38), h / 2, d / 2 - 0.045, 0.05));
+  const t = words(ctx, text, h * 0.66, fg),
+    fit = Math.min(1, (w - 1.2) / (t.userData.width as number));
+  t.scale.setScalar(fit);
+  t.position.set(0, h / 2, d / 2 + 0.09);
+  g.add(t);
+  return g;
+}
+
+/** Education: a graduation cap built from atoms, on two books that say where and what. Throw it and it comes back together. */
 export function cap(ctx: Ctx): World {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#d8ccf7");
@@ -62,17 +78,20 @@ export function cap(ctx: Ctx): World {
   // the bench it stands on, with the four study years as four steps
   const [from, to] = EDUCATION.years.split(" – ").map(Number);
   const years = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const lane = (i: number) => [(i - (years.length - 1) / 2) * 1.62, 3.6 + Math.sin((i / (years.length - 1)) * Math.PI) * 0.45] as const;
   years.forEach((y, i) => {
-    const s = sign(ctx, String(y), { h: 0.52, bg: i === 0 || i === years.length - 1 ? INK : CREAM, fg: i === 0 || i === years.length - 1 ? CREAM : INK, post: 0.2 });
-    s.position.set(-3.4 + i * 1.7, 0, 3.0 - Math.sin((i / (years.length - 1)) * Math.PI) * -0.35);
+    const s = sign(ctx, String(y), { h: 0.62, bg: i === 0 || i === years.length - 1 ? INK : CREAM, fg: i === 0 || i === years.length - 1 ? CREAM : INK, post: 0.2 });
+    s.position.set(lane(i)[0], 0, lane(i)[1]);
     s.rotation.x = -0.25;
     scene.add(s);
   });
-  scene.add(tube(years.map((_, i) => [-3.4 + i * 1.7, 0.05, 3.0 + Math.sin((i / (years.length - 1)) * Math.PI) * 0.35] as [number, number, number]), 0.05, paint(INK), 0.5));
-  const school = sign(ctx, EDUCATION.school, { h: 0.95, sub: EDUCATION.degree, bg: CREAM, post: 0.3 });
-  school.position.set(-3.3, 0, 0.6);
-  school.rotation.set(-0.12, 0.3, 0);
-  scene.add(school);
+  scene.add(tube(years.map((_, i) => [lane(i)[0], 0.05, lane(i)[1]] as [number, number, number]), 0.05, paint(INK), 0.5));
+  // the pile: the degree below, the school on top of it
+  const degree = book(ctx, EDUCATION.degree, TEAL, "#ffffff", 6.6, 1.04, 4.1),
+    school = book(ctx, EDUCATION.school, RED, "#ffffff", 5.5, 0.92, 3.6);
+  school.position.set(0.12, 1.05, 0.1);
+  school.rotation.y = 0.09;
+  scene.add(degree, school);
 
   let toss = ctx.reduced ? 99 : -1,
     hatY = 0;
@@ -83,8 +102,9 @@ export function cap(ctx: Ctx): World {
     scene,
     sun,
     shade: 7,
-    poses: [{ at: [-0.75, 1.8, 0.7], yaw: -0.3, pitch: 0.36, box: [10.4, 7.2] }],
-    exit: [0, 2.4, 0],
+    poses: [{ at: [0, 2.3, 0.7], yaw: -0.24, pitch: 0.33, box: [8.9, 8.3] }],
+    tall: [{ yaw: -0.12, box: [9.4, 8.3] }],
+    exit: [0, 2.4 + PILE, 0],
     hits: () => [hat],
     act() {
       toss = 0;
@@ -96,7 +116,7 @@ export function cap(ctx: Ctx): World {
       const u = toss < 0 ? 99 : toss,
         idle = Math.sin(t * 1.1) * 0.05;
       hatY = u < 3 ? Math.sin(clamp(u / 2.3) * Math.PI) * 1.2 : damp(hatY, 0, 6, dt);
-      hat.position.y = 0.12 + hatY + idle;
+      hat.position.y = PILE - 0.52 + hatY + idle;
       hat.rotation.y = u < 2.6 ? smooth(clamp(u / 2.5)) * Math.PI * 2 : Math.sin(t * 0.5) * 0.16;
       hat.rotation.z = -0.1 + Math.sin(t * 0.8) * 0.02;
       for (let i = 0; i < count; i++) {

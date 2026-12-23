@@ -309,11 +309,11 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
+  gap: 6px 16px;
 }
 .metrics li {
   display: grid;
-  max-width: 160px;
+  max-width: 146px;
   line-height: 1.25;
   font-size: 15px;
 }
@@ -357,11 +357,11 @@
   gap: 5px;
 }
 .chips li {
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 7px;
   background: #fffdf6;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
   transition:
     background 0.25s,
     transform 0.35s cubic-bezier(0.3, 2.4, 0.5, 1);
@@ -468,7 +468,7 @@
 }
 .spot[data-kind="chapter"] .board {
   display: grid;
-  grid-template-columns: minmax(200px, 270px) minmax(0, 1fr);
+  grid-template-columns: minmax(190px, 0.42fr) minmax(0, 1fr);
   gap: 4px 26px;
   align-items: center;
   padding: 18px 24px 20px;
@@ -505,7 +505,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
   gap: 10px;
 }
 .items a {
@@ -514,7 +514,7 @@
   gap: 3px;
   height: 100%;
   min-height: 92px;
-  padding: 10px 12px;
+  padding: 10px 9px 10px 11px;
   border-radius: 12px;
   background: #ffe3a3;
   color: var(--ink);
@@ -778,6 +778,14 @@
 }
 
 /* ------------------------------------------- low windows, such as 1280x720 --- */
+/* opposite the résumé, where neither a card nor a machine stands in its way */
+@media (min-width: 1024px) and (min-aspect-ratio: 85/100) {
+  .sound {
+    top: 14px;
+    bottom: auto;
+    min-height: 46px;
+  }
+}
 @media (max-height: 780px) and (min-width: 1024px) {
   .board {
     padding: 18px 22px 20px;
@@ -808,6 +816,68 @@
   }
   .skills div {
     padding: 4px 10px 5px;
+  }
+}
+
+/* ---------------------------------------------------- large windows --- */
+@media (min-width: 1600px) and (min-height: 860px) {
+  .root {
+    font-size: 18.5px;
+  }
+  .spot {
+    width: 490px;
+  }
+  .spot[data-kind="intro"] {
+    width: 660px;
+  }
+  .board {
+    padding: 30px 34px 32px;
+  }
+  .board h1 {
+    font-size: 88px;
+  }
+  .board h2 {
+    font-size: 50px;
+  }
+  .headline {
+    font-size: 25px;
+  }
+  .sub {
+    font-size: 20px;
+  }
+  .meta,
+  .place,
+  .live,
+  .metrics li,
+  .key,
+  .skills div,
+  .items a {
+    font-size: 17px;
+  }
+  .metrics li {
+    max-width: 170px;
+  }
+  .metrics b {
+    font-size: 36px;
+  }
+  .chips li {
+    font-size: 16px;
+  }
+  .items strong {
+    font-size: 25px;
+  }
+  .words a,
+  .main,
+  .second,
+  .quiet,
+  .copy {
+    font-size: 18px;
+  }
+  .mail a {
+    font-size: 27px;
+  }
+  .sub2 {
+    top: 92px;
   }
 }
 
@@ -1000,7 +1070,7 @@
     font-size: 15px;
   }
   .metrics li {
-    font-size: 14.5px;
+    font-size: 15px;
     line-height: 1.2;
   }
   .metrics b {
@@ -1032,6 +1102,9 @@
     padding: 0 11px;
     font-size: 15px;
   }
+  .spot[data-kind="about"] .rest {
+    display: none; /* in the sheet */
+  }
   .spot[data-kind="about"] .metrics {
     display: none; /* they are in the sheet and on the first card */
   }
@@ -1045,21 +1118,22 @@
     margin-bottom: 9px;
   }
   .items {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: 1fr 1fr 1fr;
     gap: 7px;
     margin-bottom: 11px;
   }
-  .items li {
-    grid-column: span 2;
+  /* five projects stand in two columns, the last one across both */
+  .items:has(li:nth-child(5)) {
+    grid-template-columns: 1fr 1fr;
   }
-  .items li:nth-last-child(2):nth-child(4),
-  .items li:nth-last-child(1):nth-child(5) {
-    grid-column: span 3;
+  .items li:nth-child(5) {
+    grid-column: 1 / -1;
   }
   .items a {
-    min-height: 62px;
-    padding: 7px 10px;
-    font-size: 14px;
+    min-height: 52px;
+    padding: 5px 10px;
+    font-size: 15px;
+    line-height: 1.25;
   }
   .items strong {
     font-size: 17px;
@@ -1125,12 +1199,8 @@
   }
 }
 @media (max-aspect-ratio: 85/100) and (max-height: 720px) {
-  .spot[data-kind="intro"] .lead {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
+  .rest {
+    display: none; /* the sentence before it stands on its own; this one is in the About sheet */
   }
   .spot:is([data-kind="role"], [data-kind="project"]) .lead {
     display: none; /* it opens the sheet instead */
@@ -1146,6 +1216,22 @@
     margin-bottom: 5px;
   }
 }
+/* the narrowest phones */
+@media (max-width: 379px) {
+  .spot[data-kind="intro"] .actions {
+    gap: 6px;
+  }
+  .spot[data-kind="intro"] .actions > * {
+    padding: 0 7px;
+  }
+  /* phone and GitHub share a line, LinkedIn is too long for that */
+  .links li:first-child {
+    grid-column: auto;
+  }
+  .links li:last-child {
+    grid-column: 1 / -1;
+  }
+}
 /* a phone held sideways: the card stays beside the machine */
 @media (max-width: 1023px) and (min-aspect-ratio: 85/100) {
   .spot {
@@ -1158,7 +1244,55 @@
 @media (max-height: 520px) and (min-aspect-ratio: 85/100) {
   .chips,
   .live,
-  .spot:not([data-kind="intro"]) .lead {
+  .wideBlock,
+  .lead {
+    display: none;
+  }
+  .spot[data-kind],
+  .spot:is([data-kind="role"], [data-kind="project"]) {
+    top: 58px;
+    bottom: 12px;
+    bottom: calc(100lvh - 100svh + 12px);
+  }
+  .spot[data-kind="chapter"] {
+    top: auto;
+    bottom: 62px;
+    bottom: calc(100lvh - 100svh + 62px);
+  }
+  .links {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    column-gap: 12px;
+    margin-bottom: 2px;
+  }
+  .links li:first-child {
+    grid-column: 1 / -1;
+  }
+  .mail {
+    margin: 2px 0 4px;
+  }
+  .board,
+  .spot[data-kind] .board {
+    padding: 11px 14px 14px;
+  }
+  .headline {
+    font-size: 16px;
+  }
+  .sound {
+    left: calc(50% + 6px); /* right of the card, left of the switcher */
+  }
+  .board h2 {
+    font-size: 25px;
+  }
+  .links a {
+    min-height: 34px;
+    font-size: 15px;
+  }
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .skills dd {
     display: none;
   }
   .board h1 {
@@ -1167,8 +1301,17 @@
   .spot[data-kind="chapter"] .lead {
     display: block;
   }
+  .items {
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 7px;
+  }
   .items a {
     min-height: 54px;
+    padding: 6px 7px;
+    font-size: 13.5px;
+  }
+  .items strong {
+    font-size: 17px;
   }
 }
 

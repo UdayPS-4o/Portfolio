@@ -103,8 +103,8 @@ export const akin: Builder = (k) => {
   const near = flow.map(() => 0);
   let front = 0;
   return {
-    cam: { at: [0, 4.3, 0], az: 0.16, el: 0.1, w: 13.6, h: 9.8 },
-    tall: { at: [0, 4.3, 0], az: 0.12, el: 0.1, w: 15.4, h: 9.8 },
+    cam: { at: [0, 4.3, 0], az: 0.13, el: 0.1, w: 15, h: 9.9 },
+    tall: { at: [0, 4.3, 0], az: 0.1, el: 0.1, w: 16.2, h: 9.8 },
     update(dt, _t, live) {
       const r = k.run.t,
         step = clamp(Math.floor((r - 0.1) / 1.15), 0, 5);
@@ -115,13 +115,15 @@ export const akin: Builder = (k) => {
       screens.forEach(({ holder, label, lit }, i) => {
         const o = i - front,
           far = Math.abs(o),
-          out = Math.min(1, far);
+          out = Math.min(1, far),
+          beyond = Math.max(0, far - 1);
         near[i] = far;
-        k.layers[i].base.set(Math.sign(o) * (out * 2.75 + Math.max(0, far - 1) * 1.5) + (front - 2.5) * 0.9, 0, 2.2 - out * 2.4 - Math.max(0, far - 1) * 1.5);
+        k.layers[i].base.set(Math.sign(o) * (out * 2.85 + beyond * 2.05) + (front - 2.5) * 1.1, 0, 2.2 - out * 2.2 - beyond * 0.9);
         holder.rotation.y = -Math.sign(o) * out * 0.16;
-        label.position.y = lit.position.y = H + 0.85 + Math.max(0, far - 1) * 0.85;
+        // every other label a storey higher, so that they never cover each other
+        label.position.y = lit.position.y = H + 0.85 + (1 - Math.abs(1 - (beyond % 2))) * 0.95;
         lit.visible = i === Math.round(front);
-        label.visible = !lit.visible && far < 3.2;
+        label.visible = !lit.visible;
       });
       const at = (i: number, a: number, b: number) => [0.1 + i * 1.15 + a, 0.1 + i * 1.15 + b] as const;
       code.forEach((m, i) => m.scale.setScalar(Math.max(0.001, pop(r, ...at(0, i * 0.18, i * 0.18 + 0.3)))));
@@ -252,8 +254,9 @@ export const delivo: Builder = (k) => {
     col = 3.5,
     lane = 2.35,
     LANES = 3,
+    tint = [C.tomato, C.blue, C.sun],
     X = (c: number) => (c - 2) * col,
-    Z = (r: number) => (r - 1) * lane + 1.5;
+    Z = (r: number) => (r - 1) * lane + 1.8;
   const board = k.layer("Operations board", [0, 0.35, 0.8], [0, -5, 0], 0);
   const top = slab(col * 5 + 0.5, lane * LANES + 2.1, {
     d: 0.6,
@@ -261,8 +264,14 @@ export const delivo: Builder = (k) => {
     ppu: 80,
     paint: (g, w, h) => {
       flow.forEach((_, i) => box(g, 31 + i * col * 100, 20, col * 100 - 12, h - 40, 18, i % 2 ? "#f3f1f9" : "#d9efff"));
-      for (let r = 1; r < LANES; r++) for (let x = 40; x < w - 40; x += 44) box(g, x, 165 + r * lane * 100 - 3, 24, 6, 3, "#b9b4d2");
-      ["Bluedart", "Bombino Exp", "Partner"].forEach((s, r) => text(g, s, 25 + col * 150, 165 + (r + 1) * lane * 100 - 22, 54, C.ink, 800, "center", col * 100 - 30));
+      void w;
+      // every carrier has its own lane and colour
+      ["Bluedart", "Bombino Exp", "Partners"].forEach((s, r) => {
+        const y = h / 2 + 100 + (r - 1) * lane * 100;
+        box(g, 25 + col * 100 + 8, y - 84, col * 100 - 16, 168, 24, tint[r]);
+        box(g, 25 + col * 200 + 8, y - 11, col * 200 - 16, 22, 11, tint[r]);
+        text(g, s, 25 + col * 150, y + 20, 58, r === 1 ? C.white : C.ink, 850, "center", col * 100 - 44);
+      });
     },
   });
   top.rotation.x = -Math.PI / 2;
@@ -289,7 +298,6 @@ export const delivo: Builder = (k) => {
       },
     }),
   );
-  const tint = [C.tomato, C.blue, C.sun];
   const lines = tint.map((c, r) => {
     const m = slab(10.6, 0.5, { color: c, d: 0.24, r: 0.14 });
     k.put(wall, m, 0, 2.7 - 1.87 - r * 1.26, 0.3);
@@ -328,7 +336,7 @@ export const delivo: Builder = (k) => {
       move: (p) => (state.to = new THREE.Vector3(clamp(p.x, X(0), X(4)), 0, clamp(p.z, Z(0), Z(2)))),
       end: () => {
         state.held = false;
-        if (state.to) state.to.set(X(Math.round(state.to.x / col + 2)), 0, Z(clamp(Math.round((state.to.z - 1.5) / lane + 1), 0, 2)));
+        if (state.to) state.to.set(X(Math.round(state.to.x / col + 2)), 0, Z(clamp(Math.round((state.to.z - 1.8) / lane + 1), 0, 2)));
         k.play("land", r);
       },
     });
@@ -337,7 +345,7 @@ export const delivo: Builder = (k) => {
   k.run.total = 7;
   return {
     cam: { at: [-0.4, 2.9, -0.6], az: 0.17, el: 0.52, w: 20, h: 13.4 },
-    tall: { at: [0, 2.2, -0.6], az: 0.26, el: 0.6, w: 19, h: 13.4 },
+    tall: { at: [0, 2.2, -0.6], az: 0.2, el: 0.6, w: 20.5, h: 13.4 },
     act: () => parcels.forEach((p) => (p.to = null)),
     update(dt, _t, live) {
       const r = k.run.t;

@@ -53,8 +53,8 @@ export function createEducation({ kit, sound, step }: Ctx, x0: number, packs: Pa
   const school = tag(EDUCATION.school, { size: 0.36 });
   school.position.set(0, steps[4].h - 4.6, 1.95);
   steps[4].g.add(school);
-  const word = kit.letters("EDUCATION", 1.55, 0.5, mat("#ffd23e", 0.4));
-  word.position.set(-1.9, 9.2, -7.4);
+  const word = kit.letters("EDUCATION", 1.25, 0.5, mat("#ffd23e", 0.4));
+  word.position.set(-0.6, 9.4, -7.4);
   group.add(word);
 
   let cur = -1, capV = 0, capY = 0;

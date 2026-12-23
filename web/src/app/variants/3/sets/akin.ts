@@ -190,15 +190,15 @@ export function akinStage(w: Workshop): Stage {
   drawTicket(0);
   return {
     group: w.group(display, on, booked, ...cards, ...banners),
-    look: [0.35, 0.9, -0.55],
-    fit: [10.2, 9.2],
-    fitPhone: [10, 10.4],
+    look: [0.35, 1.3, -0.75],
+    fit: [10.2, 10.1],
+    fitPhone: [10, 10.6],
     yaw: 0.42,
     pitch: 0.78,
     beats: [1.3, 1.5, 1.5, 1.6, 1.5, 1.5],
     labels: [
       { text: flow[0].name, on: digits[3], at: [0.3, 0.3, 0.3], step: 0 },
-      { text: `${flow[1].name} members`, on: pins[3], at: [0, 1.2, 0], step: 1 },
+      { text: `${flow[1].name} members`, on: pins[0], at: [0, 1.2, 0], step: 1 },
       { text: flow[2].name, on: booked, at: [0, 1.2, 0], step: 2 },
       { text: flow[3].name, on: ticket, at: [-1.3, 0.95, 0], step: 3 },
       { text: flow[4].name, on: banners[1], at: [1.2, 0.45, 0], step: 4 },

@@ -15,7 +15,7 @@ import { PROJECT_FLOW, ROLE_FLOW, TIMELINE, chapter, type Step } from "../_share
 import { stopOf } from "./journey";
 import s from "./impossible.module.css";
 
-/** head: always on the card. main: on the card where the window has room. more: behind "Read more". */
+/** head: always on the card. main and more: behind "Read more"; About and Education show main where there is room. */
 export type Card = {
   head: ReactNode;
   main?: ReactNode;
@@ -32,7 +32,10 @@ const Nums = ({ m }: { m: Metric[] }) => (
   <dl className={s.nums}>
     {m.map((x) => (
       <div key={x.label}>
-        <dt>{x.label}</dt>
+        <dt>
+          {x.label.split(": ")[0]}
+          {x.label.includes(": ") && <span>: {x.label.split(": ")[1]}</span>}
+        </dt>
         <dd>{x.value}</dd>
       </div>
     ))}
@@ -73,22 +76,25 @@ const roleCard = (id: (typeof ROLES)[number]["id"], act: string, hint: string): 
     steps: ROLE_FLOW[id],
     head: (
       <>
-        <p className={s.place}>
+        <p className={`${s.place} ${s.beside}`}>
           Experience, {n} of {ROLES.length}
         </p>
         <h2>{r.company}</h2>
         <p className={s.sub}>
-          <b>{r.title}</b>, {r.start} to {r.end}
+          <b>{r.title}</b>,{" "}
+          <span className={s.dates}>
+            {r.start} to {r.end}
+          </span>
           <br />
           {r.place} ({r.mode.toLowerCase()})
         </p>
         <Nums m={r.metrics} />
+        <p className={s.tag}>{r.line}</p>
       </>
     ),
     main: <List p={r.points} />,
     more: (
       <>
-        <p>{r.line}</p>
         <Flow p={ROLE_FLOW[id]} />
         <Stack p={r.stack} />
       </>
@@ -240,7 +246,7 @@ export function createCards(o: {
     projectCard("ehr", "Copy the pattern", "The gate has no handle, only a pattern."),
     projectCard("ecommerce", "Restock the shelf", "Every stair is used at once."),
     projectCard("ticketing", "Open the sale", "Fifty go in together. Everyone else queues."),
-    projectCard("copytrading", "Make a trade", "The copiers are always one block behind."),
+    projectCard("copytrading", "Make a trade", "The copiers trade one block later."),
     {
       act: "Turn the glass",
       hint: "Five walls, five groups. Tap one to turn it.",

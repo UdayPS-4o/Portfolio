@@ -24,7 +24,6 @@ export const experience: Build = (kit, root) => {
     open = -9;
   return {
     crowd,
-    ground: C.cobalt,
     cam: { at: [0, 0, kit.portrait ? 0 : 1.5], az: -0.14, el: 0.92, w: kit.portrait ? 98 : 94, h: deep * 2 * 0.8 + 9 },
     rogue: { reach: 52, z: deep + 6 },
     update({ t }) {

@@ -5,24 +5,26 @@ import { createFlight, createSequence, createStage } from "../stage";
 import type { Ctx, StageSet } from "../types";
 
 export function createEhr({ kit, sound, step }: Ctx): StageSet {
-  const stage = createStage(kit, { floor: "#b9a8ff", wall: "#c8baff", word: "EHR", wordY: 5.4, ink: "#b8a7fb" });
+  const stage = createStage(kit, { floor: "#b9a8ff", wall: "#c8baff", word: { text: "EHR", ink: "#ad9af8", span: [0.04, 0.44] } });
   const { mat, box, mesh, keep, tag, print, words, round } = kit;
   const RED = mat("#ff5a4d", 0.16), WHITE = mat("#ffffff", 0.16);
 
   // the blister: a tilted foil card with eight domes
   const card = new THREE.Group(),
-    foil = mat("#dfe3f0", 0.2, 0.9);
+    foil = mat("#aab2ca", 0.3, 0.75), bed = mat("#8c74ff", 0.3);
   card.add(box(7, 4.9, 0.16, foil, 0, 0, 0, 0.07));
   const dome = keep(new THREE.CapsuleGeometry(0.56, 0.62, 8, 24));
   dome.rotateZ(Math.PI / 2);
   const clear = keep(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.05, transparent: true, opacity: 0.28, envMapIntensity: 2.6, depthWrite: false }));
   const half = keep(new THREE.CapsuleGeometry(0.33, 0.3, 8, 20));
   half.rotateZ(Math.PI / 2);
-  const capGeo = keep(new THREE.CylinderGeometry(0.34, 0.34, 0.42, 24, 1, true));
+  const capGeo = keep(new THREE.CylinderGeometry(0.34, 0.34, 0.17, 24, 1, true));
   capGeo.rotateZ(Math.PI / 2);
+  const redEnd = keep(new THREE.SphereGeometry(0.34, 20, 14));
   const capsule = () => {
     const g = new THREE.Group();
-    const a = mesh(half, WHITE), b = mesh(capGeo, RED, 0.2, 0, 0), e = mesh(keep(new THREE.SphereGeometry(0.342, 20, 14)), RED, 0.3, 0, 0);
+    const a = mesh(half, WHITE), b = mesh(capGeo, RED, 0.075, 0, 0), e = mesh(redEnd, RED, 0.16, 0, 0);
+    a.castShadow = b.castShadow = e.castShadow = false; // too small and too close together for the shadow map
     g.add(a, b, e);
     return g;
   };
@@ -42,13 +44,15 @@ export function createEhr({ kit, sound, step }: Ctx): StageSet {
       }
       g.fill();
     }, 90).mesh;
-    tear.position.set(x, y, 0.095);
+    tear.position.set(x, y, 0.13);
     tear.visible = false;
-    card.add(d, c, tear);
+    const seat = box(1.5, 1.16, 0.06, bed, x, y - 0.58, 0.08, 0.03);
+    seat.castShadow = false;
+    card.add(seat, d, c, tear);
     return { d, c, tear, x, y };
   });
-  const head = print(4.6, 0.66, (c, W, H) => words(c, "Patients", W / 2, H * 0.54, H * 0.9, "#6c4dff", { align: "center" })).mesh;
-  head.position.set(0, 4.3, 0.1);
+  const head = print(6.5, 0.8, (c, W, H) => (round(c, 0, 0, W, H, 14, "#6c4dff"), words(c, "Patients", W / 2, H * 0.55, H * 0.72, "#ffffff", { align: "center" }))).mesh;
+  head.position.set(0, 4.34, 0.1);
   card.add(head);
   card.position.set(2.7, 0.35, -2);
   card.rotation.set(-0.2, -0.24, 0);
@@ -140,6 +144,7 @@ export function createEhr({ kit, sound, step }: Ctx): StageSet {
   };
   return {
     group: stage.group,
+    word: stage.word,
     pose: { at: [0.1, 2.5, 0], az: 0.24, el: 0.34, w: 15.6, h: 8.4, phone: { w: 15, h: 9, at: [0, 2.6, 0] } },
     unfold: stage.unfold,
     act,

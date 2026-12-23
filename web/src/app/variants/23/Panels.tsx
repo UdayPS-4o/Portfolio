@@ -17,11 +17,14 @@ export type Help = {
   /** the step that is running right now */ step: Step | null;
 };
 
+/** A number; its +, < sits in the text face, where the serif would draw it hair thin. */
+const Figure = ({ value }: { value: string }) => <b>{value.split(/([+<])/).map((q, i) => (i % 2 ? <i key={i}>{q}</i> : q))}</b>;
+
 const Numbers = ({ list }: { list: Metric[] }) => (
   <ul className={s.numbers}>
     {list.map((m) => (
       <li key={m.label}>
-        <b>{m.value}</b> <span>{m.label}</span>
+        <Figure value={m.value} /> <span>{m.label}</span>
       </li>
     ))}
   </ul>

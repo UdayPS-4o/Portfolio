@@ -36,6 +36,18 @@
   overflow: hidden;
   background: #cfc6e2;
 }
+/* the room of each chapter, before the scene is there */
+.root[data-chapter="experience"] .stage {
+  background: #ffd3b0;
+}
+.root[data-chapter="projects"] .stage {
+  background: #c0e6d4;
+}
+.root[data-chapter="skills"] .stage,
+.root[data-chapter="education"] .stage,
+.root[data-chapter="contact"] .stage {
+  background: #ffe9b4;
+}
 .canvas {
   position: absolute;
   inset: 0;
@@ -649,6 +661,55 @@
   min-width: 106px;
 }
 
+/* The menu is a small keyboard of its own: its keys sit in a case, clear of the landscape behind it. */
+@media (min-width: 1024px) and (min-height: 521px) {
+  .root {
+    --case: #a591d6;
+    --case-edge: #7a64ae;
+  }
+  .root[data-chapter="experience"] {
+    --case: #b8402f;
+    --case-edge: #872a1d;
+  }
+  .root[data-chapter="projects"] {
+    --case: #2f8f69;
+    --case-edge: #1d6347;
+  }
+  .root[data-chapter="skills"],
+  .root[data-chapter="education"],
+  .root[data-chapter="contact"] {
+    --case: #e39a2d;
+    --case-edge: #ad7119;
+  }
+  .bar {
+    top: 10px;
+  }
+  .menu,
+  .tools,
+  .menu > [data-now] .sub {
+    padding: 7px 8px 12px;
+    border-radius: 18px;
+    background: var(--case);
+    box-shadow:
+      0 5px 0 var(--case-edge),
+      0 14px 22px -6px rgba(59, 42, 74, 0.35);
+    transition: background 0.4s;
+  }
+  .menu button,
+  .tools > * {
+    box-shadow: 0 5px 0 var(--edge);
+  }
+  .root[data-chapter="projects"] .opening ul {
+    max-width: 570px; /* five keys in one row */
+  }
+  .menu > [data-now] .sub {
+    top: 46px;
+    left: -8px;
+    padding: 6px 8px 10px;
+    border-radius: 0 0 16px 16px;
+  }
+}
+
 /* what is being typed, and short messages */
 .strip {
   position: absolute;
@@ -943,7 +1004,8 @@
     margin-bottom: 4px;
   }
   .body .place,
-  .root[data-chapter] .card .place {
+  .root[data-chapter] .card .place,
+  .root[data-chapter] .sheet .place {
     padding: 0;
     margin: 0 0 3px;
     background: none;
@@ -1029,7 +1091,7 @@
     transform: none;
   }
   .sheet {
-    padding: 12px 10px 20px;
+    padding: 12px 10px 68px; /* the corner below stays free for the switcher */
     place-items: end center;
   }
   .sheet .body {
@@ -1058,8 +1120,22 @@
   .short {
     display: none;
   }
+  /* the time stands beside the heading and the résumé beside the button, so that the card stays short */
   .body .time {
-    margin: 4px 0 0;
+    position: absolute;
+    right: 16px;
+    top: 13px;
+    margin: 0;
+    font-size: 15px;
+  }
+  .time b {
+    font-size: 16px;
+    padding: 6px 9px 7px;
+  }
+  .root:not([data-flat]) .links li:last-child {
+    position: absolute;
+    right: 16px;
+    bottom: 18px;
   }
 }
 

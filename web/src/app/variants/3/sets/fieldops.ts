@@ -203,9 +203,9 @@ export function fieldopsStage(w: Workshop): Stage {
     D = new THREE.Vector3(0.1, 1.55, 2.0);
   return {
     group: g,
-    look: [0, 1.75, 0],
+    look: [0, 2.3, 0],
     fit: [16, 9.4],
-    fitPhone: [15.6, 11],
+    fitPhone: [15.6, 13],
     yaw: 0.14,
     pitch: 0.46,
     beats: [1.3, 1.5, 1.6, 1.2, 1.7],

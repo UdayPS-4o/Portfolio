@@ -220,15 +220,15 @@ export function paint(w: number, h: number, f: (g: CanvasRenderingContext2D) => 
   return t;
 }
 /** Letters cut into stone: dark cut, bright lower lip. */
-export function carve(text: string, font: string, w: number, h: number, dark: string, light: string) {
+export function carve(text: string, font: string, w: number, h: number, dark: string, light: string, weight = 400) {
   const t = paint(1024, Math.round((1024 * h) / w), (g) => {
     const H = g.canvas.height;
     let s = H * 0.86;
-    g.font = `${s}px ${font}`;
+    g.font = `${weight} ${s}px ${font}`;
     const m = g.measureText(text).width;
     if (m > 980) {
       s *= 980 / m;
-      g.font = `${s}px ${font}`;
+      g.font = `${weight} ${s}px ${font}`;
     }
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -290,7 +290,7 @@ export const roundRect = (w: number, h: number, r: number) => {
 
 /** A name on a small paper tag. It keeps its size on screen however far the view zooms; w and h are in CSS pixels. */
 export type Tag = THREE.Sprite & { userData: { w: number; h: number } };
-export function tag(text: string, font: string): Tag {
+export function tag(text: string, font: string, below = false): Tag {
   const q = 3,
     probe = document.createElement("canvas").getContext("2d")!;
   probe.font = `800 ${15 * q}px ${font}`;
@@ -300,10 +300,11 @@ export function tag(text: string, font: string): Tag {
     g.scale(q, q);
     g.fillStyle = "#3a2b56";
     g.beginPath();
-    g.moveTo(w / 2 - 7, 26);
-    g.lineTo(w / 2 + 7, 26);
-    g.lineTo(w / 2, 36);
+    g.moveTo(w / 2 - 7, below ? 10 : 26);
+    g.lineTo(w / 2 + 7, below ? 10 : 26);
+    g.lineTo(w / 2, below ? 0 : 36);
     g.fill();
+    if (below) g.translate(0, 8);
     g.beginPath();
     g.roundRect(0, 0, w, 28, 5);
     g.fill();
@@ -320,7 +321,7 @@ export function tag(text: string, font: string): Tag {
   const s = new THREE.Sprite(
     new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false }),
   ) as Tag;
-  s.center.set(0.5, 0);
+  s.center.set(0.5, below ? 1 : 0);
   s.renderOrder = 15;
   s.userData.w = w;
   s.userData.h = h;

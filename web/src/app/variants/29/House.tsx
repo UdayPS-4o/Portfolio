@@ -36,12 +36,9 @@ export default function House({ fonts }: { fonts: string }) {
     setSheet(-1);
     line.current?.goTo(SNAPS[i]);
   }, []);
-  const closeSheet = useCallback(() => {
-    setSheet(-1);
-    opener.current?.focus({ preventScroll: true });
-  }, []);
+  const closeSheet = useCallback(() => setSheet(-1), []);
 
-  /* his time in Indore, live */
+  /* the time in Indore, live */
   useEffect(() => {
     const f = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const tick = () => setClock(f.format(new Date()));
@@ -57,15 +54,27 @@ export default function House({ fonts }: { fonts: string }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setMenu(false);
+      if (menu) {
+        setMenu(false);
+        root.current?.querySelector<HTMLElement>("nav > button")?.focus({ preventScroll: true });
+      }
       if (sheet >= 0) closeSheet();
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [sheet, closeSheet]);
+  }, [sheet, menu, closeSheet]);
   useEffect(() => {
     if (sheet >= 0) sheetBox.current?.querySelector<HTMLElement>("[data-shown] button")?.focus({ preventScroll: true });
+    else {
+      opener.current?.focus({ preventScroll: true }); // back to the button that opened it
+      opener.current = null;
+    }
   }, [sheet]);
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(id);
+  }, [copied]);
 
   useEffect(() => {
     if (!hasWebGL()) {
@@ -83,11 +92,13 @@ export default function House({ fonts }: { fonts: string }) {
       const nav = box(root.current?.querySelector("nav") ?? null);
       engine.current?.frameTo(
         cards.current.map((el) => (el ? { right: el.offsetLeft + el.offsetWidth, top: el.offsetTop } : { right: 0, top: 0 })),
-        nav && innerWidth >= 1024 ? nav.left : innerWidth,
+        nav && innerWidth >= 1024 && nav.width < 300 ? nav.left : innerWidth,
       );
     };
     const watch = new ResizeObserver(measure);
     cards.current.forEach((el) => el && watch.observe(el));
+    const nav = root.current?.querySelector("nav");
+    if (nav) watch.observe(nav);
     const stop = startLoop((dt, t) => {
       const at = tl.update(dt) * LAST,
         n = Math.round(at);
@@ -139,9 +150,7 @@ export default function House({ fonts }: { fonts: string }) {
   }, []);
 
   const copy = async () => {
-    if (!(await copyText(PERSON.email))) return;
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    if (await copyText(PERSON.email)) setCopied(true);
   };
   const toggleSound = () => {
     sound.current?.setOn(!loud);
@@ -152,7 +161,7 @@ export default function House({ fonts }: { fonts: string }) {
     <div ref={root} data-variant="29" className={`${s.root} ${fonts}`} data-ready={ready || undefined} data-flat={flat || undefined}>
       <div className={s.track} aria-hidden="true" />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-      <main className={s.stage}>
+      <main className={s.stage} inert={sheet >= 0}>
         {STOPS.map((stop, i) => (
           <section
             key={stop.id}
@@ -193,7 +202,7 @@ export default function House({ fonts }: { fonts: string }) {
           </section>
         ))}
       </main>
-      <Directory now={now} open={menu} setOpen={setMenu} go={go} />
+      <Directory now={now} open={menu} setOpen={setMenu} go={go} behind={sheet >= 0} />
       <button type="button" className={s.sound} aria-pressed={loud} onClick={toggleSound}>
         {loud ? "Sound on" : "Sound off"}
       </button>

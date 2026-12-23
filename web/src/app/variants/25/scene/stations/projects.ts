@@ -99,7 +99,7 @@ export const projects: Builder = ({ kit, sfx, go }) => {
   return {
     group: g,
     sky: "#ffb3d2",
-    cam: { at: [-0.9, 1.4, -1], az: -0.26, el: 0.16, w: 26.5, h: 15 },
+    cam: { at: [1.5, 1.9, -1], az: -0.26, el: 0.16, w: 22.6, h: 14 },
     phone: { at: [2.6, 2.1, -1], az: -0.14, w: 19.6, h: 13 },
     sun: { from: [-14, 22, 18], power: 3.2, ambient: 0.62, color: "#fff3df" },
     act: () => {
@@ -331,7 +331,7 @@ export const fieldops: Builder = ({ kit, sfx, step, reduced }) => {
     group: g,
     sky: "#c9efc9",
     cam: { at: [-0.2, 4, -0.6], az: 0.12, el: 0.15, w: 22.2, h: 11.6 },
-    phone: { at: [-0.7, 4, -0.6], az: 0.1, w: 20, h: 11 },
+    phone: { at: [-0.2, 4, -0.6], az: 0.1, w: 23.6, h: 11 },
     sun: { from: [-9, 22, 20], power: 3.1, ambient: 0.55 },
     act,
     picks: [msg, agent, orm, old, web, mob].map((obj) => ({ obj, tap: act })),

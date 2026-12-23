@@ -91,7 +91,7 @@ export const skills: Builder = (k) => {
 
 export const education: Builder = (k) => {
   const { slab, text, sign, plain, edgeOf } = k.look;
-  k.floor(19, 17, "#ff8d6f", -3);
+  k.floor(19, 17, "#ffd866", -3);
   const years = ["2023", "2024", "2025", "2026", "2027"],
     rise = 1.25,
     deep = 2.5,
@@ -153,15 +153,15 @@ export const education: Builder = (k) => {
       const up = hop(r, 1.7, 2.9);
       hat.position.y = step(4).y + 0.1 + up * 3.4;
       hat.rotation.set(0.12 + up * 0.4, 0.35 + ease(r, 1.7, 2.9) * Math.PI * 2, 0);
-      tassel.rotation.z = 0.12 * Math.sin(t * 2) + up * 0.6;
+      tassel.rotation.z = (k.reduced ? 0 : 0.12 * Math.sin(t * 2)) + up * 0.6;
     },
     probe: () => [hat.position.y],
   };
 };
 
 export const contact: Builder = (k) => {
-  const { slab, text, extrude, plain, sign } = k.look;
-  k.floor(17, 12, "#ffd45c");
+  const { slab, text, extrude, plain, edgeOf, sign } = k.look;
+  k.floor(17, 12, "#ff9c80");
   /* envelope */
   const W = 10.4,
     H = 6;
@@ -175,7 +175,7 @@ export const contact: Builder = (k) => {
   flapShape.closePath();
   const flapGeo = extrude(flapShape, 0.2);
   k.look.own.push(flapGeo);
-  const flap = new THREE.Mesh(flapGeo, [plain(C.tomato), plain("#bf2a12")]);
+  const flap = new THREE.Mesh(flapGeo, [plain(C.sun), plain(edgeOf(C.sun))]);
   flap.castShadow = flap.receiveShadow = true;
   const hinge = new THREE.Group();
   hinge.position.set(0, H / 2 - 0.05, 0);
@@ -239,7 +239,7 @@ export const contact: Builder = (k) => {
       hinge.rotation.x = Math.PI * (1 - ease(r, 0.1, 0.9)) * 0.98;
       up = pop(r, 0.7, 1.7);
       letter.position.y = 3.2 + up * 3.55 + (k.reduced ? 0 : 0.07 * Math.sin(t * 1.5) * up);
-      letter.rotation.z = 0.03 * Math.sin(t * 0.9) * up;
+      letter.rotation.z = k.reduced ? 0 : 0.03 * Math.sin(t * 0.9) * up;
     },
     probe: () => [up],
   };

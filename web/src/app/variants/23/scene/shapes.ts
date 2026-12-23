@@ -2,7 +2,7 @@
 import { clamp, lerp } from "../../_shared/kit";
 import { SKILLS } from "../../_shared/content";
 import { LEAD_Y, Pen, SPACING, ease, leadIn, leadOut, spring, through, type Drawing, type P } from "./pen";
-import { word } from "./letters";
+import { block, word } from "./letters";
 
 export type Move = { x?: number; y?: number; z?: number; s?: number; sy?: number; rx?: number; ry?: number; rz?: number; m?: number };
 /** A loose ball: the point on an i, the hole of a map pin. */
@@ -54,6 +54,29 @@ const wordShape = (text: string, size: number, y: number, h: number, yaw: number
   };
 };
 
+/** A word in bent tube capitals, each letter a part that can jump. */
+const blockShape = (text: string, size: number, y: number): Shape => {
+  const b = block(text, size);
+  return {
+    r: 0.3, soft: 0.14, samples: 1900, takes: 2.6, wide: true, yaw: -0.24, tilt: 0.2, w: b.width + 3, h: 8.2, y: 0,
+    draw: (pen) => {
+      const first = b.letters[0].path[0];
+      pen.line([-SPACING / 2, LEAD_Y]).curve([-19, LEAD_Y], [first[0] - 2.6, LEAD_Y + 0.4], [first[0] - 0.7, y - 0.35], [first[0], y + 0.3]);
+      b.letters.forEach((q, i) => pen.part(`letter${i}`, [q.mid, y, 0]).line(...q.path.map(([a, c, z]): P => [a, c + y, z])));
+      const last = b.letters[b.letters.length - 1].path.at(-1)!;
+      pen.part("").curve([last[0] + 1.6, y - 0.6, -0.4], [last[0] + 3.6, LEAD_Y]);
+      leadOut(pen);
+    },
+    move: ({ run, set }) => b.letters.forEach((_, i) => {
+      const f = step(run, i * 0.07, i * 0.07 + 0.45), up = f < 0.7 ? Math.sin((f / 0.7) * Math.PI) : Math.sin(((f - 0.7) / 0.3) * Math.PI) * 0.22;
+      set(`letter${i}`, { y: up * 2.1, sy: 1 + Math.sin(f * Math.PI * 4) * 0.12 * (1 - f), rz: Math.sin(f * Math.PI * 2) * (i % 2 ? 0.16 : -0.16) });
+    }),
+  };
+};
+
+/** A telephone receiver, all the way round and back to its spine. */
+const HANDSET: P[] = through([[-0.3, -0.62], [-0.85, 0], [-1.12, 0.62], [-0.92, 1.02], [-0.58, 0.98], [-0.3, 0.42], [-0.48, 0.1], [0.08, -0.46], [0.42, -0.26], [1.0, -0.52], [1.05, -0.88], [0.62, -1.1], [0.05, -0.92], [-0.3, -0.62]], 8);
+
 /* a knot that nobody documented, and the same line once it is understood */
 const TANGLE = through(
   [[-0.9, -1.2], [-1.6, 0.2], [0.9, 1.7], [0.6, -0.1], [-1.9, 1.3], [-0.3, 2.5], [1.2, 0.8], [-0.9, 0.1], [-1.3, 2.1], [0.7, 2.2], [-0.1, 0.4], [-1.9, 0.6], [0.2, 1.5], [1.1, 1.9], [-0.6, 1.1], [-1.2, -0.3], [-1.5, -1.5]], 12);
@@ -94,19 +117,19 @@ export const SHAPES: Shape[] = [
 
   /* Akin: pin, bell and ticket come out of a phone */
   {
-    r: 0.21, takes: 4.2, w: 12, h: 8.8, y: 0.05, dots: [[-2.7, 0.75, 0.5]], yaw: 0.34, tilt: 0.1, samples: 1500, soft: 0.2,
+    r: 0.21, takes: 4.2, w: 12, h: 9, y: 0.15, dots: [[-2.7, 0.85, 0.42], [3.4, 4.55, 0.3]], yaw: 0.34, tilt: 0.1, samples: 1600, soft: 0.16,
     draw: (pen) => {
       leadIn(pen);
-      pen.curve([-6.6, LEAD_Y], [-4.9, -3.7], [-4.2, -3.5]).label("Sign in", -1.7, 0.7);
-      pen.box(-4.8, -3.4, -0.6, 3.9, 0.6, -0.55, -0.45).box(-4.8, -3.4, -0.6, 3.9, 0.6, 0.5);
+      pen.curve([-6.6, LEAD_Y], [-4.9, -3.7], [-4.2, -3.5]);
+      pen.box(-4.8, -3.4, -0.6, 3.9, 0.6, -0.55, -0.45).label("Sign in", 1.5, 6.5).box(-4.8, -3.4, -0.6, 3.9, 0.6, 0.5);
       pen.line([-3.2, -3.4, 0.5]).curve([-2.7, -2.8, 0.6], [-2.7, -1.9, 0.7]);
-      pen.part("pin", [-2.7, -1.6, 0]).curve([-3.5, -0.2, 0.7], [-3.95, 0.8, 0.7], [-3.6, 1.75, 0.7], [-2.7, 2.15, 0.7], [-1.8, 1.75, 0.7], [-1.45, 0.8, 0.7], [-1.9, -0.2, 0.7], [-2.62, -1.7, 0.75]).label("Find", 0, 4.6);
+      pen.part("pin", [-2.7, -1.6, 0]).curve([-3.5, -0.2, 0.7], [-3.95, 0.8, 0.7], [-3.6, 1.75, 0.7], [-2.7, 2.15, 0.7], [-1.8, 1.75, 0.7], [-1.45, 0.8, 0.7], [-1.9, -0.2, 0.7], [-2.62, -1.7, 0.75]).label("Find", -0.08, 1.6);
       pen.part("").curve([-2, -2.35, 1], [-0.4, -2, 1], [0.6, -0.6, 0.6], [1, 0.9, 0.3]);
-      pen.part("bell", [3.2, 4, 0]).curve([1.8, 1.55], [2.35, 2.1], [2.4, 3], [2.75, 3.7], [3.3, 3.9], [3.85, 3.7], [4.2, 3], [4.25, 2.1], [4.8, 1.6]).label("Notify", 0.9, 1.5).line([3.7, 1.5], [3.65, 1.2], [3.3, 1.05], [2.95, 1.2], [2.9, 1.5], [2, 1.5]).curve([1.4, 1.1]);
-      pen.part("ticket", [3.2, -1.1, 0]);
-      pen.line([1.1, 0.4], [1.1, -0.65], [1.5, -0.8], [1.6, -1.1], [1.5, -1.4], [1.1, -1.55], [1.1, -2.6]).line([5.2, -2.6], [5.2, -1.55], [4.8, -1.4], [4.7, -1.1], [4.8, -0.8], [5.2, -0.65], [5.2, 0.4], [1.1, 0.4]).label("Ticket", 2, -1.5);
-      pen.line([2.15, 0.35, 0.1], [2.15, -2.55, 0.1]);
-      pen.part("").curve([2.6, -3.5], [4.6, LEAD_Y], [7, LEAD_Y]);
+      pen.part("bell", [3.4, 4.2, 0]).curve([1.7, 1.75], [2.2, 2.2], [2.4, 3], [2.75, 3.9], [3.4, 4.2], [4.05, 3.9], [4.4, 3], [4.6, 2.2], [5.15, 1.7]).label("Notify", -1.75, 0.95).line([4.05, 1.62], [3.95, 1.2], [3.4, 0.95], [2.85, 1.2], [2.75, 1.62], [2.1, 1.62]).curve([1.3, 1.1]);
+      pen.part("ticket", [3.2, -1.3, 0]);
+      pen.line([1.1, 0.1], [1.1, -0.85], [1.5, -1], [1.62, -1.3], [1.5, -1.6], [1.1, -1.75], [1.1, -2.8]).line([5.4, -2.8], [5.4, -1.75], [5, -1.6], [4.88, -1.3], [5, -1], [5.4, -0.85], [5.4, 0.1], [1.1, 0.1]).label("Ticket", 2.6, -1.4);
+      pen.line([2.3, 0.05, 0.1], [2.3, -2.75, 0.1]);
+      pen.part("").curve([2.8, -3.6], [4.6, LEAD_Y], [7, LEAD_Y]);
       leadOut(pen);
     },
     move: ({ run, t, set }) => {
@@ -119,35 +142,41 @@ export const SHAPES: Shape[] = [
 
   /* Tradyon: question, workflow, database, chart */
   {
-    r: 0.21, takes: 4, w: 14, h: 9.4, y: 0.1, dots: [[-5.25, 2.2, 0.36], [-4.15, 2.2, 0.36], [-3.05, 2.2, 0.36]], yaw: -0.26, tilt: 0.2, samples: 1600, soft: 0.17,
+    r: 0.21, takes: 4, w: 14.8, h: 9.4, y: 0.1, dots: [[-5.25, 2.2, 0.36], [-4.15, 2.2, 0.36], [-3.05, 2.2, 0.36]], yaw: -0.26, tilt: 0.2, samples: 1600, soft: 0.17,
     draw: (pen) => {
       leadIn(pen);
       pen.curve([-8, LEAD_Y], [-7, -3.6], [-6.7, -2.2], [-6.5, -1]);
-      pen.part("ask", [-4.1, 2, 0]).line([-5.4, 0.4], [-6.3, 0.4], [-6.3, 4], [-2, 4], [-2, 0.4], [-4.5, 0.4], [-6.4, -0.95, 0.3], [-4.6, 0.4, -0.4], [-2.6, 0.35, -0.4]).label("Question", -1.5, 4.4);
-      pen.part("").line([-2.6, 0.2, 0.2], [-2.6, -0.6, 0.2], [-1.9, -0.6, 0.2], [-1.9, 0.3, 0.2], [-1.2, 0.3, 0.2]).label("Dify workflow", -1.7, -1.9);
+      pen.part("ask", [-4.1, 2, 0]).line([-5.4, 0.4], [-6.3, 0.4], [-6.3, 4], [-2, 4], [-2, 0.4], [-4.5, 0.4], [-6.4, -0.95, 0.3], [-4.6, 0.4, -0.4], [-2.6, 0.35, -0.4]).label("Question", -1.5, 4.25);
+      pen.part("").line([-2.6, 0.2, 0.2], [-2.6, -0.6, 0.2], [-1.9, -0.6, 0.2], [-1.9, 0.3, 0.2], [-1.2, 0.3, 0.2]).label("Dify workflow", -1.9, -1.55);
       pen.part("data", [0.6, -0.7, 0]);
-      const coil: P[] = [];
-      for (let k = 0; k <= 190; k++) {
-        const a = Math.PI + (k / 190) * Math.PI * 11, u = k / 190;
-        coil.push([0.65 + Math.cos(a) * 1.3, 1.5 - u * 4.1, Math.sin(a) * -1.2]);
-      }
-      pen.line(...coil).label("BigQuery", -1.2, -1.1);
-      pen.part("").line([2.5, -2.9]);
-      const heights = [1.5, 2.9, 2.1, 5.2];
-      heights.forEach((h, i) => {
-        const x = 2.7 + i * 0.95;
-        pen.part(`bar${i}`, [x, -2.9, 0]).line([x, -2.9], [x, -2.9 + h], [x + 0.62, -2.9 + h], [x + 0.62, -2.9]);
-        if (i === 3) pen.label("Chart", -0.9, 5.8);
+      // a cylinder of four rings: up the left side, round the top, then down the right side ring by ring
+      const X = 0.65, R = 1.4, ring = (y: number, from: number, to: number) => {
+        const n = Math.round(Math.abs(to - from) * 48);
+        pen.line(...Array.from({ length: n + 1 }, (_, k): P => {
+          const a = (from + ((to - from) * k) / n) * Math.PI * 2;
+          return [X + Math.cos(a) * R, y, Math.sin(a) * 1.15];
+        }));
+      };
+      pen.line([X - R, 0.3, 0.1], [X - R, -2.6, 0], [X - R, 1.5, 0]);
+      ring(1.5, -0.5, 1);
+      [0.13, -1.23, -2.6].forEach((y) => ring(y, 0, 1));
+      pen.label("BigQuery", -R, -1.05);
+      pen.part("").line([2.7, -2.9]);
+      [2, 3.3, 4.7].forEach((h, i) => {
+        const x = 2.95 + i * 1.42;
+        pen.part(`bar${i}`, [x, -2.9, 0]).line([x, -2.9], [x, -2.9 + h]);
+        if (i === 2) pen.label("Chart", 0.43, 0.65);
+        pen.line([x + 0.86, -2.9 + h], [x + 0.86, -2.9]);
         pen.part("");
       });
-      pen.line([6.6, -2.9]).curve([7.4, -3.3], [8.4, LEAD_Y], [10, LEAD_Y]);
+      pen.line([6.95, -2.9]).curve([7.6, -3.3], [8.4, LEAD_Y], [10, LEAD_Y]);
       leadOut(pen);
     },
     move: ({ run, n, t, set }) => {
       set("ask", { s: 1 + bump(run, 0, 0.2) * 0.14, y: Math.sin(t * 1.2) * 0.05 });
       set("data", { ry: run < 1 ? ease(step(run, 0.25, 0.65)) * Math.PI * 2 : 0, sy: 1 - bump(run, 0.28, 0.62) * 0.22 });
-      for (let i = 0; i < 4; i++) {
-        const goal = n ? 0.55 + (((n * 7 + i * 5) % 11) / 11) * 0.6 : 1;
+      for (let i = 0; i < 3; i++) {
+        const goal = n ? 0.55 + (((n * 7 + i * 5) % 11) / 11) * 0.5 : 1;
         set(`bar${i}`, { sy: run < 0.6 && n ? lerp(1, 0.08, ease(run * 5)) : lerp(0.08, goal, spring(step(run, 0.6 + i * 0.07, 0.85 + i * 0.05))) });
       }
     },
@@ -157,18 +186,19 @@ export const SHAPES: Shape[] = [
   {
     r: 0.23, takes: 3.8, w: 12, h: 8.4, y: -0.3, yaw: 0.42, tilt: 0.16, samples: 1700, soft: 0.18,
     draw: (pen) => {
-      const F = 1.1, B = -1.1;
+      const F = 1.1, B = -1.1, W = 0.9;
+      // one side of the truck: load box, cab, floor
+      const side = (z: number): P[] => [[-4.9, -2, z], [-4.9, 2.7, z], [1, 2.7, z], [1, 1.5, z], [3.1, 1.5, z], [3.8, 0, z], [5.1, -0.4, z], [5.1, -2, z]];
       leadIn(pen);
       pen.curve([-7, LEAD_Y], [-5.8, -3.4], [-5, -2.3, B]);
-      pen.part("truck", [0, -3, 0]);
-      pen.line([-4.9, -2, B], [-4.9, 2.7, B], [1, 2.7, B], [1, -2, B], [-4.9, -2, B], [-4.9, -2, F], [-4.9, 2.7, F], [1, 2.7, F], [1, -2, F], [-3.7, -2, F]);
-      pen.arc(-3, -2.7, 0.85, 0.85, 0.35, -0.9, F + 0.15, F + 0.35).line([-1.6, -2, F], [2.4, -2, F]);
-      pen.arc(3.2, -2.7, 0.85, 0.85, 0.35, -0.9, F + 0.15, F + 0.35).line([4.6, -2, F], [5.1, -2, F], [5.1, -0.4, F], [3.8, 0, F], [3.1, 1.5, F], [1.3, 1.5, F]).label("Carrier", 2.2, 0.9);
-      pen.line([1.3, 1.5, B], [3.1, 1.5, B], [3.8, 0, B], [5.1, -0.4, B], [5.1, -2, B], [1.2, -2, B]);
-      pen.part("").curve([0.2, -2.05, -0.6], [-0.6, -1.7, -0.7]);
+      pen.part("truck", [0, -3, 0]).line(...side(B)).line(...side(F).slice(0, 5)).label("Carrier", -0.75, 0.62).line(...side(F).slice(5));
+      // the floor runs back over both wheels, each one a full turn that starts and ends on the floor
+      pen.line([3.3, -2, F]).arc(3.3, -2 - W, W, W, 0.25, 1.25, F, F + 0.5);
+      pen.line([1, -2, F], [1, 1.4, F], [1, 1.4, F - 0.55], [1, -2, F - 0.55], [0.2, -2, F], [-3, -2, F]).arc(-3, -2 - W, W, W, 0.25, 1.25, F, F + 0.5).line([-4.4, -2, F]);
+      pen.part("").curve([-4.3, -1.75, 0], [-3.5, -1.65, -0.7]);
       const a = -3.3, b = -0.7, c = -1.6, d = 0.65, f = 0.85, k = -0.85;
-      pen.part("parcel", [-2, -0.6, 0]).line([b, c, k], [a, c, k], [a, d, k], [b, d, k], [b, c, k], [b, c, f], [a, c, f], [a, c, k], [a, c, f], [a, d, f], [a, d, k], [a, d, f], [b, d, f]).label("Order", -1.3, 0.75).line([b, d, k], [b, d, f], [b, c, f], [b, c, k]);
-      pen.part("").curve([1, -2.4, -1.2], [3, -3.6, -1], [6.6, LEAD_Y, -0.2]).label("Track", 0.2, -0.75).line([8, LEAD_Y]);
+      pen.part("parcel", [-2, -0.6, 0]).line([a, c, k], [a, d, k], [b, d, k], [b, c, k], [a, c, k], [a, c, f], [a, d, f], [a, d, k], [a, d, f], [b, d, f]).label("Order", -1.3, -1.12).line([b, d, k], [b, d, f], [b, c, f], [b, c, k]);
+      pen.part("").curve([1, -2.4, -1.2], [3, -3.6, -1], [6.4, LEAD_Y, -0.2]).label("Track", 0, 0.68).line([8, LEAD_Y]);
       leadOut(pen);
     },
     move: ({ run, t, set }) => {
@@ -180,35 +210,38 @@ export const SHAPES: Shape[] = [
   },
 
   /* Projects */
-  { ...wordShape("Projects", 2.05, -1.6, 9.4, -0.3, 0.24, 0.265) },
+  blockShape("PROJECTS", 1.85, -2.35),
 
-  /* Field Ops: message, agent, plug. The old program is a separate, rigid block. */
+  /* Field Ops: a message, the agent, a plug, and the two new screens. The old program is a separate, rigid block. */
   {
-    r: 0.22, takes: 4.4, w: 15.4, h: 9.2, y: 0, yaw: -0.2, tilt: 0.12, samples: 1500, soft: 0.16,
+    r: 0.22, takes: 4.4, w: 14.2, h: 9.3, y: 0.05, yaw: -0.18, tilt: 0.12, samples: 1900, soft: 0.13,
     draw: (pen) => {
       leadIn(pen);
-      pen.curve([-7.2, LEAD_Y], [-6.3, -3], [-6.1, -0.6]);
-      pen.part("chat", [-5.2, 1.9, 0]).curve([-7, 0.2], [-6.9, 0.4]).line([-6.3, 0.65]).arc(-5.2, 1.9, 1.7, 1.7, 0.625, 1.58).label("WhatsApp", 0.4, 3.9);
-      pen.curve([-5.5, 0.9, 0.2], [-6.0, 1.7, 0.2], [-5.95, 2.7, 0.2], [-5.4, 2.75, 0.2], [-5.4, 2.1, 0.2], [-4.9, 1.45, 0.2], [-4.3, 1.4, 0.2], [-4.2, 0.9, 0.2], [-4.2, 0.2, 0.1]);
-      pen.part("").curve([-3.7, -0.7], [-2.8, -1], [-1.9, -0.6]);
-      const cx = -1.5, cy = 1.7, R = 1.65, star: P[] = [];
-      for (let k = 0; k <= 80; k++) {
-        const a = -Math.PI / 2 - (k / 80) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-        star.push([cx + Math.sign(c) * Math.abs(c) ** 2.7 * R, cy + Math.sign(s) * Math.abs(s) ** 2.7 * R]);
+      pen.curve([-8, LEAD_Y], [-6.3, -3.4], [-5.7, -1.6], [-5.5, 0.2]);
+      // a round speech bubble with a telephone receiver in it
+      pen.part("chat", [-4.3, 2.35, 0]).line([-5.4, 0.45], [-7, -0.25], [-6.25, 1.3]).arc(-4.3, 2.35, 1.95, 1.95, 0.58, -0.33).line(...HANDSET.map(([a, b]): P => [-4.25 + a * 1.12, 2.4 + b * 1.12, 0.35])).label("WhatsApp", 0.3, 3.15);
+      pen.part("").curve([-4.1, 0.75, 0.4], [-3.5, 0.1, 0.4], [-2.6, 0.75, 0.3], [-2.05, 0.3, 0]);
+      const cx = -2.05, cy = -1.75, R = 2, star: P[] = [];
+      for (let k = 0; k <= 100; k++) {
+        const a = Math.PI / 2 + (k / 100) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a);
+        star.push([cx + Math.sign(c) * Math.abs(c) ** 2.7 * R, cy + Math.sign(q) * Math.abs(q) ** 2.7 * R, (k / 100) * 0.3]);
       }
-      pen.part("agent", [cx, cy, 0]).line(...star).label("Gemini agent", 0, 4.4);
-      pen.part("").curve([-1.3, -1.0, 0.1], [-0.5, -1.0, 0.1], [0.1, 0, 0.1], [0.4, 1.2, 0.1]);
-      pen.part("plug", [1.5, 1.4, 0]).line([0.7, 1.4], [0.7, 2.3], [1.6, 2.3], [1.6, 1.85], [2.7, 1.85], [1.6, 1.85], [1.6, 0.95], [2.7, 0.95], [1.6, 0.95], [1.6, 0.5], [0.75, 0.5], [0.75, 1.2]).label("DBF ORM", 0.7, 1.9);
-      pen.part("").curve([0.9, 0, -0.7], [1.2, -1.4, -0.8], [2.4, -2.6, -0.4], [4.2, -3.2, 0.4], [5.1, -3.1, 0.7]);
-      pen.part("phone", [5.6, -3.2, 0]).box(4.7, -3.4, 6.5, -0.2, 0.35, 0.8).label("Web and mobile", -2.9, 1.3);
-      pen.part("").curve([6, -3.8, 0.4], [7.4, LEAD_Y], [9.6, LEAD_Y]);
+      pen.part("agent", [cx, cy, 0]).line(...star).label("Gemini agent", 0.1, -4.35);
+      pen.part("").curve([-1.6, 1, 0.5], [-0.9, 1.6, 0.3]);
+      pen.part("plug", [0.2, 1.85, 0]).line([-0.75, 1.75], [-0.75, 2.85], [0.4, 2.85], [0.4, 2.35], [1.6, 2.35], [0.4, 2.35], [0.4, 1.35], [1.6, 1.35], [0.4, 1.35], [0.4, 0.85], [-0.7, 0.85], [-0.7, 1.4]).label("DBF ORM", 0.5, 2.05);
+      pen.part("").curve([-0.3, 0.4, -0.7], [0.2, -1.2, -0.8], [0.5, -2.6, -0.3], [1.1, -3.3, 0.4]);
+      pen.part("web", [2.2, -3.3, 0]).box(0.75, -3.3, 3.85, -0.95, 0.3, 0.5, 0.7);
+      pen.part("").line([1.6, -3.4, 0.8], [4.7, -3.5, 0.6]);
+      pen.part("phone", [5.4, -3.6, 0]).box(4.65, -3.6, 6.2, -0.75, 0.38, 0.6, 0.9).label("Web and mobile", -2.8, 1.45);
+      pen.part("").curve([6.1, -3.95, 0.4], [7.4, LEAD_Y], [9.6, LEAD_Y]);
       leadOut(pen);
     },
     move: ({ run, t, set }) => {
-      set("chat", { s: 1 + bump(run, 0, 0.2) * 0.18, rz: Math.sin(t * 1.1) * 0.04 });
-      set("agent", { ry: run < 1 ? ease(step(run, 0.18, 0.5)) * Math.PI * 2 : t * 0, s: 1 + bump(run, 0.18, 0.5) * 0.25 + Math.sin(t * 2) * 0.015 });
+      set("chat", { s: 1 + bump(run, 0, 0.2) * 0.18, rz: Math.sin(t * 1.1) * 0.03 });
+      set("agent", { ry: run < 1 ? ease(step(run, 0.18, 0.5)) * Math.PI * 2 : 0, s: 1 + bump(run, 0.18, 0.5) * 0.2 + Math.sin(t * 2) * 0.015 });
       set("plug", { x: -bump(run, 0.3, 0.62) * 1.1 + Math.max(0, bump(run, 0.6, 0.7)) * 0.12 });
-      set("phone", { y: bump(run, 0.8, 1) * 0.6, rz: Math.sin(run * 50) * 0.1 * bump(run, 0.8, 1) });
+      set("web", { y: bump(run, 0.78, 0.94) * 0.5, s: 1 + bump(run, 0.78, 0.94) * 0.08 });
+      set("phone", { y: bump(run, 0.84, 1) * 0.6, rz: Math.sin(run * 50) * 0.1 * bump(run, 0.84, 1) });
     },
   },
 
@@ -248,8 +281,8 @@ export const SHAPES: Shape[] = [
       leadIn(pen);
       pen.curve([-6, LEAD_Y], [-4, -4, B], [-2.6, -3.4, B]);
       pen.part("bag", [0, -3.4, 0]);
-      pen.line([-2.7, -3.4, B], [-3.1, 1.9, B], [-1.4, 1.9, B]).curve([-1.3, 3.6, B], [0, 4.6, B], [1.3, 3.6, B], [1.4, 1.9, B]).line([3.1, 1.9, B], [2.7, -3.4, B], [-2.5, -3.4, B], [-2.7, -3.4, F], [-3.1, 1.9, F], [-3.1, 1.9, B], [-3.1, 1.9, F], [-1.4, 1.9, F]).label("Trigger", -3.1, 0.7).curve([-1.3, 3.6, F], [0, 4.6, F], [1.3, 3.6, F], [1.4, 1.9, F]).line([3.1, 1.9, F], [3.1, 1.9, B], [3.1, 1.9, F], [2.7, -3.4, F], [-2.4, -3.4, F]).label("Checkout", 2.4, 2.2);
-      pen.part("").curve([0, -3.6, F], [2, -3.8, 1], [4.4, LEAD_Y]).label("Dashboard", 1.3, 0.85).line([7, LEAD_Y]);
+      pen.line([-2.7, -3.4, B], [-3.1, 1.9, B], [-1.4, 1.9, B]).curve([-1.3, 3.6, B], [0, 4.6, B], [1.3, 3.6, B], [1.4, 1.9, B]).line([3.1, 1.9, B], [2.7, -3.4, B], [-2.5, -3.4, B], [-2.7, -3.4, F], [-3.1, 1.9, F], [-3.1, 1.9, B], [-3.1, 1.9, F], [-1.4, 1.9, F]).label("Trigger", -2.6, 0.75).curve([-1.3, 3.6, F], [0, 4.6, F], [1.3, 3.6, F], [1.4, 1.9, F]).line([3.1, 1.9, F], [3.1, 1.9, B], [3.1, 1.9, F], [2.7, -3.4, F], [-2.4, -3.4, F]).label("Checkout", 2.4, 2.2);
+      pen.part("").curve([0, -3.6, F], [2, -3.8, 1], [4.4, LEAD_Y]).label("Dashboard", 0.9, 0.72).line([7, LEAD_Y]);
       leadOut(pen);
     },
     move: ({ run, t, set }) => set("bag", { sy: 1 - bump(run, 0.1, 0.8) * 0.05 * (1 + Math.sin(run * 90)), s: 1 + bump(run, 0.7, 1) * 0.08, rz: Math.sin(t) * 0.012 }),
@@ -273,7 +306,7 @@ export const SHAPES: Shape[] = [
     r: 0.3, takes: 3.4, w: 14.6, h: 9.4, y: 0.4, yaw: -0.3, tilt: 0.34, samples: 1100, soft: 0.5,
     draw: (pen) => {
       leadIn(pen);
-      pen.curve([-7.6, LEAD_Y, 0.6], [-6.4, -3.2, 1.6], [-5, -2.4, 2]).label("Target wallet", 2.4, -1.3);
+      pen.curve([-7.6, LEAD_Y, 0.6], [-6.4, -3.2, 1.6], [-5, -2.4, 2]).label("Target wallet", 2.2, -0.7);
       pen.line(...PRICE.map(([a, b]): P => [a, b - 0.8, 2]));
       pen.curve([6.4, 1.2, 1.6], [7, -1.5, 0.8], [8.4, LEAD_Y, 0.2], [9.6, LEAD_Y]);
       leadOut(pen);
@@ -299,26 +332,26 @@ export const SHAPES: Shape[] = [
 
   /* Education: a mortarboard */
   {
-    r: 0.27, takes: 2.6, w: 11.4, h: 8.6, y: -0.7, yaw: 0.35, tilt: 0.52, samples: 1300, soft: 0.17,
+    r: 0.25, takes: 2.6, w: 13.4, h: 8.8, y: -0.4, yaw: 0.16, tilt: 0.5, samples: 1700, soft: 0.1, dots: [[0, 1.5, 0.42]],
     draw: (pen) => {
       leadIn(pen);
-      pen.curve([-6, LEAD_Y], [-3.6, -3.9], [-2.3, -2.9]);
+      pen.curve([-6, LEAD_Y], [-3.9, -3.9], [-2.6, -2.8]);
       pen.part("cap", [0, -0.6, 0]);
+      // the band that sits on the head, then the square board on top of it
       const ring: P[] = [];
       for (let k = 0; k <= 130; k++) {
         const a = Math.PI + (k / 130) * Math.PI * 7;
-        ring.push([Math.cos(a) * 2.35, -2.6 + (k / 130) * 2.1, Math.sin(a) * -2.1]);
+        ring.push([Math.cos(a) * 2.6, -2.7 + (k / 130) * 2.3, Math.sin(a) * -1.9]);
       }
-      pen.line(...ring).line([4.7, 0.6, 0], [0, 0.6, -4.2], [-4.7, 0.6, 0], [0, 0.6, 4.2], [4.7, 0.6, 0], [0.4, 0.95, 0]);
-      pen.arc(0, 1, 0.45, 0.01, 0, 1, 0, 0).line([0.3, 1.15, 0.5], [3.9, 1.05, 1.7]);
-      pen.part("tassel", [4.2, 0.9, 1.8]).curve([4.35, 0.7, 1.85], [4.4, -0.6, 1.9], [4.1, -1.4, 1.9], [3.95, -2.9, 1.9], [4.3, -3, 1.9], [4.4, -1.5, 2], [4.6, -3, 2], [4.95, -2.9, 1.9], [4.75, -1.6, 1.6]);
-      pen.part("").curve([5.4, -2.6, 0.6], [6.4, -4, 0], [8.4, LEAD_Y]);
+      pen.line(...ring).line([5, 1, 0], [0, 1, -4.1], [-5, 1, 0], [0, 1, 4.1], [5, 1, 0], [0.1, 1.35, 0], [5.15, 1.4, 0.3]);
+      pen.part("tassel", [5.15, 1.4, 0.3]).line([5.2, -0.9, 0.4]).line([4.75, -1.3, 0.4], [4.6, -2.9, 0.4], [4.85, -2.9, 0.5], [5, -1.4, 0.6], [5.2, -3, 0.6], [5.4, -1.4, 0.6], [5.55, -2.9, 0.5], [5.8, -2.9, 0.4], [5.65, -1.3, 0.3]);
+      pen.part("").curve([6.4, -1.6, 0], [7, -3.4, 0], [8.8, LEAD_Y]);
       leadOut(pen);
     },
     move: ({ run, t, set }) => {
       const up = run < 1 ? Math.sin(ease(run) * Math.PI) : 0;
       set("cap", { y: up * 2.4, rz: run < 1 ? -ease(run) * Math.PI * 2 : 0 });
-      set("tassel", { rz: Math.sin(t * 2.2) * 0.12 + up * Math.sin(run * 24) * 0.8, y: up * 2.2 });
+      set("tassel", { rz: Math.sin(t * 2.2) * 0.1 + up * Math.sin(run * 24) * 0.8, y: up * 2.2 });
     },
   },
 

@@ -4,7 +4,7 @@ import { SKILLS } from "../../_shared/content";
 import { damp } from "../../_shared/kit";
 import { C, hump, type Stage, type Workshop } from "../build";
 
-const GROUP_COLOR = ["#ff5a1f", "#2450e0", "#12936a", "#7a55e0", "#e23f6d"];
+const GROUP_COLOR = ["#ff5a1f", "#2450e0", "#12936a", "#7a55e0", "#c22a58"];
 const CW = 3.05,
   CH = 1.16,
   ROWS = 8;
@@ -91,10 +91,10 @@ export function skillsStage(w: Workshop, onPick: (name: string) => void, phone: 
   });
   const parts = items.map((it) => {
     const long = it.name.length > 17;
-    const wide = long ? 2.75 : Math.min(2.75, Math.max(1.5, (it.gi === 4 ? 1.15 : 0.75) + it.name.length * 0.165));
+    const wide = long ? 2.75 : Math.min(2.75, Math.max(1.5, (it.gi === 4 ? 1.15 : 0.75) + it.name.length * 0.18));
     const o = part(w, it.gi, wide, it.i);
     const text = long ? it.name.replace(" reverse", "\nreverse") : it.name;
-    const t = w.words(text, long ? 0.25 : 0.32, it.gi === 3 || it.gi === 0 ? C.ink : "#fff", 700);
+    const t = w.words(text, long ? (it.gi === 4 ? 0.28 : 0.25) : 0.36, it.gi === 3 || it.gi === 0 ? C.ink : "#fff", 700);
     t.position.set(it.gi === 4 && !long ? 0.32 : 0.03, 0, 0.21);
     o.add(t);
     const holder = w.group(o);
@@ -113,7 +113,7 @@ export function skillsStage(w: Workshop, onPick: (name: string) => void, phone: 
   const heads = SKILLS.map((s) => {
     const h = w.words(s.title, s.title.length > 14 ? 0.37 : 0.44, C.ink, 800);
     h.rotation.x = -Math.PI / 2;
-        h.position.copy(spot(HEAD[s.id], 0.14));
+    h.position.copy(spot(HEAD[s.id], 0.14));
     g.add(h);
     return h;
   });
@@ -128,6 +128,7 @@ export function skillsStage(w: Workshop, onPick: (name: string) => void, phone: 
     pitch: 1.28,
     pitchPhone: 1.16,
     beats: [2.6],
+    playsOnArrival: true,
     picks: parts.map((p) => p.holder),
     press: (o) => {
       const p = parts.find((q) => q.holder === o);

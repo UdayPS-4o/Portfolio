@@ -80,7 +80,7 @@ export function copytrading(ctx: Ctx, root: THREE.Group, stop: number): Part {
   const tags = NAMES.map((n, i) => {
     const s = sign(ctx, n, { h: 0.44, bg: INK, fg: CREAM });
     s.rotation.x = -0.5;
-    s.position.set(...([[-4.6, 0.06, 3.75], [-1.55, 0.06, 3.75], [3.3, 0.06, 3.85], [1.45, 1.95, 0.7]] as [number, number, number][])[i]);
+    s.position.set(...([[-4.2, 0.06, 3.75], [-1.55, 0.06, 3.75], [3.3, 0.06, 3.85], [1.45, 1.95, 0.7]] as [number, number, number][])[i]);
     root.add(s);
     return s;
   });

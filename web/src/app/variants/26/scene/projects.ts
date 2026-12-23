@@ -1,7 +1,7 @@
 /* The blue glass board: five systems, each running the way it really works. */
 import * as THREE from "three";
 import { clamp, lerp, rng, smooth, span } from "../../_shared/kit";
-import { PAL, drawnMany, panel, stroke, type Paint } from "./lib";
+import { PAL, drawnMany, panel, poly, stroke, type Paint } from "./lib";
 import { Stage, ease } from "./stage";
 import { lettering, onFace, speech } from "./work";
 
@@ -12,7 +12,7 @@ const M = new THREE.Matrix4(),
   S = new THREE.Vector3();
 
 export function projects(s: Stage) {
-  lettering(s, "PROJECTS", 5.4, 1.5, [PAL.yellow]);
+  lettering(s, "PROJECTS", 5.4, 1.5, [PAL.yellow], s.ctx.upright ? 1.7 : 1.15);
   // a construction drawing under the letters
   s.ink([[-11, 1.8], [0, 1.8], [11, 1.8]], PAL.white, 0.1, false, 0.1);
   s.ink([[-11, 1.3], [-11, 2.3]], PAL.white, 0.1, false, 0.1);
@@ -53,10 +53,11 @@ export function fieldops(s: Stage) {
   });
   /* the original data files: a cabinet that is read and written in place */
   const cab = s.part(
-    s.geo().box(3.5, 6.6, 0.3, PAL.steel, 0, 0, -1.35, 0.08).box(0.25, 6.6, 2.9, PAL.steel, -1.65, 0, 0, 0.08).box(0.25, 6.6, 2.9, PAL.steel, 1.65, 0, 0, 0.08).box(3.5, 0.25, 2.9, PAL.grey, 0, 6.4, 0, 0.08).box(3.5, 0.2, 2.9, PAL.steel, 0, 0, 0, 0.05),
-    { x: -2.7, z: -3.4, ry: 0.12, delay: 0.2, r: 2.7, label: "DBF files", lz: 2.6, lx: 0 },
+    s.geo().box(3.5, 6.6, 0.3, PAL.steel, 0, 0, -1.35, 0.08).box(0.25, 6.6, 2.9, PAL.steel, -1.65, 0, 0, 0.08).box(0.25, 6.6, 2.9, PAL.steel, 1.65, 0, 0, 0.08).box(3.5, 0.25, 2.9, PAL.grey, 0, 6.4, 0, 0.08).box(3.5, 0.2, 2.9, PAL.steel, 0, 0, 0, 0.05).box(3.3, 1.1, 0.4, PAL.ink, 0, 6.65, 0.8, 0.14),
+    { x: -2.7, z: -3.4, ry: 0.12, delay: 0.2, r: 2.7 },
     true,
   );
+  onFace(s, cab, "DBF files", 0.86, 0, 7.21, 1.02, PAL.white);
   const drawers = ["Orders", "Stock", "Invoices"].map((n, i) => {
     const g = s
       .geo()
@@ -84,7 +85,7 @@ export function fieldops(s: Stage) {
       .box(1.1, 0.3, 0.2, "#cbbf9f", 3.2, 3.1, 0.88, 0.04)
       .box(1.1, 0.3, 0.2, "#cbbf9f", 3.2, 2.6, 0.88, 0.04)
       .box(0.3, 0.3, 0.2, PAL.green, 3.2, 1.7, 0.88, 0.08),
-    { x: 3, z: 5, ry: -0.16, delay: 0.3, r: 2.9, label: "Desktop ERP", lz: 1.9, lx: 1 },
+    { x: 3, z: 6, ry: -0.16, delay: 0.3, r: 2.9, label: "Desktop ERP", lz: 1.9, lx: 1 },
     true,
   );
   let rows = 3;
@@ -110,7 +111,7 @@ export function fieldops(s: Stage) {
   pc.body.add(crt);
   const web = s.part(
     s.geo().box(4.6, 3.1, 0.35, PAL.white, 0, 0.3, 0, 0.16).box(5.2, 0.3, 1.7, PAL.grey, 0, 0, 0.6, 0.1).box(1.5, 2.9, 0.34, PAL.ink, 3.4, 0, 0.9, 0.2),
-    { x: 3.3, z: -5.2, ry: -0.18, delay: 0.4, r: 3, label: "Web and mobile", lz: 2, lx: 0.6 },
+    { x: 3.5, z: -6, ry: -0.18, delay: 0.4, r: 3, label: "Web and mobile", lz: 2.5, lx: 0.6 },
     true,
   );
   const site = panel(4.15, 2.65, 64, dos(true)),
@@ -182,7 +183,7 @@ export function ehr(s: Stage) {
     clear = ["{", "patient", "slot", "time", "}"];
   const tiles = raw.map((r, i) => {
     const p = s.part(s.geo().box(1.75, 1.75, 1.75, i % 2 ? PAL.orange : PAL.yellow, 0, -0.875, 0, 0.18), {
-      x: -5.3 + i * 2, z: 4.4, lay: "grow", delay: 0.1 + i * 0.06, r: 1.1,
+      x: -5.3 + i * 2, z: 5.2, lay: "grow", delay: 0.1 + i * 0.06, r: 1.1,
     }, true);
     const cube = p.body.children[0];
     cube.position.y = 0.95;
@@ -207,11 +208,11 @@ export function ehr(s: Stage) {
     cube.add(a, a2, b, b2);
     return { p, cube };
   });
-  s.word("Decode", 0.95, -1.3, 6.5, PAL.yellow);
+  s.word("Decode", 0.95, -1.3, 7.3, PAL.yellow);
   /* the wrapper: a padlock that opens for a signed-in call */
   const lock = s.part(
     s.geo().box(3.5, 2.9, 1.5, PAL.red, 0, 0, 0, 0.35).cyl(0.42, 0.42, 0.2, PAL.ink, 0, 1.6, 0.8, 20, Math.PI / 2).box(0.3, 0.9, 0.16, PAL.ink, 0, 0.7, 0.75, 0.06),
-    { x: -0.5, z: -1.2, ry: 0.1, delay: 0.25, r: 2.2, label: "API wrapper", lz: 1.6 },
+    { x: -0.7, z: -1.5, ry: 0.1, delay: 0.25, r: 2.2, label: "API wrapper", lz: 1.7 },
     true,
   );
   const bow = new THREE.CatmullRomCurve3([[-1, 0], [-1, 1.2], [-0.72, 1.95], [0, 2.25], [0.72, 1.95], [1, 1.2], [1, 0.9]].map(([x, y]) => new THREE.Vector3(x, y, 0))),
@@ -226,7 +227,7 @@ export function ehr(s: Stage) {
       .box(6.4, 1.4, 0.7, PAL.green, 0, 5.25, 0, 0.2)
       .cyl(0.18, 0.18, 0.9, PAL.ink, -1.8, 6.2, 0, 14)
       .cyl(0.18, 0.18, 0.9, PAL.ink, 1.8, 6.2, 0, 14),
-    { x: 4.6, z: -2.8, ry: -0.2, delay: 0.35, r: 2.8, label: "Appointments", lz: 1.4 },
+    { x: 4.7, z: -2.8, ry: -0.2, delay: 0.35, r: 2.8, label: "Appointments", lz: 1.7, lx: 0.3 },
     true,
   );
   onFace(s, cal, "Schedule", 1.05, 0, 5.95, 0.37, PAL.white);
@@ -349,21 +350,56 @@ export function checkout(s: Stage) {
   for (const [x, y] of [[-1.7, 1.2], [1.5, 1.2]]) bar([x, y, -0.8], [x, y, 0.8]);
   for (const x of [-2, 2]) bar([x, 3, -1], [x, 3, 1], 0.14, PAL.red);
   const cart = s.part(w, { x: -4.4, z: 4.2, ry: 0.4, delay: 0.2, r: 2.4, label: "Checkout", lz: 2.3 }, true);
-  s.part(s.geo().text("<2s", 3.9, 1.1, PAL.orange), { x: 4.4, z: -6.8, ry: -0.1, delay: 0.35, r: 2.5 }, true);
+  /* the orders dashboard, as the longest receipt in the shop */
+  const edge: [number, number][] = [];
+  for (let i = 0; i <= 12; i++) edge.push([-2.7 + i * 0.45, i % 2 ? 0 : 0.32]);
+  for (let i = 12; i >= 0; i--) edge.push([-2.7 + i * 0.45, i % 2 ? 6.6 : 6.28]);
+  const bill = s.part(s.geo().slab(poly(edge), 0.34, PAL.white, 0, 0, 0, 0.05), { x: 4.4, z: -6.4, ry: -0.12, delay: 0.35, r: 2.8, label: "Dashboard", lz: 1.3 }, true);
+  let sold = 0;
+  const print: Paint = (c, w, h) => {
+    const { hand, text } = s.ctx.fonts;
+    c.textAlign = "left";
+    c.fillStyle = PAL.ink;
+    c.font = `400 ${h * 0.15}px ${hand}`;
+    c.fillText("Orders", w * 0.04, h * 0.15);
+    c.font = `700 ${h * 0.32}px ${text}`;
+    c.fillStyle = sold ? "#0c8a4e" : PAL.steel;
+    c.fillText(String(sold), w * 0.03, h * 0.47);
+    stroke(c, [[w * 0.04, h * 0.56], [w * 0.5, h * 0.555], [w * 0.96, h * 0.56]], PAL.steel, h * 0.012);
+    c.fillStyle = PAL.ink;
+    c.font = `400 ${h * 0.13}px ${hand}`;
+    c.fillText("Each one", w * 0.04, h * 0.72);
+    c.fillStyle = PAL.red;
+    c.font = `700 ${h * 0.21}px ${text}`;
+    c.fillText("<2s", w * 0.04, h * 0.94);
+    for (let i = 0; i < 22; i++) {
+      c.fillStyle = PAL.ink;
+      c.fillRect(w * (0.52 + i * 0.021), h * 0.76, w * (i % 3 ? 0.006 : 0.013), h * 0.18);
+    }
+  };
+  const paper = panel(4.7, 5.4, 80, print);
+  paper.position.set(0, 3.3, 0.19);
+  bill.body.add(paper);
+  const count = (n: number) => {
+    if (n === sold) return;
+    sold = n;
+    paper.repaint(print);
+  };
   /* 500 orders, all at once */
   const N = 500,
     CX = 20,
+    GX = 3.9,
     trays = drawnMany(s.geo().put(new THREE.BoxGeometry(0.34, 0.12, 0.34), PAL.white, 0, 0.06, 0).build(), s.mats, N),
     goods = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshStandardMaterial({ roughness: 0.5 }), N);
   goods.castShadow = true;
   goods.frustumCulled = false;
   s.group.add(trays.group, goods);
   trays.line.visible = false;
-  trays.group.position.set(4.3, 0.02, 1);
-  s.word("500 at once", 1, 4.1, 7.7, PAL.yellow, 0.4);
+  trays.group.position.set(GX, 0.02, 1.4);
+  s.word("500 at once", 1.05, 3.9, 7.7, PAL.yellow, 0.4);
   const r = rng(3),
     way = Array.from({ length: N }, () => ({ d: r() * 0.35, h: 3 + r() * 3.5, x: (r() - 0.5) * 5, y: 1 + r() * 3, s: (r() - 0.5) * 3 })),
-    wait = new THREE.Color("#5f8fee"),
+    wait = new THREE.Color("#a9c8ff"),
     done = new THREE.Color(PAL.green),
     hues = [PAL.red, PAL.yellow, PAL.pink, PAL.white, PAL.orange].map((c) => new THREE.Color(c));
   for (let i = 0; i < N; i++) goods.setColorAt(i, hues[i % 5]);
@@ -376,11 +412,11 @@ export function checkout(s: Stage) {
     const base = clamp((s.age - 0.6) * 1.6);
     for (let i = 0; i < N; i++) {
       const q = way[i],
-        gx = 4.3 + ((i % CX) - (CX - 1) / 2) * 0.43,
-        gz = 1 + (Math.floor(i / CX) - 12) * 0.46,
+        gx = GX + ((i % CX) - (CX - 1) / 2) * 0.43,
+        gz = 1.4 + (Math.floor(i / CX) - 12) * 0.42,
         k = clamp((drop.k - q.d) / 0.62),
         land = drop.k >= 1 ? 1 : k;
-      M.compose(P.set(gx - 4.3, 0, gz - 1), Q.identity(), S.setScalar(Math.max(0.001, clamp(base * 2 - i / N))));
+      M.compose(P.set(gx - GX, 0, gz - 1.4), Q.identity(), S.setScalar(Math.max(0.001, clamp(base * 2 - i / N))));
       trays.body.setMatrixAt(i, M);
       trays.body.setColorAt(i, land >= 1 && drop.k > 0 ? done : wait);
       from.set(-3.8 + q.x * 0.7, q.y, -3 + q.x * 0.1);
@@ -408,12 +444,16 @@ export function checkout(s: Stage) {
       s.ctx.onStep(2);
       cart.bump(1.5);
     });
-    s.tween(1.9, (k) => (drop.k = k), 1.2, ease.line); // under two seconds, like the real thing
+    count(0);
+    s.tween(1.9, (k) => ((drop.k = k), count(Math.round((N / 10) * clamp((k - 0.4) / 0.6)) * 10)), 1.2, ease.line); // under two seconds, like the real thing
     s.after(3.1, () => {
       s.ctx.onStep(3);
       s.ctx.sfx("ok");
     });
-    s.after(4.6, () => s.ctx.onStep(4));
+    s.after(4.2, () => {
+      s.ctx.onStep(4);
+      bill.bump(1.2);
+    });
     s.tween(0.5, (k) => (drop.lift = 1 - k), 6);
   };
   shop.o.onTap = cart.o.onTap = () => s.act();
@@ -437,7 +477,7 @@ export function ticketing(s: Stage) {
   const key = s.solid(s.geo().box(1.7, 0.6, 2, PAL.red, 0, 0, 0, 0.2), true);
   key.position.set(1.05, 0.95, 0);
   ctl.body.add(key);
-  onFace(s, ctl, "Go", 0.95, 1.05, 1.57, 0, PAL.white).rotation.x = -Math.PI / 2;
+  onFace(s, ctl, "Start", 0.72, 1.05, 1.57, 0, PAL.white).rotation.x = -Math.PI / 2;
   /* fifty browser windows */
   const wg = s
     .geo()
@@ -491,7 +531,7 @@ export function ticketing(s: Stage) {
       c.fill();
     }
     c.fillStyle = PAL.green;
-    c.font = `400 ${h * 0.24}px ${s.ctx.fonts.hand}`;
+    c.font = `700 ${h * 0.22}px ${s.ctx.fonts.text}`;
     c.fillText(String(seats), w * 0.045, h * 0.74);
   };
   const screen = panel(8.5, 3.9, 64, paint);
@@ -520,7 +560,7 @@ export function ticketing(s: Stage) {
         w = st.go > 0 && st.go < 1 ? Math.sin(clamp(st.go * 2.2 - (x * 0.05 + (NZ - z) * 0.09)) * Math.PI) : 0;
       hop[i] = w;
       P.set((x - 4.5) * 1.52, hop[i] * 1.1, (z - 2) * 1.85);
-      Q.setFromEuler(E.set((-Math.PI / 2) * (1 - k) + w * 0.25, 0, 0));
+      Q.setFromEuler(E.set((-Math.PI / 2) * (1 - k) - w * 0.2, 0, 0));
       M.compose(P, Q, S.set(1, 1, Math.max(0.03, k)));
       wins.body.setMatrixAt(i, M);
       mix.copy(cQueue).lerp(cRun, clamp(w * 1.4)).lerp(cSeat, seat[i]);
@@ -584,7 +624,7 @@ export function ticketing(s: Stage) {
 
 /* --------------------------------------------------------- copy trading --- */
 export function copytrading(s: Stage) {
-  const chain = s.part(null, { x: 0, z: -5.2, lay: "grow", r: 2.4, fixed: true });
+  const chain = s.part(null, { x: 0.9, z: -5.2, lay: "grow", r: 2.4, fixed: true });
   const NB = 7,
     GAP = 4.6,
     blocks = Array.from({ length: NB }, (_, i) => {
@@ -601,7 +641,7 @@ export function copytrading(s: Stage) {
       .box(w * 1.02, w * 0.3, w * 0.38, flap, 0, w * 0.46, 0, w * 0.08)
       .box(w * 0.36, w * 0.24, w * 0.44, PAL.yellow, w * 0.36, w * 0.24, 0, w * 0.06)
       .box(w * 0.62, w * 0.3, w * 0.05, PAL.green, -w * 0.08, w * 0.62, -w * 0.05, 0.03);
-  const target = s.part(wallet(4, PAL.red, "#b81f2b"), { x: -5.2, z: 5, ry: 0.25, r: 2.6, label: "Target wallet", lz: 1.7, delay: 0.2 }, true);
+  const target = s.part(wallet(4, PAL.red, "#b81f2b"), { x: -5, z: 5.8, ry: 0.25, r: 2.6, label: "Target wallet", lz: 1.7, delay: 0.2 }, true);
   const decode = s.part(
     s
       .geo()
@@ -609,13 +649,13 @@ export function copytrading(s: Stage) {
       .box(0.5, 2.7, 2, PAL.orange, -1.1, 0.3, 0, 0.14)
       .box(0.5, 2.7, 2, PAL.orange, 1.1, 0.3, 0, 0.14)
       .box(2.7, 0.6, 2, PAL.orange, 0, 2.7, 0, 0.16),
-    { x: -0.2, z: 4.6, ry: 0.1, delay: 0.3, r: 1.9, label: "Decode", lz: 1.8 },
+    { x: -0.4, z: 6, ry: 0.1, delay: 0.3, r: 1.9, label: "Decode", lz: 1.8 },
     true,
   );
   const sizes = [2.9, 2.2, 1.6],
     copies = sizes.map((w, i) =>
       s.part(wallet(w, [PAL.blue, PAL.green, PAL.pink][i], ["#1746ad", "#0d7a45", "#e0698d"][i]), {
-        x: [5.9, 6, 3.1][i], z: [2.4, 5.4, 7.2][i], ry: -0.2, delay: 0.35 + i * 0.08, r: w * 0.72, label: i === 1 ? "Copiers" : undefined, lz: 1.5,
+        x: [4.9, 5.7, 3.3][i], z: [2.9, 6, 8.3][i], ry: -0.2, delay: 0.35 + i * 0.08, r: w * 0.72, label: i === 1 ? "Copiers" : undefined, lz: 1.5, lx: -0.3,
       }, true),
     );
   const coin = (r: number) => s.solid(s.geo().cyl(r, r, 0.24, PAL.yellow, 0, -0.12, 0, 26, Math.PI / 2).cyl(r * 0.62, r * 0.62, 0.32, PAL.orange, 0, 0, 0, 22, Math.PI / 2), true);
@@ -625,10 +665,10 @@ export function copytrading(s: Stage) {
     m.visible = false;
     s.group.add(m);
   }
-  s.word("this block", 0.95, -2.1, -2.5, PAL.white);
-  s.word("next, +1", 0.95, 2.6, -2.5, PAL.yellow);
+  s.word("this block", 1.05, -1.2, -2.3, PAL.white);
+  s.word("next, +1", 1.05, 3.5, -2.3, PAL.yellow);
   const l0 = s.link(target, decode, 0.3, PAL.orange, 0.18, 2.6, 1.9),
-    fan = copies.map((p, i) => s.link(decode, p, 0.7 + i * 0.75, [PAL.sky, PAL.mint, PAL.pink][i], 0.14, 1.8, 1.7));
+    fan = copies.map((p, i) => s.link(decode, p, [0.7, 0.3, -0.5][i], [PAL.sky, PAL.mint, PAL.pink][i], 0.14, 1.8, 1.7));
   const shift = { k: 0 },
     from = new THREE.Vector3(),
     lit = { a: 0, b: 0 };
@@ -661,14 +701,14 @@ export function copytrading(s: Stage) {
     lit.a = lit.b = 0;
     s.ctx.onStep(0);
     target.bump(1.6);
-    toss(big, () => P.set(target.x, 2.6, target.z), -2.3, -5.2, 3.2, 0.9, 0.35, () => {
+    toss(big, () => P.set(target.x, 2.6, target.z), -1.4, -5.2, 3.2, 0.9, 0.35, () => {
       s.ctx.sfx("thud");
       s.tween(0.5, (k) => (lit.a = Math.sin(k * Math.PI)));
     });
     s.send(l0, 0.8, 0.6, undefined, () => s.ctx.onStep(1));
     fan.forEach((l, i) => s.send(l, 0.6, 1.9 + i * 0.1, undefined, () => i === 0 && s.ctx.onStep(2)));
     copies.forEach((p, i) =>
-      toss(small[i], () => P.set(p.x, sizes[i] * 0.9, p.z), 2.3, -5.2, 3.4, 0.8, 3 + i * 0.12, () => {
+      toss(small[i], () => P.set(p.x, sizes[i] * 0.9, p.z), 3.2, -5.2, 3.4, 0.8, 3 + i * 0.12, () => {
         s.ctx.sfx("pop");
         if (i === 2) {
           s.ctx.onStep(3);

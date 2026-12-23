@@ -46,7 +46,8 @@ export default function Impossible({ fonts }: { fonts: string }) {
     copyT = useRef(0),
     openAt = useRef(-1),
     menuBtn = useRef<HTMLButtonElement>(null),
-    aimed = useRef(-1),
+    aimed = useRef(-1), // the stop a button is taking the page to
+    kept = useRef(-1), // its card holds the focus, so it must not be hidden before the camera is there
     nowRef = useRef(0);
   useSnap(RESTS);
   const say = useCallback((m: string) => {
@@ -59,7 +60,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
     setSheet(-1);
     setMenu(false);
     openAt.current = -1;
-    aimed.current = c;
+    aimed.current = kept.current = c;
     // a slow phone must not mistake a pause between two frames for the end of the journey
     if (root.current) root.current.dataset.snapPause = "";
     tl.current?.goTo(c / LAST);
@@ -112,12 +113,17 @@ export default function Impossible({ fonts }: { fonts: string }) {
         f.left = 34;
         f.right = w - menu - 14;
         if (upright) {
-          f.top = i && !opening ? 100 : 74; // room for the name tags
+          f.top = opening || !i ? 74 : chapter === "projects" ? 116 : chapter === "contact" ? 78 : 100; // room for the name tags
           f.left = chapter === "experience" && opening ? -4 : 12;
           f.right = w - f.left;
           f.bottom = clamp(card.offsetTop - 16, h * 0.36, h * 0.6);
         } else if (opening) {
           f.bottom = card.offsetTop - 58; // the button stands on the strip
+          if (chapter === "projects") {
+            // the boats carry name tags above and below
+            f.top = 80;
+            f.bottom -= 32;
+          }
           f.right -= 24;
         } else if (chapter === "projects") f.right = card.offsetLeft - 26;
         else f.left = Math.min(right + (i ? 34 : 6), w * 0.52);
@@ -139,8 +145,9 @@ export default function Impossible({ fonts }: { fonts: string }) {
     measure();
     addEventListener("resize", resized);
     /** The journey of a button is over, or the visitor has taken over: stops hold the page again. */
-    const arrived = () => {
+    const arrived = (byVisitor?: Event) => {
       aimed.current = -1;
+      if (byVisitor) kept.current = -1;
       if (!root.current || root.current.dataset.snapPause === undefined) return;
       delete root.current.dataset.snapPause;
       dispatchEvent(new Event("scroll"));
@@ -155,9 +162,10 @@ export default function Impossible({ fonts }: { fonts: string }) {
           k = smooth(span(Math.abs(d), 0.3, 0.45));
         el.style.opacity = String(1 - k);
         el.style.transform = `translate3d(${-k * 30}px, ${(d < 0 ? 1 : -1) * k * 46}px, 0)`;
-        el.style.visibility = k > 0.99 && aimed.current !== i ? "hidden" : "visible";
+        el.style.visibility = k > 0.99 && kept.current !== i ? "hidden" : "visible";
         el.style.pointerEvents = k < 0.4 ? "auto" : "none";
       });
+      if (Math.abs(v - kept.current) < 0.2) kept.current = -1;
       if (aimed.current >= 0 && Math.abs(line.target * LAST - aimed.current) < 0.01) arrived();
       const n = clamp(Math.round(step), 0, LAST);
       if (n !== cur) {
@@ -284,6 +292,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
                 data-hero={i === 0 ? "" : undefined}
                 data-opening={opening ? "" : undefined}
                 data-roomy={chapter === "about" || chapter === "education" ? "" : undefined}
+                data-contact={chapter === "contact" ? "" : undefined}
                 data-side={chapter === "projects" && item ? "right" : undefined}
                 data-open={sheet === i ? "" : undefined}
                 data-snap-pause={sheet === i ? "" : undefined}
@@ -348,6 +357,9 @@ export default function Impossible({ fonts }: { fonts: string }) {
             setMenu(!menu);
           }}
         />
+        <a className={s.cv} href={PERSON.resume} target="_blank" rel="noreferrer">
+          Résumé
+        </a>
         <button
           type="button"
           className={s.sound}

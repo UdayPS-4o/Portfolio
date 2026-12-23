@@ -46,7 +46,7 @@ export const STOPS: Stop[] = [
   { id: "ecommerce", chapter: "projects", name: short("ecommerce"), tint: "#f2b92c", run: "Restock the shelf", steps: PROJECT_FLOW.ecommerce },
   { id: "ticketing", chapter: "projects", name: short("ticketing"), tint: "#3b57a6", run: "Open the sale", steps: PROJECT_FLOW.ticketing },
   { id: "copytrading", chapter: "projects", name: short("copytrading"), tint: "#2f7d5b", run: "Make a trade", steps: PROJECT_FLOW.copytrading },
-  { id: "skills", chapter: "skills", name: "Skills", tint: "#8d86c9", run: "Open the next line", steps: [] },
+  { id: "skills", chapter: "skills", name: "Skills", tint: "#8d86c9", run: "Next skill group", steps: [] },
   { id: "education", chapter: "education", name: "Education", tint: "#7c9a4b", run: "Draw the years", steps: [] },
   { id: "contact", chapter: "contact", name: "Contact", tint: "#e4502e", run: "Throw a paper plane", steps: [] },
 ];

@@ -334,7 +334,11 @@ export function Sheet({ i, open, close }: { i: number; open: boolean; close: () 
     shut.current?.focus({ preventScroll: true });
     if (box.current) box.current.scrollTop = 0;
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") return close();
+      const way = { PageDown: 0.85, PageUp: -0.85, ArrowDown: 0.12, ArrowUp: -0.12 }[e.key];
+      if (!way || !box.current) return;
+      e.preventDefault(); // the page behind the open sheet stays where it is
+      box.current.scrollBy({ top: way * box.current.clientHeight });
     };
     window.addEventListener("keydown", key);
     return () => {

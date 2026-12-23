@@ -5,7 +5,7 @@ import { createFlight, createSequence, createStage } from "../stage";
 import type { Ctx, StageSet } from "../types";
 
 export function createFieldOps({ kit, sound, step }: Ctx): StageSet {
-  const stage = createStage(kit, { floor: "#f2d9a2", wall: "#f7e3b6", word: "FIELD OPS", ink: "#edcf90" });
+  const stage = createStage(kit, { floor: "#f2d9a2", wall: "#f7e3b6", word: { text: "FIELD OPS", ink: "#e9c67f", span: [0.3, 0.97] } });
   const { mat, box, cyl, mesh, keep, tag, print, words, round } = kit;
 
   // the tin: the desktop ERP, closed and unchanged
@@ -50,12 +50,12 @@ export function createFieldOps({ kit, sound, step }: Ctx): StageSet {
   const tail = mesh(keep(new THREE.ConeGeometry(0.34, 0.7, 3)), mat("#25c45e"), -1.2, 0.05, 0);
   tail.rotation.set(0, 0, 2.5);
   wa.add(tail);
-  wa.position.set(-5.9, 4.1, -0.5);
+  const waName = tag("WhatsApp", { size: 0.44 });
+  waName.position.set(0, 0.92, -0.06);
+  wa.add(waName);
+  wa.position.set(-5.9, 3.7, -0.5);
   wa.userData.act = () => act();
   stage.add(wa, 0.4);
-  const waName = tag("WhatsApp", { size: 0.44 });
-  waName.position.set(-5.9, 5.4, -0.5);
-  stage.add(waName, 0.5);
   const agent = new THREE.Group();
   agent.add(box(2.1, 2.4, 1.5, mat("#3b6cff", 0.25), 0, 0, 0, 0.3));
   const star = new THREE.Shape();
@@ -154,14 +154,15 @@ export function createFieldOps({ kit, sound, step }: Ctx): StageSet {
   };
   return {
     group: stage.group,
-    pose: { at: [0.2, 2.8, 0], az: -0.06, el: 0.15, w: 16.6, h: 8.6, phone: { w: 16.8, h: 8.4, at: [0.5, 2.7, 0] } },
+    word: stage.word,
+    pose: { at: [0.2, 2.8, 0], az: -0.06, el: 0.15, w: 17.8, h: 8.6, phone: { w: 17.6, h: 8.4, at: [0.5, 2.7, 0] } },
     unfold: stage.unfold,
     act,
     update(dt, t) {
       seq.update(dt);
       fly.update(dt);
       for (const p of pulses) p.fly.update(dt);
-      waY = THREE.MathUtils.damp(waY, drop ? 2.4 : 4.1, drop ? 9 : 3, dt);
+      waY = THREE.MathUtils.damp(waY, drop ? 2.4 : 3.7, drop ? 9 : 3, dt);
       wa.position.y = waY + (drop ? 0 : Math.sin(t * 2) * 0.12);
       spin = Math.max(0, spin - dt * 0.9);
       spark.rotation.z = t * 0.5 + (1 - (1 - spin) ** 3) * 6;

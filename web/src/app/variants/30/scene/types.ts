@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { createSound } from "../../_shared/kit";
 import type { Kit } from "./kit";
+import type { WallWord } from "./stage";
 
 /** Where the camera rests: the point it looks at, its direction, and the box that must fit into the free space. */
 export type Pose = {
@@ -20,4 +21,5 @@ export type StageSet = {
   /** 0 = still folded in the pack, 1 = open */ unfold: (k: number) => void;
   update: (dt: number, t: number) => void;
   act: (which?: number) => void;
+  word?: WallWord;
 };

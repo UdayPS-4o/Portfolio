@@ -96,9 +96,8 @@ export function education(s: Stage): SceneDef {
   const short: Record<string, string> = { ecommerce: "Checkout", ticketing: "Ticketing", copytrading: "Copy Trading", ehr: "EHR" };
   TIMELINE.filter((x) => x.kind === "project").forEach((x, i) => {
     const y = Number(x.at) - 2023,
-      n = (count[x.at] = (count[x.at] ?? 0) + 1) - 1,
-      two = TIMELINE.filter((q) => q.kind === "project" && q.at === x.at).length > 1;
-    bar(short[x.id!], y + (two ? n * 0.5 : 0), y + (two ? 0.5 + n * 0.5 : 1), -1.15, M.cream, 8 + i);
+      n = (count[x.at] = (count[x.at] ?? 0) + 1) - 1; // two projects of one year stand behind each other
+    bar(short[x.id!], y, y + 1, -1.15 - n * 1.38, M.cream, 8 + i);
   });
   // the graduation cap is a key cap with a board on it
   const stand = s.part(3.1, 0, -2.9, 10),

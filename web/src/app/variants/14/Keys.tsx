@@ -12,6 +12,7 @@ import s from "./keys.module.css";
 export default function Keys({ font }: { font: string }) {
   useSnap(STOPS);
   const root = useRef<HTMLDivElement>(null),
+    track = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     secs = useRef<(HTMLElement | null)[]>([]),
     engine = useRef<Engine | null>(null),
@@ -44,10 +45,18 @@ export default function Keys({ font }: { font: string }) {
   const go = useCallback((id: string, focus = true) => {
     const i = stopIndex(id);
     setSheet(-1);
-    if (timeline.current) timeline.current.goTo(i / LAST);
+    if (timeline.current) {
+      // on a slow machine the flight can pause for a moment; the snap points must not take that for an arrival
+      const mark = track.current;
+      if (mark && Math.abs(timeline.current.target * LAST - i) > 0.02) {
+        mark.dataset.snapPause = String(i);
+        later("flight", 3000, () => delete mark.dataset.snapPause);
+      }
+      timeline.current.goTo(i / LAST);
+    }
     else secs.current[i]?.scrollIntoView();
     if (focus) secs.current[i]?.focus({ preventScroll: true });
-  }, []);
+  }, [later]);
   const closeSheet = useCallback(() => {
     setSheet((i) => {
       if (i >= 0) secs.current[i]?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
@@ -99,6 +108,8 @@ export default function Keys({ font }: { font: string }) {
         el.style.setProperty("--p", `${k * 9}px`);
         el.toggleAttribute("data-on", k < 0.5);
       });
+      const goal = track.current?.dataset.snapPause;
+      if (goal && Math.abs(line.target * LAST - Number(goal)) < 0.004) delete track.current!.dataset.snapPause;
       const n = Math.round(step);
       if (n !== cur) setNow((cur = n));
       engine.current?.frame(step, dt, t);
@@ -111,6 +122,10 @@ export default function Keys({ font }: { font: string }) {
       scrollTo({ top: line.target * (h - innerHeight), behavior: "instant" });
     };
     addEventListener("resize", keep);
+    // the visitor takes over: a jump in progress ends there
+    const takeOver = () => void delete track.current?.dataset.snapPause;
+    addEventListener("wheel", takeOver, { passive: true });
+    addEventListener("touchmove", takeOver, { passive: true });
     void (async () => {
       try {
         const { createEngine } = await import("./engine");
@@ -147,7 +162,7 @@ export default function Keys({ font }: { font: string }) {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || el?.closest?.("input,textarea,select")) return;
-      if (document.querySelector("[data-snap-pause]")) return; // reading a sheet
+      if (document.querySelector("[data-snap-pause] [role=dialog]")) return; // reading a sheet
       if (e.key === "Enter" && cur === LAST && !el?.closest?.("a,button")) engine.current?.run(LAST);
       if (letter) engine.current?.type(e.key.toUpperCase());
     };
@@ -162,6 +177,8 @@ export default function Keys({ font }: { font: string }) {
       removeEventListener("keyup", key);
       removeEventListener("blur", blur);
       removeEventListener("resize", keep);
+      removeEventListener("wheel", takeOver);
+      removeEventListener("touchmove", takeOver);
       Object.values(wait).forEach(clearTimeout);
       engine.current?.dispose();
       engine.current = null;
@@ -204,10 +221,10 @@ export default function Keys({ font }: { font: string }) {
       data-ready={ready || undefined}
       data-flat={flat || undefined}
     >
-      <div className={s.track} aria-hidden="true" />
+      <div ref={track} className={s.track} aria-hidden="true" />
       <div className={s.stage}>
         <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-        {!ready && !flat && (
+        {!ready && !flat && now === 0 && (
           <div className={s.boot} aria-hidden="true">
             {[..."UDAY"].map((c) => (
               <b key={c}>{c}</b>

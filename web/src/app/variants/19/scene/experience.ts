@@ -359,30 +359,33 @@ export function delivo(c: Pal, k: Ctx): Station {
   // two carrier gates over it
   const gate = (x: number, q: string, name: string) => {
     b.box(x, 0.12, 3.95, 0.7, 2.7, 0.35, q).box(x, 0.12, 6.05, 0.7, 2.7, 0.35, q).box(x, 2.6, 5, 0.9, 0.85, 2.6, q).box(x, 3.45, 5, 1.05, 0.14, 2.8, CREAM);
-    const s = carve(name, k.font, 2.4, 0.62, "#fffaf0", "rgba(0,0,0,.25)");
+    const s = carve(name, k.text, 2.55, 0.8, "#fffaf0", "rgba(0,0,0,.25)", 800);
     s.rotation.y = Math.PI / 2;
     s.position.set(x + 0.47, 3.02, 5);
     g.add(s);
   };
   gate(-4.2, "#3f6fb5", "Bluedart");
-  gate(-1.6, "#d9562f", "Bombino Exp");
+  gate(-1.9, "#d9562f", "Bombino Exp");
+  // the compliance desk: its arm reaches over the end of the road and stamps every parcel
+  b.box(0.1, 0.12, 3.5, 0.75, 3.6, 0.5, "#6a4fa0").box(0.1, 3.45, 4.2, 0.75, 0.45, 1.9, "#6a4fa0").box(0.1, 3.9, 4.2, 0.9, 0.12, 2.05, CREAM);
   // cartons waiting by the counter
   const carton = () => new Build().soft(0, 0, 0, 0.95, 0.8, 0.95, "#d9a066", 0.05).box(0, 0.8, 0, 0.2, 0.015, 0.95, "#f7e3bd").box(0, 0.35, 0.48, 0.2, 0.46, 0.015, "#f7e3bd").box(0.48, 0.2, 0.12, 0.015, 0.34, 0.42, "#fffaf0");
-  // the landing strip, the compliance desk and the wall of numbers on the far side
+  // the landing strip, a pallet and the wall of numbers on the far side
   b2.box(2.2, 0.12, -1.2, 3.4, 0.05, 1.8, "#5b7fa8");
   for (let i = 0; i < 4; i++) b2.box(1 + i * 0.8, 0.17, -1.2, 0.44, 0.02, 0.12, "#fffaf0");
-  b2.box(6, 0.12, -1.2, 1.5, 0.7, 2, "#7c6aa6").box(6, 0.82, -1.2, 1.3, 0.06, 1.8, CREAM).box(6, 0.12, -2.4, 0.5, 3.4, 0.4, "#7c6aa6").box(6, 3.3, -1.8, 0.6, 0.4, 1.7, "#7c6aa6");
+  // a pallet with everything that has arrived
+  b2.box(4.6, 0.12, -1.2, 3, 0.18, 2.8, "#b98a5a");
   far.add(b2.mesh(k.mat));
   g.add(b.mesh(k.mat));
-  const wall = board(k.mat, 6.2, 4.6, 0.5, INK, (q, w, h) => {
+  const wall = board(k.mat, 7, 5.4, 0.5, INK, (q, w, h) => {
     q.fillStyle = "#fffaf0";
     q.fillRect(0, 0, w, h);
     q.fillStyle = INK;
     q.textBaseline = "middle";
     numbers.forEach((m, i) => {
-      q.font = `${h * 0.21}px ${k.font}`;
+      q.font = `800 ${h * 0.175}px ${k.text}`;
       q.fillText(m.value, w * (0.05 + i * 0.5), h * 0.15);
-      q.font = `800 ${h * 0.09}px ${k.text}`;
+      q.font = `800 ${h * 0.1}px ${k.text}`;
       q.fillText(m.label, w * (0.05 + i * 0.5), h * 0.33);
     });
     q.fillStyle = "#f0e4d6";
@@ -392,8 +395,8 @@ export function delivo(c: Pal, k: Ctx): Station {
   far.add(wall);
   // three shipment lines on the wall that fill as the parcel moves
   const line = [ROSE, GOLD, "#4f9f98"].map((q, i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.4, 0.08).translate(2.65, 0, 0), mist(new THREE.MeshBasicMaterial({ color: q })));
-    m.position.set(3.7 - 2.65, 0.12 + 4.48 - 4.36 * (0.53 + i * 0.165), -6.1);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(6.08, 0.5, 0.08).translate(3.04, 0, 0), mist(new THREE.MeshBasicMaterial({ color: q })));
+    m.position.set(3.7 - 3.04, 0.12 + 5.28 - 5.16 * (0.53 + i * 0.165), -6.1);
     far.add(m);
     return m;
   });
@@ -408,6 +411,16 @@ export function delivo(c: Pal, k: Ctx): Station {
     m.position.set(x, y, z);
     m.rotation.y = x;
     g.add(m);
+  }
+  const arrived = [
+    [3.8, 0.3, -1.9],
+    [5, 0.3, -1.9],
+    [4.4, 1.1, -1.9],
+  ];
+  for (const [x, y, z] of arrived) {
+    const m = carton().mesh(k.mat);
+    m.position.set(x, y, z);
+    far.add(m);
   }
   const parcel = group(carton().mesh(k.mat)),
     queue = [0, 1].map(() => group(carton().mesh(k.mat)));
@@ -442,8 +455,8 @@ export function delivo(c: Pal, k: Ctx): Station {
   tick.scale.setScalar(0.8);
   parcel.add(tick);
   g.add(parcel, ...queue, plane);
-  far.add(stamp);
-  const M = [0, 0.16, 0.62, 0.44, 0.8]; // tracking starts in the air, compliance after landing
+  g.add(stamp);
+  const M = [0, 0.14, 0.32, 0.48, 0.74];
   const A = new THREE.Vector3(1.9, 1.35, 4.6),
     B = new THREE.Vector3(3.2, 1.0, -1.2).add(UP);
   // the way across: a line of dots that the plane leaves lit behind it
@@ -466,10 +479,10 @@ export function delivo(c: Pal, k: Ctx): Station {
     grip: { on: parcel, at: [0, 0.4, 0.5] },
     labels: [
       { text: names[0], at: [-6.1, 3, 2.4], step: 0 },
-      { text: names[1], at: [-2.9, 3.9, 5], step: 1 },
-      { text: names[2], at: [6, 3.8, -1.8], on: far, step: 2 },
+      { text: names[1], at: [-4.2, 3.7, 5], step: 1 },
+      { text: names[2], at: [0.1, 4.1, 3], step: 2 },
       { text: names[3], at: [0, 1.7, 0], on: plane, step: 3 },
-      { text: names[4], at: [1.6, 4.9, -6.2], on: far, step: 4 },
+      { text: names[4], at: [0.9, 5.7, -6.4], on: far, step: 4 },
     ],
     path: [
       [-7, 0.12, 6.5],
@@ -478,10 +491,10 @@ export function delivo(c: Pal, k: Ctx): Station {
       [6.4 + UP.x, 0.12 + UP.y, -4.4 + UP.z],
     ],
     play: (p, t) => {
-      const road = seg(p, 0.02, 0.32),
-        load = seg(p, 0.32, 0.38),
-        fly = seg(p, 0.4, 0.58),
-        off = seg(p, 0.58, 0.64),
+      const road = seg(p, 0.02, 0.31),
+        load = seg(p, 0.42, 0.48),
+        fly = seg(p, 0.49, 0.67),
+        off = seg(p, 0.67, 0.73),
         out = seg(p, 0.94, 1);
       // the plane waits at the end of the road, crosses the gap in an arc and comes back at the end
       plane.position.lerpVectors(A, B, fly * (1 - out));
@@ -493,21 +506,21 @@ export function delivo(c: Pal, k: Ctx): Station {
         dots.set(i, spot.x, spot.y, spot.z, p >= 1 || fly > q ? 1.25 : 0.7);
         if ((p >= 1 || fly > q) !== lit[i]) dots.color(i, (lit[i] = !lit[i]) ? ROSE : "#ffffff");
       }
-      const px = -6.6 + road * 6.2 + load * 2;
+      const px = -6.6 + road * 6.7 + load * 1.6;
       parcel.position.set(px, 0.63 + load * 1.2, 5 - load * 0.4);
-      if (p > 0.38) parcel.position.set(plane.position.x - 0.2, plane.position.y + 0.55, plane.position.z);
-      if (p > 0.58) parcel.position.set(3 + off * 3, 1.5 * (1 - off) + 0.88 * off + Math.sin(off * Math.PI), -1.2).add(UP);
+      if (p > 0.48) parcel.position.set(plane.position.x - 0.2, plane.position.y + 0.55, plane.position.z);
+      if (p > 0.67) parcel.position.set(3 + off * 1.4, 1.5 * (1 - off) + 0.3 * off + Math.sin(off * Math.PI), -1.2 + off * 0.5).add(UP);
       parcel.scale.setScalar(p < 0.02 ? 0.01 + seg(p, 0, 0.02) * 1.2 : 1.2);
-      tick.visible = p > 0.71;
+      tick.visible = p > 0.37;
       queue.forEach((m, i) => {
         const q = (t * 0.06 + i * 0.5) % 1;
         m.position.set(-6.8 + q * 5.6, 0.63, 5);
         m.scale.setScalar(Math.min(seg(q, 0, 0.06), 1 - seg(q, 0.94, 1)) + 1e-3);
         m.visible = p >= 1 || p < 0.0001;
       });
-      const press = hop(p, 0.66, 0.74);
-      stamp.position.set(6, 2.6 - press * 0.75, -1.2);
-      line.forEach((m, i) => (m.scale.x = Math.max(0.02, [0.92, 0.7, 0.8][i] * (i === 1 ? 0.35 + 0.65 * seg(p, 0.44, 0.9) : seg(p, M[4] + i * 0.03 - 0.02, M[4] + 0.12 + i * 0.03) * (p < M[4] - 0.02 ? 0 : 1) + (p < M[4] - 0.02 ? 0.3 : 0)))));
+      const press = hop(p, 0.33, 0.41);
+      stamp.position.set(0.1, 2.5 - press * 0.72, 5);
+      line.forEach((m, i) => (m.scale.x = Math.max(0.02, [0.92, 0.7, 0.8][i] * (i === 1 ? 0.35 + 0.65 * seg(p, 0.5, 0.9) : seg(p, M[4] + i * 0.03 - 0.02, M[4] + 0.12 + i * 0.03) * (p < M[4] - 0.02 ? 0 : 1) + (p < M[4] - 0.02 ? 0.3 : 0)))));
     },
   };
 }

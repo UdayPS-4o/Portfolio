@@ -52,6 +52,9 @@ export default function Machine({ fonts }: { fonts: string }) {
   }, []);
   const closeAll = useCallback(() => {
     setMenu(false);
+    // the open list is about to go: hand the focus back to the button that opened it
+    if (document.activeElement?.closest("#all-sections"))
+      root.current?.querySelector<HTMLElement>('[aria-controls="all-sections"]')?.focus({ preventScroll: true });
     if (sheetNow.current >= 0) opener.current?.focus({ preventScroll: true });
     setSheet(-1);
     sheetNow.current = -1;

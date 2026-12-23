@@ -413,6 +413,7 @@ export type Frame = {
   t: number;
   dt: number;
   still: boolean;
+  /** a phone: room for fewer labels */ narrow: boolean;
   /** the part that was pressed last */ pick: string;
   picks: number;
 };

@@ -9,6 +9,8 @@ import { Stage, type Hit, type Host, type SceneDef } from "./scene/stage";
 import { LAST, STOP_LIST } from "./stops";
 
 export type Engine = Awaited<ReturnType<typeof createEngine>>;
+type Room = { low: THREE.Color; high: THREE.Color; desk: THREE.Color };
+const room = ([low, high, desk]: string[]): Room => ({ low: new THREE.Color(low), high: new THREE.Color(high), desk: new THREE.Color(desk) });
 type Free = { x: number; y: number; fw: number; fh: number };
 /** Scenes stand on the tops of the keys, not on the plate below them. */
 const FLOOR = 0.85;
@@ -131,7 +133,7 @@ export async function createEngine(
     type,
     picked: o.picked,
   };
-  const stages: { stage: Stage; def: SceneDef; x: number; z: number; board: number; pose: Pose; tall: Pose }[] = [];
+  const stages: { stage: Stage; def: SceneDef; x: number; z: number; board: number; pose: Pose; tall: Pose; room: Room }[] = [];
   for (const info of STOP_LIST) {
     const site = SITES[info.id],
       stage = new Stage(kit, host, site.pose.az),
@@ -140,7 +142,7 @@ export async function createEngine(
       z = BOARDS[site.board][1] + site.at[1];
     stage.root.position.set(x, FLOOR, z);
     scene.add(stage.root);
-    stages.push({ stage, def, x, z, board: site.board, pose: site.pose, tall: { ...site.pose, ...site.tall } });
+    stages.push({ stage, def, x, z, board: site.board, pose: site.pose, tall: { ...site.pose, ...site.tall }, room: room(site.sky ?? [LOOKS[site.board].low, LOOKS[site.board].high, LOOKS[site.board].desk]) });
     await pause();
     if (o.cancelled()) break;
   }
@@ -310,7 +312,6 @@ export async function createEngine(
   /* --- one picture --- */
   const near: Influence[] = [],
     bf: BoardFrame = { dt: 0, t: 0, step: 0, calm: 1, focus, arch: 0, wave, near },
-    colA = LOOKS.map((l) => ({ low: new THREE.Color(l.low), high: new THREE.Color(l.high), desk: new THREE.Color(l.desk) })),
     calm = o.reduced ? 0 : 1,
     ons = new Float32Array(stages.length),
     eye = { x: 0, y: 0 };
@@ -351,8 +352,8 @@ export async function createEngine(
     cam.setViewOffset(W, H, lerp(fa.x, fb.x, u) * W, lerp(fa.y, fb.y, u) * H, W, H);
     fog.near = dist + 11;
     fog.far = dist + 34 + arch * 26; // at rest the next keyboard is out of sight
-    const ca = colA[A.board],
-      cb = colA[B.board];
+    const ca = A.room,
+      cb = B.room;
     skyLow.lerpColors(ca.low, cb.low, u);
     skyHigh.lerpColors(ca.high, cb.high, u);
     deskM.color.lerpColors(ca.desk, cb.desk, u);

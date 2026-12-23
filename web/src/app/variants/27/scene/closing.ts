@@ -255,7 +255,7 @@ export function contact(): Contact {
   // out, round the back in a loop, and home
   const route = new THREE.CatmullRomCurve3(
     [
-      [0, 1.35, 0.3], [-1.6, 2, -2.4], [-3.4, 3.5, -6], [0.5, 5.4, -8], [4.6, 5, -4.5], [4.4, 3.4, 1.2], [1.6, 2.3, 3], [0, 1.35, 0.3],
+      [0, 1.35, 0.3], [-1.5, 1.7, -1.6], [-2.7, 2.3, -3.3], [0.2, 2.8, -4], [2.7, 2.6, -2.7], [3.1, 2.1, 0.5], [1.4, 1.6, 2.2], [0, 1.35, 0.3],
     ].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
   );
   return {
@@ -278,7 +278,7 @@ export function contact(): Contact {
       g.setLineDash([]);
     } },
     look: { az: 20, el: 36, y: 0.85, mat: 0.86 },
-    update({ fold, run, t, still }) {
+    update({ fold, run, t, still, narrow }) {
       const k = popped(fold, 0.2, 0.95),
         a = 1.28 * k,
         flap = still ? 0 : Math.sin(t * 2.4) * 0.03,
@@ -311,7 +311,7 @@ export function contact(): Contact {
         fly.position.set(0, 0.04 + up * 1.3 + (still ? 0 : Math.sin(t * 1.5) * 0.08 * up), 0.3 * up);
         turn.rotation.set(0.13 * up, 0, still ? 0 : Math.sin(t * 1.1) * 0.05 * up);
       }
-      label.position.set(0.1, 2.25, 1.75);
+      label.position.set(0, narrow ? 2.7 : 2.1, -2.1);
       label.userData.k = going >= 0 ? 0 : part(fold, 0.85, 1);
       void spring;
     },

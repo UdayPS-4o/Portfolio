@@ -1,6 +1,7 @@
 "use client";
 /* The menu is a stack of containers, one per section, with the words on their sides. */
 import { useEffect, useRef } from "react";
+import { PERSON } from "../_shared/content";
 import { CHAPTERS } from "../_shared/story";
 import { STOPS, indexOf } from "./stops";
 import s from "./harbour.module.css";
@@ -28,6 +29,11 @@ export default function Menu({ now, open, setOpen, go, sound, toggleSound }: Pro
     addEventListener("keydown", close);
     return () => removeEventListener("keydown", close);
   }, [open, setOpen]);
+  /** The list closes behind the visitor, so the keyboard goes back to the bar. */
+  const pick = (id: string) => {
+    if (open) bar.current?.focus({ preventScroll: true });
+    go(id);
+  };
   return (
     <nav className={s.menu} aria-label="Sections" data-open={open || undefined}>
       <button
@@ -58,7 +64,7 @@ export default function Menu({ now, open, setOpen, go, sound, toggleSound }: Pro
               <button
                 type="button"
                 aria-current={here.id === c.id ? "page" : inside ? "true" : undefined}
-                onClick={() => go(c.id)}
+                onClick={() => pick(c.id)}
               >
                 {c.title}
               </button>
@@ -69,7 +75,7 @@ export default function Menu({ now, open, setOpen, go, sound, toggleSound }: Pro
                       <button
                         type="button"
                         aria-current={here.id === it.id ? "page" : undefined}
-                        onClick={() => go(it.id)}
+                        onClick={() => pick(it.id)}
                       >
                         {it.label}
                       </button>
@@ -80,6 +86,11 @@ export default function Menu({ now, open, setOpen, go, sound, toggleSound }: Pro
             </li>
           );
         })}
+        <li className={s.resume}>
+          <a href={PERSON.resume} target="_blank" rel="noreferrer">
+            Résumé
+          </a>
+        </li>
         <li className={s.sound}>
           <button type="button" aria-pressed={sound} onClick={toggleSound}>
             {sound ? "Sound on" : "Sound off"}

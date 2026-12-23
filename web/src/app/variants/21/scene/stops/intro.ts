@@ -43,7 +43,6 @@ export const intro: Build = (kit, root) => {
     time = 0;
   return {
     crowd,
-    ground: C.coral,
     cam: { at: [0, 2.4, 0.6], az: 0.12, el: 0.82, w: kit.portrait ? 60 : 56, h: deep * 2 * 0.73 + 8 },
     rogue: { reach: 34, z: deep + 7.6 },
     update({ t }) {

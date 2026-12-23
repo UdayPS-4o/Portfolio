@@ -96,10 +96,32 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
   const phone = kit.model([
     { box: [1.7, 3.2, 0.24], col: C.navy, r: 0.16 },
     { box: [1.5, 2.9, 0.02], at: [0, 0, 0.13], col: "#d9f7df", r: 0.01 },
-    { box: [1.5, 0.44, 0.03], at: [0, 1.24, 0.135], col: "#128c4b", r: 0.01 },
-    { box: [0.95, 0.34, 0.04], at: [-0.2, 0.7, 0.14], col: "#ffffff", r: 0.02 },
-    { box: [0.95, 0.34, 0.04], at: [0.2, 0.18, 0.14], col: "#8fe3a2", r: 0.02 },
   ]);
+  const chat = kit.screen(1.5, 2.9, 300, (g, w, h) => {
+    g.fillStyle = "#d9f7df";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#128c4b";
+    g.fillRect(0, 0, w, 92);
+    g.fillStyle = "#ffffff";
+    g.font = kit.font(42, false, 700);
+    g.fillText("WhatsApp", 22, 62);
+    const bubble = (x: number, y: number, a: number, b: number, col: string) => {
+      g.fillStyle = col;
+      g.beginPath();
+      g.roundRect(x, y, a, b, 16);
+      g.fill();
+    };
+    bubble(60, 124, 220, 74, "#8fe3a2");
+    g.fillStyle = C.navy;
+    g.font = kit.font(38, false, 650);
+    g.fillText("Catalog", 84, 173);
+    bubble(18, 224, 232, 296, "#ffffff");
+    ["#ff8a3c", "#1f4fdb", "#ffc21a", "#0fa69c"].forEach((col, i) => bubble(36 + (i % 2) * 102, 242 + Math.floor(i / 2) * 102, 92, 92, col));
+    bubble(36, 456, 150, 18, "#c4ced6");
+    bubble(36, 486, 104, 18, "#dbe2e8");
+  });
+  chat.position.z = 0.145;
+  phone.add(chat);
   phone.position.set(-5.5, 1.95, 3.7);
   phone.rotation.y = 0.24;
   const laptop = kit.model([
@@ -257,22 +279,41 @@ export const buildClinic: Build = ({ kit, replay }) => {
       { box: [2.7, 0.18, 1.6], at: [1.35, 0.9, 0], col: mint, r: 0.05 },
       { box: [0.6, 0.26, 1.1], at: [2.25, 1.36, 0], col: "#bfe8df", r: 0.1 },
       ...[0.3, 2.4].flatMap((x) => [-0.6, 0.6].map((z): Part => ({ box: [0.12, 0.7, 0.12], at: [x, 0.6, z], col: C.steel }))),
-      { box: [4.9, 2.9, 0.12], at: [0, 4.15, -2.5], col: "#ffffff", r: 0.05 },
-      { box: [4.9, 0.6, 0.16], at: [0, 5.35, -2.48], col: C.navy, r: 0.04 },
+      { box: [5.5, 3.7, 0.12], at: [0, 4.2, -2.5], col: C.navy, r: 0.05 },
     ]),
   );
-  const cal = kit.letters("Appointments", 3.4, 0.5, { folds: false, stencil: false });
-  cal.position.set(0, 5.34, -2.38);
-  group.add(cal);
-  const slots: THREE.Mesh[] = [];
-  for (let r = 0; r < 3; r++)
-    for (let c = 0; c < 5; c++) {
-      const m = kit.model([{ box: [0.78, 0.54, 0.1], col: (r * 5 + c) % 4 === 1 ? "#a9dccf" : "#e4ecea", r: 0.05 }]);
-      m.position.set((c - 2) * 0.92, 4.66 - r * 0.68, -2.4);
-      group.add(m);
-      slots.push(m);
-    }
-  const booked = kit.model([{ box: [0.86, 0.62, 0.2], col: C.green, r: 0.06 }, { box: [0.12, 0.3, 0.05], at: [0.06, 0.02, 0.12], rot: [0, 0, -0.6], col: "#fff", r: 0.01 }, { box: [0.12, 0.18, 0.05], at: [-0.12, -0.05, 0.12], rot: [0, 0, 0.7], col: "#fff", r: 0.01 }]);
+  // the room lights itself, so that it reads as bright behind the doors
+  const lamp = new THREE.Mesh(
+    new THREE.PlaneGeometry(w - 0.3, h - 0.3),
+    new THREE.MeshStandardMaterial({ color: "#d8f7ef", emissive: "#bff0e4", emissiveIntensity: 0.55 }),
+  );
+  lamp.position.set(0, h / 2, -2.58);
+  const calendar = kit.screen(5.3, 3.5, 900, (g, cw, ch) => {
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, cw, ch);
+    g.fillStyle = C.navy;
+    g.fillRect(0, 0, cw, 96);
+    g.fillStyle = "#ffffff";
+    g.textAlign = "center";
+    g.font = kit.font(62, false, 700);
+    g.fillText("Appointments", cw / 2, 70);
+    ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach((day, c) => {
+      const x = 20 + c * 174;
+      g.fillStyle = C.navy;
+      g.font = kit.font(44, false, 650);
+      g.fillText(day, x + 82, 152);
+      for (let k = 0; k < 3; k++) {
+        g.fillStyle = (k * 5 + c) % 4 === 1 ? "#8fdcc8" : "#e3ebee";
+        g.beginPath();
+        g.roundRect(x, 176 + k * 138, 164, 124, 12);
+        g.fill();
+      }
+    });
+  });
+  (calendar.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6;
+  calendar.position.set(0, 4.2, -2.42);
+  group.add(lamp, calendar);
+  const booked = kit.model([{ box: [0.98, 0.74, 0.2], col: C.green, r: 0.06 }, { box: [0.12, 0.3, 0.05], at: [0.06, 0.02, 0.12], rot: [0, 0, -0.6], col: "#fff", r: 0.01 }, { box: [0.12, 0.18, 0.05], at: [-0.12, -0.05, 0.12], rot: [0, 0, 0.7], col: "#fff", r: 0.01 }]);
   group.add(booked);
   const patient = kit.model(kit.personParts(C.orange));
   patient.scale.setScalar(1.75);
@@ -336,12 +377,12 @@ export const buildClinic: Build = ({ kit, replay }) => {
     kit.label(f[1].name, [0, 5.3, 6]),
     kit.label(f[2].name, [4.9, 5.2, 3.9]),
     kit.label(f[3].name, [-1.4, 2.7, 1.4]),
-    kit.label(f[4].name, [0.92, 4.6, -2]),
+    kit.label(f[4].name, [1.02, 3.5, -2]),
   ];
   return {
     group,
     late: [1, 3, 4],
-    view: { at: [0, 3.6, 1.5], az: 0.12, el: 0.09, w: 14, h: 9.4, phone: { w: 14.8, h: 8.8 } },
+    view: { at: [0, 3.5, 1.5], az: 0.12, el: 0.13, w: 14, h: 9.4, phone: { w: 14.8, h: 8.8 } },
     steps: [0.3, 1.4, 3.2, 4.4, 5.9],
     dur: 7.6,
     labels,
@@ -366,7 +407,7 @@ export const buildClinic: Build = ({ kit, replay }) => {
       labels[1].visible = labels[1].visible && u < 3.6;
       const b = ease(u, 5.9, 6.7);
       booked.visible = u > 5.9;
-      booked.position.set(lerp(-1.4, 0.92, b), lerp(2.6, 3.98, b), lerp(1.4, -2.3, b));
+      booked.position.set(lerp(-1.4, 1.02, b), lerp(2.6, 2.94, b) + Math.sin(b * Math.PI) * 0.9, lerp(1.4, -2.3, b));
       booked.scale.setScalar(1.7 - b * 0.7);
       booked.rotation.y = (1 - b) * 3;
     },
@@ -375,6 +416,34 @@ export const buildClinic: Build = ({ kit, replay }) => {
 };
 
 /* -------------------------------------------------------------- Checkout --- */
+/** Letters drawn with doors: 4 by 7 cells each, two centred lines. Counted from the bottom left, like the doors. */
+const GLYPHS: Record<string, string[]> = {
+  S: ["1111", "1000", "1000", "1111", "0001", "0001", "1111"],
+  O: ["1111", "1001", "1001", "1001", "1001", "1001", "1111"],
+  L: ["1000", "1000", "1000", "1000", "1000", "1000", "1111"],
+  D: ["1110", "1001", "1001", "1001", "1001", "1001", "1110"],
+  U: ["1001", "1001", "1001", "1001", "1001", "1001", "1111"],
+  T: ["111", "010", "010", "010", "010", "010", "010"],
+  I: ["111", "010", "010", "010", "010", "010", "111"],
+  N: ["1001", "1101", "1101", "1011", "1011", "1001", "1001"],
+  C: ["1111", "1000", "1000", "1000", "1000", "1000", "1111"],
+  K: ["1001", "1001", "1010", "1100", "1010", "1001", "1001"],
+};
+function pixels(lines: string[], cols: number, rows: number, shift = 0) {
+  const on = Array<boolean>(cols * rows).fill(false);
+  lines.forEach((line, l) => {
+    const wide = [...line].reduce((sum, ch) => sum + GLYPHS[ch][0].length + 1, -1);
+    let x = Math.floor((cols - wide) / 2) + shift;
+    for (const ch of line) {
+      GLYPHS[ch].forEach((bits, k) => {
+        const y = rows - 3 - l * 9 - k;
+        [...bits].forEach((b, i) => (on[y * cols + x + i] = b === "1"));
+      });
+      x += GLYPHS[ch][0].length + 1;
+    }
+  });
+  return on;
+}
 export const buildCheckout: Build = ({ kit, replay }) => {
   const group = new THREE.Group();
   const cols = 25,
@@ -417,8 +486,13 @@ export const buildCheckout: Build = ({ kit, replay }) => {
     c = new THREE.Color(),
     r = rng(5),
     tones = ["#ff8a3c", "#28c2b4", "#ffd43c", "#ffffff", "#6aa5ff"];
+  // the doors spell what the shop says: sold out until the restock, in stock once they spring open
+  const before = pixels(["SOLD", "OUT"], cols, rows),
+    after = pixels(["IN", "STOCK"], cols, rows, 1); // an open door stands one place to the left
+  const shut = Array.from({ length: n }, (_, i) => new THREE.Color(before[i] ? "#e01f63" : r() < 0.5 ? "#ffffff" : "#ffe6ee")),
+    sprung = Array.from({ length: n }, (_, i) => new THREE.Color(after[i] ? "#ffffff" : "#16a85e").multiplyScalar(1.5)); // open doors face away from the sun
   const seed = Array.from({ length: n }, (_, i) => {
-    door.setColorAt(i, c.set(["#ffffff", "#ffe3ec", "#ffd0de"][Math.floor(r() * 3)]));
+    door.setColorAt(i, shut[i]);
     goods.setColorAt(i, c.set(tones[Math.floor(r() * 5)]));
     return { a: r(), b: r(), d: r() };
   });
@@ -437,11 +511,11 @@ export const buildCheckout: Build = ({ kit, replay }) => {
     g.fillRect(0, 0, w, h);
     g.fillStyle = "#ffffff";
     g.textAlign = "left";
-    g.font = kit.font(130, true);
+    g.font = kit.font(136, false, 800);
     const full = state.k >= 1;
     g.fillText(full ? "500+" : String(Math.round(state.k * 500)), 34, 146);
     g.font = kit.font(52, false, 650);
-    g.fillText(full ? "orders, under 2 s each" : "orders", 370, 130);
+    g.fillText(full ? "orders, under 2 s each" : "orders", 392, 130);
     g.fillStyle = "#4a6076";
     g.fillRect(0, h - 22, w, 22);
     g.fillStyle = C.yellow;
@@ -453,9 +527,9 @@ export const buildCheckout: Build = ({ kit, replay }) => {
   const f = PROJECT_FLOW.ecommerce;
   const labels = [
     kit.label(f[0].name, [-6, 5, 0]),
-    kit.label(f[1].name, [0, 7, 0.6]),
-    kit.label(f[2].name, [0, 9, 1.6]),
-    kit.label(f[3].name, [0, 2, 5]),
+    kit.label(f[1].name, [-6.4, 12.3, 0]),
+    kit.label(f[2].name, [-7.2, 2.6, 1.4]),
+    kit.label(f[3].name, [0.6, 1, 6.4]),
     kit.label(f[4].name, [0, H + 3.4, -1.4]),
   ];
   let drawn = -1;
@@ -481,6 +555,7 @@ export const buildCheckout: Build = ({ kit, replay }) => {
           k = seed[i],
           t0 = 1.75 + far * 0.3;
         const open = u < t0 ? 0 : spring(u, t0, t0 + 0.35);
+        door.setColorAt(i, open > 0.4 ? sprung[i] : shut[i]);
         o.position.set(x - (s - 0.07) / 2, yy, 0);
         o.rotation.set(0, -open * 2.05 + back, 0);
         o.scale.setScalar(1);
@@ -499,6 +574,7 @@ export const buildCheckout: Build = ({ kit, replay }) => {
         o.updateMatrix();
         goods.setMatrixAt(i, o.matrix);
       }
+      door.instanceColor!.needsUpdate = true;
       door.instanceMatrix.needsUpdate = goods.instanceMatrix.needsUpdate = true;
       const done = u < 2 ? 0 : Math.min(1, (u - 2) / 1.8);
       if (Math.abs(done - drawn) > 0.03 || (done !== drawn && (done === 0 || done === 1))) {

@@ -5,11 +5,17 @@ import { chapter } from "../../_shared/story";
 import { C } from "./kit3d";
 import { Spring, type SceneDef, type Stage } from "./stage";
 
-function itemKeys(s: Stage, id: "experience" | "projects", w: number, z: number, mats: THREE.Material[]) {
-  const { items } = chapter(id);
+/** On a phone the keys are larger, and five of them stand in two rows. */
+const BIG = { w: 6.7, d: 2.6, perRow: 3 };
+function itemKeys(s: Stage, id: "experience" | "projects", wide: number, z: number, mats: THREE.Material[]) {
+  const { items } = chapter(id),
+    { w, d, perRow } = s.kit.portrait ? BIG : { w: wide, d: 1.7, perRow: items.length };
   return items.map((it, i) => {
-    const p = s.part((i - (items.length - 1) / 2) * (w + 0.35), 0, z, 11 + i),
-      k = s.kit.key(it.label, w, 1.7, mats[i % mats.length], C.plum, p, [0, 0, 0], 0.8, 0.78),
+    const row = Math.floor(i / perRow),
+      inRow = Math.min(perRow, items.length - row * perRow),
+      x = ((i % perRow) - (inRow - 1) / 2) * (w + 0.35),
+      p = s.part(x, 0, z + (s.kit.portrait ? 0.5 : 0) + row * (d + 0.25), 11 + i),
+      k = s.kit.key(it.label, w, d, mats[i % mats.length], C.plum, p, [0, 0, 0], 0.8, 0.78),
       spr = new Spring(240, 11);
     let want = 0;
     s.touch(
@@ -58,7 +64,7 @@ export function experienceWord(s: Stage): SceneDef {
     keys = itemKeys(s, "experience", 4.6, 3.3, [M.sun, M.cream, M.mint]);
   return {
     foot: [21.4, 9.4],
-    inside: (dx, dz) => (Math.abs(dx) < 10.5 && dz > -2.4 && dz < 1.3) || (Math.abs(dx) < 7.4 && Math.abs(dz - 3.3) < 1),
+    inside: (dx, dz) => (Math.abs(dx) < 10.5 && dz > -2.4 && dz < 1.3) || (s.kit.portrait ? Math.abs(dx) < 10.6 && dz > 1 && dz < 5.3 : Math.abs(dx) < 7.4 && Math.abs(dz - 3.3) < 1),
     land: (dx, dz) => (dz < -4.6 ? clamp((-dz - 4) * 0.22, 0, 1.6) : 0),
     run: () => s.host.wave(),
     frame(dt, t, _, calm) {
@@ -102,6 +108,7 @@ export function projectsWord(s: Stage): SceneDef {
     keys = itemKeys(s, "projects", 3.75, 2.4, [M.sun, M.mint, M.coral, M.cream, M.violet]);
   return {
     foot: [21.4, 8],
+    inside: s.kit.portrait ? (dx, dz) => Math.abs(dx) < 10.7 && dz > -4 && dz < 7.2 : undefined,
     land: (dx, dz) => (dz < -4 ? 1.2 + Math.sin(dx * 0.5) * 0.7 : 0),
     run: () => s.host.wave(),
     frame(dt, t, on, calm) {

@@ -68,7 +68,6 @@ export const copyTrading: Build = (kit, root) => {
     rush = 0;
   return {
     crowd,
-    ground: C.butter,
     cam: { at: [-1.4, 2.4, -3.4], az, el: 0.76, w: 78, h: 57 },
     rogue: { reach: 40, z: 24 },
     update({ dt, t }) {

@@ -8,6 +8,8 @@ export type Look = { board: string; ink: string; label: string; arrow: string };
 export type Ctx = {
   fonts: Fonts;
   reduced: boolean;
+  /** an upright phone: the scene is small there, so its labels are lettered larger */
+  upright: boolean;
   /** the step of ROLE_FLOW / PROJECT_FLOW that is happening now */
   onStep: (i: number) => void;
   /** a short line shown for a moment */
@@ -187,7 +189,7 @@ export class Stage {
   }
   /** Words lettered on the board. */
   word(t: string, size: number, x: number, z: number, color = this.look.label, from = 0.35) {
-    const m = words(t, size, color, this.ctx.fonts, 1.3);
+    const m = words(t, size * (this.ctx.upright ? 1.22 : 1), color, this.ctx.fonts, 1.3);
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, 0.016, z);
     m.renderOrder = 3;
@@ -325,7 +327,7 @@ export class Stage {
       w.f(w.e(k));
     }
     this.tick?.(dt, t);
-    if (this.on && solid && a > 1.5 && !this.held && !this.tweens.length) {
+    if (!reduced && this.on && solid && a > 1.5 && !this.held && !this.tweens.length) {
       this.idle += dt;
       if (this.idle > (this.every || 1e9)) this.run();
     }

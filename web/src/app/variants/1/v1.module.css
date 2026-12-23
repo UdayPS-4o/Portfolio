@@ -629,7 +629,7 @@ li[data-here] > .items {
   overflow: hidden auto;
   padding: 28px 34px 30px;
 }
-.sheetBody h2 {
+.root .sheetBody h2 {
   padding-right: 100px;
   font-size: 38px;
   font-weight: 700;
@@ -735,6 +735,24 @@ li[data-here] > .items {
     gap: 12px;
     margin-left: calc(18px - 50vw);
     width: calc(100vw - 36px);
+  }
+}
+
+/* a low laptop window: the text of the first screen stays clear of the scale below it */
+@media (min-width: 761px) and (min-height: 481px) and (max-height: 700px) and (min-aspect-ratio: 85/100) {
+  .root .hero {
+    top: calc(var(--bar) + 6px);
+    bottom: calc(68px + var(--b));
+  }
+  .hero .summary {
+    font-size: 17px;
+  }
+  .hero .actions,
+  .root .cue {
+    margin-top: 14px;
+  }
+  .cue span {
+    display: none;
   }
 }
 
@@ -983,13 +1001,13 @@ li[data-here] > .items {
     top: 56px;
     bottom: calc(56px + var(--b));
     width: calc(100vw - 20px);
-    max-height: none;
+    max-height: calc(100svh - 112px);
     font-size: 16px;
   }
   .sheetBody {
     padding: 22px 20px 26px;
   }
-  .sheetBody h2 {
+  .root .sheetBody h2 {
     font-size: 30px;
   }
   .root .close {
@@ -1030,6 +1048,59 @@ li[data-here] > .items {
   }
   .hero h1 {
     font-size: clamp(34px, 6vw, 48px);
+  }
+  /* the corner at the bottom right belongs to the switcher */
+  .card[data-side="r"] {
+    bottom: calc(54px + var(--b));
+    max-height: calc(100svh - 104px);
+  }
+  .root .card .actions {
+    margin-top: 8px;
+  }
+  .card .flow p {
+    min-height: 0;
+  }
+  .figures dd {
+    font-size: 26px;
+  }
+  .root .card[data-card="12"] {
+    width: 52vw;
+  }
+  .root .card[data-card="14"] {
+    width: 48vw;
+  }
+  .root .card[data-card="14"] > * {
+    margin-top: 2px;
+    margin-bottom: 0;
+  }
+  .root .card[data-card="14"] h2 + p {
+    font-size: 16px;
+  }
+  .mail,
+  .actions {
+    flex-wrap: nowrap;
+  }
+  .root .mail > :first-child {
+    font-size: 21px;
+  }
+  .root .actions > * {
+    padding-inline: 16px;
+    white-space: nowrap;
+  }
+  .root .groups {
+    gap: 3px;
+    margin-top: 4px;
+  }
+  .root .groups button {
+    min-height: 0;
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  .root .groups p {
+    line-height: 1.2;
+  }
+  .root .tools {
+    margin-right: 8px;
   }
   .root .lead {
     margin-top: 8px;

@@ -7,7 +7,7 @@ import type { Ctx, StageSet } from "../types";
 const Y = "#ffcf1f", V = "#7b4dff", BEAT = 1.5;
 
 export function createCopyTrading({ kit, sound, step }: Ctx): StageSet {
-  const stage = createStage(kit, { floor: "#ffe272", split: "#a98bff", wall: "#ffe88c", wallSplit: "#b79dff", word: "COPY TRADING", wordY: 6.6, ink: "rgba(255,255,255,.34)" });
+  const stage = createStage(kit, { floor: "#ffe272", split: "#a98bff", wall: "#ffe88c", wallSplit: "#b79dff" });
   const { mat, box, mesh, keep, tag, print } = kit;
 
   // wallets: folded leather blocks that open like a mouth
@@ -73,7 +73,7 @@ export function createCopyTrading({ kit, sound, step }: Ctx): StageSet {
   };
 
   // the chain: blocks pass along the front, one lands every beat
-  const BLOCKS = 9, GAP = 2.05;
+  const BLOCKS = 7, GAP = 2.05;
   const chain = Array.from({ length: BLOCKS }, () => {
     const g = new THREE.Group();
     const b = box(1.55, 1.0, 1.3, mat("#ffffff", 0.35), 0, 0, 0, 0.14);
@@ -84,8 +84,11 @@ export function createCopyTrading({ kit, sound, step }: Ctx): StageSet {
     stage.props.add(g);
     return { g, mark, mark2, id: 0 };
   });
-  const t1 = tag("Trade", { size: 0.46, bg: Y }), t2 = tag("Mirrored, next block", { size: 0.46, bg: V, fg: "#fff" });
+  const t1 = tag("Trade", { size: 0.46, bg: Y }), t2 = tag("Next block", { size: 0.46, bg: V, fg: "#fff" });
   for (const x of [t1, t2]) { x.scale.setScalar(0.001); stage.props.add(x); }
+  const chainName = tag("Blocks on the chain", { size: 0.46 });
+  chainName.position.set(-1.2, 0, 7.4);
+  stage.add(chainName, 0.7);
   let head = 0, beat = 0, tradeAt = -99, grow = 1, pending = false;
   const seq = createSequence();
   const act = () => { pending = true; step(0); target.want = 1; };
@@ -106,7 +109,7 @@ export function createCopyTrading({ kit, sound, step }: Ctx): StageSet {
   };
   return {
     group: stage.group,
-    pose: { at: [0.8, 1.9, 0.8], az: 0.02, el: 0.36, w: 18.4, h: 9.4, phone: { w: 18, h: 8.6, at: [0.9, 2, 0.8] } },
+    pose: { at: [0.8, 1.5, 0.8], az: 0.02, el: 0.36, w: 18.4, h: 9.8, phone: { w: 20.4, h: 11, at: [0.7, 1.4, 1.2] } },
     unfold(k) { stage.unfold(k); grow = Math.max(0.001, Math.min(1, (k - 0.5) * 2.4)); },
     act,
     update(dt, t) {

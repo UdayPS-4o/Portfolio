@@ -162,7 +162,7 @@ export function earth(ctx: Ctx, maps: Globe): World {
         x.holder.scale.setScalar(Math.max(0.001, seg(p.z, 0.25, 0.45)));
       }
       for (const f of routes) {
-        f.t = (f.t + f.speed * dt) % 2;
+        if (!ctx.reduced) f.t = (f.t + f.speed * dt) % 2;
         const u = f.t < 1 ? f.t : 2 - f.t;
         f.curve.getPointAt(clamp(u, 0.001, 0.999), p);
         f.curve.getPointAt(clamp(u + (f.t < 1 ? 0.02 : -0.02)), ahead);

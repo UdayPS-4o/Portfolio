@@ -325,7 +325,7 @@ export function checkout(c: Pal, k: Ctx): Station {
       fill(q, "#fffaf0", 0, 0, w, h);
       q.fillStyle = INK;
       q.textBaseline = "middle";
-      q.font = `${h * 0.56}px ${k.font}`;
+      q.font = `800 ${h * 0.46}px ${k.text}`;
       q.fillText(m.value, w * 0.04, h * 0.38);
       q.font = `800 ${h * 0.15}px ${k.text}`;
       q.fillText("per order", w * 0.05, h * 0.82);
@@ -443,7 +443,7 @@ export function ticketing(c: Pal, k: Ctx): Station {
       q.fillStyle = INK;
       q.textAlign = "center";
       q.textBaseline = "middle";
-      q.font = `${h * 0.62}px ${k.font}`;
+      q.font = `800 ${h * 0.5}px ${k.text}`;
       q.fillText("50", w * 0.22, h * 0.42);
       q.font = `800 ${h * 0.14}px ${k.text}`;
       q.fillText("sessions", w * 0.22, h * 0.83);
@@ -537,13 +537,13 @@ export function ticketing(c: Pal, k: Ctx): Station {
       for (let i = 0; i < Q; i++) {
         const [x, z, h] = home[i],
           j = Math.max(0, Math.sin(t * (2 + push * 5) + h)) * (0.06 + push * 0.16);
-        queue.set(i, x, 0.16 + j, z, seg(p, M[2] - 0.12 + h * 0.02, M[2] + h * 0.02) * 0.999 + 0.001);
+        queue.set(i, x, 0.16 + j, z);
       }
     },
   };
 }
 
-/* 11. Copy trading: every step the leader takes on the chain, the copiers take one block later. */
+/* 11. Copy trading: four chains of blocks side by side. The target swaps on one block, every copier on the next, each with its own share. */
 export function copyTrading(c: Pal, k: Ctx): Station {
   const b = new Build(),
     names = PROJECT_FLOW.copytrading.map((s) => s.name),
@@ -589,27 +589,42 @@ export function copyTrading(c: Pal, k: Ctx): Station {
     for (let i = 0; i < N; i++) lit.color(j * N + i, j ? "#fffaf0" : CORAL);
   });
   g.add(lit.mesh);
-  const M = [0, 0.3, 0.5, 0.68];
+  // the trade stays behind as a coin on its block: the target's on block 4, the copies one block later
+  const DEAL = 4,
+    coins = lanes.map((l, j) => {
+      const m = group(new Build().add(new THREE.CylinderGeometry(0.95, 0.95, 0.24, 32).rotateX(Math.PI / 2), "#fffaf0").add(new THREE.CylinderGeometry(0.76, 0.76, 0.32, 32).rotateX(Math.PI / 2), GOLD).mesh(k.mat));
+      toEye(m, X(DEAL + (j ? 1 : 0)) - 0.3, l.y + 0.1 + size[j] * 0.95, l.z - 0.3);
+      g.add(m);
+      return m;
+    });
+  // what was decoded runs from the target's coin to every copier
+  const DOTS = 7,
+    trail = new Crowd(new Build().ball(0, 0, 0, 0.13, "#ffffff"), k.mat, DOTS * 3);
+  trail.mesh.castShadow = false;
+  for (let i = 0; i < DOTS * 3; i++) trail.color(i, GOLD);
+  g.add(trail.mesh);
+  const M = [0, 0.4, 0.49, 0.57];
   return {
     g,
-    dur: 8,
+    dur: 9,
     marks: M,
     part: who[0],
     grip: { on: who[0], at: [0, 0.6, 0.4] },
     labels: [
       { text: "Target wallet", at: [0, 3.1, 0], on: who[0], step: 0 },
       { text: names[1], at: [X(3) + 0.8, 8.3, -4.6], step: 1 },
-      { text: names[2], at: [X(1), 3.3, -1.5], step: 2, only: true },
-      { text: "Copier wallets", at: [0, 2.7, 0], on: who[2], step: 3 },
+      { text: names[2], at: [X(5), 5.2, -1.5], step: 2, only: true },
+      { text: "Next block", at: [X(5), 5.2, -1.5], step: 3 },
+      { text: "Copier wallets", at: [0, 2.7, 0], on: who[2] },
     ],
     path: [
       [-6.4, 0.85, 4.9],
       [5.6, 0.85, 4.9],
     ],
     play: (p, t) => {
-      const beat = p * (N + 0.6); // one block per beat; the copiers follow one beat behind
+      const beat = p * (N + 0.6); // one block per beat, the same for everybody
       lanes.forEach((l, j) => {
-        const b0 = Math.min(N - 1, Math.max(0, beat - (j ? 1 : 0) - 0.3)),
+        const b0 = Math.min(N - 1, Math.max(0, beat - 0.3 - j * 0.05)),
           i = Math.floor(b0),
           f = Math.min(1, (b0 - i) / 0.45),
           e = f * f * (3 - 2 * f),
@@ -617,7 +632,8 @@ export function copyTrading(c: Pal, k: Ctx): Station {
           idle = p >= 1 ? Math.max(0, Math.sin(t * 2 - (j ? 0.9 : 0))) * 0.25 : 0;
         who[j].position.set(x, l.y + 0.1 + (i < N - 1 ? Math.sin(f * Math.PI) * 0.8 : 0) + idle, l.z);
         who[j].rotation.y = Math.PI / 2 - Math.PI / 4;
-        const swap = b0 >= 3.6 ? Math.min(1, (b0 - 3.6) / 0.5) : 0, // traded after the lens
+        const when = DEAL - 0.4 + (j ? 1 : 0), // the target swaps behind the lens, the copiers one block on
+          swap = b0 >= when ? Math.min(1, (b0 - when) / 0.5) : 0,
           ry = Math.PI / 4;
         tokens[j].forEach((m, s) => {
           const a = s ? swap : 1 - swap;
@@ -627,6 +643,16 @@ export function copyTrading(c: Pal, k: Ctx): Station {
           m.visible = (s ? swap > 0.5 : swap <= 0.5);
           if (m.visible) m.scale.setScalar(size[j] * (0.55 + 0.45 * Math.abs(swap * 2 - 1)) * 1.1);
         });
+        coins[j].scale.setScalar(size[j] * (swap > 0 ? Math.max(0.01, pop(swap, 0.2, 1)) : 1e-3));
+        if (j) {
+          const from = coins[0].position,
+            to = coins[j].position,
+            sent = seg(p, M[2] - 0.02, M[3] + 0.02);
+          for (let q = 0; q < DOTS; q++) {
+            const a = (q + 1) / (DOTS + 1);
+            trail.set((j - 1) * DOTS + q, from.x + (to.x - from.x) * a, from.y + (to.y - from.y) * a + Math.sin(a * Math.PI) * 0.9, from.z + (to.z - from.z) * a, sent > a ? 1 : 0);
+          }
+        }
         for (let q = 0; q < N; q++) lit.set(j * N + q, X(q), l.y - 0.01, l.z, q <= i + (e > 0.9 ? 1 : 0) - (p === 0 ? 1 : 0) ? 1 : 0);
       });
     },

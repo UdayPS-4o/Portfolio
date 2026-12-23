@@ -126,7 +126,7 @@ export function bakeGlobe(renderer: THREE.WebGLRenderer, soft: boolean) {
         float mt=clamp(texture2D(mask,u+wob*vec2(.016,.03)+fine*vec2(.008,.016)).g*1.2,0.,1.);
         float high=land*clamp(mt*(.15+ridge*1.05)+smoothstep(.52,.75,mid)*.2,0.,1.);
         float la=abs(lat)*57.2958,L=lon*57.2958,D=lat*57.2958;
-        float dry=(1.-smoothstep(4.,15.,abs(la-22.)))*(L>-18.&&L<72.&&D>0.?1.:L>112.&&L<146.&&D<0.?.95:.32);
+        float dry=(1.-smoothstep(4.,15.,abs(la-22.)))*mix(.32,1.,max(smoothstep(-22.,-14.,L)*(1.-smoothstep(58.,76.,L+(big-.5)*24.))*step(0.,D),smoothstep(110.,120.,L)*(1.-smoothstep(138.,150.,L))*step(D,0.))); // Sahara to Thar, and Australia
         dry=max(dry,(1.-smoothstep(4.,12.,abs(D-41.)))*smoothstep(52.,62.,L)*(1.-smoothstep(104.,112.,L))*.8);
         dry=clamp(dry+(big-.5)*.9+(mid-.5)*.5,0.,1.);
         float ice=smoothstep(58.,72.,la+(mid-.5)*22.+high*14.);

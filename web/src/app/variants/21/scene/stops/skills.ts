@@ -14,13 +14,13 @@ export const skills: Build = (kit, root) => {
   const tones = [C.coral, C.butter, C.white, C.cobalt, C.pink],
     inkOn = [C.white, C.ink, C.ink, C.white, C.ink],
     centre: [number, number][] = [
-      [-26, -10],
-      [-14, -19],
-      [0, -22],
-      [14, -19],
-      [26, -10],
+      [kit.portrait ? -24 : -29, -9],
+      [-15, -20],
+      [0, -25],
+      [kit.portrait ? 13 : 17, -21],
+      [kit.portrait ? 22 : 28, -9],
     ];
-  root.add(kit.flat(kit.disc(33, 0, 2), "#23b269"));
+  root.add(kit.flat(kit.disc(37, 0, 3), "#23b269"));
   SKILLS.forEach((g, i) => {
     const [cx, cz] = centre[i];
     stamp(
@@ -38,7 +38,7 @@ export const skills: Build = (kit, root) => {
       crowd.z[k] = cz + p.z;
       paint(crowd, k, r() < 0.16 ? C.white : tones[i]);
     });
-    const banner = kit.sign(g.title, { bg: tones[i], fg: inkOn[i], size: 1.7, post: 4 });
+    const banner = kit.sign(g.title, { bg: tones[i], fg: inkOn[i], size: (i === 4 ? 1.9 : 2.2) / (kit.portrait ? 1.6 : 1), post: [4, 4, 4, 9, 9.5][i] });
     banner.position.set(cx, 0, cz - 4.6);
     banner.rotation.y = az;
     root.add(banner);
@@ -74,13 +74,13 @@ export const skills: Build = (kit, root) => {
         row = Math.floor(it.j / cols),
         inRow = row === rows - 1 ? it.of - row * cols : cols,
         front = {
-          x: ((it.j % cols) - (inRow - 1) / 2) * 14.4,
+          x: ((it.j % cols) - (inRow - 1) / 2) * 13.6,
           y: 4 + (rows - 1 - row) * 6.2,
           z: 13 - (rows - 1 - row) * 2.4,
-          s: 1.25,
+          s: 1.17,
         },
         [cx, cz] = centre[it.i],
-        rest = { x: cx + ((it.j % 3) - 1) * 3.4, y: 2 + Math.floor(it.j / 3) * 1.4, z: cz + 3.6 - Math.floor(it.j / 3) * 2.4, s: 0.3 };
+        rest = { x: cx + ((it.j % 3) - 1) * 3.4, y: 2 + Math.floor(it.j / 3) * 1.4, z: cz + 3.6 - Math.floor(it.j / 3) * 2.4, s: 0 };
       g.position.set(rest.x, rest.y, rest.z);
       g.rotation.y = az;
       return { g, front, rest };
@@ -97,12 +97,10 @@ export const skills: Build = (kit, root) => {
   };
   return {
     crowd,
-    ground: C.leaf,
-    cam: { at: [0, 4.6, -1.4], az, el: 0.56, w: 61, h: 46 },
+    cam: { at: [0, 4.6, -1.4], az, el: 0.56, w: 68, h: 49 },
     rogue: { reach: 34, z: 23 },
     update({ t, dt }) {
       time = t;
-      if (t - since > 7) call((shown + 1) % SKILLS.length);
       boards.forEach((b, q) => {
         const it = items[q],
           up = it.i === shown && t - since > it.j * 0.07,
@@ -112,7 +110,8 @@ export const skills: Build = (kit, root) => {
         p.x = damp(p.x, w.x, l, dt);
         p.y = damp(p.y, w.y + Math.sin(t * 2.4 + q) * (up ? 0.16 : 0.05), l, dt);
         p.z = damp(p.z, w.z, l, dt);
-        b.g.scale.setScalar(damp(b.g.scale.x, w.s, l, dt));
+        b.g.scale.setScalar(Math.max(1e-3, damp(b.g.scale.x, w.s, l, dt)));
+        b.g.visible = b.g.scale.x > 0.02; // the groups at the back keep their signs down
         b.g.rotation.z = Math.sin(t * 1.9 + q * 1.3) * 0.03;
         const k = SKILLS.length * PER + q;
         crowd.x[k] = w.x;

@@ -8,7 +8,7 @@ import type { Ctx, StageSet } from "../types";
 const N = 500, CX = 25, CY = 20, U = 0.44, CELL = 0.33;
 
 export function createCheckout({ kit, sound, step }: Ctx): StageSet {
-  const stage = createStage(kit, { floor: "#16bfd0", wall: "#2fcbdb", word: "CHECKOUT", ink: "#4cd6e4" });
+  const stage = createStage(kit, { floor: "#16bfd0", wall: "#2fcbdb" });
   const { mat, box, keep, tag, print, words, round } = kit;
 
   // the pallet with the multipack, and the monitor that watches it

@@ -54,13 +54,34 @@ export const fieldOps: MakeBay = (c) => {
   k.mesh(slab(bubbleShape(3.0, 1.6, -1, 0.3), 0.36, 0.07), "#25b864", [0, 0, 0], msg);
   k.label("WhatsApp", 2.7, 0.7, [0, 0.3, 0.19], msg, { weight: 800, size: 0.58 });
   k.label("New order", 2.7, 0.6, [0, -0.33, 0.19], msg, { weight: 600, size: 0.46 });
-  const start: XYZ = [-6.2, 1.3, 4.6];
-  k.mesh(rbox(3.4, 0.36, 1.6, 0.08), C.white, [start[0], 0.18, start[2]], g);
+  const start: XYZ = [-6.6, 1.3, 4.8];
+  k.mesh(rbox(3.2, 0.36, 4.6, 0.08), C.white, [start[0], 0.18, 3.4], g);
+  // more messages wait behind it
+  const queue = [1, 2, 3].map((n) => {
+    const o = new THREE.Group();
+    k.mesh(slab(bubbleShape(3.0, 1.6, -1, 0.3), 0.36, 0.07), ["#4fc983", "#7fdaa5", "#b0eac7"][n - 1], [0, 0, 0], o);
+    k.label("New order", 2.7, 0.6, [0, 0.42, 0.19], o, { weight: 800, size: 0.5 });
+    o.position.set(start[0] + n * 0.08, start[1] + n * 0.62, start[2] - n * 1.0);
+    g.add(o);
+    return o;
+  });
   g.add(msg);
   c.pick(msg, "msg", true);
   const card = new THREE.Group();
   k.mesh(rbox(1.9, 1.25, 0.14, 0.05), C.white, [0, 0, 0], card);
-  k.board(1.9, 1.25, (q) => { k.line(q, "Order", 0.95, 0.4, 0.5, C.ink, { weight: 800 }); q.fillStyle = "#9fb0c0"; q.fillRect(0.25, 0.74, 1.1, 0.1); q.fillRect(0.25, 0.94, 0.8, 0.1); tick(q, 1.55, 0.9, 0.34, C.green); }, [0, 0, 0.075], card);
+  k.board(
+    1.9,
+    1.25,
+    (q) => {
+      k.line(q, "Order", 0.95, 0.4, 0.5, C.ink, { weight: 800 });
+      q.fillStyle = "#9fb0c0";
+      q.fillRect(0.25, 0.74, 1.1, 0.1);
+      q.fillRect(0.25, 0.94, 0.8, 0.1);
+      tick(q, 1.55, 0.9, 0.34, C.green);
+    },
+    [0, 0, 0.075],
+    card,
+  );
   card.visible = false;
   g.add(card);
   // the agent: a four-pointed star over a pad
@@ -70,14 +91,28 @@ export const fieldOps: MakeBay = (c) => {
   star.quadraticCurveTo(0.14, -0.14, 0, -1.25);
   star.quadraticCurveTo(-0.14, -0.14, -1.25, 0);
   star.quadraticCurveTo(-0.14, 0.14, 0, 1.25);
-  const agent = k.mesh(slab(star, 0.55, 0.1), C.sun, [-2.4, 2.0, 3.5], g);
+  const agent = k.mesh(slab(star, 0.55, 0.1), C.sun, [-4.05, 1.95, 4.9], g);
   c.pick(agent, "msg2");
-  const pad: XYZ = [-2.4, 1.6, 4.9];
-  k.mesh(new Parts().add(rbox(2.9, 0.7, 2.4, 0.1), C.sun, [pad[0], 0.35, pad[2]]).geometry(), k.painted, [0, 0, 0], g);
-  k.label("Gemini agent", 2.7, 0.6, [pad[0], 0.36, pad[2] + 1.21], g, { weight: 800, size: 0.5 });
+  const pad: XYZ = [-1.75, 1.6, 4.9];
+  k.mesh(
+    new Parts().add(rbox(4.6, 0.7, 2.4, 0.1), C.ink, [-2.55, 0.35, pad[2]])
+      .add(rbox(2.9, 0.1, 1.7, 0.04), C.sun, [pad[0], 0.73, pad[2]]).geometry(),
+    k.painted,
+    [0, 0, 0],
+    g,
+  );
+  k.label("Gemini agent", 4.2, 0.62, [-2.55, 0.36, pad[2] + 1.21], g, { fg: "#fff", weight: 800, size: 0.6 });
   // the new screens
   const web = new THREE.Group();
-  k.mesh(new Parts().add(rbox(2.7, 1.9, 0.16, 0.08), C.ink, [0, 1.35, 0], [-0.1, 0, 0]).add(rbox(2.7, 0.14, 1.5, 0.05), C.steel, [0, 0.36, 0.8]).geometry(), k.painted, [0, 0, 0], web);
+  k.mesh(
+    new Parts()
+      .add(rbox(2.7, 1.9, 0.16, 0.08), C.ink, [0, 1.35, 0], [-0.1, 0, 0])
+      .add(rbox(2.7, 0.14, 1.5, 0.05), C.steel, [0, 0.36, 0.8])
+      .geometry(),
+    k.painted,
+    [0, 0, 0],
+    web,
+  );
   let orders = 0;
   const pw = (q: CanvasRenderingContext2D, w: number, h: number) => {
     q.fillStyle = "#fff";
@@ -102,7 +137,10 @@ export const fieldOps: MakeBay = (c) => {
   mob.position.set(8.9, 0.02, 6.1);
   mob.rotation.y = -0.35;
   g.add(mob);
-  const refresh = () => { ws.draw(pw); ms.draw(pw); };
+  const refresh = () => {
+    ws.draw(pw);
+    ms.draw(pw);
+  };
   const reset = () => {
     msg.position.set(...start);
     msg.scale.setScalar(1);
@@ -119,31 +157,107 @@ export const fieldOps: MakeBay = (c) => {
     msg.visible = true;
     msg.scale.setScalar(1);
     card.visible = false;
-    if (orders >= 3) { orders = 0; refresh(); }
+    if (orders >= 3) {
+      orders = 0;
+      refresh();
+    }
     return [
       { p: [from[0], from[1] + 2.4, from[2]], d: 0.8, b: -3.6, f: 0, g: 0 },
       { p: [from[0], from[1] + 0.85, from[2]], d: 0.25, g: 1, on: () => c.hold(msg, [0, -0.85, 0]) },
       { p: [pad[0], 3.6, pad[2]], d: 0.7, b: -1.6, arc: 0.4 },
-      { p: [pad[0], pad[1] + 0.9, pad[2]], d: 0.25, g: 0, f: 1, on: () => { c.hold(null); spin = 1; c.sfx("ok"); }, w: 0.1 },
-      { p: [pad[0] + 0.9, 4.0, pad[2] + 0.4], d: 0.4, w: 0.45, r: [0.1, 0, 0], on: () => {
-          c.tween(0.3, (v) => msg.scale.set(Math.max(0.02, 1 - v), 1, 1), 0, () => { msg.visible = false; msg.scale.setScalar(1); msg.position.set(...start); });
+      {
+        p: [pad[0], pad[1] + 0.9, pad[2]],
+        d: 0.25,
+        g: 0,
+        f: 1,
+        on: () => {
+          c.hold(null);
+          spin = 1;
+          c.sfx("ok");
+        },
+        w: 0.1,
+      },
+      {
+        p: [pad[0] + 0.9, 4.0, pad[2] + 0.4],
+        d: 0.4,
+        w: 0.45,
+        r: [0.1, 0, 0],
+        on: () => {
+          c.tween(
+            0.3,
+            (v) => msg.scale.set(Math.max(0.02, 1 - v), 1, 1),
+            0,
+            () => {
+              msg.visible = false;
+              msg.scale.setScalar(1);
+              msg.position.set(...start);
+            },
+          );
           card.position.set(pad[0], 1.45, pad[2]);
           card.visible = false;
-          c.tween(0.35, (v) => { card.visible = true; card.scale.set(Math.max(0.02, v), 1, 1); }, 0.3);
+          c.tween(
+            0.35,
+            (v) => {
+              card.visible = true;
+              card.scale.set(Math.max(0.02, v), 1, 1);
+            },
+            0.3,
+          );
           c.move(d, [d.position.x, d.position.y, out], 0.6);
-        } },
+        },
+      },
       { p: [pad[0], 2.2, pad[2]], d: 0.35, g: 1, on: () => c.hold(card) },
       { p: [cab[0], d.position.y + 2.4, out + 0.6], d: 0.85, b: 1.0, arc: 0.5, f: 2 },
-      { p: [cab[0], d.position.y + 1.0, out + 0.45], d: 0.3, g: 0, w: 0.15, on: () => { c.hold(null); c.move(card, [cab[0], d.position.y - 0.05, out + 0.5], 0.15); } },
-      { p: [cab[0] - 2.8, d.position.y + 2.0, 4.8], d: 0.5, f: 3, b: 0, on: () => { c.move(d, [d.position.x, d.position.y, cab[2]], 0.4, 0, () => c.thump(0.15)); c.move(card, [cab[0], card.position.y, cab[2] + 0.5], 0.4, 0, () => (card.visible = false)); }, w: 0.5 },
-      { p: [cab[0] - 2.6, 5.6, 5.2], d: 0.4, f: 4, r: [-0.2, 0.7, 0], on: () => { orders++; refresh(); c.sfx("ok"); c.pop(web); c.pop(mob, 0.1); }, w: 0.8 },
-      { d: 0.1, on: () => { msg.visible = true; c.pop(msg); } },
+      {
+        p: [cab[0], d.position.y + 1.0, out + 0.45],
+        d: 0.3,
+        g: 0,
+        w: 0.15,
+        on: () => {
+          c.hold(null);
+          c.move(card, [cab[0], d.position.y - 0.05, out + 0.5], 0.15);
+        },
+      },
+      {
+        p: [cab[0] - 2.8, d.position.y + 2.0, 4.8],
+        d: 0.5,
+        f: 3,
+        b: 0,
+        on: () => {
+          c.move(d, [d.position.x, d.position.y, cab[2]], 0.4, 0, () => c.thump(0.15));
+          c.move(card, [cab[0], card.position.y, cab[2] + 0.5], 0.4, 0, () => (card.visible = false));
+        },
+        w: 0.5,
+      },
+      {
+        p: [cab[0] - 2.6, 5.6, 5.2],
+        d: 0.4,
+        f: 4,
+        r: [-0.2, 0.7, 0],
+        on: () => {
+          orders++;
+          refresh();
+          c.sfx("ok");
+          c.pop(web);
+          c.pop(mob, 0.1);
+        },
+        w: 0.8,
+      },
+      {
+        d: 0.1,
+        on: () => {
+          // the next one moves up
+          msg.visible = true;
+          c.pop(msg);
+          queue.forEach((o, i) => c.tween(0.35, (v) => (o.position.z = start[2] - i - 1 - (1 - v)), i * 0.06));
+        },
+      },
     ];
   };
   return {
     g,
-    view: { at: [0.9, 3.8, 2.8], az: -0.12, el: 0.17, w: 19.4, h: 10 },
-    phone: { w: 19.4 },
+    view: { at: [0.75, 3.8, 2.8], az: -0.12, el: 0.17, w: 20.2, h: 10 },
+    phone: { w: 20 },
     rest: [-1.0, 6.0, 4.2],
     base: -1.3,
     loop: 6,
@@ -155,134 +269,6 @@ export const fieldOps: MakeBay = (c) => {
       spin = Math.max(0, spin - dt * 0.55);
       agent.rotation.y += dt * (0.35 + spin * 14);
     },
-  };
-};
-
-/* ==================================================================== ehr == */
-/** A closed box shows only its requests. The robot reads their shape, cuts a key to match, and the box opens. */
-export const ehr: MakeBay = (c) => {
-  const g = new THREE.Group(),
-    { k } = c,
-    CUT = [0.9, 1.9, 1.3, 2.3, 0.7, 1.6],
-    box: XYZ = [3.6, 0, 1.7],
-    S = 5.2;
-  const front = box[2] + 1.7;
-  k.mesh(
-    new Parts()
-      .add(rbox(S, 0.4, 3.4, 0.1), C.ink, [0, 0.2, 0])
-      .add(rbox(S, S - 0.2, 0.3, 0.1), C.white, [0, S / 2 + 0.2, 1.55])
-      .add(rbox(0.3, S - 0.2, 3.4, 0.1), C.white, [-S / 2 + 0.15, S / 2 + 0.2, 0])
-      .add(rbox(0.3, S - 0.2, 3.4, 0.1), C.white, [S / 2 - 0.15, S / 2 + 0.2, 0])
-      .add(rbox(S, S - 0.2, 0.3, 0.1), "#dfe7ee", [0, S / 2 + 0.2, -1.55])
-      .geometry(),
-    k.painted,
-    box,
-    g,
-  );
-  k.label("eClinicalWorks", 4.7, 0.8, [box[0], 4.65, front + 0.012], g, { weight: 800, size: 0.68 });
-  k.label("Closed. No booking API.", 4.7, 0.5, [box[0], 4.08, front + 0.012], g, { weight: 600, size: 0.38, fg: "#4a5a70" });
-  // the lock: six slots of different height
-  k.board(4.3, 3.0, (q, w, h) => { q.fillStyle = C.ink; q.beginPath(); q.roundRect(0, 0, w, h, 0.14); q.fill(); CUT.forEach((v, i) => { q.fillStyle = "#4e617e"; q.fillRect(0.32 + i * 0.64, h - 0.3 - v, 0.46, v); }); }, [box[0], 2.1, front + 0.01], g);
-  const lid = new THREE.Group();
-  k.mesh(rbox(S + 0.24, 0.36, 3.7, 0.12), C.coral, [0, 0.18, 1.8], lid);
-  lid.position.set(box[0], S + 0.2, box[2] - 1.8);
-  g.add(lid);
-  c.pick(lid, "lid");
-  // what comes out of it
-  const papers = ["Patient created", "Visit booked"].map((t, i) => {
-    const o = new THREE.Group();
-    k.mesh(rbox(2.3, 2.9, 0.16, 0.06), i ? C.sun : C.mint, [0, 0, 0], o);
-    k.board(2.3, 2.9, (q) => {
-      q.fillStyle = C.ink;
-      if (i) { q.fillRect(0.7, 0.35, 0.9, 0.85); q.fillStyle = C.sun; for (let n = 0; n < 6; n++) q.fillRect(0.8 + (n % 3) * 0.26, 0.62 + Math.floor(n / 3) * 0.27, 0.17, 0.17); }
-      else { q.beginPath(); q.arc(1.15, 0.58, 0.25, 0, 7); q.fill(); q.beginPath(); q.roundRect(0.68, 0.9, 0.94, 0.42, 0.2); q.fill(); }
-      const [a, b] = t.split(" ");
-      k.line(q, a, 1.15, 1.72, 0.56, C.ink, { weight: 800, max: 2 });
-      k.line(q, b, 1.15, 2.26, 0.56, C.ink, { weight: 800, max: 2 });
-    }, [0, 0, 0.085], o);
-    o.position.set(box[0] - 1.2 + i * 2.4, 3.4, box[2] + 0.1 + i * 0.3);
-    o.visible = false;
-    g.add(o);
-    return o;
-  });
-  // the workbench where the key is cut
-  const bench: XYZ = [-3.7, 0, 4.0];
-  k.mesh(new Parts().add(rbox(5.2, 1.1, 2.4, 0.1), "#ffffff", [bench[0], 0.55, bench[2]]).add(rbox(4.6, 0.12, 1.4, 0.04), C.pink, [bench[0], 1.15, bench[2]]).geometry(), k.painted, [0, 0, 0], g);
-  k.label("API wrapper", 4.4, 0.72, [bench[0], 0.58, bench[2] + 1.21], g, { weight: 800, size: 0.6 });
-  const key = new THREE.Group();
-  k.mesh(rbox(4.1, 0.4, 0.5, 0.1), C.orange, [0, 0.2, 0], key);
-  const teeth = CUT.map((_, i) => k.mesh(rbox(0.46, 1, 0.42, 0.06).translate(0, 0.5, 0), C.cobalt, [-1.6 + i * 0.64, 0.38, 0], key));
-  g.add(key);
-  c.pick(key, "key", true);
-  const cut = (i: number, v: number) => (teeth[i].scale.y = Math.max(0.12, v));
-  // the requests, seen on the wire
-  k.mesh(rbox(6.0, 0.1, 0.34, 0.04), C.ink, [-0.4, 0.06, 6.2], g);
-  k.label("requests", 2.6, 0.7, [-0.4, 0.012, 7.0], g, { fg: "#fff", size: 0.66, weight: 700 }).mesh.rotation.x = -Math.PI / 2;
-  const pkts = CUT.map(() => { const m = k.mesh(rbox(0.5, 0.5, 0.5, 0.08), C.sun, [2.4, 0.36, 6.2], g); m.visible = false; return m; });
-  const home: XYZ = [bench[0], 1.22, bench[2]];
-  let open = 0;
-  const reset = () => {
-    key.position.set(...home);
-    key.rotation.set(0, 0, 0);
-    teeth.forEach((_, i) => cut(i, 0));
-    lid.rotation.x = 0;
-    papers.forEach((p) => (p.visible = false));
-    pkts.forEach((p) => (p.visible = false));
-    open = 0;
-  };
-  reset();
-  const unlock = () => {
-    c.sfx("ok");
-    c.thump(0.25);
-    c.tween(0.9, (v) => (lid.rotation.x = -1.75 * (1 + 2 * (v - 1) ** 3 + (v - 1) ** 2)), 0.1);
-    papers.forEach((p, i) => {
-      p.visible = false;
-      c.tween(0.8, (v) => { p.visible = true; p.position.y = 3.4 + 3.6 * (1 - (1 - v) ** 3); p.rotation.y = (1 - v) * 2.4; }, 0.45 + i * 0.5, () => c.sfx("ok"));
-    });
-    open = 1;
-  };
-  const insert = (from: XYZ): Move[] => {
-    return [
-      { p: [from[0], from[1] + 2.9, from[2]], d: 0.5, b: -1.8 },
-      { p: [from[0], from[1] + 2.75, from[2]], d: 0.2, g: 1, on: () => c.hold(key, [0, -2.75, 0]), f: 2 },
-      { p: [box[0] - 0.4, 4.2, front + 2.6], d: 0.9, b: 1.4, arc: 0.6 },
-      { p: [box[0], 3.4, front + 0.5], d: 0.5, f: 3, on: () => { c.hold(null); c.move(key, [box[0], 0.52, front + 0.24], 0.25, 0, unlock); }, w: 0.6, g: 0 },
-      { p: [box[0] - 4.4, 5.8, 4.8], d: 0.6, f: 4, r: [-0.3, 0.6, 0], b: -1.4, w: 1.6 },
-    ];
-  };
-  const make = (): Move[] => {
-    reset();
-    c.flow(0);
-    pkts.forEach((p, i) => c.tween(1.0, (v) => { p.visible = v < 1; p.position.x = 2.4 - v * 5.2; }, 0.15 + i * 0.22));
-    return [
-      { p: [-0.6, 3.2, 5.6], d: 0.7, b: -1.2, w: 0.9, r: [0.2, 0, 0], f: 0 },
-      ...teeth.map((_, i): Move => ({
-        p: [bench[0] - 1.6 + i * 0.64, 2.2 + CUT[i] + 0.25, bench[2] + 0.1],
-        d: i ? 0.3 : 0.6,
-        w: 0.1,
-        b: -1.8,
-        g: 1,
-        f: 1,
-        on: () => { c.tween(0.25, (v) => cut(i, CUT[i] * v)); c.sound.tone(300 + CUT[i] * 160, { dur: 0.12, gain: 0.15, type: "square" }); },
-      })),
-      ...insert(home),
-    ];
-  };
-  return {
-    g,
-    view: { at: [0.3, 3.9, 2.4], az: 0.12, el: 0.1, w: 16, h: 10.2 },
-    phone: { w: 15.6 },
-    rest: [-0.9, 5.8, 4.4],
-    base: -1.4,
-    loop: 8,
-    play: make,
-    tap: make,
-    drop(_id, at) {
-      if (open) return make();
-      teeth.forEach((_, i) => cut(i, CUT[i]));
-      return insert([at.x, at.y, at.z]);
-    },
-    reset,
   };
 };
 
@@ -300,8 +286,21 @@ export const checkout: MakeBay = (c) => {
   table.position.set(0, 1.5, 5.2);
   table.rotation.x = 0.32;
   g.add(table);
-  k.mesh(new Parts().add(rbox(NX * SX + 0.7, 0.4, NY * SZ + 0.7, 0.1), C.ink, [0, -0.26, 0]).geometry(), k.painted, [0, 0, 0], table);
-  k.mesh(new Parts().add(rbox(0.5, 2.6, 0.5, 0.08), C.white, [-6.8, 1.1, 2.4]).add(rbox(0.5, 2.6, 0.5, 0.08), C.white, [6.8, 1.1, 2.4]).geometry(), k.painted, [0, 0, 0], g);
+  k.mesh(
+    new Parts().add(rbox(NX * SX + 0.7, 0.4, NY * SZ + 0.7, 0.1), C.ink, [0, -0.26, 0]).geometry(),
+    k.painted,
+    [0, 0, 0],
+    table,
+  );
+  k.mesh(
+    new Parts()
+      .add(rbox(0.5, 2.6, 0.5, 0.08), C.white, [-6.8, 1.1, 2.4])
+      .add(rbox(0.5, 2.6, 0.5, 0.08), C.white, [6.8, 1.1, 2.4])
+      .geometry(),
+    k.painted,
+    [0, 0, 0],
+    g,
+  );
   const face = (bg: string, paid: boolean) => {
     const cv = document.createElement("canvas");
     cv.width = 112;
@@ -322,7 +321,11 @@ export const checkout: MakeBay = (c) => {
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 });
   };
   const edge = k.mat("#e7edf1"),
-    tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(SX - 0.07, 0.1, SZ - 0.06), [edge, edge, face("#ffffff", false), face(C.green, true), edge, edge], N);
+    tiles = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(SX - 0.07, 0.1, SZ - 0.06),
+      [edge, edge, face("#ffffff", false), face(C.green, true), edge, edge],
+      N,
+    );
   tiles.frustumCulled = false;
   tiles.receiveShadow = true;
   table.add(tiles);
@@ -334,13 +337,25 @@ export const checkout: MakeBay = (c) => {
     const col = i % NX,
       row = Math.floor(i / NX);
     m4.makeRotationFromEuler(e.set(turn[i] * Math.PI, 0, 0));
-    m4.setPosition((col - (NX - 1) / 2) * SX, 0.02 + Math.sin(turn[i] * Math.PI) * 0.35, (row - (NY - 1) / 2) * SZ);
+    m4.setPosition(
+      (col - (NX - 1) / 2) * SX,
+      0.02 + Math.sin(turn[i] * Math.PI) * 0.35,
+      (row - (NY - 1) / 2) * SZ,
+    );
     tiles.setMatrixAt(i, m4);
   };
   for (let i = 0; i < N; i++) put(i);
   // the sweeping bar
   const bar = new THREE.Group();
-  k.mesh(new Parts().add(rbox(0.5, 0.5, NY * SZ + 0.3, 0.1), C.sun, [0, 0.25, 0]).add(rbox(0.7, 0.8, 1.2, 0.1), C.ink, [0, 0.8, -1.2]).geometry(), k.painted, [0, 0, 0], bar);
+  k.mesh(
+    new Parts()
+      .add(rbox(0.5, 0.5, NY * SZ + 0.3, 0.1), C.sun, [0, 0.25, 0])
+      .add(rbox(0.7, 0.8, 1.2, 0.1), C.ink, [0, 0.8, -1.2])
+      .geometry(),
+    k.painted,
+    [0, 0, 0],
+    bar,
+  );
   bar.rotation.x = 0.32;
   g.add(bar);
   const X0 = -(NX * SX) / 2 - 0.7;
@@ -352,14 +367,27 @@ export const checkout: MakeBay = (c) => {
     q.fillStyle = stock ? C.green : C.coral;
     q.fillRect(0, 0, 5.8, 2.2);
     k.line(q, stock ? "In stock" : "Sold out", 2.9, 0.86, 1.15, stock ? "#fff" : C.ink, { weight: 800 });
-    k.line(q, stock ? "checkout starts" : "watching", 2.9, 1.72, 0.48, stock ? "#fff" : C.ink, { weight: 600 });
+    k.line(q, stock ? "checkout starts" : "watching", 2.9, 1.72, 0.48, stock ? "#fff" : C.ink, {
+      weight: 600,
+    });
     q.fillStyle = C.white;
     q.fillRect(6.1, 0, 6.6, 2.2);
     k.line(q, `${count} / 500`, 9.4, 0.86, 1.2, C.ink, { weight: 800 });
-    k.line(q, `orders, ${project("ecommerce").metric.value} each`, 9.4, 1.72, 0.48, "#41526a", { weight: 600 });
+    k.line(q, `orders, ${project("ecommerce").metric.value} each`, 9.4, 1.72, 0.48, "#41526a", {
+      weight: 600,
+    });
   };
   const sign = k.board(12.7, 2.2, signs, [0, 7.2, -2.6], g, 90);
-  k.mesh(new Parts().add(rbox(13.1, 2.6, 0.24, 0.08), C.ink, [0, 7.2, -2.76]).add(rbox(0.3, 6, 0.3, 0.05), C.ink, [-5, 3, -2.9]).add(rbox(0.3, 6, 0.3, 0.05), C.ink, [5, 3, -2.9]).geometry(), k.painted, [0, 0, 0], g);
+  k.mesh(
+    new Parts()
+      .add(rbox(13.1, 2.6, 0.24, 0.08), C.ink, [0, 7.2, -2.76])
+      .add(rbox(0.3, 6, 0.3, 0.05), C.ink, [-5, 3, -2.9])
+      .add(rbox(0.3, 6, 0.3, 0.05), C.ink, [5, 3, -2.9])
+      .geometry(),
+    k.painted,
+    [0, 0, 0],
+    g,
+  );
   c.pick(tiles, "tiles");
   let busy = true;
   const clear = () => {
@@ -371,10 +399,12 @@ export const checkout: MakeBay = (c) => {
   };
   const HZ = 5.2 - 1.2 * Math.cos(0.32),
     HY = 1.62 + 1.2 * Math.sin(0.32) + 1.35;
-  const reset = () => { bar.position.x = X0; };
+  const reset = () => {
+    bar.position.x = X0;
+  };
   return {
     g,
-    view: { at: [0, 3.5, 2.6], az: -0.12, el: 0.6, w: 19, h: 14.2 },
+    view: { at: [0, 3.3, 2.8], az: -0.1, el: 0.6, w: 19.6, h: 15.4 },
     phone: { w: 17 },
     rest: [-5.6, 5.4, 4.2],
     base: -5.4,
@@ -385,8 +415,31 @@ export const checkout: MakeBay = (c) => {
       c.move(bar, [X0, 1.62, 5.2], 0.4);
       return [
         { p: [X0, HY + 1.4, HZ], d: 0.7, b: -6.5, f: 0, w: 0.5 },
-        { p: [X0, HY, HZ], d: 0.25, g: 1, f: 1, on: () => { c.hold(bar); stock = true; sign.draw(signs); c.sfx("ok"); }, w: 0.3 },
-        { p: [-X0, HY, HZ], d: 1.7, b: 6.5, f: 3, g: 0, on: () => { c.hold(null); c.sfx("ok"); }, w: 0.4 },
+        {
+          p: [X0, HY, HZ],
+          d: 0.25,
+          g: 1,
+          f: 1,
+          on: () => {
+            c.hold(bar);
+            stock = true;
+            sign.draw(signs);
+            c.sfx("ok");
+          },
+          w: 0.3,
+        },
+        {
+          p: [-X0, HY, HZ],
+          d: 1.7,
+          b: 6.5,
+          f: 3,
+          g: 0,
+          on: () => {
+            c.hold(null);
+            c.sfx("ok");
+          },
+          w: 0.4,
+        },
         { p: [4.4, 6.0, 4.0], d: 0.6, b: 4.4, f: 4, r: [-0.4, -0.3, 0], w: 1.4 },
         { p: [4.2, 6.0, 4.0], d: 0.2, on: () => c.move(bar, [X0, 1.62, 5.2], 0.9, 2.2) },
       ];
@@ -429,17 +482,51 @@ export const ticketing: MakeBay = (c) => {
     { k, arm } = c,
     N = 50,
     S = 0.27,
-    part = (p: Parts) => { const m = new THREE.InstancedMesh(p.geometry(), k.painted, N); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; };
+    part = (p: Parts) => {
+      const m = new THREE.InstancedMesh(p.geometry(), k.painted, N);
+      m.castShadow = m.receiveShadow = true;
+      m.frustumCulled = false;
+      g.add(m);
+      return m;
+    };
   const side: XYZ = [0, 0, Math.PI / 2];
-  const base = part(new Parts().add(new THREE.BoxGeometry(4.4, 0.7, 4.4), C.white, [0, 0.35, 0]).add(new THREE.CylinderGeometry(1.05, 1.1, 0.9, 14), C.ink, [0, 1.1, 0])),
-    up = part(new Parts().add(new THREE.BoxGeometry(1.1, L1, 1.2), C.sun, [0, L1 / 2, 0]).add(new THREE.CylinderGeometry(0.8, 0.8, 1.6, 12), C.ink, [0, 0, 0], side)),
-    fo = part(new Parts().add(new THREE.BoxGeometry(0.9, L2 - 0.3, 0.9), C.sun, [0, L2 / 2, 0]).add(new THREE.CylinderGeometry(0.72, 0.72, 1.5, 12), C.ink, [0, 0, 0], side)),
-    hd = part(new Parts().add(new THREE.BoxGeometry(1.5, 1.1, 1.3), C.white, [0, -0.8, 0]).add(new THREE.BoxGeometry(1.1, 0.5, 0.1), C.ink, [0, -0.78, 0.68]).add(new THREE.BoxGeometry(0.3, 0.8, 0.9), C.coral, [-0.5, -1.6, 0]).add(new THREE.BoxGeometry(0.3, 0.8, 0.9), C.coral, [0.5, -1.6, 0]));
+  const base = part(
+      new Parts()
+        .add(new THREE.BoxGeometry(4.4, 0.7, 4.4), C.white, [0, 0.35, 0])
+        .add(new THREE.CylinderGeometry(1.05, 1.1, 0.9, 14), C.ink, [0, 1.1, 0]),
+    ),
+    up = part(
+      new Parts()
+        .add(new THREE.BoxGeometry(1.1, L1, 1.2), C.sun, [0, L1 / 2, 0])
+        .add(new THREE.CylinderGeometry(0.8, 0.8, 1.6, 12), C.ink, [0, 0, 0], side),
+    ),
+    fo = part(
+      new Parts()
+        .add(new THREE.BoxGeometry(0.9, L2 - 0.3, 0.9), C.sun, [0, L2 / 2, 0])
+        .add(new THREE.CylinderGeometry(0.72, 0.72, 1.5, 12), C.ink, [0, 0, 0], side),
+    ),
+    hd = part(
+      new Parts()
+        .add(new THREE.BoxGeometry(1.5, 1.1, 1.3), C.white, [0, -0.8, 0])
+        .add(new THREE.BoxGeometry(1.1, 0.5, 0.1), C.ink, [0, -0.78, 0.68])
+        .add(new THREE.BoxGeometry(0.3, 0.8, 0.9), C.coral, [-0.5, -1.6, 0])
+        .add(new THREE.BoxGeometry(0.3, 0.8, 0.9), C.coral, [0.5, -1.6, 0]),
+    );
   // each holds its own seat ticket
-  const ticketGeo = new Parts().add(new THREE.BoxGeometry(2.7, 1.5, 0.24), C.orange).add(new THREE.BoxGeometry(1.5, 0.3, 0.27), "#fff", [0, 0.2, 0]).add(new THREE.BoxGeometry(0.9, 0.22, 0.27), "#fff", [-0.3, -0.3, 0]);
+  const ticketGeo = new Parts()
+    .add(new THREE.BoxGeometry(2.7, 1.5, 0.24), C.orange)
+    .add(new THREE.BoxGeometry(1.5, 0.3, 0.27), "#fff", [0, 0.2, 0])
+    .add(new THREE.BoxGeometry(0.9, 0.22, 0.27), "#fff", [-0.3, -0.3, 0]);
   const tk = part(ticketGeo);
-  const pos = Array.from({ length: N }, (_, i) => new THREE.Vector3(((i % 10) - 4.5) * 1.86, Math.floor(i / 10) * 0.0, 4.6 + Math.floor(i / 10) * 1.95));
-  const rows = Array.from({ length: 5 }, () => ({ j: { yaw: 0, upper: 0, fore: 0 } as Joints, q: new THREE.Quaternion() }));
+  const pos = Array.from(
+    { length: N },
+    (_, i) =>
+      new THREE.Vector3(((i % 10) - 4.5) * 1.86, Math.floor(i / 10) * 0.0, 4.6 + Math.floor(i / 10) * 1.95),
+  );
+  const rows = Array.from({ length: 5 }, () => ({
+    j: { yaw: 0, upper: 0, fore: 0 } as Joints,
+    q: new THREE.Quaternion(),
+  }));
   const root = new THREE.Matrix4(),
     m = new THREE.Matrix4(),
     r = new THREE.Matrix4(),
@@ -456,7 +543,10 @@ export const ticketing: MakeBay = (c) => {
     q.fillStyle = "#0f2566";
     q.fillRect(0, 0, 12, 4.3);
     k.line(q, "50 sessions", 0.4, 0.62, 0.72, "#fff", { align: "left", weight: 800 });
-    k.line(q, n ? `${n} seats` : "in the queue", 11.6, 0.62, 0.62, n ? "#7df0b2" : C.sun, { align: "right", weight: 700 });
+    k.line(q, n ? `${n} seats` : "in the queue", 11.6, 0.62, 0.62, n ? "#7df0b2" : C.sun, {
+      align: "right",
+      weight: 700,
+    });
     for (let i = 0; i < N; i++) {
       const x = 0.4 + (i % 10) * 1.13,
         y = 1.2 + Math.floor(i / 10) * 0.58;
@@ -465,7 +555,16 @@ export const ticketing: MakeBay = (c) => {
       if (got[i]) tick(q, x + 0.51, y + 0.24, 0.3, "#0f2566");
     }
   };
-  k.mesh(new Parts().add(rbox(12.5, 4.8, 0.3, 0.1), C.white, [0, 0, -0.18]).add(rbox(0.4, 5, 0.3, 0.05), C.white, [-4, -4.4, -0.3]).add(rbox(0.4, 5, 0.3, 0.05), C.white, [4, -4.4, -0.3]).geometry(), k.painted, [0, 7.3, -3.2], g);
+  k.mesh(
+    new Parts()
+      .add(rbox(12.5, 4.8, 0.3, 0.1), C.white, [0, 0, -0.18])
+      .add(rbox(0.4, 5, 0.3, 0.05), C.white, [-4, -4.4, -0.3])
+      .add(rbox(0.4, 5, 0.3, 0.05), C.white, [4, -4.4, -0.3])
+      .geometry(),
+    k.painted,
+    [0, 7.3, -3.2],
+    g,
+  );
   const mon = k.board(12, 4.3, paint, [0, 7.3, -3.2 + 0.0], g, 80);
   mon.mesh.position.z = -3.02;
   // the controller the big arm stands behind
@@ -473,7 +572,12 @@ export const ticketing: MakeBay = (c) => {
   k.mesh(ticketGeo.geometry(), k.painted, [0, 0, 0], big);
   big.visible = false;
   g.add(big);
-  k.mesh(new Parts().add(rbox(4.6, 2.3, 1.1, 0.1), C.white, [0, 1.15, 2.2]).geometry(), k.painted, [0, 0, 0], g);
+  k.mesh(
+    new Parts().add(rbox(4.6, 2.3, 1.1, 0.1), C.white, [0, 1.15, 2.2]).geometry(),
+    k.painted,
+    [0, 0, 0],
+    g,
+  );
   k.label("Controller", 4, 0.8, [0, 1.85, 2.76], g, { weight: 800, size: 0.72 });
   const wrist = new THREE.Vector3(),
     back = new THREE.Vector3();
@@ -483,7 +587,10 @@ export const ticketing: MakeBay = (c) => {
         p = pos[i];
       root.compose(p, id, sc);
       base.setMatrixAt(i, root);
-      m.copy(root).multiply(r.makeRotationFromEuler(e.set(0, w.j.yaw, 0))).multiply(r.makeTranslation(0, 2.15, 0.3)).multiply(r.makeRotationFromEuler(e.set(w.j.upper, 0, 0)));
+      m.copy(root)
+        .multiply(r.makeRotationFromEuler(e.set(0, w.j.yaw, 0)))
+        .multiply(r.makeTranslation(0, 2.15, 0.3))
+        .multiply(r.makeRotationFromEuler(e.set(w.j.upper, 0, 0)));
       up.setMatrixAt(i, m);
       m.multiply(r.makeTranslation(0, L1, 0)).multiply(r.makeRotationFromEuler(e.set(w.j.fore, 0, 0)));
       fo.setMatrixAt(i, m);
@@ -512,7 +619,32 @@ export const ticketing: MakeBay = (c) => {
       { p: [0, 3.0, 4.6], d: 0.6, g: 1, f: 1, on: () => c.sfx("grab"), w: 0.35 },
       { p: [2.6, 5.4, 4.0], d: 0.45, f: 2, r: [-0.2, 0.4, 0] },
       { p: [-2.6, 5.4, 4.0], d: 0.6, r: [-0.2, -0.4, 0] },
-      { p: [0, 2.8, 4.8], d: 0.5, f: 3, w: 0.4, on: () => { holding = true; big.visible = true; c.hold(big, [0, -0.75, 0]); order.forEach((n, i) => c.tween(0.01, () => { if (!got[n]) { got[n] = 1; if (i % 3 === 0 || i === N - 1) { mon.draw(paint); c.sound.tone(500 + i * 9, { dur: 0.06, gain: 0.06 }); } } }, 0.3 + i * 0.03)); } },
+      {
+        p: [0, 2.8, 4.8],
+        d: 0.5,
+        f: 3,
+        w: 0.4,
+        on: () => {
+          holding = true;
+          big.visible = true;
+          c.hold(big, [0, -0.75, 0]);
+          order.forEach((n, i) =>
+            c.tween(
+              0.01,
+              () => {
+                if (!got[n]) {
+                  got[n] = 1;
+                  if (i % 3 === 0 || i === N - 1) {
+                    mon.draw(paint);
+                    c.sound.tone(500 + i * 9, { dur: 0.06, gain: 0.06 });
+                  }
+                }
+              },
+              0.3 + i * 0.03,
+            ),
+          );
+        },
+      },
       { p: [0, 7.4, 3.9], d: 0.6, r: [-0.6, 0, 0], f: 4, w: 1.7 },
       { p: [1.6, 7.0, 3.9], d: 0.35, r: [-0.5, 0.3, 0.3] },
       { p: [-1.6, 7.0, 3.9], d: 0.45, r: [-0.5, -0.3, -0.3] },
@@ -521,7 +653,7 @@ export const ticketing: MakeBay = (c) => {
   };
   return {
     g,
-    view: { at: [0, 3.75, 4.4], az: 0, el: 0.33, w: 20.4, h: 14 },
+    view: { at: [0, 3.5, 4.4], az: 0, el: 0.34, w: 23.4, h: 15.4 },
     phone: { w: 20.4 },
     rest: [0, 6.0, 4.2],
     base: 0,
@@ -582,7 +714,15 @@ export const copyTrading: MakeBay = (c) => {
   stand(MX, MZ, 4.6, "#ffd1c7", "#bfeeda", "Target wallet");
   const main = token(C.coral, "A");
   c.pick(main, "main");
-  type Copier = { arm: Arm; x: number; z: number; share: number; tokens: THREE.Group[]; label: ReturnType<typeof k.board>; seq: { t: number } };
+  type Copier = {
+    arm: Arm;
+    x: number;
+    z: number;
+    share: number;
+    tokens: THREE.Group[];
+    label: ReturnType<typeof k.board>;
+    seq: { t: number };
+  };
   const place = [
     [1.2, 0.9],
     [4.9, 1.7],
@@ -601,22 +741,41 @@ export const copyTrading: MakeBay = (c) => {
     k.mesh(rbox(2.6, 1.5, 2.0, 0.1), i === 2 ? C.white : C.white, [x, 0.75, z], g);
     stand(x, z + 2.75, 3.1, "#ffd1c7", "#bfeeda", `Copier ${i + 1}`);
     const l = k.board(1.9, 0.62, () => {}, [x, 1.05, z + 1.012], g);
-    const tokens = [0, 1, 2].map(() => { const t = token(C.coral, ""); t.scale.setScalar(0.62); c.pick(t, "share" + i); return t; });
+    const tokens = [0, 1, 2].map(() => {
+      const t = token(C.coral, "");
+      t.scale.setScalar(0.62);
+      c.pick(t, "share" + i);
+      return t;
+    });
     c.pick(a.g, "share" + i);
     return { arm: a, x, z, share: [2, 1, 3][i], tokens, label: l, seq: { t: -1 } };
   });
-  const side = (o: Copier, n: number, right: boolean): XYZ => [o.x + (right ? 0.74 : -0.74), 0.75 + n * 0.33, o.z + 2.75];
+  const side = (o: Copier, n: number, right: boolean): XYZ => [
+    o.x + (right ? 0.74 : -0.74),
+    0.75 + n * 0.33,
+    o.z + 2.75,
+  ];
   const lay = (o: Copier, right = false) => {
-    o.tokens.forEach((t, n) => { t.visible = n < o.share; t.position.set(...side(o, n, right)); paintToken(t, right); });
+    o.tokens.forEach((t, n) => {
+      t.visible = n < o.share;
+      t.position.set(...side(o, n, right));
+      paintToken(t, right);
+    });
     o.label.draw((q) => k.line(q, `share ${o.share}x`, 0.95, 0.31, 0.5, C.ink, { weight: 700 }));
   };
-  const paintToken = (t: THREE.Group, on: boolean) => ((t.children[0] as THREE.Mesh).material = k.mat(on ? C.mint : C.coral));
+  const paintToken = (t: THREE.Group, on: boolean) =>
+    ((t.children[0] as THREE.Mesh).material = k.mat(on ? C.mint : C.coral));
   const home: XYZ = [MX - 1.1, 0.75, MZ],
     out: XYZ = [MX + 1.1, 0.75, MZ];
   // the chain: a row of linked blocks on the floor
   const chain = new THREE.Group();
   const blocks = Array.from({ length: 9 }, (_, i) => {
-    const m = k.mesh(rbox(1.9, 0.6, 1.2, 0.1), new THREE.MeshStandardMaterial({ color: "#dfe9ff", roughness: 0.45 }), [(i - 4) * 2.35, 0.3, 0], chain);
+    const m = k.mesh(
+      rbox(1.9, 0.6, 1.2, 0.1),
+      new THREE.MeshStandardMaterial({ color: "#dfe9ff", roughness: 0.45 }),
+      [(i - 4) * 2.35, 0.3, 0],
+      chain,
+    );
     if (i) k.mesh(rbox(0.6, 0.16, 0.3, 0.05), C.ink, [(i - 4.5) * 2.35, 0.3, 0], chain);
     return m;
   });
@@ -632,7 +791,10 @@ export const copyTrading: MakeBay = (c) => {
   const reset = () => {
     main.position.set(...home);
     paintToken(main, false);
-    copiers.forEach((o) => { o.seq.t = -1; lay(o); });
+    copiers.forEach((o) => {
+      o.seq.t = -1;
+      lay(o);
+    });
     swapped = false;
     dim();
   };
@@ -644,7 +806,21 @@ export const copyTrading: MakeBay = (c) => {
       { p: [home[0], 3.6, home[2]], d: 0.7, b: MX, g: 0, f: 0 },
       { p: [home[0], home[1] + HT, home[2]], d: 0.3, g: 1, on: () => c.hold(main, [0, -HT, 0]) },
       { p: [MX, 4.0, MZ], d: 0.4, f: 1, on: () => paintToken(main, true) },
-      { p: [out[0], out[1] + HT, out[2]], d: 0.4, g: 0, on: () => { c.hold(null); c.move(main, out, 0.1); light(4, C.orange); say("target trade in this block"); c.sfx("ok"); swapped = true; copiers.forEach((o, i) => (o.seq.t = -i * 0.08)); }, w: 0.1 },
+      {
+        p: [out[0], out[1] + HT, out[2]],
+        d: 0.4,
+        g: 0,
+        on: () => {
+          c.hold(null);
+          c.move(main, out, 0.1);
+          light(4, C.orange);
+          say("target trade in this block");
+          c.sfx("ok");
+          swapped = true;
+          copiers.forEach((o, i) => (o.seq.t = -i * 0.08));
+        },
+        w: 0.1,
+      },
       { p: [MX + 0.6, 5.2, 4.6], d: 0.5, r: [-0.3, 0.7, 0], f: 2, w: 0.7 },
       { d: 0.2, r: [-0.3, 0.7, 0], f: 3, w: 1.3 },
     ];
@@ -689,11 +865,18 @@ export const copyTrading: MakeBay = (c) => {
       copiers.forEach((o, i) => {
         const a = o.arm;
         let s = o.seq.t;
-        if (swapped && s < 9) o.seq.t = s += dt;
+        if (swapped && s < 9) o.seq.t = s = c.reduced ? 9 : s + dt;
         if (s < 0 || s >= 2) {
-          a.tip.lerp(tmp.set(Math.sin(t * 0.9 + i) * 0.5, 5.2 + Math.sin(t * 1.4 + i) * 0.12, 4.6), dt ? 0.12 : 1);
+          a.tip.lerp(
+            tmp.set(Math.sin(t * 0.9 + i) * 0.5, 5.2 + Math.sin(t * 1.4 + i) * 0.12, 4.6),
+            dt ? 0.12 : 1,
+          );
           a.grip = 0;
-          if (s >= 2 && o.tokens[0].position.x < o.x) lay(o, true);
+          if (s >= 2 && o.tokens[0].position.x < o.x) {
+            lay(o, true);
+            light(5, C.green);
+            say("copies land in the next one");
+          }
         } else {
           let n = 0;
           while (n < KEY.length - 2 && s > KEY[n + 1][0]) n++;
@@ -707,7 +890,10 @@ export const copyTrading: MakeBay = (c) => {
           a.grip = g1;
           if (s > 0.6 && s < 1.3) {
             const f = (s - 0.6) / 0.7;
-            o.tokens.forEach((q, m) => { q.position.set(o.x + a.tip.x * SC, 1.4 + a.tip.y * SC - 0.2 - (o.share - m) * 0.33, o.z + 2.75); if (f > 0.5) paintToken(q, true); });
+            o.tokens.forEach((q, m) => {
+              q.position.set(o.x + a.tip.x * SC, 1.4 + a.tip.y * SC - 0.2 - (o.share - m) * 0.33, o.z + 2.75);
+              if (f > 0.5) paintToken(q, true);
+            });
           } else if (s >= 1.3 && o.tokens[0].position.x < o.x + 0.8) {
             o.tokens.forEach((q, m) => q.position.set(...side(o, m, true)));
             light(5, C.green);

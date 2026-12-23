@@ -75,6 +75,17 @@ export type Slots = {
   /** scrolls to a stop */ go: (id: string) => void;
 };
 
+/** An opening paragraph. A small phone shows its first sentence; the rest is on the About stop and in its sheet. */
+const Lead = ({ text }: { text: string }) => {
+  const end = text.indexOf(". ") + 1;
+  return (
+    <p className={s.lead}>
+      {end ? text.slice(0, end) : text}
+      {end > 0 && <span className={s.rest}>{text.slice(end)}</span>}
+    </p>
+  );
+};
+
 /** What stands on the card of a stop. */
 export function Card({ stop, slots }: { stop: Stop; slots: Slots }) {
   if (stop.kind === "intro")
@@ -82,7 +93,7 @@ export function Card({ stop, slots }: { stop: Stop; slots: Slots }) {
       <>
         <h1>{PERSON.name}</h1>
         <p className={s.headline}>{PERSON.headline}</p>
-        <p className={s.lead}>{PERSON.summary}</p>
+        <Lead text={PERSON.summary} />
         <p className={s.open}>{PERSON.availability}</p>
       </>
     );
@@ -90,7 +101,7 @@ export function Card({ stop, slots }: { stop: Stop; slots: Slots }) {
     return (
       <>
         <h2>About</h2>
-        <p className={s.lead}>{ABOUT[0]}</p>
+        <Lead text={ABOUT[0]} />
         <Metrics m={HEADLINE_METRICS.slice(0, 2)} />
       </>
     );
@@ -210,6 +221,7 @@ export function Sheet({ stop }: { stop: Stop }) {
   if (stop.kind === "about")
     return (
       <>
+        <p>{PERSON.summary}</p>
         {ABOUT.map((p) => (
           <p key={p}>{p}</p>
         ))}

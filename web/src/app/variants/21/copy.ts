@@ -21,6 +21,19 @@ const ground = {
   leaf: ["#17a05a", "#0a1420"],
   pink: ["#ffb7c9", "#17162b"],
 };
+/** Every job and project has its own ground, so that no two stops look alike: blues for work, bright ones for projects. */
+const ROLE_GROUND: Record<Role["id"], string[]> = {
+  akin: ["#5a36e0", "#ffffff"],
+  tradyon: ["#0a68bd", "#ffffff"],
+  delivo: ["#1f2f9c", "#ffffff"],
+};
+const PROJECT_GROUND: Record<ProjectId, string[]> = {
+  fieldops: ["#ff9f45", "#17162b"],
+  ehr: ["#8fd0ff", "#17162b"],
+  ecommerce: ["#ff9dbb", "#17162b"],
+  ticketing: ["#ffe14a", "#17162b"],
+  copytrading: ["#bda8ff", "#17162b"],
+};
 const ROLE_ACT: Record<Role["id"], string> = {
   akin: "Book an event",
   tradyon: "Ask a question",
@@ -54,14 +67,14 @@ export const STOPS: StopInfo[] = CHAPTERS.flatMap((c): StopInfo[] => {
       return [
         make("experience", "chapter", c.id, c.title, c.title, ground.cobalt, "Scatter the letters"),
         ...ROLES.map((r, i) =>
-          make(r.id, "role", c.id, r.company, `${c.title}, ${i + 1} of ${ROLES.length}`, ground.cobalt, ROLE_ACT[r.id]),
+          make(r.id, "role", c.id, r.company, `${c.title}, ${i + 1} of ${ROLES.length}`, ROLE_GROUND[r.id], ROLE_ACT[r.id]),
         ),
       ];
     case "projects":
       return [
         make("projects", "chapter", c.id, c.title, c.title, ground.butter, "Toss the letters"),
         ...PROJECTS.map((p, i) =>
-          make(p.id, "project", c.id, p.short, `${c.title}, ${i + 1} of ${PROJECTS.length}`, ground.butter, PROJECT_ACT[p.id]),
+          make(p.id, "project", c.id, p.short, `${c.title}, ${i + 1} of ${PROJECTS.length}`, PROJECT_GROUND[p.id], PROJECT_ACT[p.id]),
         ),
       ];
     case "skills":

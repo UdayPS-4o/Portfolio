@@ -13,15 +13,14 @@ import {
   YELLOW,
   type Builder,
   type Pick,
-  type Sign,
 } from "../kit";
 import { createCat, createTrain } from "../train";
-import { ease, rails } from "./parts";
+import { cityClock, ease, rails } from "./parts";
 
 const SKILL_COLOR = [BLUE, GREEN, "#e39a00", MAGENTA, VIOLET];
 
 /** Skills: the network map as an object. Five lines, every skill a named stop. */
-export const skills: Builder = ({ kit, sfx, step }) => {
+export const skills: Builder = ({ kit, sfx, step, reduced }) => {
   const g = new THREE.Group(),
     C = SKILL_COLOR;
   // the map lies on a large white table, tilted towards the visitor
@@ -93,7 +92,7 @@ export const skills: Builder = ({ kit, sfx, step }) => {
     0,
     -0.49,
   );
-  const colW = 4.2;
+  const colW = 4.1;
   SKILLS.forEach((s, li) => {
     const group = new THREE.Group();
     map.add(group);
@@ -180,15 +179,14 @@ export const skills: Builder = ({ kit, sfx, step }) => {
     picks,
     update(t, dt) {
       idle += dt;
-      if (idle > 3) {
+      if (!reduced && idle > 5) {
         idle = 0;
         choose((lit + 1) % 5, false);
       }
       lines.forEach((l, i) => {
         l.group.position.z = damp(l.group.position.z, i === lit ? 0.75 : 0, 6, dt);
         const k = 0.5 - 0.5 * Math.cos(t * 0.5 + i * 1.3),
-          s = stops.filter((q) => q.line === i),
-          y = s[0].y + 0.1 + (s[s.length - 1].y - s[0].y) * k;
+          y = l.top + 0.1 - (SKILLS[i].items.length - 1) * l.gap * k;
         l.car.position.set(l.xAt((l.top - y) / l.gap), y, 0.36);
       });
       stops.forEach((s, i) => {
@@ -210,7 +208,7 @@ export const skills: Builder = ({ kit, sfx, step }) => {
 };
 
 /** Education: an open lecture train, one coach for each year. */
-export const education: Builder = ({ kit, sfx, step, say }) => {
+export const education: Builder = ({ kit, sfx, step, say, reduced }) => {
   const g = new THREE.Group(),
     white = kit.mat("#ffffff", { rough: 0.35 }),
     years = ["2023", "2024", "2025", "2026", "2027"],
@@ -293,22 +291,23 @@ export const education: Builder = ({ kit, sfx, step, say }) => {
                     .replace("Real-Time ", "")
                     .replace(" Automation", ""),
             );
-    const signs: Sign[] = rows.map((r, k) =>
+    rows.forEach((r, k) =>
       kit.sign(
         board,
         r,
-        3.9,
-        0.92,
-        { bg: "#ffffff", fg: INK, band: C[i], size: 0.56, depth: 0.12 },
+        6.4,
+        1.34,
+        { bg: "#ffffff", fg: INK, band: C[i], size: 0.96, depth: 0.16 },
         0,
-        0.5 + (rows.length - 1 - k) * 0.98,
+        1.1 + (rows.length - 1 - k) * 1.42,
         0,
       ),
     );
     for (const x of [-1.4, 1.4])
-      kit.box(board, 0.1, rows.length * 0.98 + 1.5, 0.08, white, x, -1.6, -0.06, 0.02);
+      kit.box(board, 0.14, rows.length * 1.42 + 0.3, 0.1, white, x, 0, -0.06, 0.02);
+    board.position.y = 2.5;
     picks.push({ obj: c, tap: () => pickYear(i, true) });
-    return { c, board, rows: signs.length };
+    return { c, board, size: 0 };
   });
   // locomotive wearing a mortarboard
   const loco = createTrain(kit, { cars: 1, len: 5.6, color: "#08794d", text: "B.Tech", seed: 77 });
@@ -344,21 +343,21 @@ export const education: Builder = ({ kit, sfx, step, say }) => {
   return {
     group: g,
     sky: "#bfe9ff",
-    cam: { at: [3.6, 4.3, 0], az: 0.54, el: 0.17, w: 24, h: 11.5 },
-    phone: { at: [2, 3.6, 0], az: 0.2, w: 25.4, h: 12 },
+    cam: { at: [3.1, 4.7, 0], az: 0.46, el: 0.15, w: 23, h: 12 },
+    phone: { at: [1.6, 4.5, 0], az: 0.2, w: 24, h: 12.4 },
     sun: { from: [-12, 22, 18], power: 3.2, ambient: 0.62, color: "#fff3dc" },
     act: (n) => pickYear(n ?? (year + 1) % 5, true),
     picks,
     update(t, dt) {
       idle += dt;
       throwCap += dt;
-      if (idle > 3.2) {
+      if (!reduced && idle > 5) {
         idle = 0;
         pickYear((year + 1) % 5, false);
       }
       coaches.forEach((c, i) => {
-        c.board.position.y = damp(c.board.position.y, i === year ? 3.25 : 3.25 - c.rows * 0.98 - 1.6, 6, dt);
-        c.board.visible = c.board.position.y > 3.25 - c.rows * 0.98 - 1.35;
+        c.size = damp(c.size, i === year ? 1 : 0, i === year ? 7 : 12, dt);
+        c.board.scale.setScalar(Math.max(0.001, c.size));
         c.c.position.y = 0.42 + Math.sin(t * 2.2 + i) * 0.015 + (i === year ? 0.05 : 0);
       });
       const k = clamp(throwCap / 1.5);
@@ -384,10 +383,7 @@ export const education: Builder = ({ kit, sfx, step, say }) => {
   };
 };
 
-const indore = () =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: PERSON.timeZone }).format(
-    new Date(),
-  );
+const indore = cityClock(PERSON.timeZone);
 /** Contact: the way out to the street, a red pavilion with the time in Indore and a board that takes your name. */
 export const contact: Builder = ({ kit, sfx, say, shared }) => {
   const g = new THREE.Group(),
@@ -429,7 +425,7 @@ export const contact: Builder = ({ kit, sfx, say, shared }) => {
   });
   // pavilion: a red folded roof on white columns over the stairs
   const pav = new THREE.Group();
-  kit.place(g, pav, 0.6, 0, -2.6);
+  kit.place(g, pav, -0.7, 0, -2.6);
   const fold = new THREE.Shape();
   fold.moveTo(-6.6, 6.4);
   fold.lineTo(-2.1, 8.4);
@@ -471,7 +467,7 @@ export const contact: Builder = ({ kit, sfx, say, shared }) => {
     ] as const
   ).map(([label, href, color], i) => {
     const d = new THREE.Group();
-    kit.place(pav, d, -3.9 + i * 3.7, 0, -2.1);
+    kit.place(pav, d, -4.2 + i * 4.3, 0, -2.1);
     kit.box(d, 2.9, 3.9, 0.24, white, 0, 0, 0, 0.1);
     const leaf = new THREE.Group();
     kit.place(d, leaf, -1.2, 0.05, 0.16);
@@ -493,14 +489,15 @@ export const contact: Builder = ({ kit, sfx, say, shared }) => {
     3,
   );
   const board = new THREE.Group();
-  kit.place(g, board, 5.4, 0, 2.6);
+  kit.place(g, board, 6.9, 0, 2.4);
+  board.scale.setScalar(0.92);
   board.rotation.y = -0.16;
   for (const x of [-2.5, 2.5]) kit.box(board, 0.24, 3.7, 0.24, white, x, 0, 0, 0.05);
   kit.sign(board, "Next stop", 5.6, 0.95, { bg: RED, fg: "#ffffff", size: 0.62 }, 0, 3.32, 0.1);
   const name = kit.sign(board, "Your name", 5.6, 1.6, { bg: "#ffffff", fg: INK, size: 0.95 }, 0, 2.02, 0.1);
   // letter box in red: the email
   const post = new THREE.Group();
-  kit.place(g, post, -5.6, 0, 3);
+  kit.place(g, post, -7.2, 0, 2.6);
   kit.box(post, 1.7, 2.9, 1.5, BLUE, 0, 0.25, 0, 0.3);
   kit.box(post, 1.9, 0.3, 1.7, INK, 0, 0, 0, 0.08);
   kit.box(post, 1.1, 0.14, 0.1, INK, 0, 2.3, 0.74, 0.04);
@@ -534,8 +531,8 @@ export const contact: Builder = ({ kit, sfx, say, shared }) => {
   return {
     group: g,
     sky: "#ffc9a3",
-    cam: { at: [0.3, 3.9, 0], az: -0.2, el: 0.12, w: 17.6, h: 10.6 },
-    phone: { at: [0.4, 3.9, 0], az: -0.08, w: 16, h: 10.2 },
+    cam: { at: [1.1, 3.9, 0], az: -0.14, el: 0.12, w: 19.4, h: 10.6 },
+    phone: { at: [0.6, 3.9, 0], az: -0.08, w: 17.8, h: 10.2 },
     sun: { from: [-15, 17, 15], power: 3.3, ambient: 0.6, color: "#ffe9cc" },
     act,
     picks: [
@@ -578,9 +575,9 @@ export const contact: Builder = ({ kit, sfx, say, shared }) => {
         l.visible = k < 1 || sent > 8;
         const wait = sent > 8;
         l.position.set(
-          wait ? -6.2 + (i - 1) * 0.75 : -2.4 - 3.2 * e,
+          wait ? -7.3 + (i - 1) * 0.75 : -4.3 - 3.2 * e,
           wait ? 3.75 + i * 0.32 + Math.sin(t * 1.6 + i) * 0.1 : 5.2 + Math.sin(e * 3.14) * 1.4 - e * 2.7,
-          wait ? 3.2 + i * 0.1 : 4.8 - e * 0.9,
+          wait ? 2.8 + i * 0.1 : 4.4 - e * 0.9,
         );
         l.rotation.set(0, wait ? Math.sin(t + i) * 0.2 : e * 6.28, wait ? (i - 1) * -0.12 : 0);
         l.scale.setScalar(wait ? 1 : 1 - 0.35 * ease(k, 0.8, 1));
