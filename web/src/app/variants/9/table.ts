@@ -83,6 +83,13 @@ export function buildRoom(scene: THREE.Scene, renderer: THREE.WebGLRenderer, fon
   const pk = bp.pack(), tex = new THREE.DataTexture(pk.data, pk.w, pk.h, THREE.RGBAFormat); tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
   const fm = cardMaterial(tex, tex); fm.uniforms.uBend.value = 0;
   for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), fm); f.scale.set(bw * 0.985, (bh * 0.985) / CH, 1); f.position.set(0, bh / 2, s * (bd / 2 + 0.004)); if (s < 0) f.rotation.y = Math.PI; box.add(f); }
+  // its spine: the camera circles the table, so the narrow sides are seen too
+  const sp = new Plate(fonts, "#24493d", 256, 990); sp.cut(rect(0, 0, 256, 990), { a: 0.8, gap: 10, col: "#142c25", s: () => 0.4 });
+  sp.gold(rect(20, 22, 216, 946), 7); sp.gold(rect(36, 40, 184, 910), 2.5); sp.rays(128, 495, 60, 92, 24); sp.fill(circle(128, 495, 58), "#efe3c8"); sp.gold(circle(128, 495, 60), 5); sp.leaf(P("M146 452 A46 46 0 1 0 146 538 A34 34 0 1 1 146 452Z"), 3);
+  for (const [y, q] of [[120, 24], [225, 34], [325, 24], [665, 24], [765, 34], [870, 24]]) sp.star(128, y, q); sp.gold(P("M128 372 V396 M128 594 V618"), 4);
+  const sk = sp.pack(), spT = new THREE.DataTexture(sk.data, sk.w, sk.h, THREE.RGBAFormat); spT.generateMipmaps = true; spT.minFilter = THREE.LinearMipmapLinearFilter; spT.magFilter = THREE.LinearFilter; spT.needsUpdate = true;
+  const sm = cardMaterial(spT, spT); sm.uniforms.uBend.value = 0;
+  for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), sm); f.scale.set(bd * 0.97, (bh * 0.985) / CH, 1); f.position.set(s * (bw / 2 + 0.004), bh / 2, 0); f.rotation.y = (s * Math.PI) / 2; box.add(f); }
   const stack = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.9, 0.05, bd * 0.86), new THREE.MeshStandardMaterial({ color: "#8d7c5a", roughness: 1 })); stack.position.y = bh + 0.02; box.add(stack);
   const lid = new THREE.Group(); lid.position.set(0, bh, -bd / 2); const flap = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.02, bd), side); flap.position.z = bd / 2; const tuck = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.92, 0.26, 0.018), side); tuck.position.set(0, -0.12, bd); lid.add(flap, tuck); lid.rotation.x = -2.1; box.add(lid);
   shell.userData.box = true; scene.add(box);

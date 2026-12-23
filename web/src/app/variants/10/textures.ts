@@ -69,7 +69,7 @@ export function stage2Texture(f: Fonts) {
       g.fillStyle = RED; g.fillRect(x - 168, 312, 336, 12);
     }
     for (const x of [256, 768]) { // hatch
-      g.fillStyle = "#e4e4e0"; g.strokeStyle = "rgba(20,20,20,.7)"; g.lineWidth = 4; g.beginPath(); g.roundRect(x - 60, 170, 120, 170, 34); g.fill(); g.stroke();
+      g.fillStyle = "#e4e4e0"; g.strokeStyle = "rgba(20,20,20,.7)"; g.lineWidth = 4; g.beginPath(); if (g.roundRect) g.roundRect(x - 60, 170, 120, 170, 34); else g.rect(x - 60, 170, 120, 170); g.fill(); g.stroke();
       g.beginPath(); g.arc(x, 226, 24, 0, 7); g.fillStyle = "#26303c"; g.fill(); g.stroke();
       g.fillStyle = RED; g.fillRect(x - 32, 292, 64, 8);
     }

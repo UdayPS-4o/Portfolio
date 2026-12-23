@@ -40,7 +40,7 @@ export const STOPS: Stop[] = [
   {
     id: "akin", nav: "Akin", container: "One party case",
     things: [
-      { id: "bands", name: "Wristbands", note: `${akin.metrics[0].value} ${akin.metrics[0].label}, for invite-only events.` },
+      { id: "bands", name: "Wristbands", note: `${akin.metrics[0].value} ${akin.metrics[0].label} on the community app, which runs invite-only events.` },
       { id: "tickets", name: "Tickets", note: "Booking and digital tickets, on an Express + PostgreSQL API." },
       { id: "pin", name: "Map pin", note: `Map-based member discovery. Events in ${akin.cities!.join(", ")}.` },
       { id: "bell", name: "Bell", note: "Push notifications, alongside OTP/OAuth authentication." },

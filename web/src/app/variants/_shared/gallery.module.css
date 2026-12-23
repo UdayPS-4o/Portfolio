@@ -82,6 +82,8 @@
 @media (min-width: 1001px) { .title h2 { white-space: nowrap; } }
 @media (max-height: 480px) { .title h2 { font-size: 30px; } }
 .title p { margin: 12px 0 0; font-size: clamp(16px, 1.35vw, 20px); }
+.title .play { margin-top: 6px; }
+@media (max-height: 560px), (max-width: 900px) and (orientation: portrait) { .title .play { display: none; } }
 @keyframes rise { from { transform: translateY(26px); opacity: 0; } }
 
 .actions { display: flex; gap: 10px; flex: none; }
@@ -168,6 +170,9 @@
   .index button { height: 32px; }
   .index button::before { top: 15px; }
 }
+
+/* A phone on its side: keep the words clear of the ticks. */
+@media (max-height: 480px) { .head, .foot { right: 64px; } }
 
 /* Reduced motion: a plain, complete list instead of the ring. */
 .root[data-flat] { height: auto; }

@@ -39,7 +39,7 @@ export function mail(c: Ctx): Zone {
   const b = bellhop(c); g.add(put(b.g, 0, 0, -38.3)); g.add(k.bake(c.m));
   return { g, a: 0.2, b: 0.35, hots, api: { play: () => { parcels.forEach((q, i) => { q.v = (i % 2 ? 1 : -1) * 3; q.hv = 1.5 + (i % 3); }); c.snd.noise({ freq: 900, dur: 0.4, gain: 0.2 }); } }, tick(dt, t, p, cam, ptr) {
     lamps.tick(dt, t, cam.position.z); b.head.rotation.y = ptr.x * 0.7;
-    for (const q of parcels) { if (!q.held) { q.v = damp(q.v, (q.r % 2 ? -1 : 1) * 0.35, 0.7, dt); q.x += q.v * dt; } const lim = 2.95; if (q.x > lim) { q.x = lim; if (q.v > 0) q.v *= -0.8; } if (q.x < -lim) { q.x = -lim; if (q.v < 0) q.v *= -0.8; } q.hv -= 11 * dt; q.hop += q.hv * dt; if (q.hop < 0) { q.hop = 0; q.hv = q.hv < -1 ? -q.hv * 0.35 : 0; } }
+    for (const q of parcels) { if (!q.held) { q.v = damp(q.v, (q.r % 2 ? -1 : 1) * (c.reduced ? 0 : 0.35), 0.7, dt); q.x += q.v * dt; } const lim = 2.95; if (q.x > lim) { q.x = lim; if (q.v > 0) q.v *= -0.8; } if (q.x < -lim) { q.x = -lim; if (q.v < 0) q.v *= -0.8; } q.hv -= 11 * dt; q.hop += q.hv * dt; if (q.hop < 0) { q.hop = 0; q.hv = q.hv < -1 ? -q.hv * 0.35 : 0; } }
     for (let i = 0; i < parcels.length; i++) for (let j = i + 1; j < parcels.length; j++) { const a = parcels[i], d = parcels[j]; if (a.r !== d.r || a.hop > 0.3 || d.hop > 0.3) continue; const m = (a.w + d.w) / 2 + 0.03, dx = d.x - a.x; if (Math.abs(dx) < m) { const s = dx >= 0 ? 1 : -1, pen = (m - Math.abs(dx)) / 2; if (!a.held) a.x -= s * pen; if (!d.held) d.x += s * pen; const v = a.v; a.v = d.v; d.v = v; } }
     for (const q of parcels) { q.o.position.x = q.x; q.o.position.y = rails[q.r].y + 0.03 + q.hop; q.o.rotation.z = -q.v * 0.035 + q.hop * 0.3; }
   } };

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as RK, type PointerEvent as RP } from "react";
 import { PERSON } from "../_shared/content";
 import { clamp, copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, startLoop } from "../_shared/kit";
-import type { Engine, Picked } from "./engine";
+import type { Engine, Free, Picked } from "./engine";
 import { N, STOPS } from "./manifest";
 import Panels from "./Panels";
 import s from "./scan.module.css";
@@ -24,19 +24,29 @@ export default function Scan({ font }: { font: string }) {
 
   const drag = useRef<{ dx: number; dy: number; x: number; y: number; moved: boolean } | null>(null);
   const click = useCallback(() => { snd.current?.noise({ dur: 0.03, freq: 2600, gain: 0.25 }); snd.current?.tone(190, { dur: 0.05, type: "square", gain: 0.06 }); }, []);
-  const go = useCallback((i: number) => { speed.current = 0; setDial(0); setMenu(false); tl.current?.goTo(clamp(i, 0, N - 1) / (N - 1)); }, []);
+  const follow = useRef(-1);
+  const go = useCallback((i: number) => { follow.current = document.activeElement?.closest('main, ol[data-open="true"]') ? i : -1; speed.current = 0; setDial(0); setMenu(false); tl.current?.goTo(clamp(i, 0, N - 1) / (N - 1)); }, []);
   const screen = useCallback(() => setScreening((v) => v + 1), []);
 
   useEffect(() => {
     const t = (tl.current = createScrollTimeline({ lambda: 6 })), S = (snd.current = createSound("v6-sound", 0.5));
-    let dead = false, goal = 0, goalT = -1e9, last = -1, carry = 0, rollT = 0, seat = 0, cardTop = innerHeight * 0.4;
-    const card = () => { cardTop = document.getElementById(STOPS[seat].id)?.offsetTop ?? cardTop; };
+    let dead = false, goal = 0, goalT = -1e9, last = -1, carry = 0, rollT = 0, seat = 0, free: Free[] | null = null;
+    const upright = () => innerWidth / innerHeight < 0.85, small = () => upright() || innerWidth <= 820 || innerHeight <= 480;
+    // what each closed card leaves free; an open report covers the bag on purpose and must not move the camera
+    const card = () => {
+      const top = (document.querySelector<HTMLElement>(`.${s.nav} [aria-current]`)?.offsetHeight || 48) + 9, up = upright(), old = free;
+      free = small() ? STOPS.map((x, i) => { const el = document.getElementById(x.id); return !el || (old && el.dataset.open === "true") ? old?.[i] ?? { x0: 0, y0: top, x1: innerWidth, y1: innerHeight * 0.45 } : { x0: 0, y0: top, x1: up ? innerWidth : el.offsetLeft, y1: up ? el.offsetTop - 6 : innerHeight - 10 }; }) : null;
+      eng.current?.fit(free);
+    };
     const L = ring.current!, lens = { x: 0, y: 0, r: 0, tr: 0, free: false };
     // until someone grabs it, the lens rests somewhere worth looking at
-    const home = (i: number, k: number) => { const p = innerWidth / innerHeight < 0.85, q = eng.current?.spot(i), hx = clamp(q?.x ?? innerWidth * 0.3, 58, innerWidth * (p ? 0.85 : 0.6)), hy = clamp(q?.y ?? innerHeight * 0.42, p ? 116 : 170, p ? cardTop - 66 : innerHeight * 0.68); lens.x += (hx - lens.x) * k; lens.y += (hy - lens.y) * k; lens.tr = p ? 54 : clamp(innerHeight * 0.125, 72, 124); };
-    home(0, 1);
+    const home = (i: number, k: number) => {
+      const f = free?.[i], r = f ? clamp((f.y1 - f.y0) * 0.17, 38, i ? clamp(innerWidth * 0.15, 58, 104) : 58) : clamp(innerHeight * 0.125, 72, 124), q = eng.current?.spot(i);
+      const hx = clamp(q?.x ?? innerWidth * 0.3, r + 4, f ? f.x1 - r - 14 : innerWidth * 0.6), hy = clamp(q?.y ?? innerHeight * 0.42, f ? f.y0 + r + 8 : 170, f ? f.y1 - r - 12 : innerHeight * 0.68);
+      lens.x += (hx - lens.x) * k; lens.y += (hy - lens.y) * k; lens.tr = r;
+    };
+    card(); home(0, 1);
     const wh = () => { lens.x = clamp(lens.x, 30, window.innerWidth - 30); lens.y = clamp(lens.y, 60, window.innerHeight - 40); card(); };
-    card();
     window.addEventListener("resize", wh);
     (L as HTMLDivElement & { lens?: typeof lens }).lens = lens;
     if (!hasWebGL()) setFailed(true);
@@ -54,9 +64,9 @@ export default function Scan({ font }: { font: string }) {
           },
         });
         await made.compiled; if (dead) return made.dispose();
-        eng.current = made; setReady(true);
-      } catch (e) { console.warn(e); setFailed(true); }
-    });
+        eng.current = made; setPk(null); setReady(true); card();
+      } catch (e) { console.warn(e); if (!dead) setFailed(true); }
+    }).catch(() => { if (!dead) setFailed(true); });
     const stop = startLoop((dt, time) => {
       if (speed.current) { carry += (RATE[speed.current] / (N - 1)) * 2.2 * dt * (document.documentElement.scrollHeight - innerHeight); const px = Math.floor(carry); carry -= px; if (px) window.scrollBy({ top: px, behavior: "instant" }); if (t.target > 0.999) { speed.current = 0; setDial(0); } }
       const p = t.update(dt), q = p * (N - 1), near = Math.round(q), shown = Math.abs(q - near) < 0.36 || prefersReducedMotion() ? near : -1;
@@ -71,17 +81,23 @@ export default function Scan({ font }: { font: string }) {
       const el = e.target as HTMLElement; if (e.altKey || e.metaKey || e.ctrlKey || el.closest("[data-keys]")) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const now = performance.now(), from = now - goalT < 1200 ? goal : Math.round(t.target * (N - 1)); goal = clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, N - 1); goalT = now; go(goal); }
     };
-    const away = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.(`.${s.desk}`)) setDesk(false); };
+    const away = (e: PointerEvent) => {
+      const el = e.target as HTMLElement; if (el.closest?.(`.${s.desk}`)) return;
+      setDesk(false); if (speed.current && (e.pointerType !== "mouse" || el.closest?.("main"))) { speed.current = 0; setDial(0); } // a hand on the page stops the belt
+    };
     window.addEventListener("keydown", key); window.addEventListener("pointerdown", away);
     return () => { dead = true; stop(); window.removeEventListener("pointerdown", away); window.removeEventListener("keydown", key); window.removeEventListener("resize", wh); eng.current?.dispose(); eng.current = null; S.dispose(); };
   }, [font, go, screen]);
 
   useEffect(() => { eng.current?.setMode(mode); }, [mode, ready]);
+  // a jump from inside a card or the menu takes the focus along; `on` passes other stops on the way
+  useEffect(() => { if (on < 0 || on !== follow.current) return; follow.current = -1; document.getElementById(STOPS[on].id)?.focus({ preventScroll: true }); }, [on]);
+  useEffect(() => { if (on < 1 || open) return; const el = document.getElementById(STOPS[on].id); el?.scrollTo(0, 0); el?.lastElementChild?.scrollTo(0, 0); }, [on, open]);
   useEffect(() => { if (!ready) return; const id = setTimeout(() => setGone(true), 2200); return () => clearTimeout(id); }, [ready]);
   useEffect(() => {
     if (!screening) return;
-    const el = egg.current; const mv = (e: PointerEvent) => { if (el) el.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`; };
-    if (el) el.style.transform = `translate3d(${innerWidth * 0.4}px,${innerHeight * 0.45}px,0)`;
+    const el = egg.current; const at = (x: number, y: number) => { if (!el) return; el.style.transform = `translate3d(${x}px,${y}px,0)`; el.style.setProperty("--dx", `${Math.min(0, innerWidth - 304 - x)}px`); }, mv = (e: PointerEvent) => at(e.clientX, e.clientY);
+    at(innerWidth * 0.4, innerHeight * 0.45);
     window.addEventListener("pointermove", mv); [0, 0.5, 1].forEach((d) => snd.current?.tone(520 + d * 300, { dur: 0.4, type: "sawtooth", gain: 0.05, delay: d }));
     const id = setTimeout(() => setScreening(0), 7000);
     return () => { clearTimeout(id); window.removeEventListener("pointermove", mv); };
@@ -90,22 +106,23 @@ export default function Scan({ font }: { font: string }) {
   const copy = async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(90, { dur: 0.2, gain: 0.5 }); snd.current?.noise({ dur: 0.08, freq: 400, gain: 0.4 }); setTimeout(() => setCopied(false), 6000); } };
   type LensT = { x: number; y: number; free: boolean };
   const lensOf = () => (ring.current as (HTMLDivElement & { lens?: LensT }) | null)?.lens;
-    const lDown = (e: RP) => { const l = lensOf(); if (!l) return; drag.current = { dx: l.x - e.clientX, dy: l.y - e.clientY, x: e.clientX, y: e.clientY, moved: false }; ring.current!.setPointerCapture(e.pointerId); ring.current!.dataset.held = "1"; click(); };
+  const lDown = (e: RP) => { if (e.button || e.ctrlKey) return; const l = lensOf(); if (!l) return; drag.current = { dx: l.x - e.clientX, dy: l.y - e.clientY, x: e.clientX, y: e.clientY, moved: false }; ring.current!.setPointerCapture(e.pointerId); ring.current!.dataset.held = "1"; click(); };
   const lMove = (e: RP) => {
     const l = lensOf(), d = drag.current; if (!l) return;
     if (!d) { if (e.pointerType === "mouse") eng.current?.hoverAt(e.clientX, e.clientY); return; }
     if (!d.moved) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return; d.moved = l.free = true; setTouched(true); }
     l.x = clamp(e.clientX + d.dx, 20, innerWidth - 20); l.y = clamp(e.clientY + d.dy, 40, innerHeight - 20);
   };
-  const lUp = (e: RP) => { const d = drag.current; drag.current = null; if (ring.current) ring.current.dataset.held = "0"; if (d && !d.moved && e.type === "pointerup") eng.current?.tap(e.clientX, e.clientY, e.pointerType === "touch"); };
-  const lKey = (e: RK) => { const l = lensOf(), d = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]; if (!l || !d) return; e.preventDefault(); l.free = true; l.x = clamp(l.x + d[0], 20, innerWidth - 20); l.y = clamp(l.y + d[1], 40, innerHeight - 20); setTouched(true); };
+  const lUp = (e: RP) => { const d = drag.current; drag.current = null; if (ring.current) ring.current.dataset.held = "0"; if (d && e.type === "pointercancel") { const l = lensOf(); if (l) l.free = false; } // the finger was scrolling the page
+    if (d && !d.moved && e.type === "pointerup") eng.current?.tap(e.clientX, e.clientY, e.pointerType === "touch"); };
+  const lKey = (e: RK) => { if (e.altKey || e.ctrlKey || e.metaKey) return; const l = lensOf(), d = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]; if (!l || !d) return; e.preventDefault(); l.free = true; l.x = clamp(l.x + d[0], 20, innerWidth - 20); l.y = clamp(l.y + d[1], 40, innerHeight - 20); setTouched(true); };
 
   const setSpeed = (v: number) => { const n = clamp(v, 0, 3); speed.current = n; setDial(n); click(); };
   const dl = useRef<{ x: number; v: number; moved: boolean } | null>(null);
-  const dDown = (e: RP) => { dl.current = { x: e.clientX - e.clientY, v: dial, moved: false }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
+  const dDown = (e: RP) => { if (e.button || e.ctrlKey) return; dl.current = { x: e.clientX - e.clientY, v: dial, moved: false }; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
   const dMove = (e: RP) => { if (!dl.current) return; const d = e.clientX - e.clientY - dl.current.x; if (Math.abs(d) > 5) dl.current.moved = true; const v = clamp(Math.round(dl.current.v + d / 26), 0, 3); if (dl.current.moved && v !== dial) setSpeed(v); };
   const dUp = () => { if (dl.current && !dl.current.moved) setSpeed((dial + 1) % 4); dl.current = null; };
-  const dKey = (e: RK) => { const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key]; if (d) { e.preventDefault(); setSpeed(dial + d); } };
+  const dKey = (e: RK) => { if (e.altKey || e.ctrlKey || e.metaKey) return; const d = ({ ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 } as Record<string, number>)[e.key]; if (d) { e.preventDefault(); setSpeed(dial + d); } };
 
   const f = hov ?? pk, thing = f ? STOPS[f.stop].things.find((t) => t.id === f.id) : null;
   const flip = (m: Partial<typeof mode>) => { setMode((o) => ({ ...o, ...m })); click(); };
@@ -116,7 +133,7 @@ export default function Scan({ font }: { font: string }) {
         {!(ready && gone) && <div className={s.pre} data-on={on === 0 || on === -1} aria-hidden="true"><div className={s.world}>
           <i className={s.pSky} /><i className={s.pBelt} /><i className={s.pPost} /><i className={s.pHead} /><i className={s.pGap} />
           {(["signWide", "signTall"] as const).map((k) => <svg key={k} className={`${s.pSign} ${s[k]}`} viewBox={k === "signWide" ? "0 0 940 116" : "0 0 410 235"}>{k === "signWide" ? <text x="470" y="64" textLength="874" lengthAdjust="spacingAndGlyphs">{PERSON.name}</text> : ["Uday", "Pratap Singh", "Parihar"].map((l, i) => <text key={l} x="205" y={(i + 0.55) * 78.3} >{l}</text>)}</svg>)}
-        </div>{failed && on > 0 && <svg key={on} className={s.flat} viewBox="0 0 24 24"><path d={ICON[STOPS[on].id]} /></svg>}</div>}
+        </div>{on > 0 && <svg key={on} className={s.flat} viewBox="0 0 24 24"><path d={ICON[STOPS[on].id]} /></svg>}</div>}
       </div>
       <nav className={s.nav} aria-label="Baggage on the belt">
         <button type="button" className={s.manifest} aria-expanded={menu} onClick={() => { setMenu(!menu); click(); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[STOPS[Math.max(0, on)].id]} /></svg>{on >= 0 ? STOPS[on].nav : "On the belt"}<span>{menu ? "Close" : "All bags"}</span></button>
@@ -124,7 +141,7 @@ export default function Scan({ font }: { font: string }) {
         <i ref={marker} className={s.marker} aria-hidden="true" />
       </nav>
 
-      <Panels on={on} open={open} setOpen={setOpen} picked={pk?.id ?? null} noGl={failed} pick={(id) => { setOpen(false); eng.current?.pick(on, id); if (!eng.current) setPk(id ? { stop: on, id } : null); }} peek={(id) => eng.current?.peek(on, id)} go={go} copy={copy} copied={copied} />
+      <Panels on={on} open={open} setOpen={setOpen} picked={pk?.id ?? null} noGl={!ready} pick={(id) => { setOpen(false); eng.current?.pick(on, id); if (!eng.current) setPk(id ? { stop: on, id } : null); }} peek={(id) => eng.current?.peek(on, id)} go={go} copy={copy} copied={copied} />
 
       <div ref={label} className={s.label} data-on={!!thing && ready} data-pin={!!pk} role="status">{thing && <div><b>{thing.name}</b>{pk && !(hov && hov.id !== pk.id) && <p>{thing.note}</p>}</div>}</div>
 
@@ -133,7 +150,7 @@ export default function Scan({ font }: { font: string }) {
       <div className={s.desk} data-open={desk}>
         <button type="button" className={s.deskBtn} aria-expanded={desk} onClick={() => { setDesk(!desk); click(); }}>{desk ? "Close controls" : "Scanner controls"}</button>
         <div className={s.keys} role="group" aria-label="Scanner controls">
-          <div className={s.dialBox}><div className={s.dial} style={{ rotate: `${-120 + dial * 80}deg` }} role="slider" tabIndex={0} data-keys aria-label="Belt speed" aria-valuemin={0} aria-valuemax={3} aria-valuenow={dial} aria-valuetext={SPEEDS[dial]} onPointerDown={dDown} onPointerMove={dMove} onPointerUp={dUp} onKeyDown={dKey}><i /></div><span>Belt: {SPEEDS[dial].toLowerCase()}</span></div>
+          <div className={s.dialBox}><div className={s.dial} style={{ rotate: `${-120 + dial * 80}deg` }} role="slider" tabIndex={0} data-keys aria-label="Belt speed" aria-valuemin={0} aria-valuemax={3} aria-valuenow={dial} aria-valuetext={SPEEDS[dial]} onPointerDown={dDown} onPointerMove={dMove} onPointerUp={dUp} onPointerCancel={() => { dl.current = null; }} onKeyDown={dKey}><i /></div><span>Belt: {SPEEDS[dial].toLowerCase()}</span></div>
           <div className={s.grid}>
             <Key l="Organic only" v={mode.filter === "organic"} act={() => flip({ filter: mode.filter === "organic" ? "all" : "organic" })} />
             <Key l="Metal only" v={mode.filter === "metal"} act={() => flip({ filter: mode.filter === "metal" ? "all" : "metal" })} />

@@ -6,7 +6,7 @@ import { C, Kit, Spring, V, PALETTE } from "./lib";
 
 export type Hit = { point: THREE.Vector3; object: THREE.Object3D; instance?: number };
 export type Pick = { obj: THREE.Object3D; cursor?: string; down?: (h: Hit) => void; drag?: (dx: number, dy: number, wx: number) => void; up?: (moved: boolean, cancelled?: boolean) => void; hover?: (h: Hit | null) => void };
-export type Ctx = { kit: Kit; sfx: Sfx; burst: (p: THREE.Vector3, n: number, power?: number) => void; launch: () => void; say: (s: string) => void };
+export type Ctx = { kit: Kit; sfx: Sfx; burst: (p: THREE.Vector3, n: number, power?: number) => void; launch: () => void; say: (s: string) => void; /** the visitor asked for less motion */ calm: boolean };
 export type Sfx = { knock: (f?: number, g?: number) => void; note: (i: number) => void; bell: () => void; tick: () => void; thud: () => void; pop: () => void };
 /** `play` is what the button on the sign does. `probe` reports how far each moving part is from rest. */
 export type Station = { g: THREE.Group; picks: Pick[]; play?: () => void; probe?: () => number[]; update: (q: number, dt: number, t: number, live: boolean) => void };
@@ -204,7 +204,7 @@ function gears({ kit, sfx }: Ctx): Station {
   const hd = cyl(0.24, 0.24, 1.3, mats.tomato); hd.rotation.x = PI / 2; add(hd, b, 1.75, 0, 1);
   add(label("FoxPro, unchanged", 3.9, 0.8, { bg: C.cream, fg: C.steel }), g, -4.6, 0.95, 1.5).rotation.x = -0.35; add(label("Web, mobile, AI agent", 4.6, 0.85, { bg: C.sun, fg: C.steel }), g, 3, 0.95, 1.5).rotation.x = -0.35;
   let off = 0, vel = 0, held = false, tick = 0;
-  const turn = (s: number): Pick => ({ obj: s > 0 ? a : b, cursor: "grab", down: () => { held = true; vel = 0; }, drag: (dx, dy) => { const d = (dx * 0.006 + dy * 0.003) * s; off -= d; vel = -d * 40; }, up: (m) => { held = false; if (!m) vel = -3 * s; } });
+  const turn = (s: number): Pick => ({ obj: s > 0 ? a : b, cursor: "grab", down: () => { held = true; vel = 0; }, drag: (dx, dy) => { const d = (dx * 0.006 + dy * 0.003) * s; off -= d; vel = -d * 40; }, up: (m, cancelled) => { held = false; if (cancelled) vel = 0; else if (!m) vel = -3 * s; } });
   const pc = { ...turn(-1), obj: c };
   return { g, picks: [turn(1), turn(-1), pc], play: () => { vel = -4; sfx.thud(); }, probe: () => [off], update(q, dt) {
     if (!held) { off += vel * dt; vel *= Math.exp(-1.1 * dt); }
@@ -395,7 +395,7 @@ function pegs({ kit, sfx, burst, say }: Ctx): Pegs {
 }
 
 /* ------------------------------------------------------ the bell and flag --- */
-function bell({ kit, sfx, burst }: Ctx): Station {
+function bell({ kit, sfx, burst, calm }: Ctx): Station {
   const { mats, add, box, cyl, ball, mesh, canvas } = kit, g = new THREE.Group();
   for (const x of [1.6, 6.6]) add(box(0.6, 8, 0.6, mats.birch), g, x, 4, 0.8); add(box(6.6, 0.7, 0.9, mats.oak), g, 4.1, 8.1, 0.8); add(box(7, 0.6, 4, mats.birch), g, 4.1, 0.3, 0.8);
   const piv = new THREE.Group(); add(piv, g, 4.1, 7.7, 0.8);
@@ -412,8 +412,8 @@ function bell({ kit, sfx, burst }: Ctx): Station {
   const sw = new Spring(0, 0, 26, 0.9), clp = new Spring(0, 0, 40, 1.4), fl = new Spring(0, 0, 60, 6.5), lv = new Spring(0, 0, 90, 9); let rung = false;
   const ring = (v: number) => { sw.kick(v); clp.kick(-v * 1.5); sfx.bell(); };
   let held = false;
-  return { g, play: () => ring(2.6), probe: () => [piv.rotation.z, flag.position.y], picks: [{ obj: piv, cursor: "grab", down: () => { held = true; }, drag: (dx) => { sw.x = clamp(sw.x + dx * 0.006, -0.8, 0.8); sw.v = 0; }, up: (m) => { held = false; if (m) { sfx.bell(); clp.kick(5); } else ring(2.6); } }, { obj: flag, cursor: "pointer", down: () => { fl.kick(-6); sfx.pop(); burst(g.localToWorld(V(-1, 11, -1)), 30, 1); } }], update(q, dt, t) {
-    const hit = q > 0.55; if (hit !== rung) { rung = hit; if (hit) { ring(2.4); burst(g.localToWorld(V(4, 6, 2)), 60, 1.4); } }
+  return { g, play: () => ring(2.6), probe: () => [piv.rotation.z, flag.position.y], picks: [{ obj: piv, cursor: "grab", down: () => { held = true; }, drag: (dx) => { sw.x = clamp(sw.x + dx * 0.006, -0.8, 0.8); sw.v = 0; }, up: (m, cancelled) => { held = false; if (cancelled) return; if (m) { sfx.bell(); clp.kick(5); } else ring(2.6); } }, { obj: flag, cursor: "pointer", down: () => { fl.kick(-6); sfx.pop(); burst(g.localToWorld(V(-1, 11, -1)), 30, 1); } }], update(q, dt, t) {
+    const hit = q > 0.55; if (hit !== rung) { rung = hit; if (hit) { if (!calm) ring(2.4); burst(g.localToWorld(V(4, 6, 2)), 60, 1.4); } }
     lv.target = hit ? -0.35 : 0; lev.rotation.z = lv.step(dt); piv.rotation.z = held ? sw.x : sw.step(dt); cl.rotation.z = clp.step(dt) * 0.4;
     fl.target = hit ? 1 : 0; flag.position.y = 2.4 + fl.step(dt) * 8.4;
     const a = fg.attributes.position.array as Float32Array; for (let k = 0; k < a.length; k += 3) { const x = base[k]; a[k + 2] = Math.sin(x * 1.1 - t * 3.6 + base[k + 1] * 0.3) * 0.075 * x; } fg.attributes.position.needsUpdate = true;

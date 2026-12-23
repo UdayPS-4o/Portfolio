@@ -3,6 +3,7 @@ import { ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, SKILLS, proje
 import p from "./posters.module.css";
 
 const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(" ");
+const Flow = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cx(p.flow, className)} data-scroll="">{children}</div>;
 const v = (o: Record<string, string | number>) => o as CSSProperties;
 
 function Poster({ id, className, children }: { id: string; className: string; children: ReactNode }) {
@@ -29,13 +30,13 @@ function RoleHead({ r }: { r: Role }) {
     <header className={p.roleHead}>
       <h2 className={p.company}>{r.company}</h2>
       <p className={p.jobTitle}>{r.title}</p>
-      <p className={p.when}>{r.start} – {r.end}<br />{r.place}, {r.mode.toLowerCase()}</p>
+      <p className={p.when}><span>{r.start} – {r.end}</span> <span>{r.place}, {r.mode.toLowerCase()}</span></p>
     </header>
   );
 }
 function ProjectCopy({ x, children }: { x: Project; children?: ReactNode }) {
   return (
-    <div className={p.copy}>
+    <div className={p.copy} data-scroll="">
       <h2 className={p.title}>{x.title}</h2>
       <p className={p.meta}>{x.client}{x.year ? `, ${x.year}` : ""}. {x.role}.</p>
       <p className={p.tagline}>{x.tagline}</p>
@@ -56,27 +57,28 @@ export default function Posters() {
       <Poster id="name" className={p.name}>
         <div className={p.nameTilt}>
           <h1 className={p.h1} aria-label={PERSON.name}>
-            <span className={p.uday} data-type="" data-fit="1.1" data-room="258"><span>{PERSON.first.slice(0, 2)}</span><span>{PERSON.first.slice(2)}</span></span>{" "}
+            <span className={p.uday} data-type="" data-fit=""><span>{PERSON.first.slice(0, 2)}</span><span>{PERSON.first.slice(2)}</span></span>{" "}
             <span className={p.rest} data-type="">Pratap Singh Parihar</span>
           </h1>
         </div>
-        <div className={p.nameCopy}>
+        <Flow className={p.nameFlow}><div className={p.nameCopy}>
           <p className={p.headline}>{PERSON.headline}</p>
           <p>{PERSON.summary}</p>
         </div>
         <div className={p.nameSide}>
           <p>{PERSON.location}. {PERSON.availability}</p>
           <p className={p.cue}><b>Scroll to turn the board.</b> <span data-mouse="">Drag it sideways, or run your cursor across the slats.</span><span data-touch="">Or swipe it sideways, and tap a slat.</span></p>
-        </div>
+        </div></Flow>
       </Poster>
 
       <Poster id="about" className={p.about}>
-        <div className={p.triWrap} data-solid="" data-rx="-13" data-ry="-43" data-snap="120" data-graphic="" data-cull="" role="img" aria-label={`Three-sided prism: ${HEADLINE_METRICS.slice(0, 3).map((m) => `${m.value} ${m.label}`).join("; ")}. Drag to turn it.`}>
+        <div className={p.triWrap} data-solid="" data-rx="-13" data-ry="-43" data-snap="120" data-graphic="" data-cull="" role="button" tabIndex={0} aria-label={`Three-sided prism: ${HEADLINE_METRICS.slice(0, 3).map((m) => `${m.value} ${m.label}`).join("; ")}. Drag, tap or use the arrow keys to turn it.`}>
           <div className={p.tri} data-solid-body="">
             <i className={p.plate} /><i className={p.triTop} />
             {HEADLINE_METRICS.slice(0, 3).map((m, i) => <div key={m.label} className={p.triFace} style={v({ "--f": i })}><b style={v({ "--len": m.value.length })}>{m.value}</b><span>{m.label}</span></div>)}
           </div>
         </div>
+        <Flow className={p.aboutFlow}>
         <h2 className={p.aboutTitle}>{ABOUT[0]}</h2>
         <div className={p.aboutText}><p>{ABOUT[1]}</p><p>{ABOUT[2]}</p>
           <p><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}<br />{EDUCATION.years}</p>
@@ -85,25 +87,34 @@ export default function Posters() {
           {CAPABILITIES.map((c) => <li key={c.id} data-cap=""><h3 className={p.capTitle}>{c.title}</h3><p>{c.body}</p></li>)}
         </ul>
         <More />
+        </Flow>
       </Poster>
 
       <Poster id="akin" className={p.akin}>
         <div className={p.akinNum} data-type="" data-fith="0.985"><span>{akin.metrics[0].value}</span></div>
+        <Flow>
         <RoleHead r={akin} />
         <p className={p.numLabel}>{akin.metrics[0].label}</p>
+        <ul className={p.akinMetrics}>{akin.metrics.slice(1).map((m) => <li key={m.label}><b>{m.value}</b> {m.label}</li>)}</ul>
         <div className={p.detail}><Points items={akin.points} /><Stack items={akin.stack} /></div>
-        <div className={p.cityWrap} data-solid="" data-rx="-14" data-ry="-28" data-snap="90" data-graphic="" data-cull="" role="img" aria-label={`Four-sided column: ${akin.cities!.join(", ")}. Drag to turn it.`}>
+        <More />
+        </Flow>
+        <div className={p.cityWrap} data-solid="" data-rx="-14" data-ry="-28" data-snap="90" data-graphic="" data-cull="" role="button" tabIndex={0} aria-label={`Four-sided column: ${akin.cities!.join(", ")}. Drag, tap or use the arrow keys to turn it.`}>
           <Box className={p.cityBox} faces={[
             <b key="0">{akin.cities![0]}</b>, <b key="1">{akin.cities![2]}</b>, <b key="2">{akin.cities![1]}</b>, <b key="3">{akin.cities![3]}</b>, null, null]} />
         </div>
-        <ul className={p.akinMetrics}>{akin.metrics.slice(1).map((m) => <li key={m.label}><b>{m.value}</b> {m.label}</li>)}</ul>
-        <More />
       </Poster>
 
       <Poster id="tradyon" className={p.tradyon}>
-        <div className={p.live} data-type="" data-fit="0.92">{tradyon.metrics[0].value}</div>
-        <RoleHead r={tradyon} />
-        <div className={p.chartWrap} data-solid="" data-rx="-24" data-ry="-34" data-graphic="" data-cull="" data-bars="" role="img" aria-label="A bar chart built from solid blocks. Drag to turn it, hover to raise a bar.">
+        <div className={p.live} data-type="" data-fit="">{tradyon.metrics[0].value}</div>
+        <Flow>
+        <div className={p.lead}><RoleHead r={tradyon} />
+          <ul className={p.tradMetrics}>{tradyon.metrics.map((m, i) => <li key={m.label}>{i ? <><b>{m.value}</b> </> : null}{m.label}</li>)}</ul>
+        </div>
+        <div className={p.detail}><Points items={tradyon.points} /><Stack items={tradyon.stack} /></div>
+        <More />
+        </Flow>
+        <div className={p.chartWrap} data-solid="" data-rx="-24" data-ry="-34" data-graphic="" data-cull="" data-bars="" role="button" tabIndex={0} aria-label="A bar chart built from solid blocks. Drag, tap or use the arrow keys to turn it, hover to raise a bar.">
           <div className={p.chart} data-solid-body="">
             <div className={p.floor} />
             {bars.map((h, i) => (
@@ -113,25 +124,28 @@ export default function Posters() {
             ))}
           </div>
         </div>
-        <div className={p.detail}><Points items={tradyon.points} /><Stack items={tradyon.stack} /></div>
-        <ul className={p.tradMetrics}>{tradyon.metrics.map((m, i) => <li key={m.label}>{i ? <><b>{m.value}</b> </> : null}{m.label}</li>)}</ul>
-        <More />
       </Poster>
 
       <Poster id="delivo" className={p.delivo}>
-        <div className={p.k100} data-type="" data-fit="1.02">{delivo.metrics[1].value}</div>
+        <div className={p.k100} data-type="" data-fit="">{delivo.metrics[1].value}</div>
         <div className={p.k9} data-type="">{delivo.metrics[0].value}</div>
         <p className={p.k100l}>{delivo.metrics[1].label}</p><p className={p.k9l}>{delivo.metrics[0].label}</p>
+        <Flow>
         <RoleHead r={delivo} />
         <div className={p.detail}><Points items={delivo.points} /><Stack items={delivo.stack} /></div>
-        <div className={p.parcelWrap} data-solid="" data-rx="-26" data-ry="38" data-graphic="" data-throw="" data-cull="" role="img" aria-label="A parcel. Drag to turn it.">
+        <More />
+        </Flow>
+        <div className={p.parcelWrap} data-solid="" data-rx="-26" data-ry="38" data-graphic="" data-throw="" data-cull="" role="button" tabIndex={0} aria-label="A parcel. Drag, tap or use the arrow keys to turn it.">
           <Box className={p.parcel} faces={[<ParcelArrow key="a" />, <ParcelArrow key="b" />, <em key="c" />, <em key="d" />, <s key="e" />, <s key="f" />]} />
         </div>
-        <More />
       </Poster>
 
       <Poster id="fieldops" className={p.fieldops}>
-        <svg className={p.gridArt} viewBox="0 0 600 600" data-graphic="" data-art="feed" role="img" aria-label="An old square grid feeding a new round one, cell by cell. Move across it.">
+        <svg className={p.gridArt} viewBox="0 0 600 600" data-graphic="" data-art="feed" data-tilt="" role="img" aria-label="An old square grid feeding a new round one, cell by cell. Move across it.">
+          <g data-cast="" fill="#00713a">
+            {Array.from({ length: 24 }, (_, k) => <rect key={k} data-old-cast="" x={(k % 4) * 62 + 4} y={Math.floor(k / 4) * 100 + 26} width="48" height="48" />)}
+            {Array.from({ length: 24 }, (_, k) => <circle key={k} data-new-cast="" cx={(k % 4) * 62 + 384} cy={Math.floor(k / 4) * 100 + 50} r="26" />)}
+          </g>
           {Array.from({ length: 6 }, (_, r) => Array.from({ length: 4 }, (_, c) => (
             <rect key={`${r}-${c}`} data-old={r * 4 + c} x={c * 62 + 4} y={r * 100 + 26} width="48" height="48" fill="#000" />)))}
           {Array.from({ length: 6 }, (_, r) => (
@@ -144,7 +158,11 @@ export default function Posters() {
       </Poster>
 
       <Poster id="ehr" className={p.ehr}>
-        <svg className={p.ring} viewBox="-300 -300 600 600" data-graphic="" data-art="ring" role="img" aria-label="A closed circle, opened by one line. Pull the line.">
+        <svg className={p.ring} viewBox="-300 -300 600 600" data-graphic="" data-art="ring" data-tilt="" role="img" aria-label="A closed circle, opened by one line. Pull the line.">
+          <g data-cast="" transform="translate(14 18)">
+            <circle data-ring="" r="222" fill="none" stroke="#d6d2ca" strokeWidth="92" pathLength="360" strokeDasharray="332 28" transform="rotate(-31)" />
+            <g data-line="" transform="rotate(-45)"><path d="M40 0H420" stroke="#d6d2ca" strokeWidth="30" /><circle cx="40" r="34" fill="#d6d2ca" /></g>
+          </g>
           <circle data-ring="" r="222" fill="none" stroke="#000" strokeWidth="92" pathLength="360" strokeDasharray="332 28" transform="rotate(-31)" />
           <g data-line="" transform="rotate(-45)"><path d="M40 0H420" stroke="#0033a0" strokeWidth="30" /><circle cx="40" r="34" fill="#0033a0" /></g>
         </svg>
@@ -154,7 +172,11 @@ export default function Posters() {
 
       <Poster id="ecommerce" className={p.shop}>
         <div className={p.arcWrap} data-graphic="" data-art="arc" role="button" tabIndex={0} aria-label="Run a two-second order">
-          <svg viewBox="-300 -300 600 600" aria-hidden="true">
+          <svg viewBox="-300 -300 600 600" aria-hidden="true" data-tilt="">
+            <g data-cast="" transform="translate(14 18)">
+              <circle data-arc="" r="205" fill="none" stroke="#b0030d" strokeWidth="96" pathLength="360" strokeDasharray="290 360" transform="rotate(-90)" />
+              <g data-hand="" transform="rotate(290)"><path d="M0 40V-262" stroke="#b0030d" strokeWidth="14" /></g>
+            </g>
             {Array.from({ length: 60 }, (_, i) => <path key={i} d="M0 -290V-268" transform={`rotate(${i * 6})`} stroke="#fff" strokeWidth={i % 5 ? 3 : 9} />)}
             <circle data-arc="" r="205" fill="none" stroke="#fff" strokeWidth="96" pathLength="360" strokeDasharray="290 360" transform="rotate(-90)" />
             <g data-hand="" transform="rotate(290)"><path d="M0 40V-262" stroke="#000" strokeWidth="14" /><circle r="26" fill="#000" /></g>
@@ -175,10 +197,10 @@ export default function Posters() {
 
       <Poster id="copytrading" className={p.copyt}>
         <div className={p.pair} data-graphic="" data-cull="" data-mirror="">
-          <div className={p.cubeWrap} data-solid="lead" data-rx="-24" data-ry="-32" role="img" aria-label="The target trade. Turn it, and the copy follows a beat later.">
+          <div className={p.cubeWrap} data-solid="lead" data-rx="-24" data-ry="-32" role="button" tabIndex={0} aria-label="The target trade. Turn it, and the copy follows a beat later.">
             <Box className={cx(p.cube, p.cubeA)} faces={[<u key="a" />, <u key="b" />, null, null, null, null]} /><span>Target wallet</span>
           </div>
-          <div className={p.cubeWrap} data-solid="follow" data-rx="-24" data-ry="32" role="img" aria-label="The mirrored trade.">
+          <div className={p.cubeWrap} data-solid="follow" data-rx="-24" data-ry="32" role="button" tabIndex={0} aria-label="The mirrored trade.">
             <Box className={cx(p.cube, p.cubeB)} faces={[<u key="a" />, <u key="b" />, null, null, null, null]} /><span>Copier wallet</span>
           </div>
         </div>
@@ -187,9 +209,9 @@ export default function Posters() {
       </Poster>
 
       <Poster id="skills" className={p.skills}>
-        <div className={p.big} data-big="" aria-hidden="true"><span>{SKILLS[0].items[0]}</span></div>
         <h2 className={p.skillsTitle} data-type="">Skills</h2>
-        <div className={p.table}>
+        <div className={p.big} data-big="" aria-hidden="true"><div className={p.bigBody} data-big-body=""><span>{SKILLS[0].items[0]}</span><span data-live-only="" /><span data-live-only="" /></div></div>
+        <div className={p.table} data-scroll="">
           {SKILLS.map((g) => (
             <section key={g.id} className={p.row}><h3 className={p.rowTitle}>{g.title}</h3>
               <ul>{g.items.map((t) => <li key={t}><button type="button" className={p.skill} data-skill={t}>{t}</button></li>)}</ul></section>
@@ -201,7 +223,7 @@ export default function Posters() {
       <Poster id="contact" className={p.contact}>
         <h2 className={p.contactName}>{PERSON.name}</h2>
         <p className={p.contactLine}>{PERSON.availability} {PERSON.location}.</p>
-        <a className={p.email} data-type="" data-fit="1" href={PERSON.emailHref} aria-label={PERSON.email}>
+        <a className={p.email} data-type="" data-fit="" href={PERSON.emailHref} aria-label={PERSON.email}>
           {[PERSON.email.slice(0, PERSON.email.indexOf("@") + 1), PERSON.email.slice(PERSON.email.indexOf("@") + 1)].map((part) => (
             <span key={part} className={p.emailPart}>
               {[...part].map((ch, i) => <span key={i} className={p.ltr} data-ltr=""><i>{ch}</i><i data-c={ch} data-live-only="" /><i data-c={ch} data-live-only="" /></span>)}

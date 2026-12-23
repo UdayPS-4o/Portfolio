@@ -6,7 +6,7 @@ const sans = B612({ subsets: ["latin"], weight: ["400", "700"], variable: "--san
 const mono = B612_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--mono6", display: "swap" });
 
 export const metadata: Metadata = { title: "Baggage scan" };
-export const viewport: Viewport = { themeColor: "#ffcc00" };
+export const viewport: Viewport = { themeColor: "#ffcc00", colorScheme: "light" };
 
 export default function Page() {
   return (

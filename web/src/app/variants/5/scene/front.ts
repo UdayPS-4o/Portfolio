@@ -125,8 +125,8 @@ export function facade(c: Ctx, guest: string): Zone {
     tick(dt, t, p, cam, ptr) {
       lamps.tick(dt, t, cam.position.z, 60);
       let ch = false; lit.forEach((l, i) => { if (!l.man && t > l.at && l.want === 0) l.want = (i * 5) % 9 === 4 ? 0.12 : 1; const v = damp(l.v, l.want, 9, dt); if (Math.abs(v - l.v) > 0.002) { l.v = v; panes.setColorAt(i, col.copy(dark).lerp(warm, v)); ch = true; } }); if (ch) panes.instanceColor!.needsUpdate = true;
-      for (let i = 0; i < 420; i++) { sp[i * 3 + 1] -= dt * (0.5 + (i % 5) * 0.12); sp[i * 3] += Math.sin(t + i) * dt * 0.2; if (sp[i * 3 + 1] < 0) sp[i * 3 + 1] = 21; } sg.attributes.position.needsUpdate = true;
-      spinV = damp(spinV, 0, 0.55, dt); spin += dt * (0.25 + spinV); const open = smooth(span(p, 0.056, 0.076));
+      if (!c.reduced) for (let i = 0; i < 420; i++) { sp[i * 3 + 1] -= dt * (0.5 + (i % 5) * 0.12); sp[i * 3] += Math.sin(t + i) * dt * 0.2; if (sp[i * 3 + 1] < 0) sp[i * 3 + 1] = 21; } sg.attributes.position.needsUpdate = true;
+      spinV = damp(spinV, 0, 0.55, dt); spin += dt * ((c.reduced ? 0 : 0.25) + spinV); const open = smooth(span(p, 0.056, 0.076));
       doors.forEach((d, i) => { const s = i < 2 ? 1 : -1, end = i % 2 ? -Math.PI / 2 : Math.PI / 2; let a = (spin + i * Math.PI / 2) % (Math.PI * 2); if (a > Math.PI) a -= Math.PI * 2; d.position.x = lerp(0, s * 1.5, open); d.rotation.y = lerp(a, end, open); });
       bow = damp(bow, 0, 2.2, dt); men.forEach((b) => { b.g.rotation.x = Math.sin(Math.min(1, bow) * Math.PI) * 0.45; b.head.rotation.y = damp(b.head.rotation.y, ptr.active ? ptr.x * 0.8 : 0, 5, dt); b.head.rotation.x = -ptr.y * 0.25; });
       cars.forEach((q, i) => { const s = i ? -1 : 1, u = 0.5 + 0.5 * Math.sin(t * 0.25 + (i ? Math.PI : 0)); q.position.set(s * lerp(16.8, 27, u), lerp(3.4, 11.6, u), -7.6); });
@@ -183,7 +183,7 @@ export function lobby(c: Ctx): Zone {
       const o = smooth(span(p, 0.165, 0.178)); dr[0].position.x = 0.62 + o * 1.2; dr[1].position.x = -0.62 - o * 1.2;
       needle.rotation.z = lerp(1.35, -1.35, smooth(span(p, 0.09, 0.17))) + Math.sin(t * 3) * 0.015;
       ch.forEach((s, i) => { s.v += (-s.a * 9 - s.v * 0.5) * dt; s.a += s.v * dt; s.o.rotation.z = s.a * 0.25 + Math.sin(t * 0.7 + i) * 0.008; });
-      if (roll < 0 && p > 0.095 && p < 0.16) roll = 0; if (p < 0.06) roll = -1; if (roll >= 0) { roll += dt * 1.5; trolley.position.x = -9 + ((roll % 26)); trolley.visible = roll % 26 < 18; }
+      if (!c.reduced && roll < 0 && p > 0.095 && p < 0.16) roll = 0; if (p < 0.06) roll = -1; if (roll >= 0) { roll += dt * 1.5; trolley.position.x = -9 + ((roll % 26)); trolley.visible = roll % 26 < 18; }
       bow = damp(bow, 0, 2.2, dt); men.forEach((b) => { b.g.rotation.x = Math.sin(Math.min(1, bow) * Math.PI) * 0.4; b.head.rotation.y = damp(b.head.rotation.y, ptr.active ? ptr.x * 0.9 : 0, 5, dt); });
     },
   };

@@ -26,15 +26,16 @@ function Inside({ i, a }: { i: number; a: Act }) {
     </div>
   );
 }
-function Tag({ i, a, head, children, more, moreLabel = "Read the full report" }: { i: number; a: Act; head: ReactNode; children: ReactNode; more?: ReactNode; moreLabel?: string }) {
+function Tag({ i, a, head, children, more, fold = ["Read the full report", "Close the report"] }: { i: number; a: Act; head: ReactNode; children: ReactNode; more?: ReactNode; /** small screens only: the button that opens the rest, open and close label */ fold?: [string, string] }) {
   const on = a.on === i;
   return (
-    <section id={STOPS[i].id} className={s.tag} data-on={on} data-open={on && a.open} aria-label={STOPS[i].nav} inert={!on}>
+    <section id={STOPS[i].id} className={s.tag} data-on={on} data-open={on && a.open} aria-label={STOPS[i].nav} tabIndex={-1} inert={!on}>
       <div className={s.strip}><span className={s.hole} aria-hidden="true" /><span>{STOPS[i].container}</span><Bars text={STOPS[i].nav + STOPS[i].id} /></div>
       <div className={s.body}>
         {head}
         {children}
-        {more && <><button type="button" className={s.more} aria-expanded={a.open} onClick={() => a.setOpen(!a.open)}>{a.open ? "Close the report" : moreLabel}</button><div className={s.full}>{more}</div></>}
+        <button type="button" className={s.more} aria-expanded={on && a.open} onClick={() => a.setOpen(!a.open)}>{fold[on && a.open ? 1 : 0]}</button>
+        {more && <div className={s.full}>{more}</div>}
       </div>
     </section>
   );
@@ -65,7 +66,7 @@ function ProjectTag({ i, id, a }: { i: number; id: ProjectId; a: Act }) {
 export default function Panels(a: Act) {
   return (
     <main>
-      <section id="start" className={s.hero} data-on={a.on === 0} inert={a.on !== 0} aria-label="Introduction">
+      <section id="start" className={s.hero} data-on={a.on === 0} tabIndex={-1} inert={a.on !== 0} aria-label="Introduction">
         <h1><span className={s.h1name}>{PERSON.name}</span><span className={s.h1line}>{PERSON.headline}</span></h1>
         <p>{PERSON.summary}</p>
         <p className={s.avail}>{PERSON.availability}</p>
@@ -73,7 +74,7 @@ export default function Panels(a: Act) {
         <p className={s.cue}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v16M5 12l7 7 7-7" /></svg>Scroll to run the belt</p>
       </section>
 
-      <Tag i={1} a={a} moreLabel="Read more about me" head={<header><h2>About {PERSON.first}</h2><p className={s.sub}><b>{PERSON.location}</b></p></header>}
+      <Tag i={1} a={a} fold={["Read more about me", "Show less"]} head={<header><h2>About {PERSON.first}</h2><p className={s.sub}><b>{PERSON.location}</b></p></header>}
         more={<><p>{ABOUT[1]}</p><p>{ABOUT[2]}</p><p className={s.edu}><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p></>}>
         <p className={s.line}>{ABOUT[0]}</p>
         <Metrics m={HEADLINE_METRICS.slice(0, 2)} />
@@ -88,7 +89,7 @@ export default function Panels(a: Act) {
       <ProjectTag i={8} id="ticketing" a={a} />
       <ProjectTag i={9} id="copytrading" a={a} />
 
-      <Tag i={10} a={a} head={<header><h2>Skills</h2><p className={s.sub}>Loose items go in trays. Pick one to lift it.</p></header>}>
+      <Tag i={10} a={a} fold={["List every skill", "Fold the list"]} head={<header><h2>Skills</h2><p className={s.sub}>Loose items go in trays. Pick one to lift it.</p></header>}>
         <div className={s.trays}>{SKILLS.map((g) => (
           <div key={g.id} className={s.tray} data-hot={a.picked === g.id} onPointerEnter={(e) => e.pointerType === "mouse" && a.peek(g.id)} onPointerLeave={() => a.peek(null)}>
             <h3><button type="button" aria-pressed={a.picked === g.id} onClick={() => a.pick(a.picked === g.id ? null : g.id)}>{g.title}</button></h3>
@@ -97,7 +98,7 @@ export default function Panels(a: Act) {
         ))}</div>
       </Tag>
 
-      <section id="contact" className={s.pass} data-on={a.on === 11} inert={a.on !== 11} aria-label="Contact">
+      <section id="contact" className={s.pass} data-on={a.on === 11} tabIndex={-1} inert={a.on !== 11} aria-label="Contact">
         <div className={s.passMain}>
           <div className={s.passHead}><span>Boarding pass</span><span>Remote</span></div>
           <h2>Collect your belongings</h2>

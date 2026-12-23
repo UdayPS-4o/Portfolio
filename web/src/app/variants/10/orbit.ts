@@ -85,7 +85,8 @@ export function buildBus(f: Fonts) {
     const tiles = s.items.map((item) => {
       const geo = new THREE.BoxGeometry(TW, TH, 0.035), uv = geo.attributes.uv as THREE.BufferAttribute, cx = n % 6, cy = Math.floor(n / 6);
       for (let k = 0; k < uv.count; k++) { let u = uv.getX(k), v = uv.getY(k); if (flipText) { u = 1 - u; v = 1 - v; } uv.setXY(k, (cx + u) / 6, 1 - (cy + 1 - v) / 6); }
-      const m = new THREE.Mesh(geo, [back, back, back, back, mat, back]); m.castShadow = false; m.userData.tile = n; root.add(m); n++;
+      geo.clearGroups(); geo.addGroup(0, 24, 0); geo.addGroup(24, 6, 1); geo.addGroup(30, 6, 0); // two draw calls a tile instead of six
+      const m = new THREE.Mesh(geo, [back, mat]); m.castShadow = false; m.userData.tile = n; root.add(m); n++;
       return { mesh: m, group: gi, item, lift: 0, flip: 0, hot: 0 } as Tile;
     });
     wings.push({ root, tiles, mat });

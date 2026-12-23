@@ -4,3 +4,6 @@ html:has([data-variants]) body { cursor: auto; }
 html:has([data-variants]) { -webkit-tap-highlight-color: transparent; }
 html:has([data-variants]) .cursor,
 html:has([data-variants]) .cursor-dot { display: none; }
+/* The main site is dark. Most variants are not, and would get its dark scrollbars. */
+html:has([data-variants]) { color-scheme: light; }
+html:has([data-variant="1"]), html:has([data-variant="9"]) { color-scheme: dark; }

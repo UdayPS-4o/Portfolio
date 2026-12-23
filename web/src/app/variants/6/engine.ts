@@ -10,6 +10,8 @@ import { Kit, U, decal, patchReal, realMat, xrayMat, type Mat } from "./xray";
 export type Mode = { filter: "all" | "organic" | "metal"; bw: boolean; invert: boolean; zoom: boolean };
 export type Picked = { stop: number; id: string } | null;
 type Pose = { x: number; y: number; z: number; az: number; el: number; d: number };
+/** The part of the screen a card leaves free, in pixels. */
+export type Free = { x0: number; y0: number; x1: number; y1: number };
 const D = 9, HX = 3.5, TOP = 1.02;
 const hx = (k: number) => (k === 10 ? 5.0 : HX);
 const offsetAt = (k: number) => (k === 0 ? D - 0.1 : hx(k) + k * D);
@@ -146,9 +148,14 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   const ptr = { x: 0, y: 0, in: false, down: false, sx: 0, sy: 0, moved: false, dirty: false, lx: 0 }, nd = new THREE.Vector2(), ray = new THREE.Raycaster(), par = { x: 0, y: 0 };
   const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); renderer.setSize(W, Hh, false); }, { max: soft ? 0.5 : 1.75, min: soft ? 0.36 : 0.75 });
   const resize = () => { W = canvas.clientWidth || window.innerWidth; Hh = canvas.clientHeight || window.innerHeight; renderer.setPixelRatio(gov.dpr); renderer.setSize(W, Hh, false); };
-  resize(); const ro = new ResizeObserver(resize); ro.observe(canvas);
+  resize();
+  // setSize empties the canvas, so a new size waits for the frame that draws it
+  let dirty = false; const ro = new ResizeObserver(() => { dirty = true; }); ro.observe(canvas);
 
   /* ---- camera ---- */
+  // On phones the card covers most of the screen: every stop is framed into the part that stays free, `goal`, and `free` follows it softly.
+  let goal: Free[] | null = null, free: Free[] | null = null, poses: Pose[] = [], shX: number[] = [], shY: number[] = [];
+  const LENS = 0.5735; // height of the picture at distance 1
   const holdPose = (k: number): Pose => {
     const p = W / Hh < 0.85, b = (d: number) => d * (p ? 1.72 : 1);
     const T: Pose[] = [
@@ -158,20 +165,34 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
       { x: HX, y: 2.25, z: 0, az: 0.03, el: 0.3, d: b(7.9) }, { x: HX, y: 2.0, z: 0, az: -0.5, el: 0.22, d: b(7.8) }, { x: HX, y: 1.95, z: 0, az: 0.06, el: 0.44, d: b(7.3) },
       { x: p ? 5.0 : 5.3, y: 1.1, z: 0.1, az: p ? 1.25 : -0.5, el: p ? 0.95 : 0.85, d: p ? 18 : 12.7 }, { x: p ? HX : HX + 0.1, y: p ? 1.3 : 0.95, z: 0, az: p ? -0.3 : -0.34, el: 0.66, d: b(p ? 7.2 : 7.4) },
     ];
-    return T[k];
+    const r = free?.[k], P = T[k]; if (!r) return P;
+    const fw = r.x1 - r.x0, fh = Math.max(90, r.y1 - r.y0);
+    if (k === 0) { const u = p ? Math.min(fh / 5.2, W / 5.8) : Math.min(fw / 10.9, fh / 6.9); return { ...P, x: p ? 0 : 0.95, y: p ? 4.9 : 3.55, d: Hh / (LENS * u) }; }
+    const g = bags[k]; if (!g) return P;
+    if (k === 10) { P.az = -0.62; P.el = p ? 0.9 : 0.8; P.x = 5; }
+    const L = 2 * g.half, deep = k === 10 ? 2.7 : k === 11 ? 1.9 : 1.6, c = Math.cos(P.az), n = Math.abs(Math.sin(P.az)), tall = g.height + (k < 10 ? 0.12 : 0);
+    const u = Math.min((fw * 0.94) / (L * c + deep * n), (fh * 0.92) / (tall * Math.cos(P.el) + (L * n + deep * c) * Math.sin(P.el)));
+    return { ...P, y: TOP + tall / 2, d: Hh / (LENS * u) + deep * 0.4 };
+  };
+  const place = () => {
+    poses = Array.from({ length: N }, (_, k) => holdPose(k));
+    shX = poses.map((_, k) => (free ? 0.5 - (free[k].x0 + free[k].x1) / 2 / W : k ? 0.18 : 0)); shY = poses.map((_, k) => (free ? 0.5 - (free[k].y0 + free[k].y1) / 2 / Hh : 0));
   };
   const MID: Pose[] = [
     { x: -1.5, y: 2.2, z: 0, az: -0.95, el: 0.2, d: 8 }, { x: -2, y: 2, z: 0, az: 0.95, el: 0.25, d: 10 }, { x: -1.4, y: 1.6, z: 0, az: -0.5, el: 1.25, d: 13 }, { x: -1.5, y: 2.1, z: 0, az: -1.75, el: 0.2, d: 12 },
     { x: -1.5, y: 2.0, z: 0, az: 0.8, el: -0.04, d: 9 }, { x: -2.6, y: 2, z: 0, az: -0.2, el: 0.5, d: 14 }, { x: -1.4, y: 1.6, z: 0, az: -1.5, el: 0.75, d: 11 }, { x: -1.5, y: 2, z: 0, az: 0.7, el: 0.1, d: 7.5 },
     { x: -2, y: 1.8, z: 0, az: 0.1, el: 1.2, d: 13 }, { x: -3, y: 1.6, z: 0, az: -1.6, el: 0.35, d: 12 }, { x: -1.6, y: 1.8, z: 0, az: 0.9, el: 0.5, d: 12 },
   ];
+  let shiftX = 0, shiftY = 0;
   const cur: Pose = { x: 0, y: 0, z: 0, az: 0, el: 0, d: 10 }, keys = ["x", "y", "z", "az", "el", "d"] as const;
   const solve = (s: number) => {
-    const k = Math.min(N - 2, Math.floor(s)), f = s - k, t = smooth(span(f, 0.2, 0.8)), a = holdPose(k), b = holdPose(k + 1), m = MID[k], pf = W / Hh < 0.85 ? 1.45 : 1;
+    const k = Math.min(N - 2, Math.floor(s)), f = s - k, t = smooth(span(f, 0.2, 0.8)), a = poses[k], b = poses[k + 1], m = MID[k], pf = W / Hh < 0.85 ? 1.45 : 1;
     for (const q of keys) { const mv = q === "d" ? m.d * pf : m[q]; cur[q] = lerp(lerp(a[q], mv, t), lerp(mv, b[q], t), t); }
     // holding still would be dead scroll: keep circling the bag while it rests
     const near = Math.round(s), loc = s - near;
     cur.az += Math.max(-0.25, Math.min(0.25, loc)) * (near === 0 ? 0.35 : 1.15) * (1 - Math.abs(clamp(Math.abs(loc) * 2) ** 4));
+    const tr = smooth(clamp(1 - Math.abs(loc) * 2.1)), still = lerp(0.5, 1, tr); // the free part only matters while a card is up
+    shiftX = lerp(shX[k], shX[k + 1], t) * still; shiftY = lerp(shY[k], shY[k + 1], t) * still;
     return lerp(offsetAt(k), offsetAt(k + 1), smooth(span(f, 0.16, 0.86)));
   };
   /** Exit plane: far away for most of the ride. At the trays it stands between the third and fourth, at the end everything is out of the scanner and solid again. */
@@ -195,7 +216,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   const setHover = (it: Item | null) => { if (it === hover) return; hover = it; canvas.style.cursor = it ? "pointer" : "grab"; o.onHover(idOf(it)); if (it && DENSE.has(it.id)) { alarm = 1; o.thud("alarm"); } };
   const pin = (it: Item | null) => { pinned = it; if (it) { it.vy = 2.6; o.thud("pick"); if (stop === 10) o.thud("clink"); } o.onPick(idOf(it)); };
   const pos = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; };
-  const down = (e: PointerEvent) => { pos(e); Object.assign(ptr, { down: true, sx: ptr.x, sy: ptr.y, lx: ptr.x, moved: false }); canvas.setPointerCapture?.(e.pointerId); };
+  const down = (e: PointerEvent) => { if (e.button || e.ctrlKey) return; pos(e); Object.assign(ptr, { down: true, sx: ptr.x, sy: ptr.y, lx: ptr.x, moved: false }); canvas.setPointerCapture?.(e.pointerId); };
   const move = (e: PointerEvent) => {
     pos(e); ptr.in = true; ptr.dirty = true;
     if (ptr.down) { if (Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) > 6) { ptr.moved = true; canvas.style.cursor = "grabbing"; } if (ptr.moved) { const b = bags[Math.max(1, stop)]; if (b) { const dx = (ptr.x - ptr.lx) * 0.011; b.yaw += dx; b.vyaw = dx * 40; } } ptr.lx = ptr.x; }
@@ -206,9 +227,11 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
   const cancel = () => { ptr.down = false; };
   canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", cancel); canvas.addEventListener("pointerleave", leave);
 
-  let curtainWas = false, shiftX = 0, shiftY = 0, first = true;
+  place();
+  let curtainWas = false, first = true, dead = false;
   const api = {
-    /** resolves once every shader is compiled */ compiled: warmUp(renderer, scene, cam),
+    /** builds the other bags one by one while the drawing still covers the canvas, then resolves once every shader is compiled */
+    compiled: (async () => { while (loaded < N - 1) { await new Promise((r) => setTimeout(r)); if (dead) return; makeBag(++loaded); } return warmUp(renderer, scene, cam); })(),
     mode, lens, /** a press on the lens that does not move it picks what lies under it */ tap,
     hoverAt(x: number, y: number) { ptr.x = x; ptr.y = y; ptr.in = ptr.dirty = true; }, leave,
     flash() { lampForce = 2.4; alarm = 1; o.thud("alarm"); },
@@ -216,17 +239,20 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
     peek(stopI: number, id: string | null) { const b = bags[stopI]; setHover(id && b ? b.items.find((i) => i.id === id) ?? null : null); },
     setMode(m: Partial<Mode>) { Object.assign(mode, m); press = 1; },
     ready: () => loaded >= N - 1,
+    /** Tells the camera which part of the screen is free at every stop. null: a wide window, framed by hand. */
+    fit(f: Free[] | null) { goal = f; if (!f || !free || first) free = f && f.map((r) => ({ ...r })); place(); },
     /** Where the lens rests at stop k, in canvas pixels: on the housing at first, to show the tube inside, then on something in the bag. */
     spot(k: number): { x: number; y: number } | null {
       const b = bags[Math.max(1, k)], it = b?.items.find((i) => i.id === LOOK[STOPS[k].id]);
-      if (k === 0) SP.set(-1.0, H + 0.42, 1.6); else if (!b || !it) return null; else { SP.copy(it.xray.geometry.boundingSphere!.center).add(b.group.position); if (k === 9) SP.y -= 0.22; if (k === 1) { SP.x += 0.1; SP.y += 0.1; } }
+      if (k === 0) SP.set(-1.0, free ? (W / Hh < 0.85 ? 4.93 : 5.34) : H + 0.42, 1.9); else if (!b || !it) return null; else { SP.copy(it.xray.geometry.boundingSphere!.center).add(b.group.position); if (k === 9) SP.y -= 0.22; if (k === 1) { SP.x += 0.1; SP.y += 0.1; } }
       SP.project(cam);
       if (k > 0 && k < N - 1 && k < loaded && SP.x > (W / Hh < 0.85 ? 0.8 : 0.34)) return api.spot(k + 1); // this bag has left: look into the one coming through the portal
-      return { x: (SP.x * 0.5 + 0.5) * W, y: (-SP.y * 0.5 + 0.5) * Hh };
+      return { x: (SP.x * 0.5 + 0.5) * W, y: (-SP.y * 0.5 + 0.5) * Hh + (free && k === 0 ? lens.r + 12 : 0) }; // small screens: right under the sign, never on the name
     },
     frame(dt: number, time: number, progress: number) {
-      if (loaded < N - 1) { loaded++; makeBag(loaded); if (loaded === N - 1) renderer.compile(scene, cam); }
+      if (dirty) { dirty = false; resize(); place(); }
       gov.sample(dt);
+      if (goal && free) { let off = 0; const a = o.reduced ? 1 : 1 - Math.exp(-6 * dt); for (let i = 0; i < N; i++) for (const q of ["x0", "y0", "x1", "y1"] as const) { const e = goal[i][q] - free[i][q]; off = Math.max(off, Math.abs(e)); free[i][q] += Math.abs(e) < 0.3 ? e : e * a; } if (off > 0) place(); }
       const s0 = progress * (N - 1), s = o.reduced ? Math.round(s0) : s0, ns = Math.round(s);
       if (ns !== stop) { stop = ns; pin(null); setHover(null); }
       const exit = exitAt(s); U.uExit.value = exit; signs[0].visible = s < 1.5 && W / Hh >= 0.85; signs[1].visible = s < 1.5 && W / Hh < 0.85;
@@ -270,21 +296,19 @@ export function createEngine(canvas: HTMLCanvasElement, o: {
       const pr = renderer.getPixelRatio(); U.uLens.value.set(lens.x * pr, (Hh - lens.y) * pr, lens.r * pr);
       // camera
       par.x = damp(par.x, ptr.in ? (ptr.x / W) * 2 - 1 : 0, 3, dt); par.y = damp(par.y, ptr.in ? (ptr.y / Hh) * 2 - 1 : 0, 3, dt);
-      const az = cur.az + (o.reduced ? 0 : par.x * 0.06), el = cur.el - (o.reduced ? 0 : par.y * 0.03), d = cur.d * zoom, asp = W / Hh, fit = port ? 1 : clamp(1.55 / asp, 1, 1.5);
+      const az = cur.az + (o.reduced ? 0 : par.x * 0.06), el = cur.el - (o.reduced ? 0 : par.y * 0.03), d = cur.d * zoom, asp = W / Hh, fit = port || free ? 1 : clamp(1.55 / asp, 1, 1.5);
       cam.position.set(cur.x + Math.sin(az) * Math.cos(el) * d * fit, Math.max(0.35, cur.y + Math.sin(el) * d * fit), cur.z + Math.cos(az) * Math.cos(el) * d * fit);
       cam.lookAt(cur.x, cur.y, cur.z); cam.aspect = asp;
-      const tr = smooth(clamp(1 - Math.abs(s - Math.round(s)) * 2.1)); // text side only matters while a panel is up
-      shiftX = port ? 0 : (stop === 0 ? 0 : 0.18) * lerp(0.45, 1, tr); shiftY = port ? 0.235 * lerp(0.4, 1, tr) * (stop === 0 ? 0.62 : 1) : 0;
       cam.setViewOffset(W, Hh, W * shiftX, Hh * shiftY, W, Hh);
       cam.updateMatrixWorld();
       if (ptr.dirty && ptr.in && !ptr.down) { ptr.dirty = false; const h = pickAt(ptr.x, ptr.y); setHover(h === "lamp" ? null : h); if (h === "lamp") canvas.style.cursor = "pointer"; }
       // leader label follows the object
       const f = hover ?? pinned;
-      if (f) { B3.setFromObject(f.xray); B3.getCenter(V); V.y = B3.max.y - 0.04; V.project(cam); const box = o.label.firstElementChild as HTMLElement | null, bw = box?.offsetWidth ?? 0, bh = box?.offsetHeight ?? 0, x = clamp((V.x * 0.5 + 0.5) * W, 20, W - 20), edge = port ? W - 10 : Math.max(bw + 20, o.edge() - 14); o.label.style.transform = `translate3d(${x.toFixed(1)}px, ${Math.max(112 + bh, (-V.y * 0.5 + 0.5) * Hh).toFixed(1)}px, 0)`; o.label.style.setProperty("--sx", `${clamp(x - 34, 10, Math.max(10, edge - bw)) - x}px`); }
+      if (f) { B3.setFromObject(f.xray); B3.getCenter(V); V.y = B3.max.y - 0.04; V.project(cam); const box = o.label.firstElementChild as HTMLElement | null, bw = box?.offsetWidth ?? 0, bh = box?.offsetHeight ?? 0, x = clamp((V.x * 0.5 + 0.5) * W, 20, W - 20), edge = port ? W - 10 : Math.max(bw + 20, o.edge() - 14); o.label.style.transform = `translate3d(${x.toFixed(1)}px, ${Math.max((free ? 96 : 112) + bh, (-V.y * 0.5 + 0.5) * Hh).toFixed(1)}px, 0)`; o.label.style.setProperty("--sx", `${clamp(x - 34, 10, Math.max(10, edge - bw)) - x}px`); }
       renderer.render(scene, cam); first = false;
     },
     dispose() {
-      ro.disconnect(); canvas.removeEventListener("webglcontextrestored", paper); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("pointerleave", leave);
+      dead = true; ro.disconnect(); canvas.removeEventListener("webglcontextrestored", paper); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", cancel); canvas.removeEventListener("pointerleave", leave);
       scene.traverse((q) => { const m = q as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { const t = (x as THREE.MeshStandardMaterial).map; t?.dispose?.(); x.dispose(); }); });
       [floorT, skyT, beltT].forEach((t) => t.dispose()); env.dispose(); renderer.dispose();
     },

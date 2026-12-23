@@ -59,21 +59,25 @@ export function camAt(p: number, out: Cam) {
 }
 
 export type Rect = { x: number; y: number; w: number; h: number };
-const TOP = 72;
-function rectOf(id: StopId, W: number, H: number, o: Rect) {
-  const m = W < 820;
+const TOP = 72, FOOT = 54;
+/* Three layouts. hotel.module.css asks the same questions in its media queries.
+   wide: a card on each side of the picture. stack: picture above, card below (upright phones and tablets).
+   low: picture on the left, card on the right (a phone on its side). */
+export type Mode = "wide" | "stack" | "low";
+export const modeOf = (W: number, H: number): Mode => (W <= 500 || W <= H || (W < 820 && H >= 560) ? "stack" : H < 560 ? "low" : "wide");
+/** In the stack layout: how tall each stop's card is, measured by the page. The picture gets all the rest. */
+export const cardHeight: Partial<Record<StopId, number>> = {};
+const BARE: StopId[] = ["facade", "lift", "keys"]; // text straight on the matte: it keeps a gap, the cards sit on the frame
+function rectOf(id: StopId, W: number, H: number, mode: Mode, o: Rect) {
   const c = (w: number, h: number) => { o.w = w; o.h = h; o.x = (W - w) / 2; o.y = TOP; };
-  if (m) {
-    const w = W - 24;
-    /* what the card below needs, in px; hotel.module.css has the same numbers */
-    const need = id === "lobby" ? 500 : id === "keys" ? 440 : id === "desk" ? 530 : id === "delivo" || id === "tradyon" || id === "akin" ? 460 : 436;
-    if (id === "facade") c(w, H * 0.54); else if (id === "lift") c(w * 0.92, H * 0.56); else c(w, Math.max(H * 0.34, H - need));
-    return;
+  if (mode === "stack") {
+    const h = H - TOP - FOOT - (cardHeight[id] ?? H * 0.45) + (BARE.includes(id) ? -8 : 10);
+    c(id === "lift" ? Math.min((W - 24) * 0.92, h * 0.95) : W - 24, Math.max(H * 0.28, h)); return;
   }
-  const low = H < 560; // a phone on its side: hotel.module.css has the same numbers
-  if (id === "facade") c(W * 0.955, H * (low ? 0.4 : 0.62)); else if (id === "lobby") c(W * 0.955, H * 0.44);
-  else if (id === "lift") c(W * 0.36, H - TOP - 28); else if (id === "keys") c(W * 0.955, H * (low ? 0.36 : 0.47));
-  else if (id === "desk") c(W * 0.74, H * (low ? 0.3 : 0.43));
+  if (mode === "low") { o.x = 12; o.y = 12; o.w = W * 0.52 - 20; o.h = H - 24; return; }
+  if (id === "facade") c(W * 0.955, H * 0.62); else if (id === "lobby") c(W * 0.955, H * 0.44);
+  else if (id === "lift") c(W * 0.36, H - TOP - 28); else if (id === "keys") c(W * 0.955, H * 0.47);
+  else if (id === "desk") c(W * 0.74, H * 0.43);
   else if (id === "delivo" || id === "tradyon" || id === "akin") c(W * 0.45, H - TOP - 28);
   else c(W * 0.4, H - TOP - 28);
 }
@@ -82,10 +86,10 @@ export function frameAt(p: number, W: number, H: number, out: Rect) {
   let i = 0;
   while (i < STOPS.length - 1 && p >= STOPS[i + 1].a) i++;
   const n = Math.min(i + 1, STOPS.length - 1);
-  rectOf(STOPS[i].id, W, H, ra); rectOf(STOPS[n].id, W, H, rb);
+  const mode = modeOf(W, H); rectOf(STOPS[i].id, W, H, mode, ra); rectOf(STOPS[n].id, W, H, mode, rb);
   const t = n === i ? 0 : smooth((p - STOPS[i].b) / (STOPS[n].a - STOPS[i].b));
   out.x = lerp(ra.x, rb.x, t); out.y = lerp(ra.y, rb.y, t); out.w = lerp(ra.w, rb.w, t); out.h = lerp(ra.h, rb.h, t);
   // between stops the mattes pull back so the travel itself fills the screen
-  const b = Math.pow(Math.sin(t * Math.PI), 3) * 0.9, m = W < 820, fw = m ? W - 24 : W * 0.955, fh = H - TOP - (m ? 62 : 28);
-  if (i !== 3 && i !== 4 && i !== 2) { out.w = lerp(out.w, fw, b); out.x = (W - out.w) / 2; out.h = lerp(out.h, fh, b); }
+  const b = Math.pow(Math.sin(t * Math.PI), 3) * 0.9, low = mode === "low", fw = mode === "wide" ? W * 0.955 : W - 24, fh = low ? H - 24 : H - TOP - (mode === "stack" ? 62 : 28);
+  if (low) out.w = lerp(out.w, fw, b); else if (i !== 3 && i !== 4 && i !== 2) { out.w = lerp(out.w, fw, b); out.x = (W - out.w) / 2; out.h = lerp(out.h, fh, b); }
 }

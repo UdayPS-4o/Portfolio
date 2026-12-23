@@ -1,10 +1,10 @@
 import { clamp, copyText, createScrollTimeline, createSound, damp, isTouch, lerp, prefersReducedMotion, rng, smooth, span, startLoop } from "../_shared/kit";
 import { createArt } from "./art";
-import { STOPS, TURNS, type Pattern } from "./stops";
+import { PORTRAIT, STOPS, TURNS, type Pattern } from "./stops";
 
 type Css = Record<string, string>;
 type Slat = {
-  el: HTMLElement; faces: HTMLElement[]; shades: HTMLElement[]; has: number[];
+  el: HTMLElement; faces: HTMLElement[]; shades: HTMLElement[]; glints: HTMLElement[]; has: number[];
   at: number; size: number; a: number; v: number; pos: number; pv: number; home: number; flip: number; flipT: number; ring: boolean;
 };
 type Rig = { axis: "v" | "h"; el: HTMLElement; slats: Slat[]; apothem: number };
@@ -29,10 +29,13 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector(q) as T;
   const stage = $("[data-stage]"), camera = $("[data-camera]"), wall = $("[data-wall]"), live = $("[data-live]"), grid = $("[data-grid]"), sheet = $("[data-sheet]"), where = $("[data-where]"), status = $("[data-status]"), openSheet = $("[data-open-sheet]");
   const posters = [...live.querySelectorAll<HTMLElement>("[data-poster]")];
+  const scrollers = posters.map((p) => [...p.querySelectorAll<HTMLElement>("[data-scroll]")]);
+  const scrolled = new Set<number>();
   const goBtns = [...root.querySelectorAll<HTMLElement>("[data-go]")];
   const reduced = prefersReducedMotion(), touch = isTouch();
   const sound = createSound("v7-sound", 0.55), tl = createScrollTimeline({ lambda: 9 });
   const ac = new AbortController(), on = { signal: ac.signal };
+  const upright = matchMedia(PORTRAIT);
   let W = 1, H = 1, cur = -1, settled = false, manual = 0, dragOff = 0, wallWd = -1, visible: Rig, camE = 0, lastClack = 0, wasAway = false;
   let jump: { from: number; to: number; t: number; dir: number } | null = null;
   let idle = 0, heading = 1, lastTarget = -1, fingers = 0;
@@ -52,8 +55,9 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
       .replace(/<(a|button)\b/g, "<span").replace(/<\/(a|button)>/g, "</span>")
       .replace(/ (id|href|target|rel|type|role|tabindex|aria-[a-z]+)="[^"]*"/g, "");
     t = document.createElement("template");
-    t.innerHTML = `<div class="${src.className}"${src.hasAttribute("data-open") ? ' data-open=""' : ""}>${html}</div>`;
+    t.innerHTML = `<div class="${src.className}"${src.hasAttribute("data-open") ? ' data-open=""' : ""} style="--fs:${src.style.getPropertyValue("--fs") || "0px"};--flow:${src.style.getPropertyValue("--flow") || "0px"}">${html}</div>`;
     t.content.querySelectorAll("[data-live-only]").forEach((x) => x.remove());
+    t.content.querySelector("[data-big-body]")?.removeAttribute("style");
     return (tpl[n] = t);
   }
   function fill(rig: Rig, sl: Slat, slot: number, n: number) {
@@ -66,6 +70,7 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
     face.style.background = STOPS[n].field;
     const old = face.firstElementChild; if (old && old !== sl.shades[slot]) old.remove();
     face.insertBefore(strip, sl.shades[slot]);
+    syncScroll(strip, n);
     // Drop heavy 3D objects from strips they do not touch.
     strip.querySelectorAll<HTMLElement>("[data-cull]").forEach((c, i) => {
       const o = posters[n].querySelectorAll<HTMLElement>("[data-cull]")[i]; if (!o) return;
@@ -74,6 +79,20 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
     });
     return true;
   }
+  /** Text that was scrolled inside its poster keeps its place on the slats. */
+  function syncScroll(strip: Element, n: number) {
+    if (!scrolled.has(n)) return; const from = scrollers[n];
+    strip.querySelectorAll("[data-scroll]").forEach((x, i) => { if (from[i]) x.scrollTop = from[i].scrollTop; });
+  }
+  /** Soft edge where a text column goes on below. */
+  const markCut = (x: HTMLElement) => x.toggleAttribute("data-cut", x.scrollHeight - x.clientHeight - x.scrollTop > 6);
+  const setOpen = (p: HTMLElement, v: boolean) => {
+    const m = p.querySelector<HTMLElement>("[data-more]"); if (!m) return;
+    p.toggleAttribute("data-open", v); m.setAttribute("aria-expanded", String(v)); m.querySelector("[data-more-label]")!.textContent = v ? "Close details" : "Read the details";
+    const i = posters.indexOf(p); scrollers[i].forEach((x) => { x.scrollTop = 0; markCut(x); }); markDirty(i);
+  };
+  /** Once another poster stands, the ones left behind go back to their first view. */
+  function tidy() { posters.forEach((p, i) => { if (i !== cur && (p.hasAttribute("data-open") || scrollers[i].some((x) => x.scrollTop > 0))) setOpen(p, false); }); }
   function markDirty(n: number) {
     if (n < 0) return; tpl[n] = null;
     for (const r of [rigs.v, rigs.h]) for (const sl of r.slats) for (let k = 0; k < 3; k++) if (sl.has[k] === n) sl.has[k] = -1;
@@ -90,21 +109,22 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
 
   /* ------------------------------------------------------- build the wall --- */
   function build() {
-    const b = stage.getBoundingClientRect(); W = Math.round(b.width); H = Math.round(b.height);
+    const b = stage.getBoundingClientRect(); W = Math.round(b.width); H = Math.round(b.height); const up = upright.matches;
     for (const rig of [rigs.v, rigs.h]) {
-      const v = rig.axis === "v", L = v ? W : H, n = v ? (W < 760 ? 8 : 16) : (W < 760 ? 12 : 9);
+      const v = rig.axis === "v", L = v ? W : H, n = v ? (up && W < 760 ? 8 : 16) : (up ? 12 : 9);
       rig.el.replaceChildren(); rig.slats = [];
       const w0 = L / n; rig.apothem = w0 / (2 * Math.sqrt(3));
       for (let k = 0; k < n; k++) {
         const at = Math.round(k * w0), size = Math.round((k + 1) * w0) - at, ap = size / (2 * Math.sqrt(3)), el = document.createElement("div");
         el.className = s.slat;
         el.style.cssText = v ? `left:${at}px;top:0;width:${size}px;height:${H}px` : `left:0;top:${at}px;width:${W}px;height:${size}px`;
-        const faces: HTMLElement[] = [], shades: HTMLElement[] = [];
+        const faces: HTMLElement[] = [], shades: HTMLElement[] = [], glints: HTMLElement[] = [];
         for (let f = 0; f < 3; f++) {
           const face = document.createElement("div"), sh = document.createElement("div");
           face.className = s.face; sh.className = s.shade;
           face.style.transform = `${v ? "rotateY" : "rotateX"}(${f * 120}deg) translateZ(${ap}px)`;
-          face.appendChild(sh); el.appendChild(face); faces.push(face); shades.push(sh);
+          const gl = document.createElement("div"); gl.className = v ? s.glint : `${s.glint} ${s.glintH}`;
+          face.append(sh, gl); el.appendChild(face); faces.push(face); shades.push(sh); glints.push(gl);
         }
         for (let c = 0; c < 2; c++) { // triangular end caps
           const cap = document.createElement("div"); cap.className = s.cap;
@@ -115,25 +135,29 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
           cap.dataset.end = String(end); el.appendChild(cap);
         }
         rig.el.appendChild(el);
-        rig.slats.push({ el, faces, shades, has: [-1, -1, -1], at, size, a: Math.max(0, cur), v: 0, pos: at, pv: 0, home: k, flip: 0, flipT: 0, ring: false });
+        rig.slats.push({ el, faces, shades, glints, has: [-1, -1, -1], at, size, a: Math.max(0, cur), v: 0, pos: at, pv: 0, home: k, flip: 0, flipT: 0, ring: false });
       }
     }
     wall.style.setProperty("--dz", `${Math.ceil((W / rigs.v.slats.length) * 0.92)}px`);
     fit(); STOPS.forEach((_, n) => markDirty(n)); wallWd = -1;
   }
-  /** Size display lines so that, at full width, they fill the given share of the board. */
+  /** Size display lines: each asks for a share of the board's width (--fw) and a multiple of its height (--fh); the smaller wins. */
   function fit() {
+    // upright: how much of the poster its closed text sheet takes, so the picture can stand on it
+    posters.forEach((p, i) => { const x = scrollers[i][0]; if (!x) return; const open = p.hasAttribute("data-open"); p.removeAttribute("data-open"); p.style.setProperty("--flow", `${x.offsetHeight}px`); p.toggleAttribute("data-open", open); });
     live.querySelectorAll<HTMLElement>("[data-fit]").forEach((el) => {
+      const cs = getComputedStyle(el), num = (k: string) => parseFloat(cs.getPropertyValue(k)) || 9;
       el.style.setProperty("--wd", "1"); el.style.fontSize = "100px";
-      const w = el.offsetWidth; let size = ((W * Number(el.dataset.fit)) / w) * 100;
-      if (el.dataset.room && W < 761) size = Math.min(size, (H - Number(el.dataset.room)) / 2); // short phones: leave room for the text below
+      let size = (Math.min(W * num("--fw"), H * num("--fh")) / el.offsetWidth) * 100;
+      const text = el.closest("[data-poster]")!.querySelector<HTMLElement>("[data-scroll]");
+      if (cs.getPropertyValue("--stack").trim() === "1" && text) size = Math.min(size, (text.offsetTop - (el.closest("h1")!.parentElement as HTMLElement).offsetTop + H * 0.012) / 1.7); // two lines above the text
       el.style.fontSize = `${size}px`; el.parentElement!.style.setProperty("--fs", `${size}px`); el.style.removeProperty("--wd");
     });
     live.querySelectorAll<HTMLElement>("[data-fith]").forEach((el) => {
-      el.style.setProperty("--wd", "1"); el.style.fontSize = "100px"; const w = (el.firstElementChild as HTMLElement).offsetWidth;
-      el.style.fontSize = `${((H * Number(el.dataset.fith)) / w) * 100}px`; el.style.removeProperty("--wd");
+      el.style.setProperty("--wd", "1"); el.style.fontSize = "100px"; const w = (el.firstElementChild as HTMLElement).offsetWidth, size = ((H * Number(el.dataset.fith)) / w) * 100;
+      el.style.fontSize = `${size}px`; el.parentElement!.style.setProperty("--fs", `${size}px`); el.style.removeProperty("--wd");
     });
-    art.fit();
+    art.fit(); scrollers.flat().forEach(markCut);
   }
 
   /* --------------------------------------------------------- navigation --- */
@@ -232,7 +256,7 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
     if (k?.dataset.k === "shuffle") shuffle();
     if (k?.dataset.k === "sound") { sound.setOn(!sound.on); k.textContent = sound.on ? "Sound on" : "Sound off"; k.setAttribute("aria-pressed", String(sound.on)); clack(); }
     const m = t.closest<HTMLElement>("[data-more]");
-    if (m) { const p = m.closest<HTMLElement>("[data-poster]")!, v = p.toggleAttribute("data-open"); m.setAttribute("aria-expanded", String(v)); m.querySelector("[data-more-label]")!.textContent = v ? "Close details" : "Read the details"; markDirty(posters.indexOf(p)); if (!settled && !reduced) need(visible, cur); clack(); }
+    if (m) { const p = m.closest<HTMLElement>("[data-poster]")!; setOpen(p, !p.hasAttribute("data-open")); if (!settled && !reduced) need(visible, cur); clack(); }
     const c = t.closest<HTMLElement>("[data-copy]");
     if (c) {
       const ok = await copyText(c.dataset.copy!), was = "Copy email";
@@ -257,8 +281,13 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
   // Tabbing into a poster that is turned away brings it round.
   live.addEventListener("focusin", (e) => { const n = posters.indexOf((e.target as Element).closest<HTMLElement>("[data-poster]")!); if (n >= 0 && n !== cur && (e.target as Element).matches(":focus-visible")) go(n); }, on);
   for (const [type, sign] of [["touchstart", 1], ["touchend", 0], ["touchcancel", 0]] as const) window.addEventListener(type, (e) => { fingers = sign || e.touches.length; }, { ...on, passive: true });
-  let rs = 0;
-  window.addEventListener("resize", () => { clearTimeout(rs); rs = window.setTimeout(() => { const b = stage.getBoundingClientRect(); if (Math.round(b.width) !== W || Math.abs(b.height - H) > 1) { jump = null; solving = 0; build(); } }, 160); }, on);
+  // Turning the phone or resizing the window keeps the poster; a phone's bars sliding away changes nothing.
+  let rs = 0, ww = innerWidth, wh = innerHeight;
+  live.addEventListener("scroll", (e) => { const x = e.target as HTMLElement; if (x.dataset?.scroll !== undefined) { markCut(x); scrolled.add(posters.indexOf(x.closest<HTMLElement>("[data-poster]")!)); } }, { ...on, capture: true, passive: true });
+  window.addEventListener("resize", () => {
+    if (innerWidth !== ww || Math.abs(innerHeight - wh) > 150) { ww = innerWidth; wh = innerHeight; const at = tl.progress; tl.goTo(at, "auto"); }
+    clearTimeout(rs); rs = window.setTimeout(() => { const b = stage.getBoundingClientRect(); if (Math.round(b.width) !== W || Math.abs(b.height - H) > 1) { jump = null; solving = 0; build(); } }, 160);
+  }, on);
 
   /* --------------------------------------------------------------- frame --- */
   function frame(dt: number, time: number) {
@@ -267,7 +296,7 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
     const base = tl.progress * LAST, pos = clamp(base + (down?.drag ? dragOff : manual), 0, LAST);
     const stopN = clamp(Math.round(pos), 0, LAST);
     if (reduced) {
-      if (stopN !== cur) arrive(stopN);
+      if (stopN !== cur) { arrive(stopN); tidy(); }
       live.dataset.settled = ""; art.update(dt, time, cur, true); return;
     }
     let from: number, to: number, t: number, pattern: Pattern, rig: Rig, slotFrom: number, dir = 1;
@@ -314,7 +343,7 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
     const inHold = !jump && (t === 0 || t === 1);
     const ok = inHold && rest && !solving;
     if (cooldown > 0 && (cooldown -= dt) <= 0) for (const sl of rig.slats) for (let q = 0; q < 3; q++) if (sl.has[q] === -2) sl.has[q] = -1;
-    if (ok !== settled) { settled = ok; live.toggleAttribute("data-settled", ok); }
+    if (ok !== settled) { settled = ok; live.toggleAttribute("data-settled", ok); if (ok) tidy(); else for (const sl of rig.slats) sl.faces.forEach((f, q) => { if (sl.has[q] === cur) syncScroll(f, cur); }); }
 
     /* type breathes: full width at rest, condensed as the slats start to go */
     const d = Math.abs(pos - stopN), wd = jump ? 0 : 1 - smooth(span(d, 0.1, HOLD - 0.02));
@@ -352,6 +381,9 @@ export function createBoard(root: HTMLElement, s: Css): () => void {
       let phi = mod((f - sl.a) * 120 + 180, 360) - 180; const lit = v ? phi < 0 : phi > 0; phi = Math.abs(phi);
       const o = phi > 100 ? 0.8 : Math.sin((Math.min(90, phi) * Math.PI) / 180) * (lit ? 0.3 : 0.78);
       sl.shades[f].style.opacity = o.toFixed(3);
+      // a lamp runs across each face once as it swings through the light
+      const g = phi > 4 && phi < 84 ? Math.sin(((phi - 4) / 80) * Math.PI) : 0, q = ((phi / 84) * 240 - 90) * (lit ? 1 : -1) + (lit ? 0 : 60);
+      sl.glints[f].style.opacity = (g * (lit ? 0.85 : 0.4)).toFixed(3); if (g) sl.glints[f].style.transform = v ? `translateX(${q.toFixed(1)}%)` : `translateY(${q.toFixed(1)}%)`;
     }
   }
 

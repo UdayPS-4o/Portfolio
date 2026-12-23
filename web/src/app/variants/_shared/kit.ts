@@ -73,14 +73,22 @@ export function createScrollTimeline(opts: { lambda?: number } = {}) {
 }
 
 /* ------------------------------------------------------------ frame loop --- */
+/* Set by the quality control below when it wants to know how fast the browser would go with nothing to draw. */
+let probe: { ticks: number; best: number; done: (ms: number) => void } | null = null;
+
 /** rAF loop with clamped dt, paused while the tab is hidden. Returns stop(). */
 export function startLoop(frame: (dt: number, time: number) => void, maxDt = 0.1): () => void {
   let raf = 0, last = 0, t = 0, on = true;
   const tick = (now: number) => {
     if (!on) return;
     raf = requestAnimationFrame(tick);
-    const dt = last ? Math.min((now - last) / 1000, maxDt) : 1 / 60;
-    last = now; t += dt;
+    const gap = last ? now - last : 0; last = now;
+    if (probe) { // leave out three frames; the first gap still holds the work of the frame before
+      if (probe.ticks++ && gap) probe.best = Math.min(probe.best, gap);
+      if (probe.ticks < 4) return;
+      const { best, done } = probe; probe = null; done(best);
+    }
+    const dt = gap ? Math.min(gap / 1000, maxDt) : 1 / 60; t += dt;
     frame(dt, t);
   };
   const vis = () => {
@@ -92,33 +100,91 @@ export function startLoop(frame: (dt: number, time: number) => void, maxDt = 0.1
   return () => { on = false; cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", vis); };
 }
 
-/** Lowers or raises pixel ratio to hold frame rate. Call sample(dt) each frame. */
+/**
+ * Holds the frame rate by drawing fewer pixels when frames get slow, and more again when there is room. Call sample(dt)
+ * in every frame BEFORE you draw, because a new size empties the canvas.
+ *
+ * Fewer pixels do not always help. An iPhone in Low Power Mode calls every page 30 times a second, whatever it draws.
+ * So at a steady 30 the loop leaves out three frames to see what the browser does by itself, and then 30 counts as fine.
+ */
 export function createDprGovernor(apply: (dpr: number) => void, opts: { min?: number; max?: number } = {}) {
   const max = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, opts.max ?? 1.75);
   const min = Math.min(opts.min ?? 0.75, max);
-  let dpr = max, acc = 0, n = 0, calm = 0;
+  let dpr = max, time = 0, frames = 0, late = 0, asked = 0;
+  let capped = false; // the browser itself holds 30 frames a second
+  let calm = 0, wait = 6, raised = false, trial = false; // wait: calm looks before a step up, longer after each one that failed
+  let steps = 0, first = 0, from = max, stuck = false; // stuck: slow at every size, so pixels are not the reason
+  const set = (d: number) => { if (d !== dpr) apply((dpr = d)); };
+  const judge = (ms: number, often: boolean) => {
+    const good = capped ? 36 : 18, slow = capped ? 40 : 24;
+    const tooMuch = trial && ms >= good; trial = false;
+    if (!tooMuch && (ms <= slow || !often)) {
+      stuck = false; steps = 0;
+      if (ms < good && dpr < max && ++calm >= wait) { calm = 0; trial = raised = true; set(Math.min(max, dpr / 0.82)); }
+      return;
+    }
+    calm = 0;
+    if (stuck) { if (ms < first * 1.4) return; stuck = false; steps = 0; }
+    if (dpr <= min) { if (steps && ms < 40 && ms > first * 0.9) { stuck = true; set(from); } return; }
+    if (raised) { raised = false; wait = Math.min(wait * 2, 100); }
+    if (!steps++) { first = ms; from = dpr; }
+    set(Math.max(min, dpr * 0.82));
+  };
   apply(dpr);
   return {
     get dpr() { return dpr; },
     sample(dt: number) {
-      acc += dt; n++;
-      if (acc < 1.2) return;
-      const ms = (acc / n) * 1000; acc = 0; n = 0;
-      if (ms > 24 && dpr > min) { dpr = Math.max(min, dpr * 0.82); apply(dpr); calm = 0; }
-      else if (ms < 13 && dpr < max && ++calm > 5) { dpr = Math.min(max, dpr * 1.1); apply(dpr); calm = 0; }
+      time += dt; frames++; if (dt > (capped ? 0.038 : 0.022)) late++;
+      if (time < 1.2) return;
+      const ms = (time / frames) * 1000, often = late > frames / 4; time = 0; frames = 0; late = 0;
+      if (ms < 27) capped = false;
+      if (!capped && !stuck && ms > 28 && ms < 40 && asked < 6) {
+        asked++; probe = { ticks: 0, best: 1000, done: (gap) => { capped = gap > 28; judge(ms, often); } };
+        return;
+      }
+      judge(ms, often);
     },
   };
 }
 
+/* ------------------------------------------------------ canvas drawing --- */
+/* Safari 15 and Firefox before 112 cannot draw rounded rectangles on a canvas, and the scenes paint many. */
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii = 0) {
+    const list = (Array.isArray(radii) ? radii : [radii]).map((r) => (typeof r === "number" ? r : ((r as DOMPointInit).x ?? 0)));
+    const [a, b = a, c = a, d = b] = list; // clockwise from the top left corner, shortened the way CSS does it
+    const fit = Math.min(1, w / Math.max(a + b, c + d, 1e-6), h / Math.max(a + d, b + c, 1e-6));
+    this.moveTo(x + a * fit, y);
+    this.arcTo(x + w, y, x + w, y + h, b * fit);
+    this.arcTo(x + w, y + h, x, y + h, c * fit);
+    this.arcTo(x, y + h, x, y, d * fit);
+    this.arcTo(x, y, x + w, y, a * fit);
+    this.closePath();
+  };
+}
+
 /* ----------------------------------------------------------------- sound --- */
-/** Tiny WebAudio kit. Silent until setOn(true) runs inside a user gesture. */
+/** Tiny WebAudio kit. Silent until setOn(true) runs inside a user gesture, and while the tab is hidden. */
 export function createSound(storageKey: string, volume = 0.5) {
   let ctx: AudioContext | null = null, master: GainNode | null = null, on = false;
+  const visible = () => {
+    if (!ctx) return;
+    if (document.hidden) void ctx.suspend().catch(() => {}); // the frame loop stops too, so nothing would turn a hum down
+    else if (on) void ctx.resume().catch(() => {});
+  };
+  // An iPhone interrupts the sound during a call. Notes asked for meanwhile would pile up and all play at once later.
+  const ready = () => {
+    if (!on || !ctx || !master || document.hidden) return false;
+    if ((ctx.state as string) !== "interrupted") return true;
+    void ctx.resume().catch(() => {});
+    return false;
+  };
   const boot = () => {
     if (ctx) return;
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     ctx = new AC(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    document.addEventListener("visibilitychange", visible);
   };
   return {
     get on() { return on; },
@@ -128,11 +194,11 @@ export function createSound(storageKey: string, volume = 0.5) {
     remembered() { try { return localStorage.getItem(storageKey) === "1"; } catch { return false; } },
     setOn(v: boolean) {
       on = v; if (v) boot();
-      if (ctx && master) { if (v) void ctx.resume(); master.gain.setTargetAtTime(v ? volume : 0, ctx.currentTime, 0.05); }
+      if (ctx && master) { if (v) void ctx.resume().catch(() => {}); master.gain.setTargetAtTime(v ? volume : 0, ctx.currentTime, 0.05); }
       try { localStorage.setItem(storageKey, v ? "1" : "0"); } catch { /* private mode */ }
     },
     tone(freq: number, o: { dur?: number; type?: OscillatorType; gain?: number; to?: number; delay?: number; attack?: number } = {}) {
-      if (!on || !ctx || !master) return;
+      if (!ready() || !ctx || !master) return;
       const t = ctx.currentTime + (o.delay ?? 0), d = o.dur ?? 0.15, os = ctx.createOscillator(), g = ctx.createGain();
       os.type = o.type ?? "sine"; os.frequency.setValueAtTime(freq, t);
       if (o.to) os.frequency.exponentialRampToValueAtTime(Math.max(1, o.to), t + d);
@@ -140,7 +206,7 @@ export function createSound(storageKey: string, volume = 0.5) {
       g.gain.exponentialRampToValueAtTime(0.0001, t + d); os.connect(g).connect(master); os.start(t); os.stop(t + d + 0.03);
     },
     noise(o: { dur?: number; freq?: number; q?: number; type?: BiquadFilterType; gain?: number; delay?: number; to?: number } = {}) {
-      if (!on || !ctx || !master) return;
+      if (!ready() || !ctx || !master) return;
       const t = ctx.currentTime + (o.delay ?? 0), d = o.dur ?? 0.1;
       const buf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * d)), ctx.sampleRate), ch = buf.getChannelData(0);
       for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
@@ -150,7 +216,10 @@ export function createSound(storageKey: string, volume = 0.5) {
       g.gain.setValueAtTime(o.gain ?? 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       s.connect(f).connect(g).connect(master); s.start(t);
     },
-    dispose() { on = false; void ctx?.close(); ctx = null; master = null; },
+    dispose() {
+      document.removeEventListener("visibilitychange", visible);
+      on = false; void ctx?.close(); ctx = null; master = null;
+    },
   };
 }
 

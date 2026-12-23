@@ -118,9 +118,14 @@ export default function Gallery() {
         c.style.zIndex = String(100 - Math.round(far * 10));
       }
       const near = clamp(Math.round(at), 0, COUNT - 1);
-      if (near !== shown) { shown = near; setActive(near); }
+      if (near !== shown) {
+        shown = near; setActive(near);
+        // Safari paints its bars and the area past the page's end in these colours.
+        document.body.style.backgroundColor = VARIANTS[near].ground;
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", VARIANTS[near].ground);
+      }
     });
-    return () => { stop(); window.removeEventListener("pointermove", move); window.removeEventListener("resize", measure); };
+    return () => { stop(); document.body.style.backgroundColor = ""; window.removeEventListener("pointermove", move); window.removeEventListener("resize", measure); };
   }, [flat]);
 
   useEffect(() => {
@@ -135,8 +140,11 @@ export default function Gallery() {
     };
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
-      if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+      const turn = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (turn) {
+        e.preventDefault();
+        if (!e.repeat || performance.now() - aim.current.time > 300) step(turn); // a held key turns three cards a second
+      }
       if (e.key.toLowerCase() === "s") toggle(VARIANTS[active].n);
     };
     window.addEventListener("keydown", key);
@@ -198,6 +206,7 @@ export default function Gallery() {
               <div className={s.flatText}>
                 <h2>{x.name}</h2>
                 <p>{x.line}</p>
+                <p>Try this: {x.play}.</p>
                 <button
                   type="button" className={s.pick} aria-pressed={picks.includes(x.n)} onClick={() => toggle(x.n)}
                   aria-label={`${picks.includes(x.n) ? ON_LIST : ADD}: ${x.name}`}
@@ -214,6 +223,7 @@ export default function Gallery() {
             <div className={s.title} key={v.n}>
               <h2>{v.name}</h2>
               <p>{v.line}</p>
+              <p className={s.play}>Try this: {v.play}.</p>
             </div>
           </div>
           <div className={s.actions}>

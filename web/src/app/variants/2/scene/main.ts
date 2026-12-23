@@ -4,7 +4,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { clamp, createDprGovernor, damp, lerp, smooth, span, type createSound } from "../../_shared/kit";
 import { createReflections, warmUp } from "../../_shared/three";
 import { buildTruck } from "./truck";
-import { buildWorld, ground } from "./world";
+import { buildWorld, ground, rest } from "./world";
 import { C, HUES, canvas, sign, type Fonts } from "./paint";
 import { STOPS, cur, heading, pitch, roadX, roadY, sample } from "./road";
 
@@ -30,12 +30,12 @@ const PHASES: Phase[] = [
   ph(1, "#051a40", "#0a3a70", "#c9486f", "#fff4dc", "#0c2850", "#b5ccff", 1.2, 1.1, 0.5, 1),
 ];
 
-export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: { reduced: boolean; onState(s: SceneState): void; onPick(i: number): void }): Promise<SceneApi> {
+export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: { reduced: boolean; free: { on: boolean; at: [number, number][] }; onState(s: SceneState): void; onPick(i: number): void }): Promise<SceneApi> {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.8, 900); scene.fog = new THREE.Fog("#ffe9b0", 60, 330);
   const env = createReflections(renderer, (p) => p.fromScene(new RoomEnvironment(renderer), 0.04), () => [scene]); scene.environment = env.texture;
-  const W = buildWorld(f), T = buildTruck(f); scene.add(W.root, T.root);
+  await rest(); const W = await buildWorld(f); await rest(); const T = buildTruck(f); await rest(); scene.add(W.root, T.root);
   T.root.traverse((x) => { const m = (x as THREE.Mesh).material; for (const k of Array.isArray(m) ? m : m ? [m] : []) if (k instanceof THREE.MeshStandardMaterial) k.envMapIntensity = k.metalness > 0.5 ? 1.1 : 0.28; });
   const hemi = new THREE.HemisphereLight("#fff", "#d8a060", 1.7), key = new THREE.DirectionalLight("#fff", 2.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
   { const s = key.shadow.camera; s.left = -17; s.right = 17; s.top = 17; s.bottom = -17; s.near = 1; s.far = 90; } scene.add(hemi, key, key.target);
@@ -77,6 +77,7 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
   let doorK = 0, doorV = 0, orbAz = 0, orbH = 0, tAz = 0, tH = 0, drag = 0, lastTouch = -9, lx0 = 0, ly0 = 0, moved = 0, prevD = 24, speed = 0, roll = 0, bob = 0, bobV = 0, hornT = -9, danceT = -1e6, streak = 0, tm = 0, w = 1, h = 1, lightK = 0, autoDoors = false, beep = 0, manualLights = false, acts = 0;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), tmp = new THREE.Vector3(), look = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3(), col = new THREE.Color(), hits = [...T.hits, ...W.hits], bloom = new Float32Array(W.FN), bv = new Float32Array(W.FN), base: THREE.Matrix4[] = [];
   for (let i = 0; i < W.FN; i++) { const m = new THREE.Matrix4(); W.flowers.getMatrixAt(i, m); base.push(m); }
+  const HUE_C = HUES.map((x) => new THREE.Color(x)); let lastChase = -1, lastNight = -1, wasDance = false, lit = false, ra = 0, rb = 0;
   let shadowN = 0; renderer.shadowMap.autoUpdate = false;
   const emit = () => o.onState({ ...st });
 
@@ -108,14 +109,14 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
   /** Live amounts of the small physical reactions (used by the interaction tests). */
   const motion = () => ({ hoarding: Math.max(...W.swingers.map((s) => Math.abs(s.a))), tassel: Math.max(...T.swings.map((s) => Math.abs(s.a) + Math.abs(s.b))), wheel: roll, pin: T.pins[0].rotation.z, dust: dl.reduce((a, b) => a + (b > 0 ? 1 : 0), 0), bob: Math.abs(bob), beep });
   Object.assign(cv, { locate, bloomSpot, motion });
-  const down = (e: PointerEvent) => { drag = 1; moved = 0; lx0 = e.clientX; ly0 = e.clientY; setNdc(e); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } cv.style.cursor = "grabbing"; };
+  const down = (e: PointerEvent) => { if (e.button || e.ctrlKey) return; drag = 1; moved = 0; lx0 = e.clientX; ly0 = e.clientY; setNdc(e); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ } cv.style.cursor = "grabbing"; };
   const move = (e: PointerEvent) => { setNdc(e); if (drag) { const dx = e.clientX - lx0, dy = e.clientY - ly0; lx0 = e.clientX; ly0 = e.clientY; moved += Math.abs(dx) + Math.abs(dy); tAz -= dx * 0.0075; if (e.pointerType === "mouse") tH = clamp(tH + dy * 0.02, -2.4, 7); lastTouch = tm; for (const s of T.swings) s.w += dx * 0.012 * s.k; } else if (e.pointerType === "mouse") cv.style.cursor = hit() ? "pointer" : "grab"; };
   const up = () => { if (drag && moved < 7) { const a = hit(); if (a) act(a); } drag = 0; cv.style.cursor = "grab"; };
   const cancel = () => { drag = 0; };
   cv.addEventListener("pointerdown", down); cv.addEventListener("pointermove", move); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", cancel);
 
   const gov = createDprGovernor((d) => renderer.setPixelRatio(d), { max: 1.75, min: 0.55 });
-  const size = () => { w = window.innerWidth; h = cv.clientHeight || window.innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; dm.uniforms.s.value = h * 0.9; };
+  const size = () => { const w1 = window.innerWidth, h1 = cv.clientHeight || window.innerHeight; if (w1 === w && h1 === h) return; w = w1; h = h1; /* a phone hiding its bars changes neither */ renderer.setSize(w, h, false); cam.aspect = w / h; dm.uniforms.s.value = h * 0.9; };
   size(); window.addEventListener("resize", size); settle(26);
 
   const phase = (p: number) => {
@@ -126,10 +127,10 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
   };
 
   const frame = (dt: number, _t: number, pin: number, vel: number) => {
-    if (!o.reduced || tm - hornT < 3 || st.dancing || tm - lastTouch < 5) tm += dt; else tm += dt * 0.0001; if (!o.reduced) gov.sample(dt);
-    const portrait = h > w, night = phase(pin), was = cur.near; sample(pin); if (o.reduced && was !== cur.near) tAz = tH = orbAz = orbH = 0;
+    tm += dt; const amb = o.reduced ? 0 : tm; if (!o.reduced) gov.sample(dt);
+    const portrait = o.free.on, night = phase(pin), was = cur.near; sample(pin, portrait); if (o.reduced && was !== cur.near) tAz = tH = orbAz = orbH = 0;
     /* truck on the road */
-    const d = cur.d, rawV = dt > 0 ? (d - prevD) / dt : 0, dd = d - prevD; prevD = d; const v = clamp(rawV, -60, 60), acc = clamp((v - speed) / Math.max(dt, 0.008), -160, 160); speed = damp(speed, v, 10, dt); roll += dd / 0.58;
+    const d = cur.d, rawV = dt > 0 ? (d - prevD) / dt : 0, dd = d - prevD; prevD = d; const v = o.reduced ? 0 : clamp(rawV, -60, 60), acc = clamp((v - speed) / Math.max(dt, 0.008), -160, 160); speed = damp(speed, v, 10, dt); roll += dd / 0.58;
     const lane = -1.9, a = heading(d), px = roadX(d) + Math.cos(a) * lane, pz = -d - Math.sin(a) * lane, py = roadY(d);
     T.root.position.set(px, py + 0.02, pz); T.root.rotation.set(pitch(d), a, 0, "YXZ");
     for (const g of T.wheels) g.rotation.x = -roll;
@@ -143,19 +144,20 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
     const sq = Math.max(0, 1 - (tm - hornT) * 3); for (const g of T.horns) { const b = g.userData.bulb as THREE.Mesh; b.scale.set(1 - sq * 0.35, 1 - sq * 0.35, 1.25 + sq * 0.2); g.scale.setScalar(1 + Math.sin((tm - hornT) * 40) * 0.07 * sq); }
     /* doors, loads, lamps */
     const want = pin > 0.838 && pin < 0.9; if (want !== autoDoors) { autoDoors = want; if (st.doors !== want) doors(); if (!want) { pick(-1); o.onPick(-1); } }
-    T.doorMat.emissiveMap = T.doorMat.map = pin > 0.905 ? T.tailB : T.tailA; T.doorMat.emissiveIntensity = night * 0.42; W.flameM.color.setRGB(1, 0.72 + Math.sin(tm * 9) * 0.05 + Math.sin(tm * 23) * 0.03, 0.3);
+    T.doorMat.emissiveMap = T.doorMat.map = pin > 0.905 ? T.tailB : T.tailA; T.doorMat.emissiveIntensity = night * 0.42; W.flameM.color.setRGB(1, 0.72 + Math.sin(amb * 9) * 0.05 + Math.sin(amb * 23) * 0.03, 0.3);
     doorV += ((st.doors ? 1 : 0) - doorK) * 42 * dt - doorV * 6.5 * dt; doorK = o.reduced ? (st.doors ? 1 : 0) : clamp(doorK + doorV * dt, 0, 1.12); T.doors[0].rotation.y = -doorK * 2.35; T.doors[1].rotation.y = doorK * 2.35; T.inside.emissiveIntensity = T.back.emissiveIntensity = doorK * (0.12 + night * 0.5); for (const l of T.loads) { l.art.emissiveIntensity = doorK * night * 0.45; l.grp.visible = doorK > 0.004; }
     for (const l of T.loads) { l.v += ((l.t - l.k) * 90 - l.v * 9) * dt; l.k = o.reduced ? l.t : l.k + l.v * dt; l.grp.position.set(l.x, l.y + l.k * 0.18, l.z + l.k * 1.05); l.grp.rotation.set(-l.k * 0.1, Math.sin(l.k * 3) * 0.12, 0); l.grp.scale.setScalar(1 + l.k * 0.1); }
-    const auto = night > 0.4; if (!manualLights && st.lights !== auto) { st.lights = auto; emit(); } lightK = damp(lightK, st.lights ? 1 : 0, 14, dt); T.spot.intensity = lightK * 260; T.spot.visible = lightK > 0.01; T.beamM.uniforms.k.value = lightK * (0.35 + night * 0.65); T.lamp.color.setRGB(lerp(0.7, 1, lightK), lerp(0.66, 0.95, lightK), lerp(0.55, 0.72, lightK));
+    const auto = night > 0.4; if (!manualLights && st.lights !== auto) { st.lights = auto; emit(); } lightK = damp(lightK, st.lights ? 1 : 0, 14, dt); T.spot.intensity = lightK * 260; T.beamM.uniforms.k.value = lightK * (0.35 + night * 0.65); T.lamp.color.setRGB(lerp(0.7, 1, lightK), lerp(0.66, 0.95, lightK), lerp(0.55, 0.72, lightK));
     T.tail.color.setRGB(speed < 0.4 ? 1 : 0.55, 0.05, 0.04);
-    const chase = Math.floor(tm * 7); for (let i = 0; i < T.bulbCount; i++) { const on = (i + chase) % 3 === 0 || dance > 0; col.set(HUES[(i + (dance ? chase : 0)) % 5]).lerp(U.sunC.value, 0.1); if (!on) col.multiplyScalar(0.35 + (1 - night) * 0.35); else col.multiplyScalar(1.15); T.bulbs.setColorAt(i, col); } T.bulbs.instanceColor!.needsUpdate = true;
-    if (pin > 0.76) { for (let i = 0; i < W.LN; i++) { const on = (((i + chase) / 2) | 0) % 3; col.set(HUES[i % 5]); if (!on) col.multiplyScalar(0.3); else col.lerp(U.sunC.value, 0.25); W.strings.setColorAt(i, col); } W.strings.instanceColor!.needsUpdate = true; }
-    W.gate.rotation.z = smooth(span(pin, 0.955, 0.985)) * 1.32; (W.water.material as THREE.ShaderMaterial).uniforms.t.value = tm; U.t.value = tm; for (const c of W.clouds) (c.material as THREE.SpriteMaterial).color.copy(U.sunC.value).lerp(col.set("#fff"), 0.8).multiplyScalar(1 - night * 0.72);
+    const chase = Math.floor(amb * 7), relight = chase !== lastChase || dance > 0 || wasDance || Math.abs(night - lastNight) > 0.002; if (relight) { lastChase = chase; lastNight = night; wasDance = dance > 0; }
+    if (relight) { for (let i = 0; i < T.bulbCount; i++) { const on = (i + chase) % 3 === 0 || dance > 0; col.copy(HUE_C[(i + (dance ? chase : 0)) % 5]).lerp(U.sunC.value, 0.1); if (!on) col.multiplyScalar(0.35 + (1 - night) * 0.35); else col.multiplyScalar(1.15); T.bulbs.setColorAt(i, col); } T.bulbs.instanceColor!.needsUpdate = true; }
+    if (pin > 0.76 && (relight || !lit)) { lit = true; for (let i = 0; i < W.LN; i++) { const on = (((i + chase) / 2) | 0) % 3; col.copy(HUE_C[i % 5]); if (!on) col.multiplyScalar(0.3); else col.lerp(U.sunC.value, 0.25); W.strings.setColorAt(i, col); } W.strings.instanceColor!.needsUpdate = true; }
+    W.gate.rotation.z = smooth(span(pin, 0.955, 0.985)) * 1.32; (W.water.material as THREE.ShaderMaterial).uniforms.t.value = amb; U.t.value = amb; for (const c of W.clouds) (c.material as THREE.SpriteMaterial).color.copy(U.sunC.value).lerp(col.set("#fff"), 0.8).multiplyScalar(1 - night * 0.72);
     for (const s of W.swingers) { const near = Math.max(0, 1 - Math.abs(d - s.d) / 12); s.v += (-s.a * 16 - s.v * 1.1 + near * clamp(speed, -30, 30) * 0.16) * dt; s.a = clamp(s.a + s.v * dt, -0.6, 0.6); s.o.rotation.x = s.a; }
     for (const b of W.bells) { b.v += (-b.a * 260 - b.v * 4) * dt; b.a = clamp(b.a + b.v * dt, -0.5, 0.5); b.o.rotation.z = b.a; }
     /* birds */
     if (d > birdHome + 34 || d < birdHome - 30 || (bird[6] > 5 && tm - hornT > 5)) settle(d + 6);
-    for (let i = 0; i < BN; i++) { const k = i * 7, on = bird[k + 6]; if (on) { bird[k + 6] += dt; bird[k] += bird[k + 3] * dt; bird[k + 1] += bird[k + 4] * dt; bird[k + 2] += bird[k + 5] * dt; } const hop = on ? 0 : Math.max(0, Math.sin(tm * 5 + i * 2)) * 0.07; tmp.set(bird[k], bird[k + 1] + hop, bird[k + 2]); q.setFromEuler(eu.set(on ? 0.3 : 0, on ? Math.atan2(-bird[k + 3], -bird[k + 5]) : i, 0)); bBody.setMatrixAt(i, m4.compose(tmp, q, sc.setScalar(1.7))); bWing.setMatrixAt(i, m4.compose(tmp, q, sc.set(1.7 * (on ? 0.35 + 0.65 * Math.abs(Math.sin(tm * 17 + i))   : 0.24), 1.7, 1.7))); }
+    for (let i = 0; i < BN; i++) { const k = i * 7, on = bird[k + 6]; if (on) { bird[k + 6] += dt; bird[k] += bird[k + 3] * dt; bird[k + 1] += bird[k + 4] * dt; bird[k + 2] += bird[k + 5] * dt; } const hop = on ? 0 : Math.max(0, Math.sin(amb * 5 + i * 2)) * 0.07 * (o.reduced ? 0 : 1); tmp.set(bird[k], bird[k + 1] + hop, bird[k + 2]); q.setFromEuler(eu.set(on ? 0.3 : 0, on ? Math.atan2(-bird[k + 3], -bird[k + 5]) : i, 0)); bBody.setMatrixAt(i, m4.compose(tmp, q, sc.setScalar(1.7))); bWing.setMatrixAt(i, m4.compose(tmp, q, sc.set(1.7 * (on ? 0.35 + 0.65 * Math.abs(Math.sin(tm * 17 + i))   : 0.24), 1.7, 1.7))); }
     bBody.instanceMatrix.needsUpdate = bWing.instanceMatrix.needsUpdate = true;
     /* dust */
     if (!o.reduced && Math.abs(speed) > 5) for (let k = 0; k < 2; k++) { di = (di + 1) % DN; const s = k ? 1 : -1; tmp.set(s * 1.15, 0.25, speed > 0 ? 3.9 : -3.4).applyMatrix4(T.root.matrixWorld); dp[di * 3] = tmp.x; dp[di * 3 + 1] = tmp.y; dp[di * 3 + 2] = tmp.z; dl[di] = 1; }
@@ -165,19 +167,20 @@ export async function createScene(cv: HTMLCanvasElement, f: Fonts, snd: Snd, o: 
     ray.setFromCamera(ndc, cam); let dirty = false, top = 0; for (let i = 0; i < W.FN; i++) { if (Math.abs(W.fl[i * 4 + 3] - d) > 42) continue; tmp.set(W.fl[i * 4], W.fl[i * 4 + 1], W.fl[i * 4 + 2]); const on = ray.ray.distanceSqToPoint(tmp) < 0.8 ? 1 : 0; if (!on && Math.abs(bloom[i]) < 0.002 && Math.abs(bv[i]) < 0.01) continue; bv[i] += ((on - bloom[i]) * 110 - bv[i] * 8) * dt; bloom[i] += bv[i] * dt; top = Math.max(top, bloom[i]); m4.copy(base[i]).scale(sc.setScalar(1 + Math.max(-0.3, bloom[i]) * 0.95)); W.flowers.setMatrixAt(i, m4); dirty = true; } if (dirty) { W.flowers.instanceMatrix.needsUpdate = true; cv.dataset.bloom = top.toFixed(2); }
     /* chase camera */
     if (!drag && (cur.travel > 0.08 || tm - lastTouch > 4)) { tAz = damp(tAz, 0, 2.4, dt); tH = damp(tH, 0, 2.4, dt); } orbAz = damp(orbAz, tAz, 9, dt); orbH = damp(orbH, tH, 9, dt);
-    const fit = portrait ? 1.34 + Math.max(0, 0.5 - w / h) * 1.5 : clamp(1.5 / (w / h), 0.96, 1.3), az = cur.az + orbAz + a, dist = (cur.dist - (portrait ? cur.travel * 3.2 : 0)) * fit; cam.fov = portrait ? 52 : 40;
-    look.set(cur.lx * (portrait ? lerp(0.86, 1.2, smooth(span(Math.abs(cur.lx), 2.9, 4.9))) : 1), cur.ly, cur.lz).applyEuler(eu.set(0, a, 0)); look.x += px; look.y += py; look.z += pz;
+    /* upright: frame the shot in the part of the screen above the board, as if that were the whole picture; use more of the screen while driving */
+    const [fa, fb] = o.free.at[cur.near], snap = o.reduced || !rb; ra = snap ? fa : damp(ra, fa, 5, dt); rb = snap ? fb : damp(rb, fb, 5, dt);
+    const open = cur.travel, roomH = Math.max(120, lerp(rb - ra, h * 0.6, open)), midY = lerp((ra + rb) / 2, h * 0.4, open), fov = portrait ? 2 * Math.atan(Math.tan(Math.PI / 9) * h / roomH) * 57.29578 : 40; if (Math.abs(fov - cam.fov) > 0.01) cam.fov = fov;
+    const fit = portrait ? clamp(1.28 / (w / roomH), 0.72, 1.5) : clamp(1.5 / (w / h), 0.96, 1.3), az = cur.az + orbAz + a, dist = (cur.dist - (portrait ? cur.travel * 3.2 : 0)) * fit;
+    look.set(cur.lx, cur.ly, cur.lz).applyEuler(eu.set(0, a, 0)); look.x += px; look.y += py; look.z += pz;
     const sway = o.reduced ? 0 : Math.sin(tm * 0.5) * 0.12; cam.position.set(px + Math.sin(az) * dist + sway, py + cur.h + orbH + jolt * 0.04, pz + Math.cos(az) * dist);
     const cd = -cam.position.z, off = cam.position.x - roadX(cd), gy = ground(cd, off) + 1.1; if (cam.position.y < gy) cam.position.y = gy; cam.lookAt(look);
-    if (portrait) cam.setViewOffset(w, h, 0, h * (0.235 + 0.027 * smooth(span(pin, 0.03, 0.09)) + 0.024 * smooth(span(pin, 0.93, 0.98)) + 0.036 * (smooth(span(pin, 0.25, 0.275)) - smooth(span(pin, 0.315, 0.34)))) * (1 - 0.72 * cur.travel), w, h); else cam.setViewOffset(w, h, -cur.side * w * (w < 1100 ? lerp(0.15, 0.2, span(pin, 0.03, 0.08)) : 0.165), 0, w, h);
+    if (portrait) cam.setViewOffset(w, h, 0, h / 2 - midY, w, h); else cam.setViewOffset(w, h, -cur.side * w * (w < 1100 ? lerp(0.15, 0.2, span(pin, 0.03, 0.08)) : 0.165), h < 500 ? 24 : 0, w, h);
     sky.position.copy(cam.position); for (const c of W.far) c.o.visible = Math.abs(c.d + cam.position.z) < c.r;
     tmp.set(lerp(-9, 8, smooth(span(pin, 0.18, 0.3))), 17, 13); if (cur.near === 3) tmp.z = -13; key.target.position.set(px, py, pz); key.position.copy(key.target.position).add(tmp);
     const pk = tm - hornT; if (pk < 1.5) { const s = (1 + Math.exp(-pk * 6) * Math.sin(pk * 26) * 0.5) * smooth(span(pk, 0, 0.08)) * (1 - smooth(span(pk, 1.1, 1.5))); pop.position.set(px, py + (portrait ? 3.1 : 4.35) + pk * 0.35, pz); pop.scale.set(3.9 * s, 1.63 * s, 1); } else pop.visible = false;
     if (Math.abs(dd) > 0.0005 || dance > 0 || doorK > 0.01 || shadowN++ % 12 === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, cam);
   };
-  for (const v of [true, false]) { T.spot.visible = v; await renderer.compileAsync(scene, cam).catch(() => undefined); }
-
   await warmUp(renderer, scene, cam);
   return {
     frame, horn, lights, doors, pick,

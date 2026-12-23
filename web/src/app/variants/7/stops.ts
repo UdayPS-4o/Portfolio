@@ -33,3 +33,8 @@ export const TURNS: Turn[] = [
   { axis: "v", pattern: "split" },
   { axis: "v", pattern: "rtl" },
 ];
+
+/** Phones and tablets held upright: object above, text below. Same query as in posters.module.css. */
+export const PORTRAIT = "(max-width: 1100px) and (max-aspect-ratio: 1/1)";
+/** Low or small windows on their side: object left, one scrolling text column right. */
+export const LOW = "(max-height: 560px) and (min-aspect-ratio: 1001/1000), (max-width: 900px) and (min-aspect-ratio: 1001/1000)";
