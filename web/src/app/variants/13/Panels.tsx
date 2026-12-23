@@ -14,6 +14,7 @@ export type PanelData = {
   moreLabel?: string;
   play: string;
   star?: number;
+  wide?: boolean;
   balloon?: string;
 };
 const VILLAIN = {
@@ -39,6 +40,7 @@ export const PANELS: PanelData[] = [
     nav: "Origin story",
     kicker: "Origin story",
     title: "How things actually work",
+    wide: true,
     sub: `${EDUCATION.degree}, ${EDUCATION.school}, ${EDUCATION.place}, ${EDUCATION.years}`,
     play: "Turn the gears",
     balloon: "Throw the balloon",

@@ -36,7 +36,9 @@ export default function Comic({ fonts }: { fonts: string }) {
     snd = useRef<ReturnType<typeof createSound> | null>(null),
     openAt = useRef(0),
     aim = useRef({ i: 0, t: -1e9 }),
-    cur = useRef(0);
+    cur = useRef(0),
+    carry = useRef(false),
+    copyT = useRef(0);
   const [now, setNow] = useState(0),
     [ready, setReady] = useState(false),
     [flat, setFlat] = useState(false),
@@ -47,7 +49,8 @@ export default function Comic({ fonts }: { fonts: string }) {
     [stars, setStars] = useState<number[]>([]),
     [copied, setCopied] = useState(false),
     [hits, setHits] = useState<Record<number, number>>({}),
-    [say, setSay] = useState("");
+    [say, setSay] = useState(""),
+    [photo, setPhoto] = useState("");
 
   const go = useCallback((i: number) => {
     const n = clamp(i, 0, LAST);
@@ -80,6 +83,8 @@ export default function Comic({ fonts }: { fonts: string }) {
         const d = step - i,
           k = smooth(span(Math.abs(d), 0.2, 0.36)),
           on = k < 0.98;
+        // whoever was in the card that leaves (keyboard or screen reader) lands in the one that arrives
+        if (!on && el.style.visibility !== "hidden" && el.contains(document.activeElement)) carry.current = true;
         el.style.opacity = on ? "1" : "0";
         el.style.visibility = on ? "visible" : "hidden";
         el.style.transform =
@@ -87,6 +92,10 @@ export default function Comic({ fonts }: { fonts: string }) {
             ? `translate3d(${(i % 2 ? -1 : 1) * -k * 60}px, ${(d < 0 ? 1 : -1) * k * 70}px, 0) rotate(${(d < 0 ? 1 : -1) * k * 7}deg) scale(${1 - k * 0.25})`
             : "";
         el.toggleAttribute("data-on", k < 0.4);
+        if (carry.current && k < 0.4) {
+          carry.current = false;
+          if (document.activeElement === document.body) el.focus({ preventScroll: true });
+        }
       });
       const n = Math.round(step);
       if (n !== cur.current) {
@@ -99,6 +108,15 @@ export default function Comic({ fonts }: { fonts: string }) {
         setMap(false);
       }
     };
+    // a new window size changes the length of the page: stay in the same panel
+    let tall = document.documentElement.scrollHeight;
+    const stay = () => {
+      const h = document.documentElement.scrollHeight;
+      if (h === tall) return;
+      tall = h;
+      line.goTo(line.target, "instant");
+    };
+    addEventListener("resize", stay);
     const stop = startLoop((dt, t) => {
       const st = line.update(dt) * LAST;
       layout(st);
@@ -118,6 +136,7 @@ export default function Comic({ fonts }: { fonts: string }) {
             {
               font,
               reduced,
+              names: PANELS.map((x) => x.nav),
               sound: sd,
               onPouch: setPouch,
               onStar: (i) => {
@@ -164,6 +183,8 @@ export default function Comic({ fonts }: { fonts: string }) {
       dead = true;
       stop();
       removeEventListener("keydown", key);
+      removeEventListener("resize", stay);
+      clearTimeout(copyT.current);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
@@ -173,6 +194,7 @@ export default function Comic({ fonts }: { fonts: string }) {
   // five stars: the back cover unrolls
   useEffect(() => {
     if (stars.length < STARS) return;
+    setPhoto(engine.current?.groupPhoto() ?? "");
     const t = setTimeout(() => {
       if (!poster.current?.open) poster.current?.showModal();
     }, 900);
@@ -199,7 +221,7 @@ export default function Comic({ fonts }: { fonts: string }) {
   const setFold = (v: number) => dog.current?.style.setProperty("--fold", `${v}px`);
   const endPull = (e: React.PointerEvent) => {
     const p = pull.current;
-    if (!p) return;
+    if (!p || p.id !== e.pointerId) return;
     pull.current = null;
     dog.current?.style.removeProperty("--fold");
     dog.current?.removeAttribute("data-pull");
@@ -299,6 +321,7 @@ export default function Comic({ fonts }: { fonts: string }) {
               aria-labelledby={`h-${p.id}`}
               className={`${s.card} ${i % 2 ? s.right : s.left}`}
               data-open={open === i || undefined}
+              data-wide={p.wide}
               data-villain={(i > 4 && i < 10) || undefined}
             >
               <p className={s.kicker}>{p.kicker}</p>
@@ -343,7 +366,8 @@ export default function Comic({ fonts }: { fonts: string }) {
                           if (await copyText(PERSON.email)) {
                             setCopied(true);
                             snd.current?.tone(880, { dur: 0.2 });
-                            setTimeout(() => setCopied(false), 1800);
+                            clearTimeout(copyT.current);
+                            copyT.current = window.setTimeout(() => setCopied(false), 1800);
                           }
                         }}
                       >
@@ -376,7 +400,7 @@ export default function Comic({ fonts }: { fonts: string }) {
                 {p.id === "belt" && (
                   <dl className={`${s.more} ${s.all}`}>
                     {SKILLS.map((g) => (
-                      <div key={g.id}>
+                      <div key={g.id} data-now={pouch === SKILLS.indexOf(g) || undefined}>
                         <dt>{g.title}</dt>
                         <dd>{g.items.join(", ")}</dd>
                       </div>
@@ -416,6 +440,7 @@ export default function Comic({ fonts }: { fonts: string }) {
               <button
                 type="button"
                 aria-current={now === i ? "step" : undefined}
+                data-ko={(hits[i] >= 3 && i > 4 && i < 10) || undefined}
                 onClick={() => {
                   go(i);
                   mapBtn.current?.focus({ preventScroll: true });
@@ -450,6 +475,8 @@ export default function Comic({ fonts }: { fonts: string }) {
         className={s.corner}
         aria-label={now === LAST ? "Back to the cover" : "Turn to the next panel"}
         onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return;
+          e.currentTarget.removeAttribute("data-skip");
           pull.current = { x: e.clientX, y: e.clientY, id: e.pointerId, far: 0, dragged: false };
           e.currentTarget.setPointerCapture(e.pointerId);
           e.currentTarget.setAttribute("data-pull", "");
@@ -462,13 +489,15 @@ export default function Comic({ fonts }: { fonts: string }) {
           setFold(clamp(64 + p.far * 0.8, 64, 330));
         }}
         onPointerUp={(e) => {
+          if (pull.current?.id !== e.pointerId) return;
           const d = pull.current?.dragged;
           endPull(e);
           e.currentTarget.toggleAttribute("data-skip", !!d);
         }}
         onPointerCancel={endPull}
         onClick={(e) => {
-          if (e.currentTarget.hasAttribute("data-skip")) {
+          // the click that ends a drag has done its work already; Enter and Space always count
+          if (e.detail && e.currentTarget.hasAttribute("data-skip")) {
             e.currentTarget.removeAttribute("data-skip");
             return;
           }
@@ -491,14 +520,23 @@ export default function Comic({ fonts }: { fonts: string }) {
       >
         <div className={s.sheet}>
           <p className={s.posterTop}>You found all five stars</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {photo && <img src={photo} alt="The hero on his roof, with all five villains seeing stars" />}
           <p className={s.posterBig}>To be continued</p>
           <p className={s.posterSub}>{PERSON.availability}</p>
           <a className={s.next} href={PERSON.emailHref}>
             {PERSON.email}
           </a>
-          <button type="button" className={s.hit} onClick={() => poster.current?.close()}>
-            Close
-          </button>
+          <div className={s.posterEnd}>
+            {photo && (
+              <a className={s.hit} href={photo} download="issue-no-1.jpg">
+                Save the picture
+              </a>
+            )}
+            <button type="button" className={s.hit} onClick={() => poster.current?.close()}>
+              Close
+            </button>
+          </div>
         </div>
       </dialog>
     </div>

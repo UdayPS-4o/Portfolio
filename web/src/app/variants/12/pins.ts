@@ -11,11 +11,11 @@ export type Pin = {
   kind?: "city" | "skill";
 };
 const m = (id: "akin" | "delivo" | "tradyon", i: number) => role(id).metrics[i];
-const peak = (stop: number, p: number, x: { value: string; label: string }): Pin => ({
+const peak = (stop: number, p: number, x: { value: string; label: string }, up = 0.5): Pin => ({
   stop,
   x: PEAKS[p][0],
   z: PEAKS[p][1],
-  up: 0.5,
+  up,
   value: x.value,
   label: x.label.split(":")[0],
 });
@@ -39,8 +39,8 @@ export const TREES = SKILLS.flatMap((g, gi) => {
 export const PINS: Pin[] = [
   peak(2, 0, m("delivo", 1)),
   peak(2, 1, m("delivo", 0)),
-  peak(3, 2, m("tradyon", 0)),
-  peak(3, 3, m("tradyon", 1)),
+  peak(3, 2, m("tradyon", 0), 4.4),
+  peak(3, 3, m("tradyon", 1), 4.4),
   peak(4, 4, m("akin", 0)),
   peak(4, 5, m("akin", 1)),
   peak(4, 6, m("akin", 2)),

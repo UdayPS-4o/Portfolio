@@ -4,6 +4,7 @@ import {
   ABOUT,
   CAPABILITIES,
   EDUCATION,
+  HEADLINE_METRICS,
   PERSON,
   PROJECTS,
   ROLES,
@@ -51,8 +52,20 @@ const Stack = ({ list }: { list: string[] }) => (
   </ul>
 );
 
-type Panel = { head: ReactNode; full?: ReactNode; more?: string; foot?: ReactNode };
-function panels(copy: ReactNode): Panel[] {
+/** head: always there. full: the rest. On tall windows the card shows it too, except for the parts marked `only`,
+    which wait for the button. trick: what the button beside it makes the inflatable do. */
+type Panel = { head: ReactNode; full?: ReactNode; more?: string; trick?: string };
+const TRICK: Record<string, string> = {
+  delivo: "Blow the horn",
+  tradyon: "Shuffle the chart",
+  akin: "Bounce the balls",
+  fieldops: "Send a message",
+  ehr: "Turn the key",
+  ecommerce: "Run the clock",
+  ticketing: "Send a wave",
+  copytrading: "Toss the target",
+};
+function panels(copy: ReactNode, hop: (group: number) => void): Panel[] {
   return [
     {
       head: (
@@ -60,7 +73,7 @@ function panels(copy: ReactNode): Panel[] {
           <h1>{PERSON.name}</h1>
           <p className={s.lead}>{PERSON.headline}</p>
           <p>{PERSON.summary}</p>
-          <p className={s.go}>Scroll to float up and inflate the next one.</p>
+          <p className={s.go}>Scroll to float up and inflate the next one. Drag a letter to throw it.</p>
         </>
       ),
     },
@@ -72,12 +85,16 @@ function panels(copy: ReactNode): Panel[] {
         </>
       ),
       more: "Read more about Uday",
+      trick: "Spin the ring",
       full: (
         <>
+          <Nums list={HEADLINE_METRICS.slice(0, 2)} />
           {ABOUT.slice(1).map((t) => (
-            <p key={t}>{t}</p>
+            <p key={t} className={s.only}>
+              {t}
+            </p>
           ))}
-          <ul className={s.caps}>
+          <ul className={`${s.caps} ${s.only}`}>
             {CAPABILITIES.map((c) => (
               <li key={c.id}>
                 <h3>{c.title}</h3>
@@ -85,9 +102,8 @@ function panels(copy: ReactNode): Panel[] {
               </li>
             ))}
           </ul>
-          <h3>Education</h3>
           <p>
-            {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
+            <b>Education.</b> {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
           </p>
         </>
       ),
@@ -104,9 +120,10 @@ function panels(copy: ReactNode): Panel[] {
         </>
       ),
       more: `Read about ${r.company}`,
+      trick: TRICK[r.id],
       full: (
         <>
-          <p>{r.line}</p>
+          <p className={s.only}>{r.line}</p>
           <ul className={s.points}>
             {r.points.map((t) => (
               <li key={t}>{t}</li>
@@ -129,9 +146,10 @@ function panels(copy: ReactNode): Panel[] {
         </>
       ),
       more: "Read the full story",
+      trick: TRICK[p.id],
       full: (
         <>
-          <p>{p.summary}</p>
+          <p className={s.only}>{p.summary}</p>
           <ul className={s.points}>
             {p.points.map((t) => (
               <li key={t}>{t}</li>
@@ -145,20 +163,22 @@ function panels(copy: ReactNode): Panel[] {
       head: (
         <>
           <h2>Skills</h2>
-          <p>Every ball in the pit is one of these. The colours match.</p>
+          <p className={s.go}>Every ball in the pit is one of these. Press a colour and its balls jump.</p>
+          <dl className={s.skills}>
+            {SKILLS.map((g, i) => (
+              <div key={g.id} data-c={i}>
+                <dt>
+                  <button type="button" onClick={() => hop(i)}>
+                    {g.title}
+                  </button>
+                </dt>
+                <dd>{g.items.join(", ")}</dd>
+              </div>
+            ))}
+          </dl>
         </>
       ),
       more: "List all skills",
-      full: (
-        <dl className={s.skills}>
-          {SKILLS.map((g, i) => (
-            <div key={g.id} data-c={i}>
-              <dt>{g.title}</dt>
-              <dd>{g.items.join(", ")}</dd>
-            </div>
-          ))}
-        </dl>
-      ),
     },
     {
       head: (
@@ -167,12 +187,10 @@ function panels(copy: ReactNode): Panel[] {
           <p>{PERSON.availability}</p>
           <p className={s.mail}>
             <a href={PERSON.emailHref}>{PERSON.email}</a>
-            {copy}
+            <a href={PERSON.phoneHref}>{PERSON.phone}</a>
           </p>
+          <p className={s.acts}>{copy}</p>
           <ul className={s.links}>
-            <li>
-              <a href={PERSON.phoneHref}>{PERSON.phone}</a>
-            </li>
             <li>
               <a href={PERSON.github} target="_blank" rel="noreferrer">
                 GitHub
@@ -208,7 +226,9 @@ export default function HotAir({ fonts }: { fonts: string }) {
     openAt = useRef(-1),
     openRef = useRef(-1),
     menuBtn = useRef<HTMLButtonElement>(null),
-    toastT = useRef(0);
+    toastT = useRef(0),
+    copyT = useRef(0),
+    nav = useRef<HTMLElement>(null);
   const [now, setNow] = useState(0),
     [ready, setReady] = useState(false),
     [flat, setFlat] = useState(false),
@@ -294,6 +314,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
         if (!e) return;
         if (dead) return e.dispose();
         engine.current = e;
+        Object.assign(canvas.current, { air: e }); // the tests look things up here
         setReady(true);
       } catch (err) {
         console.warn("3D scene unavailable", err);
@@ -315,10 +336,27 @@ export default function HotAir({ fonts }: { fonts: string }) {
       }
     };
     addEventListener("keydown", key);
+    /* a new window size changes how tall the page is: stay at the same stop. The folding toolbar of a phone does not count. */
+    let ww = innerWidth,
+      wh = innerHeight;
+    const resize = () => {
+      if (innerWidth === ww && Math.abs(innerHeight - wh) < 150) return;
+      ww = innerWidth;
+      wh = innerHeight;
+      line.goTo(Math.round(line.target * LAST) / LAST, "auto");
+    };
+    addEventListener("resize", resize);
+    const outside = (e: PointerEvent) => {
+      if (!nav.current?.contains(e.target as Node)) setMenu(false);
+    };
+    addEventListener("pointerdown", outside);
     return () => {
       dead = true;
       stop();
       removeEventListener("keydown", key);
+      removeEventListener("resize", resize);
+      removeEventListener("pointerdown", outside);
+      clearTimeout(copyT.current);
       engine.current?.dispose();
       engine.current = null;
       tl.current = null;
@@ -327,6 +365,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
     };
   }, [say, sheet, go]);
 
+  const hop = (group: number) => engine.current?.hop(group);
   const pump = (v: boolean) => engine.current?.pump(v);
   const copy = (
     <button
@@ -336,12 +375,23 @@ export default function HotAir({ fonts }: { fonts: string }) {
         if (await copyText(PERSON.email)) {
           setCopied(true);
           engine.current?.nudge();
-          setTimeout(() => setCopied(false), 1800);
+          clearTimeout(copyT.current);
+          copyT.current = window.setTimeout(() => setCopied(false), 1800);
         }
       }}
     >
       {copied ? "Copied" : "Copy email"}
     </button>
+  );
+  const contact = (
+    <>
+      {copy}
+      {!flat && (
+        <button type="button" className={s.trick} disabled={!ready} onClick={() => engine.current?.trick()}>
+          Fly the balloon
+        </button>
+      )}
+    </>
   );
   return (
     <div
@@ -358,7 +408,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
         </div>
         <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
         <main>
-          {panels(copy).map((p, i) => (
+          {panels(contact, hop).map((p, i) => (
             <section
               key={STOPS[i]}
               ref={(el) => {
@@ -369,6 +419,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
               aria-label={STOPS[i]}
               data-i={i}
               data-side={i === 0 ? "low" : i % 2 ? "left" : "right"}
+              data-stop={STOPS[i]}
               data-open={open === i || undefined}
               style={i ? { visibility: flat ? "visible" : "hidden" } : undefined}
               onFocusCapture={(e) => {
@@ -379,24 +430,37 @@ export default function HotAir({ fonts }: { fonts: string }) {
               <div className={s.body} data-body="">
                 {p.head}
                 {p.full && (
-                  <div className={s.full} id={`v18-more-${i}`}>
+                  <div className={s.full}>
                     {p.full}
                   </div>
                 )}
               </div>
-              {p.full && !flat && (
-                <button
-                  ref={(el) => {
-                    moreBtns.current[i] = el;
-                  }}
-                  type="button"
-                  className={s.more}
-                  aria-expanded={open === i}
-                  aria-controls={`v18-more-${i}`}
-                  onClick={() => sheet(open === i ? -1 : i)}
-                >
-                  {open === i ? "Close" : p.more}
-                </button>
+              {!flat && (p.more || p.trick) && (
+                <div className={s.foot}>
+                  {p.more && (
+                    <button
+                      ref={(el) => {
+                        moreBtns.current[i] = el;
+                      }}
+                      type="button"
+                      className={s.more}
+                      aria-expanded={open === i}
+                      onClick={() => sheet(open === i ? -1 : i)}
+                    >
+                      {open === i ? "Close" : p.more}
+                    </button>
+                  )}
+                  {p.trick && (
+                    <button
+                      type="button"
+                      className={s.trick}
+                      disabled={!ready}
+                      onClick={() => engine.current?.trick()}
+                    >
+                      {p.trick}
+                    </button>
+                  )}
+                </div>
               )}
             </section>
           ))}
@@ -408,6 +472,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
               className={s.pump}
               disabled={!ready}
               onPointerDown={(e) => {
+                if (e.button || !e.isPrimary) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
                 pump(true);
               }}
@@ -448,7 +513,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
         >
           {sound ? "Sound on" : "Sound off"}
         </button>
-        <nav className={s.nav} aria-label="Stops" data-open={menu || undefined}>
+        <nav ref={nav} className={s.nav} aria-label="Stops" data-open={menu || undefined}>
           <button
             ref={menuBtn}
             type="button"

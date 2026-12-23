@@ -514,18 +514,29 @@ export const phone = (g: G) => {
   g.fillRect(-28, -66, 38, 5);
   cut(g, C.coral, () => circ(g, 0, -34, 13), 3);
 };
+/** Warehouse racking: neat shelves of taped parcels under a pitched roof. */
 export const parcels = (g: G) => {
   const r = rng(8),
-    cc = [C.must, "#d49a55", C.blush, C.coral, C.sea];
-  for (let row = 3; row >= 0; row--)
-    for (let i = 0; i < 9 - row; i++) {
-      const x = -262 + i * 58 + row * 28,
-        h = 50;
-      if (row === 3 && i % 2) continue;
-      cut(g, cc[Math.floor(r() * 5)], () => box(g, x, -h * (row + 1), 54, h, 1), 3);
-      g.fillStyle = "rgba(255,246,227,.75)";
-      g.fillRect(x + 21, -h * (row + 1), 12, h);
+    cc = [C.must, "#d49a55", C.blush, C.coral, C.cream];
+  cut(g, C.deep, () => poly(g, -262, 0, -262, -196, 0, -262, 262, -196, 262, 0));
+  g.fillStyle = "rgba(39,52,92,.28)";
+  g.fillRect(-244, -186, 488, 186);
+  for (let row = 0; row < 3; row++) {
+    const y = -12 - row * 60;
+    for (let i = 0; i < 8; i++) {
+      const x = -236 + i * 60,
+        h = 34 + Math.floor(r() * 3) * 6;
+      if ((i * 5 + row * 3) % 7 === 0) continue;
+      cut(g, cc[Math.floor(r() * 5)], () => box(g, x, y - h, 48, h, 2), 3);
+      g.fillStyle = "rgba(255,246,227,.8)";
+      g.fillRect(x + 20, y - h, 9, h);
+      g.fillStyle = "rgba(39,52,92,.5)";
+      g.fillRect(x + 5, y - 11, 11, 5);
     }
+    cut(g, C.cream, () => box(g, -246, y, 492, 8, 2), 3);
+  }
+  for (const x of [-246, -84, 78, 238]) cut(g, C.ink, () => box(g, x, -190, 8, 190, 1), 3);
+  cut(g, C.coral, () => poly(g, -276, -192, 0, -264, 276, -192, 276, -210, 0, -284, -276, -210), 4);
 };
 export const clinic = (g: G) => {
   cut(g, C.sky, () => box(g, -235, -170, 470, 170, 4));
@@ -689,40 +700,154 @@ export const stand = (g: G) => {
   cut(g, C.ink, () => poly(g, -52, 0, -9, -128, 9, -128, 52, 0));
   cut(g, C.must, () => circ(g, 0, -122, 14), 4);
 };
-export const plank = (g: G, l: string, r: string) => {
-  cut(g, C.cream, () => box(g, -132, -34, 264, 18, 5));
-  const w = (x: number, c: string) => {
-    cut(g, c, () => circ(g, x, -72, 36));
-    g.strokeStyle = C.cream;
-    g.lineWidth = 5;
-    g.beginPath();
-    g.arc(x, -72, 24, 0, 7);
-    g.stroke();
-    g.fillStyle = C.cream;
-    g.beginPath();
-    poly(g, x - 11, -62, x, -86, x + 11, -62);
-    g.fill();
-  };
-  w(-98, l);
-  w(98, r);
-};
+/** A dark board with the chain across it. The last block is still an outline: the next one. */
 export const blocks = (g: G) => {
-  const r = rng(21),
-    cc = [C.sea, C.deep, C.must, C.blush, C.coral];
-  g.strokeStyle = C.ink;
+  const cc = [C.sea, C.must, C.blush, C.coral];
+  cut(g, C.ink, () => {
+    g.moveTo(-262, 0);
+    g.lineTo(-262, -236);
+    for (let i = 0; i < 8; i++) g.arc(-229.25 + i * 65.5, -236, 32.75, Math.PI, 0);
+    g.lineTo(262, 0);
+    g.closePath();
+  });
+  g.strokeStyle = "rgba(143,198,194,.2)";
+  g.lineWidth = 2;
+  for (let y = 20; y < 236; y += 36) {
+    g.beginPath();
+    g.moveTo(-252, -y);
+    g.lineTo(252, -y);
+    g.stroke();
+  }
+  g.strokeStyle = C.cream;
   g.lineWidth = 6;
   g.beginPath();
-  g.moveTo(-250, -120);
-  g.lineTo(250, -120);
+  g.moveTo(-200, -212);
+  g.lineTo(150, -212);
   g.stroke();
-  for (let i = 0; i < 7; i++) {
-    const x = -252 + i * 74,
-      h = 90 + (i % 2) * 34;
-    cut(g, cc[i % 5], () => box(g, x, -h - 60, 60, 60, 4));
-    g.fillStyle = "rgba(255,253,246,.85)";
-    for (let k = 0; k < 3; k++) g.fillRect(x + 10, -h - 48 + k * 14, 14 + r() * 26, 6);
+  for (let i = 0; i < 4; i++) {
+    const x = -232 + i * 99;
+    cut(g, cc[i], () => box(g, x, -242, 66, 60, 6));
+    g.fillStyle = "rgba(39,52,92,.6)";
+    for (let k = 0; k < 3; k++) g.fillRect(x + 11, -229 + k * 14, [44, 28, 36][(k + i) % 3], 6);
   }
-  bushes(g, 285, 62, 6, [C.deep, C.sea]);
+  g.strokeStyle = C.cream;
+  g.lineWidth = 5;
+  g.setLineDash([9, 8]);
+  g.beginPath();
+  box(g, 166, -242, 66, 60, 6);
+  g.stroke();
+  g.setLineDash([]);
+};
+/** One face of a trading coin. */
+export const coin = (g: G, col: string) => {
+  g.fillStyle = col;
+  g.fillRect(-60, -120, 120, 120);
+  g.strokeStyle = C.white;
+  g.lineWidth = 6;
+  g.beginPath();
+  g.arc(0, -60, 45, 0, 7);
+  g.stroke();
+  g.fillStyle = C.white;
+  g.beginPath();
+  poly(g, -25, -58, 0, -91, 25, -58, 9, -58, 9, -31, -9, -31, -9, -58);
+  g.fill();
+};
+/** The curved stand behind the fifty: arches, rows of seats, a rail of bunting. */
+export const stand50 = (g: G) => {
+  cut(g, C.deep, () => {
+    g.moveTo(-268, 0);
+    g.lineTo(-268, -128);
+    g.quadraticCurveTo(0, -196, 268, -128);
+    g.lineTo(268, 0);
+    g.closePath();
+  });
+  const top = (x: number) => -160 + (x / 268) ** 2 * 32;
+  for (let row = 0; row < 4; row++)
+    for (let i = 0; i < 34; i++) {
+      const x = -254 + i * 15.4;
+      g.fillStyle = [C.cream, C.must, C.blush, C.coral, C.sea][(i * 7 + row * 3) % 5];
+      g.beginPath();
+      circ(g, x, top(x) + 22 + row * 17, 4.6);
+      g.fill();
+    }
+  for (let i = 0; i < 9; i++) cut(g, C.ink, () => arch(g, -232 + i * 58, 0, 34, 48), 3);
+  for (let i = 0; i < 18; i++) {
+    const x = -252 + i * 29.6;
+    cut(g, i % 2 ? C.must : C.coral, () => poly(g, x - 11, top(x) - 4, x + 11, top(x) - 4, x, top(x) + 15), 2);
+  }
+};
+/** One of the fifty strips: a little browser window. White, so that each copy can take its own colour. */
+export const strip = (g: G) => {
+  g.fillStyle = "#ffffff";
+  g.fillRect(-20, -100, 40, 100);
+  g.fillStyle = "rgba(39,52,92,.82)";
+  g.fillRect(-20, -100, 40, 13);
+  g.fillStyle = C.white;
+  for (let i = 0; i < 3; i++) {
+    g.beginPath();
+    g.ellipse(-13 + i * 7, -93.5, 2.2, 2.2, 0, 0, 7);
+    g.fill();
+  }
+  g.fillStyle = "rgba(39,52,92,.3)";
+  for (let i = 0; i < 3; i++) g.fillRect(-13, -78 + i * 11, [26, 18, 22][i], 4);
+};
+/** What lies on the table around each spread. */
+export const scrap = (g: G, i: number) => {
+  if (i === 1) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 6.283;
+      cut(g, k % 2 ? C.must : "#f0a24a", () => circ(g, Math.cos(a) * 23, -45 + Math.sin(a) * 23, 15), 3);
+    }
+    cut(g, C.brick, () => circ(g, 0, -45, 13), 3);
+  } else if (i === 2) {
+    cut(g, C.cream, () => poly(g, 0, -82, 24, -36, -24, -36), 4);
+    cut(g, C.white, () => poly(g, -44, -40, 44, -40, 28, -8, -28, -8), 4);
+    cut(g, C.blush, () => poly(g, -44, -40, 0, -8, -28, -8), 2);
+  } else if (i === 3) {
+    cut(g, C.must, () => box(g, -42, -78, 84, 48, 12), 4);
+    cut(g, C.must, () => poly(g, -20, -34, 4, -34, -16, -12), 2);
+    for (let k = 0; k < 3; k++) cut(g, C.ink, () => circ(g, -20 + k * 20, -54, 6), 2);
+  } else if (i === 4 || i === 8) {
+    const c = i === 4 ? C.must : C.coral;
+    cut(g, c, () => box(g, -44, -70, 88, 44, 6), 4);
+    g.fillStyle = C.white;
+    for (let k = 0; k < 5; k++) g.fillRect(20, -66 + k * 8, 3, 5);
+    g.beginPath();
+    poly(g, -14, -60, -7, -50, 4, -48, -5, -41, -3, -31, -14, -37, -25, -31, -23, -41, -32, -48, -21, -50);
+    g.fill();
+  } else if (i === 5) {
+    cut(g, C.must, () => box(g, -36, -80, 72, 66, 3), 4);
+    g.fillStyle = C.cream;
+    g.fillRect(-7, -80, 14, 66);
+    g.fillStyle = C.ink;
+    g.fillRect(12, -30, 17, 9);
+  } else if (i === 6) {
+    cut(g, C.blush, () => box(g, -46, -62, 92, 32, 16), 4);
+    cut(g, C.cream, () => box(g, -16, -60, 32, 28, 3), 2);
+    g.fillStyle = C.coral;
+    g.fillRect(-3, -55, 6, 18);
+    g.fillRect(-9, -49, 18, 6);
+  } else if (i === 7) {
+    cut(g, C.must, () => poly(g, -40, -46, -16, -70, 44, -70, 44, -22, -16, -22), 4);
+    cut(g, C.ink, () => circ(g, -18, -46, 5), 3);
+    g.fillStyle = C.ink;
+    for (let k = 0; k < 8; k++) g.fillRect(-2 + k * 5, -60, k % 3 ? 2 : 3.5, 28);
+  } else if (i === 9) {
+    cut(g, C.must, () => circ(g, 0, -45, 36), 5);
+    g.strokeStyle = C.cream;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(0, -45, 26, 0, 7);
+    g.stroke();
+    cut(g, C.cream, () => poly(g, -11, -36, 0, -62, 11, -36), 2);
+  } else if (i === 10) {
+    cut(g, C.coral, () => poly(g, -40, -64, 22, -64, 44, -45, 22, -26, -40, -26), 4);
+    cut(g, C.cream, () => circ(g, -22, -45, 6), 2);
+  } else {
+    cut(g, C.white, () => box(g, -36, -84, 72, 78, 2), 4);
+    cut(g, C.sea, () => box(g, -27, -75, 54, 60, 1), 0.5);
+    cut(g, C.coral, () => poly(g, -20, -40, 22, -62, 4, -24, -2, -36), 2);
+  }
 };
 export const wheel = (g: G, f: string, names: string[]) => {
   const cc = [C.coral, C.must, C.sea, C.blush, C.deep];

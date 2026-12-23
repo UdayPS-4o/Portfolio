@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ROLES, SKILLS } from "../_shared/content";
+import { PROJECTS, ROLES, SKILLS } from "../_shared/content";
 import { rng } from "../_shared/kit";
 import { gloss, puff, type Air, type Draw } from "./puff";
 
@@ -32,14 +32,20 @@ export type Toy = {
   fly: number;
   leak: number;
   fixed: boolean;
-  pit: boolean;
+  /** one of the balls in the pit: keeps its place by itself and pushes its neighbours */ pit: boolean;
+  /** which skill group a ball belongs to */ group: number;
+  /** toys that sit on each other bob together instead of one by one */ rides: boolean;
   name: string;
 };
 export type Stop = {
   g: THREE.Group;
   toys: Toy[];
-  tick?: (t: number, dt: number, air: number) => void;
-  poke?: (toy: Toy) => void;
+  /** `still`: the visitor asked for less motion, so nothing moves by itself */
+  tick?: (t: number, dt: number, air: number, still: boolean) => void;
+  /** what a click on one toy does, besides the bounce */ poke?: (toy: Toy) => void;
+  /** what the button on the card does; without it the first toy is poked */ trick?: () => void;
+  /** camera: turned round the toy, and raised above it */ az?: number;
+  el?: number;
   w: number;
   h: number;
   pw?: number;
@@ -84,6 +90,8 @@ export function toy(
     leak: 0,
     fixed: false,
     pit: false,
+    group: -1,
+    rides: false,
     name: "",
     ...k,
   };
@@ -180,10 +188,19 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
     x: number,
     y: number,
     z: number,
-    o: Parameters<typeof puff>[4] & { valve?: [number, number, number?]; r?: number; name?: string } = {},
+    o: Parameters<typeof puff>[4] & {
+      valve?: [number, number, number?];
+      r?: number;
+      name?: string;
+      rides?: boolean;
+    } = {},
   ) => {
     const p = puff(w, h, base, d, o),
-      t = toy(p.g, x, y, z, h, o.r ?? Math.min(w, h) * 0.46, { air: p.air, name: o.name ?? "" });
+      t = toy(p.g, x, y, z, h, o.r ?? Math.min(w, h) * 0.46, {
+        air: p.air,
+        name: o.name ?? "",
+        rides: o.rides ?? false,
+      });
     if (o.valve) {
       const v = valveMesh(base === C.tang ? C.aqua : C.tang);
       v.position.set(o.valve[0], p.top(o.valve[0]) + 0.12, 0.05);
@@ -211,10 +228,10 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           xs[i],
           -0.75 + (i % 2) * 0.35,
           (i % 2) * -0.5,
-          { fat: 0.95, valve: [[-0.85, -0.45, 0.05, 0.95][i], 0], r: 1.3, name: `The ${c}` },
+          { fat: 0.95, n: 104, valve: [[-0.85, -0.45, 0.05, 0.95][i], 0], r: 1.3, name: `The ${c}` },
         ),
       );
-      return stop(toys, 12.6, 5.2, { pw: 11.6, ph: 6, cy: -0.75 });
+      return stop(toys, 12.6, 4.75, { pw: 11.6, ph: 5.6, cy: -0.7 });
     },
     /* a float ring and a pump */ () => {
       const r = ring(2, 0.82, C.pink, C.white, 7),
@@ -257,7 +274,11 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           new THREE.Vector3(-0.9, FLOOR + 0.2, 1.4),
         ]),
         hose = shade(new THREE.Mesh(new THREE.TubeGeometry(curve, 50, 0.12, 10), gloss({ color: C.lemon })));
-      const s = stop([a, pumpT], 8.6, 7.2, { pw: 8.2, ph: 6.6, cy: -0.2 });
+      const spin = () => {
+        a.rot.z += Math.PI * 2; // the spring unwinds it again: one full turn with some overshoot
+        a.v.y += 3;
+      };
+      const s = stop([a, pumpT], 8.6, 7.2, { pw: 8.2, ph: 6.6, cy: -0.2, az: 0.14, trick: spin });
       s.g.add(hose);
       s.tick = (t, _d, air) => {
         plunge.position.y = 1.55 + (air > 1.02 || air < 0.96 ? Math.sin(t * 13) * 0.55 : 0);
@@ -295,7 +316,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         0,
         -1.55,
         0.3,
-        { fat: 0.75, valve: [-3.4, 0.55, 0.3], r: 1.6, name: "The ship" },
+        { fat: 0.75, valve: [-3.4, 0.55, 0.3], r: 1.6, name: "The ship", rides: true },
       );
       const crate = (x: number, y: number, c: string) =>
         P(
@@ -311,7 +332,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           x,
           y,
           0,
-          { n: 46, r: 0.72, name: "A crate" },
+          { n: 46, r: 0.72, name: "A crate", rides: true },
         );
       const cab = P(
         2,
@@ -324,26 +345,58 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           g.fillRect(-50, -88, 72, 20);
           for (const x of [-44, 8]) rr(g, x, 6, 38, 42, 12, C.aqua);
         },
-        -2.35,
-        0.55,
+        -2.3,
+        -0.5,
         -0.1,
-        { n: 56, r: 1, seam: "#ffd7ea", name: "The bridge" },
+        { n: 56, r: 1, seam: "#ffd7ea", name: "The bridge", rides: true },
       );
       const lb = toy(ring(0.62, 0.24, C.tang, C.white, 4), 3.9, FLOOR + 0.9, 1.9, 1.7, 0.85, {
         name: "The life ring",
         lean: new THREE.Vector3(-0.5, -0.4, 0),
       });
-      return stop(
-        [ship, cab, crate(-0.45, -0.35, C.aqua), crate(1.2, -0.35, C.tang), crate(0.4, 1, C.lime), lb].map(
-          (t, i) => {
-            if (i === 2 || i === 3 || i === 4) t.name = "A crate";
-            return t;
-          },
-        ),
-        9.4,
-        6.6,
-        { pw: 8.8, ph: 6, cy: -0.6 },
-      );
+      /* round puffs out of the funnel, thicker after the horn */
+      const PUFFS = 6,
+        smoke = new THREE.InstancedMesh(ball, gloss({ color: "#ffffff", roughness: 0.35 }), PUFFS),
+        o = new THREE.Object3D();
+      smoke.castShadow = true;
+      smoke.frustumCulled = false;
+      let puffT = 0,
+        horn = 0;
+      const crates = [
+        crate(-0.4, -1.05, C.white),
+        crate(1.15, -1.05, C.tang),
+        crate(2.62, -0.98, C.lemon),
+        crate(0.38, 0.2, C.lime),
+        crate(1.9, 0.22, C.pink),
+        crate(1.14, 1.45, C.aqua),
+      ];
+      const s = stop([ship, cab, ...crates, lb], 9.2, 6.9, {
+        pw: 8.8,
+        ph: 6.3,
+        cy: -0.45,
+        az: -0.24,
+        el: 0.13,
+        trick: () => {
+          horn = 1;
+          crates.forEach((c, i) => (c.v.y += 3 + (i % 3) * 1.4));
+          cab.fv += 5;
+        },
+        tick: (_t, dt, air, still) => {
+          horn *= Math.exp(-0.9 * dt);
+          puffT += dt * (still ? horn : 0.28 + horn * 0.9);
+          for (let i = 0; i < PUFFS; i++) {
+            const k = (puffT + i / PUFFS) % 1,
+              size = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (0.3 + k * 0.5) * (0.8 + horn * 0.6);
+            o.position.set(cab.p.x - 0.12 - k * k * 2.1, cab.p.y + 1.3 + k * 2.3, -0.1 + Math.sin(i * 2.4) * 0.25 * k);
+            o.scale.setScalar(still && horn < 0.05 ? 0 : Math.max(0, size) * Math.min(1, air));
+            o.updateMatrix();
+            smoke.setMatrixAt(i, o.matrix);
+          }
+          smoke.instanceMatrix.needsUpdate = true;
+        },
+      });
+      s.g.add(smoke);
+      return s;
     },
     /* Tradyon speech bubble and chart */ () => {
       const b = P(
@@ -375,7 +428,32 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           );
           return toy(m, -1.65 + i * 1.1, -0.75 + h / 2, 0.95, h + 0.72, 0.5, { name: "A chart tube" });
         });
-      return stop([b, ...bars], 8, 6.6, { pw: 7.2, ph: 6, cy: -0.3 });
+      const want = [1, 1, 1, 1],
+        size = [1, 1, 1, 1],
+        speed = [0, 0, 0, 0];
+      let deal = 0;
+      return stop([b, ...bars], 7.6, 6.2, {
+        pw: 7,
+        ph: 5.8,
+        cy: -0.35,
+        az: 0.26,
+        el: 0.14,
+        trick: () => {
+          deal++;
+          bars.forEach((x, i) => {
+            want[i] = deal % 4 ? 0.62 + ((i * 7 + deal * 5) % 9) * 0.1 : 1;
+            x.v.y += 2 + i;
+          });
+        },
+        tick: (_t, dt) =>
+          bars.forEach((x, i) => {
+            speed[i] += ((want[i] - size[i]) * 90 - speed[i] * 7) * Math.min(dt, 0.04);
+            size[i] = Math.max(0.3, size[i] + speed[i] * Math.min(dt, 0.04));
+            const m = x.inner.children[0];
+            m.scale.y = size[i];
+            m.position.y = ((size[i] - 1) * x.h) / 2;
+          }),
+      });
     },
     /* Akin beach balls */ () => {
       const cities = ROLES.find((r) => r.id === "akin")!.cities!,
@@ -422,7 +500,12 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         q.add(b, v);
         return toy(q, at[i][0], at[i][1], at[i][2], at[i][3] * 2, at[i][3], { name: `The ${c} ball` });
       });
-      return stop(toys, 8.4, 7.4, { pw: 7.8, ph: 7, cy: 0 });
+      return stop(toys, 8, 7, {
+        pw: 7.4,
+        ph: 6.7,
+        cy: 0,
+        trick: () => toys.forEach((x, i) => ((x.v.y += 7 + i * 1.6), (x.rot.y += Math.PI * 2))),
+      });
     },
     /* Field ops: cartridge and phone, one hose */ () => {
       const cart = P(
@@ -440,7 +523,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         -1.6,
         -0.55,
         -0.2,
-        { fat: 0.5, valve: [1.55, 2.24], name: "The cartridge" },
+        { fat: 0.62, valve: [1.55, 2.24], name: "The cartridge" },
       );
       const ph = P(
         2.4,
@@ -459,17 +542,54 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         0.7,
         { fat: 0.6, n: 66, valve: [-0.7, 1.86], name: "The phone" },
       );
-      const s = stop([cart, ph], 8.8, 6.6, { pw: 7.6, ph: 6, cy: -0.5 });
+      cart.lean.set(-0.05, 0.12, 0.05);
+      ph.lean.set(-0.05, -0.2, -0.08);
       const c = new THREE.CatmullRomCurve3([
         new THREE.Vector3(-1.2, -2.7, 0.5),
         new THREE.Vector3(-0.2, FLOOR + 0.25, 2.2),
         new THREE.Vector3(1.6, FLOOR + 0.25, 2.4),
         new THREE.Vector3(2.4, -2.6, 1),
       ]);
-      s.g.add(shade(new THREE.Mesh(new THREE.TubeGeometry(c, 44, 0.15, 10), gloss({ color: C.lemon }))));
+      /* messages run through the hose as bulges, from the phone to the old data files */
+      const bulge = new THREE.InstancedMesh(ball, gloss({ color: C.pink }), 3),
+        o = new THREE.Object3D(),
+        run = [2, 2, 2];
+      bulge.castShadow = true;
+      bulge.frustumCulled = false;
+      let wait = 1.5;
+      const send = () => {
+        const i = run.findIndex((x) => x > 1);
+        if (i >= 0) run[i] = 0;
+        ph.fv += 3;
+      };
+      const s = stop([cart, ph], 8.2, 6.3, {
+        pw: 7.4,
+        ph: 5.9,
+        cy: -0.5,
+        az: 0.24,
+        trick: send,
+        poke: (x) => x === ph && send(),
+        tick: (_t, dt, air, still) => {
+          if (!still && (wait -= dt) < 0) {
+            wait = 3.4;
+            send();
+          }
+          for (let i = 0; i < 3; i++) {
+            const was = run[i];
+            run[i] = Math.min(2, was + dt * 0.75);
+            if (was < 1 && run[i] >= 1) cart.fv += 3.2;
+            c.getPoint(1 - Math.min(1, run[i]), o.position);
+            o.scale.setScalar(run[i] >= 1 ? 0 : 0.34 * Math.min(1, air));
+            o.updateMatrix();
+            bulge.setMatrixAt(i, o.matrix);
+          }
+          bulge.instanceMatrix.needsUpdate = true;
+        },
+      });
+      s.g.add(shade(new THREE.Mesh(new THREE.TubeGeometry(c, 44, 0.15, 10), gloss({ color: C.lemon }))), bulge);
       return s;
     },
-    /* EHR: padlock that opens */ () => {
+    /* EHR: a padlock and the key that opens it */ () => {
       const lock = P(
         4.8,
         4,
@@ -493,7 +613,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
             g.fill();
           }
         },
-        0,
+        -1.05,
         -1.05,
         0,
         { fat: 0.72, valve: [1.7, 1.55, -0.6], name: "The padlock", r: 1.9 },
@@ -513,19 +633,61 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
       }
       sh.position.set(1.25, 1.45, -0.05);
       lock.inner.children[0].add(sh);
-      let open = 1,
-        a = 0;
-      return stop([lock], 6.4, 7.4, {
-        pw: 6,
-        ph: 6.6,
-        cy: 0.15,
-        poke: () => {
-          open = 1 - open;
+      const key = P(
+        2,
+        4,
+        C.aqua,
+        (g) => {
+          g.lineWidth = 46;
+          g.strokeStyle = C.aqua;
+          g.beginPath();
+          g.arc(0, -108, 58, 0, 7);
+          g.stroke();
+          rr(g, -24, -46, 48, 226, 22, C.aqua);
+          rr(g, 0, 78, 74, 40, 16, C.aqua);
+          rr(g, 0, 134, 62, 40, 16, C.aqua);
         },
+        2.75,
+        -0.75,
+        1,
+        { fat: 0.85, n: 70, valve: [0, 0], name: "The key", r: 1 },
+      );
+      const rest = key.home.clone(),
+        hole = new THREE.Vector3(-1.05, 0.35, 1.75), // the tip of the key reaches the keyhole from here
+        away = new THREE.Vector3(0, 0, -0.32);
+      key.lean.copy(away);
+      let open = 0,
+        a = 0,
+        job = -1; // seconds since the key was put in
+      const turn = () => {
+        if (job < 0) job = 0;
+      };
+      return stop([lock, key], 7.8, 7.2, {
+        pw: 7,
+        ph: 6.8,
+        cy: 0.15,
+        az: -0.22,
+        el: 0.12,
+        trick: turn,
+        poke: turn,
         tick: (_t, dt, air) => {
-          a += (open * 0.75 * Math.min(1, air) - a) * (1 - Math.exp(-7 * dt));
+          // dropping the key on the lock works too
+          if (job < 0 && Math.abs(key.p.x - hole.x) < 1.1 && Math.abs(key.p.y - hole.y) < 2) turn();
+          if (job >= 0) {
+            const was = job;
+            job += dt;
+            key.loose = 0;
+            key.home.copy(job < 1.5 ? hole : rest);
+            key.lean.z = job < 0.45 ? 0 : job < 1.5 ? 1.57 * Math.min(1, (job - 0.45) / 0.3) : away.z;
+            if (was < 0.8 && job >= 0.8) {
+              open = 1 - open;
+              lock.fv += 4;
+            }
+            if (job > 2.6) job = -1;
+          }
+          a += (open * 0.85 * Math.min(1, air) - a) * (1 - Math.exp(-7 * dt));
           sh.rotation.y = -a;
-          sh.position.y = 1.45 + a * 0.55;
+          sh.position.y = 1.2 + a * 0.75;
         },
       });
     },
@@ -558,7 +720,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
             g.fill();
             g.restore();
           }
-          T(g, "<2s", 0, 132, 92, "#c4126b");
+          T(g, PROJECTS.find((p) => p.id === "ecommerce")!.metric.value, 0, 136, 88, "#c4126b");
         },
         0,
         -0.05,
@@ -566,26 +728,31 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         { fat: 0.42, valve: [2, 0.75, -0.9], name: "The stopwatch", r: 2.3 },
       );
       const hand = new THREE.Group(),
-        n = shade(new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.62, 6, 12), gloss({ color: C.tang }))),
+        n = shade(new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.95, 6, 12), gloss({ color: C.tang }))),
         hub = shade(new THREE.Mesh(ball, gloss({ color: C.tang })));
-      n.position.y = 0.4;
+      n.position.y = 0.55;
       hub.scale.setScalar(0.22);
       hand.add(n, hub);
       hand.position.set(0, -0.5, 1.15);
       w.inner.children[0].add(hand);
-      let spin = 0,
-        kick = 0;
-      return stop([w], 7, 7.4, {
-        pw: 6.2,
-        ph: 6.8,
+      let lap = 1; // 1: the hand rests at twelve
+      const start = () => {
+        lap = 0;
+      };
+      return stop([w], 6.6, 7.2, {
+        pw: 6,
+        ph: 6.6,
         cy: 0.1,
-        poke: () => {
-          kick = 14;
-        },
+        az: 0.3,
+        el: 0.1,
+        poke: start,
+        trick: start,
         tick: (_t, dt, air) => {
-          kick *= Math.exp(-1.2 * dt);
-          spin -= dt * (1.6 + kick);
-          hand.rotation.z = spin;
+          const was = lap;
+          lap = Math.min(1, lap + dt / 1.9); // once round in just under two seconds
+          if (was < 1 && lap >= 1) w.fv += 5;
+          const e = lap < 1 ? lap : 1;
+          hand.rotation.z = -Math.PI * 2 * e;
           hand.position.z = 0.15 + 1.02 * air;
         },
       });
@@ -621,6 +788,8 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         pw: 8.4,
         ph: 7,
         cy: 0.2,
+        az: -0.12,
+        el: 0.06,
         poke: () => {
           wave = 1;
         },
@@ -676,8 +845,9 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         b.rotation.y = -Math.PI / 2;
         return b;
       };
-      const a = toy(mk(C.pink, "Target"), -2.25, 0.5, 0.2, 4.6, 1.75, { name: "The target" }),
-        b = toy(mk("#12a7b6", "Copier"), 2.25, 0.5, 0.2, 4.6, 1.75, { name: "The copier" }),
+      const face = new THREE.Vector3(0, 0.16, 0), // the words look at the camera, which stands a little to the side
+        a = toy(mk(C.pink, "Target"), -2.25, 0.5, 0.2, 4.6, 1.75, { name: "The target", lean: face.clone() }),
+        b = toy(mk("#12a7b6", "Copier"), 2.25, 0.5, 0.2, 4.6, 1.75, { name: "The copier", lean: face.clone() }),
         pts = Array.from({ length: 5 }, () => new THREE.Vector3()),
         cv = new THREE.CatmullRomCurve3(pts),
         beads = new THREE.InstancedMesh(
@@ -693,6 +863,12 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         pw: 8,
         ph: 6.6,
         cy: -0.1,
+        az: 0.16,
+        trick: () => {
+          a.v.set(-4, 9, 0);
+          a.w.z += 3;
+          a.loose = 1.1;
+        },
         tick: () => {
           pts[0].set(a.p.x, a.p.y - 2.5, 0.2);
           pts[4].set(b.p.x, b.p.y - 2.5, 0.2);
@@ -717,60 +893,109 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         ink = ["#fff", "#47102f", "#47102f", "#47102f", "#47102f"],
         G = 6,
         cv = document.createElement("canvas");
-      cv.width = 3072;
-      cv.height = 3072;
+      const sharp = matchMedia("(pointer: coarse)").matches ? 1 : 1.5; // phones have less memory for pictures
+      cv.width = cv.height = 2048 * sharp;
       const g = cv.getContext("2d")!;
-      g.scale(1.5, 1.5);
+      g.scale(sharp, sharp);
       g.textAlign = "center";
       g.textBaseline = "middle";
       const cw = 2048 / G;
       const m = gloss({ map: new THREE.CanvasTexture(cv) });
       m.map!.colorSpace = THREE.SRGBColorSpace;
       m.map!.anisotropy = 8;
-      const rnd = rng(9),
-        R = 0.74;
-      const toys = all.map(({ n, gi }, i) => {
-        const cx = i % G,
-          cy = Math.floor(i / G);
-        g.fillStyle = pal[gi];
-        g.fillRect(cx * cw, cy * cw, cw + 1, cw + 1);
-        const words = n
+      /* Colours are mixed like in a real pit. Six rows, each a step higher and further back; long names get big balls. */
+      const EL = 0.4,
+        ROWS = [5, 6, 6, 6, 6, 5],
+        rnd = rng(9),
+        mixed = all.map((_, i) => (i * 13) % all.length),
+        label = (n: string) => {
+          const words = n
             .replace(" (Expo)", "")
             .split(" ")
-            .filter((x) => x !== "/"),
-          lines = words.length > 2 ? [words[0], words[1], words.slice(2).join(" ")] : words,
-          long = Math.max(...lines.map((x) => x.length)),
-          fs = Math.min(66, 288 / long, 150 / lines.length);
-        g.fillStyle = ink[gi];
-        g.font = `900 ${fs}px ${N}`;
-        lines.forEach((l, k) => {
-          for (const x of [0.25, 0.75]) {
-            g.save();
-            g.translate((cx + x) * cw, (cy + 0.5) * cw + (k - (lines.length - 1) / 2) * fs * 0.98);
-            g.scale(0.56, 1);
-            g.fillText(l, 0, 0);
-            g.restore();
-          }
-        });
-        const geo = new THREE.SphereGeometry(R, 26, 18),
-          uv = geo.attributes.uv;
-        for (let k = 0; k < uv.count; k++)
-          uv.setXY(k, (cx + 0.012 + uv.getX(k) * 0.976) / G, 1 - (cy + 0.012 + (1 - uv.getY(k)) * 0.976) / G);
-        const b = shade(new THREE.Mesh(geo, m));
-        b.rotation.y = Math.PI;
-        const col = i % 7,
-          row = Math.floor(i / 7);
-        return toy(
-          b,
-          (col - 3) * 1.56 + (row % 2 ? 0.3 : -0.3) + rnd() * 0.04,
-          FLOOR + 0.8 + row * 1.46,
-          rnd() * 0.24 - 0.1,
-          R * 2,
-          R,
-          { pit: true, name: n, lean: new THREE.Vector3(0.12, -(col - 3) * 0.062, 0) },
-        );
+            .filter((x) => x !== "/");
+          return words.length > 2 ? [words[0], words[1], words.slice(2).join(" ")] : words;
+        },
+        radius = (n: string) => {
+          const l = label(n),
+            long = Math.max(...l.map((x) => x.length));
+          return long > 8 ? 0.94 : long > 6 || l.length > 1 ? 0.84 : 0.72;
+        };
+      const toys: Toy[] = [];
+      let first = 0;
+      ROWS.forEach((count, row) => {
+        const ids = mixed.slice(first, first + count),
+          gap = row % 2 ? 0.1 : 0.04;
+        first += count;
+        let x = -ids.reduce((sum, id) => sum + radius(all[id].n) * 2 + gap, 0) / 2 + (row % 2 ? 0.25 : -0.25);
+        for (const id of ids) {
+          const { n, gi } = all[id],
+            cx = id % G,
+            cy = Math.floor(id / G),
+            r = radius(n),
+            lines = label(n);
+          g.fillStyle = pal[gi];
+          g.fillRect(cx * cw, cy * cw, cw + 1, cw + 1);
+          g.font = `900 100px ${N}`;
+          const wide = Math.max(...lines.map((l) => g.measureText(l).width)) / 100,
+            fs = Math.min(74, 232 / wide, 178 / lines.length);
+          g.fillStyle = ink[gi];
+          g.font = `900 ${fs}px ${N}`;
+          lines.forEach((l, k) => {
+            for (const half of [0.25, 0.75]) {
+              g.save();
+              g.translate((cx + half) * cw, (cy + 0.5) * cw + (k - (lines.length - 1) / 2) * fs * 0.92);
+              g.scale(0.53, 1);
+              g.fillText(l, 0, 0);
+              g.restore();
+            }
+          });
+          const geo = new THREE.SphereGeometry(r, 28, 20),
+            uv = geo.attributes.uv;
+          for (let k = 0; k < uv.count; k++)
+            uv.setXY(k, (cx + 0.012 + uv.getX(k) * 0.976) / G, 1 - (cy + 0.012 + (1 - uv.getY(k)) * 0.976) / G);
+          const b = shade(new THREE.Mesh(geo, m));
+          b.rotation.y = Math.PI;
+          x += r + gap / 2;
+          toys.push(
+            toy(b, x, FLOOR + 0.55 + r * 0.3 + row * 0.8, 3.1 - row * 1.1 + rnd() * 0.12, r * 2, r, {
+              pit: true,
+              group: gi,
+              name: n,
+              lean: new THREE.Vector3(-EL * 1.05, -x * 0.035, (rnd() - 0.5) * 0.16),
+            }),
+          );
+          x += r + gap / 2;
+        }
       });
-      return stop(toys, 11.8, 8.2, { pw: 11.4, ph: 7.8, cy: 0.15 });
+      /* plain balls that fill the pit underneath the ones with names */
+      const FILL = 96,
+        fill = new THREE.InstancedMesh(ball, gloss({ color: "#ffffff" }), FILL),
+        o = new THREE.Object3D(),
+        tint = new THREE.Color();
+      fill.castShadow = fill.receiveShadow = true;
+      fill.frustumCulled = false;
+      for (let i = 0; i < FILL; i++) {
+        const a = i * 2.39996,
+          d = Math.sqrt((i + 0.5) / FILL) * 5.3,
+          z = Math.sin(a) * d;
+        o.position.set(Math.cos(a) * d, 0.12 + Math.max(0, 2.2 - z) * 0.56 * (0.55 + rnd() * 0.4), z - 0.45);
+        o.scale.setScalar(0.52 + rnd() * 0.16);
+        o.updateMatrix();
+        fill.setMatrixAt(i, o.matrix);
+        fill.setColorAt(i, tint.set(pal[i % 5]));
+      }
+      fill.position.y = FLOOR;
+      const s = stop(toys, 11.3, 8.5, {
+        pw: 10.2,
+        ph: 8,
+        cy: -0.35,
+        el: EL,
+        tick: (_t, _d, air) => {
+          fill.scale.y = Math.min(1, Math.max(0.05, air));
+        },
+      });
+      s.g.add(fill);
+      return s;
     },
     /* Contact: envelope and hot-air balloon */ () => {
       const e = P(
@@ -796,9 +1021,9 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           g.stroke();
           g.fillStyle = C.tang;
           g.beginPath();
-          g.arc(0, 26, 48, 0, 7);
+          g.arc(0, 26, 60, 0, 7);
           g.fill();
-          T(g, "U", 0, 33, 66, "#fff");
+          T(g, "U", 0, 31, 88, "#fff", N);
         },
         -1.15,
         -1.05,
@@ -839,10 +1064,30 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         r.position.set(Math.cos(a) * 0.4, -1.6, Math.sin(a) * 0.4);
         q.add(r);
       }
-      return stop([e, toy(q, 2.75, 1.35, -0.8, 5, 1.6, { name: "The hot-air balloon" })], 9, 7.8, {
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.2, 0.7, 14),
+        new THREE.MeshBasicMaterial({ color: "#ffb02e" }),
+      );
+      flame.position.y = -1.55;
+      q.add(flame);
+      const flyer = toy(q, 2.75, 1.35, -0.8, 5, 1.6, { name: "The hot-air balloon" });
+      let burn = 0;
+      const lift = () => {
+        burn = 2.6;
+      };
+      return stop([e, flyer], 9, 7.6, {
         pw: 8.2,
-        ph: 7.2,
+        ph: 7,
         cy: 0.2,
+        az: -0.16,
+        poke: (x) => x === flyer && lift(),
+        trick: lift,
+        tick: (t, dt) => {
+          burn = Math.max(0, burn - dt);
+          flyer.home.y = 1.35 + (burn > 0 ? 1.5 : 0);
+          flyer.home.x = 2.75 - (burn > 0 ? 1.1 : 0);
+          flame.scale.setScalar(burn > 0 ? 1 + Math.sin(t * 40) * 0.15 : 0.001);
+        },
       });
     },
   ];

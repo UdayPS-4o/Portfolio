@@ -44,8 +44,11 @@ export const MORE = [
   "",
 ];
 
+/** On desktop the cards show everything but the parts in `s.extra`; the button in MORE brings those in too. */
+export const EXTRA = NAMES.map((_, i) => i > 0 && i !== 2 && i < NAMES.length - 2);
+
 const Nums = ({ m }: { m: Metric[] }) => (
-  <dl className={s.nums}>
+  <dl className={s.nums} data-one={m.length === 1 || undefined} data-long={m.length > 4 || undefined}>
     {m.map((x) => (
       <div key={x.label}>
         <dt>{x.label}</dt>
@@ -55,7 +58,7 @@ const Nums = ({ m }: { m: Metric[] }) => (
   </dl>
 );
 const Tags = ({ t }: { t: string[] }) => (
-  <ul className={s.tags} aria-label="Built with">
+  <ul className={`${s.tags} ${s.extra}`} aria-label="Built with">
     {t.map((x) => (
       <li key={x}>{x}</li>
     ))}
@@ -92,9 +95,6 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
       ),
       more: (
         <>
-          {ABOUT.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
           <Nums m={HEADLINE_METRICS} />
           <h3>Education</h3>
           <p>
@@ -102,6 +102,11 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
             <br />
             {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
           </p>
+          {ABOUT.map((p) => (
+            <p key={p} className={s.extra}>
+              {p}
+            </p>
+          ))}
         </>
       ),
     },
@@ -109,7 +114,7 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
       head: (
         <>
           <h2>Under the hood</h2>
-          <p>{CAPABILITIES.map((c) => c.title).join(". ")}.</p>
+          <p className={s.brief}>{CAPABILITIES.map((c) => c.title).join(". ")}.</p>
         </>
       ),
       more: (
@@ -129,18 +134,17 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
           <p className={s.meta}>
             <time dateTime={r.startISO}>{r.start}</time> to{" "}
             {r.endISO ? <time dateTime={r.endISO}>{r.end}</time> : r.end}
+            <br />
+            {r.place}, {r.mode.toLowerCase()}
           </p>
           <h2>{r.company}</h2>
           <p className={s.lead}>{r.title}</p>
-          <p className={s.meta}>
-            {r.place}, {r.mode.toLowerCase()}
-          </p>
           <Nums m={r.metrics} />
         </>
       ),
       more: (
         <>
-          <p>{r.line}</p>
+          <p className={s.extra}>{r.line}</p>
           <Pts p={r.points} />
           <Tags t={r.stack} />
         </>
@@ -163,7 +167,7 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
           <p>
             <strong>{p.tagline}</strong>
           </p>
-          <p>{p.summary}</p>
+          <p className={s.extra}>{p.summary}</p>
           <Pts p={p.points} />
           <Tags t={p.stack} />
         </>
@@ -173,7 +177,7 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
       head: (
         <>
           <h2>Skills</h2>
-          <p>{SKILLS.map((g) => g.title).join(", ")}.</p>
+          <p className={s.brief}>{SKILLS.map((g) => g.title).join(", ")}.</p>
         </>
       ),
       more: (
@@ -199,7 +203,7 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
       head: (
         <>
           <h2>Press Enter</h2>
-          <p>{PERSON.availability}</p>
+          <p className={s.lead}>{PERSON.availability}</p>
           <p className={s.mail}>
             <a href={PERSON.emailHref}>{PERSON.email}</a>
             {copy}

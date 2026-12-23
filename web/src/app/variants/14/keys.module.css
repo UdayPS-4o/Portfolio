@@ -99,10 +99,10 @@
 .sec {
   position: absolute;
   left: clamp(24px, 3.6vw, 68px);
-  top: 78px;
-  height: calc(100vh - 140px);
-  height: calc(100svh - 140px);
-  width: min(430px, 34vw);
+  top: 74px;
+  height: calc(100vh - 124px);
+  height: calc(100svh - 124px);
+  width: clamp(300px, 36vw, 480px);
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -117,7 +117,7 @@
   flex-direction: column;
   background: var(--cream);
   border-radius: 26px;
-  padding: 26px 12px 20px 28px;
+  padding: 22px 10px 14px 26px;
   box-shadow:
     inset 0 0 0 1px #fffaf0,
     inset 0 -4px 10px rgba(171, 152, 214, 0.22),
@@ -135,11 +135,18 @@
 .body {
   overflow-y: auto;
   min-height: 0;
-  padding: 0 14px 14px 0;
+  padding: 0 14px 12px 0;
   scrollbar-width: thin;
   scrollbar-color: #ab98d6 transparent;
   -webkit-mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
   mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+}
+.body {
+  font-size: 15px;
+  line-height: 1.42;
+}
+.brief {
+  display: none;
 }
 .body p,
 .body ul,
@@ -152,19 +159,19 @@
   font-weight: 900;
   line-height: 1.02;
   letter-spacing: -0.03em;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   text-wrap: balance;
 }
 .body h1 {
   font-size: clamp(34px, 3.4vw, 50px);
 }
 .body h2 {
-  font-size: clamp(32px, 3.1vw, 46px);
+  font-size: clamp(30px, 2.8vw, 44px);
 }
 .body h3 {
   font-size: 17px;
   font-weight: 800;
-  margin: 12px 0 4px;
+  margin: 8px 0 2px;
 }
 .body .lead {
   font-size: 18px;
@@ -174,20 +181,25 @@
 }
 .body .meta {
   font-size: 15px;
-  margin-bottom: 6px;
-  color: #62507a;
+  margin-bottom: 4px;
+  color: #5a4872;
 }
 .nums {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 22px;
-  margin-top: 12px;
 }
 .nums div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  max-width: 220px;
+  max-width: 180px;
+}
+.nums[data-one] div {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
 }
 .nums dt {
   font-size: 15px;
@@ -200,6 +212,22 @@
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: #b53826;
+  white-space: nowrap;
+}
+/* the long list on the About card: a small table, one line each */
+.nums[data-long] {
+  display: grid;
+  gap: 1px;
+}
+.nums[data-long] div {
+  max-width: none;
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: baseline;
+}
+.nums[data-long] dd {
+  font-size: 21px;
+  order: -1;
 }
 .pts,
 .tags,
@@ -211,13 +239,13 @@
 .pts li {
   position: relative;
   padding-left: 20px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .pts li::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 8px;
+  top: 6px;
   width: 10px;
   height: 10px;
   border-radius: 3px;
@@ -245,18 +273,47 @@
 }
 .caps dt {
   font-weight: 800;
-  font-size: 17px;
+  font-size: 18px;
+}
+.caps dt::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 11px;
+  margin-right: 9px;
+  border-radius: 4px;
+  background: var(--coral);
+  box-shadow: 0 3px 0 #cf5a48;
+  transform: translateY(-2px);
+}
+.caps div:nth-child(2) dt::before {
+  background: var(--mint);
+  box-shadow: 0 3px 0 #78b497;
+}
+.caps div:nth-child(3) dt::before {
+  background: #c5b6e6;
+  box-shadow: 0 3px 0 #9280bd;
+}
+.caps div:nth-child(4) dt::before {
+  background: #ffd27d;
+  box-shadow: 0 3px 0 #cfa04c;
 }
 .caps dd {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+  font-size: 16px;
 }
 .groups ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 9px 7px;
+  gap: 8px 6px;
+  margin-bottom: 8px;
+}
+.groups h3 {
+  margin: 0 0 3px;
 }
 .groups button {
-  min-height: 32px;
+  min-height: 28px;
+  padding: 4px 9px;
   cursor: pointer;
   background: var(--k);
   box-shadow: 0 4px 0 color-mix(in srgb, var(--k) 78%, #3b2a4a);
@@ -297,6 +354,9 @@
   text-decoration-color: var(--coral);
   text-decoration-thickness: 3px;
 }
+.body .links {
+  margin-bottom: 0;
+}
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -311,8 +371,8 @@
 .acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 14px 4px 0;
+  gap: 10px 8px;
+  padding: 8px 4px 6px 0;
 }
 .acts button,
 .copy,
@@ -322,7 +382,7 @@
     800 15px/1 var(--mplus),
     sans-serif;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 0;
   border-radius: 13px;
   cursor: pointer;
@@ -348,8 +408,43 @@
   opacity: 0.55;
   cursor: progress;
 }
-.acts .moreBtn {
-  display: none;
+/* the desktop card: the essentials when closed, two columns with everything when open */
+@media (min-width: 760px) and (min-aspect-ratio: 85/100) {
+  .sec:not([data-extra]) .moreBtn,
+  .sec:not([data-open]) .extra {
+    display: none;
+  }
+  .sec[data-open] {
+    width: min(960px, 100vw - 2 * clamp(24px, 3.6vw, 68px));
+    z-index: 4;
+  }
+  .sec[data-open] .card {
+    animation: unfold 0.32s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .sec[data-open] .flow {
+    columns: 2;
+    column-gap: 40px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .sec[data-open] :is(li, h2, h3, dl div, .extra) {
+    break-inside: avoid;
+  }
+  .sec[data-open] h3 {
+    break-after: avoid;
+  }
+  /* five groups of keys need the room, so the button moves up beside the heading */
+  .sec[data-i="11"] .acts {
+    position: absolute;
+    top: 14px;
+    right: 10px;
+  }
+}
+@keyframes unfold {
+  from {
+    transform: translateY(14px) scale(0.96);
+    opacity: 0.4;
+  }
 }
 .root button:focus-visible,
 .root a:focus-visible {
@@ -575,11 +670,19 @@
   .nums dd {
     font-size: 24px;
   }
-  .more {
+  .body {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .brief {
+    display: block;
+  }
+  .sec:not([data-open]) .more {
     display: none;
   }
-  .acts .moreBtn {
-    display: inline-block;
+  .groups button {
+    min-height: 44px;
+    padding: 4px 13px;
   }
   .acts {
     padding: 6px 12px 6px 0;
@@ -595,7 +698,6 @@
     max-height: calc(100svh - 134px);
   }
   .sec[data-open] .more {
-    display: block;
     padding-top: 6px;
   }
   .sec[data-open] .body {
@@ -624,6 +726,59 @@
     font-size: 16px;
   }
 }
+/* a phone on its side: the same short card as on an upright phone, beside the scene */
+@media (max-height: 520px) and (min-aspect-ratio: 85/100) {
+  .sec {
+    top: 58px;
+    width: 45vw;
+    height: calc(100svh - 72px);
+  }
+  .sec[data-i="0"] {
+    width: 40vw;
+  }
+  .card {
+    padding: 12px 6px 8px 18px;
+    border-radius: 20px;
+  }
+  .body h1,
+  .body h2 {
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+  .body .lead {
+    font-size: 16px;
+    margin-bottom: 4px;
+  }
+  .body p,
+  .body dl {
+    margin-bottom: 6px;
+  }
+  .nums dd {
+    font-size: 22px;
+  }
+  .brief {
+    display: block;
+  }
+  .sec:not([data-open]) .more {
+    display: none;
+  }
+  .sec .acts .moreBtn {
+    display: inline-block;
+  }
+  .sec[data-i="11"] .acts {
+    position: static;
+  }
+  .bar {
+    top: 8px;
+  }
+  .lcd {
+    top: 10px;
+  }
+  .ticks,
+  .hint {
+    display: none;
+  }
+}
 .root[data-flat] .track,
 .root[data-flat] .canvas,
 .root[data-flat] .ticks,
@@ -646,13 +801,19 @@
   max-height: none;
   margin: 0 auto 36px;
   opacity: 1 !important;
-  visibility: visible;
+  transform: none;
+}
+.root[data-flat] .sec .extra {
+  display: revert;
+}
+.root[data-flat] .sec .tags {
+  display: flex;
 }
 .root[data-flat] .card {
   max-height: none;
   pointer-events: auto;
 }
-.root[data-flat] .more {
+.root[data-flat] .sec .more {
   display: block;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -661,7 +822,14 @@
   }
   .lcd,
   .canvas,
-  .acts button {
+  .hint,
+  .acts button,
+  .copy,
+  .pill,
+  .menu button {
     transition: none;
+  }
+  .sec[data-open] .card {
+    animation: none;
   }
 }

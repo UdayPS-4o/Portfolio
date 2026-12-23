@@ -8,6 +8,7 @@
   --mag: #ec008c;
   --cyan: #00aeef;
   --paper: #f6efdc;
+  --pink: #ff9dcb;
   position: relative;
   color: var(--ink);
   font-family: var(--neue), "Comic Sans MS", cursive;
@@ -106,8 +107,20 @@
 .right {
   right: max(4vw, 28px);
 }
+/* without 3D the cards are the comic: centred, and no buttons that need the scene */
+.root[data-flat] .play .hit,
+.root[data-flat] .secret,
+.root[data-flat] .tabs {
+  display: none;
+}
 .card:not([data-on]) {
   pointer-events: none;
+}
+/* Comic Neue is thin: a hair of ink around the reading text */
+.more,
+.found,
+.powers {
+  -webkit-text-stroke: 0.25px currentColor;
 }
 .kicker {
   align-self: flex-start;
@@ -179,6 +192,9 @@
   font-weight: 700;
   line-height: 1.15;
   max-width: 9.5em;
+}
+.numbers li:only-child span {
+  max-width: none;
 }
 .more {
   margin-top: 12px;
@@ -425,18 +441,26 @@
   min-height: 2.8em;
 }
 .all {
-  border-top: 3px solid var(--ink);
-  padding-top: 10px !important;
   font-size: 16px;
 }
 .all div {
   display: grid;
   grid-template-columns: 8.2em 1fr;
   gap: 8px;
-  padding: 2px 0;
+  padding: 5px 10px 4px;
+  margin: 0 -10px;
+  border-bottom: 2.5px solid var(--ink);
+}
+.all div:last-child {
+  border-bottom: 0;
+}
+.all div[data-now] {
+  background: var(--yel);
 }
 .all dt {
-  font-weight: 700;
+  font: 400 18px/1.3 var(--bang);
+  letter-spacing: 0.03em;
+  -webkit-text-stroke: 0;
 }
 .mail {
   display: flex;
@@ -465,17 +489,32 @@
 }
 .links {
   display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
-  gap: 0 30px;
-  margin: 10px 0 4px !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 18px 0 6px !important;
 }
 .links a {
-  display: inline-flex;
-  min-height: 44px;
+  display: flex;
+  box-sizing: border-box;
+  min-height: 50px;
   align-items: center;
-  font-weight: 700;
-  text-underline-offset: 4px;
+  justify-content: center;
+  padding: 5px 12px 3px;
+  border: 4px solid var(--ink);
+  background: var(--yel);
+  font: 400 22px/1.1 var(--bang);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.links li:nth-child(2) a {
+  background: var(--cyan);
+}
+.links li:nth-child(3) a {
+  background: var(--pink);
+}
+.links li:nth-child(4) a {
+  background: #fff;
 }
 
 .nav {
@@ -511,6 +550,15 @@
 .map button[aria-current] {
   background: var(--mag);
   color: #fff;
+}
+/* beaten villains are crossed out */
+.map button[data-ko]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top right, transparent 46%, var(--ink) 46% 54%, transparent 54%),
+    linear-gradient(to bottom right, transparent 46%, var(--ink) 46% 54%, transparent 54%);
 }
 .map i {
   font: 400 16px/1 var(--bang);
@@ -647,42 +695,53 @@
   background: rgb(17 17 17 / 0.72);
 }
 .poster[open] .sheet {
-  animation: unroll 0.9s cubic-bezier(0.3, 1.25, 0.5, 1);
-}
-@keyframes unroll {
-  from {
-    clip-path: inset(0 0 94% 0);
-    translate: 0 -30px;
-  }
-  to {
-    clip-path: inset(0 0 -4% 0);
-  }
-}
-.sheet {
+  box-sizing: border-box;
+  max-height: 92vh;
+  max-height: 92svh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 12px;
   text-align: center;
   border: 7px solid var(--ink);
-  padding: 44px 26px 36px;
+  padding: 20px 22px 24px;
   background:
     radial-gradient(circle, #fff 0 12%, transparent 46%),
     repeating-conic-gradient(from 0deg at 50% 45%, var(--yel) 0 8deg, #ff9dcb 8deg 16deg);
+}
+.sheet img {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, 56vh);
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border: 5px solid var(--ink);
+  rotate: -1.2deg;
 }
 .posterTop,
 .posterSub {
   background: #fff;
   border: 4px solid var(--ink);
-  padding: 6px 14px !important;
+  padding: 4px 14px !important;
   font-weight: 700;
 }
 .posterBig {
-  font: 400 clamp(66px, 15vw, 112px)/0.86 var(--bang);
+  font: 400 clamp(44px, min(12vw, 11vh), 78px)/0.9 var(--bang);
   color: var(--mag);
-  -webkit-text-stroke: 14px var(--ink);
+  -webkit-text-stroke: 12px var(--ink);
   paint-order: stroke fill;
-  rotate: -5deg;
+  rotate: -4deg;
+}
+.sheet img + .posterBig {
+  margin-top: -34px !important;
+  position: relative;
+}
+.posterEnd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }
 
 @media (hover: hover) {
@@ -708,7 +767,10 @@
   .tool:hover:not(:disabled) {
     background: var(--yel);
   }
-  .links a:hover,
+  .links a:hover {
+    background: var(--ink) !important;
+    color: var(--yel);
+  }
   .mail a:hover {
     color: #b3006a;
   }
@@ -775,6 +837,39 @@
   }
   .blurb {
     font-size: 16px;
+  }
+}
+
+@media (min-aspect-ratio: 86/100) {
+  /* the pouch buttons light up their row in the full list, so the line under them is for screen readers only */
+  .tabs {
+    gap: 6px;
+  }
+  .tabs button {
+    font-size: 17px;
+    padding: 5px 8px 3px;
+  }
+  .all {
+    margin-top: 12px !important;
+  }
+  .found {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-height: 760px) and (min-width: 1000px) {
+  .card[data-wide] {
+    width: min(53vw, 760px);
+    max-height: calc(100% - 140px);
+  }
+  .card[data-wide] .powers {
+    gap: 6px 20px;
+  }
+  .card[data-wide] .more > p + p {
+    margin-top: 5px;
   }
 }
 
@@ -860,10 +955,6 @@
   .card:not([data-open]) .scroll > div.lead {
     display: none;
   }
-  .card:not([data-open]) .mail + .links,
-  .card:not([data-open]) .mail {
-    display: flex;
-  }
   .powers {
     grid-template-columns: 1fr;
   }
@@ -889,17 +980,19 @@
   .ko {
     font-size: 28px;
   }
+  /* a real cover: title on top, price box in the corner, the hero in the open middle */
   .cover {
+    top: calc(74px + env(safe-area-inset-top));
     max-height: none;
     box-shadow: none;
   }
   .logo {
-    font-size: min(18.6vw, 13.5vh);
+    font-size: min(18.4vw, 13.5vh);
     -webkit-text-stroke-width: 10px;
     filter: drop-shadow(4px 5px 0 var(--mag));
   }
   .strap {
-    margin-top: 14px !important;
+    margin-top: auto !important;
     font-size: 17px;
     border-width: 3px;
     padding: 5px 10px 3px !important;
@@ -913,17 +1006,21 @@
     box-shadow: 4px 4px 0 var(--ink);
   }
   .cover .price {
-    display: flex;
-    gap: 10px;
-    align-items: center;
+    position: absolute;
+    left: 0;
+    top: min(35vw, 24vh);
+    width: 116px;
+    box-sizing: border-box;
     border-width: 3px;
-    padding: 4px 9px;
-    margin-bottom: 9px;
+    padding: 7px 9px 5px;
+    margin: 0;
+    rotate: -2deg;
     font-size: 15px;
     line-height: 1.2;
+    box-shadow: 4px 4px 0 var(--ink);
   }
   .price b {
-    font-size: 18px;
+    font-size: 20px;
     white-space: nowrap;
   }
   .tabs {
@@ -947,7 +1044,6 @@
   .all div {
     grid-template-columns: 1fr;
     gap: 0;
-    padding: 4px 0;
   }
   .mail {
     margin-top: 4px;
@@ -956,10 +1052,18 @@
     font-size: 28px;
   }
   .links {
-    flex-wrap: wrap;
-    gap: 0 18px;
-    margin: 2px 0 0 !important;
+    gap: 6px;
+    margin: 8px 0 2px !important;
   }
+  .links a {
+    font-size: 19px;
+    min-height: 44px;
+    border-width: 3px;
+  }
+}
+
+/* phones, upright or sideways: one button opens the list of panels */
+@media (max-aspect-ratio: 86/100), (max-height: 560px) {
   .nav {
     left: 12px;
     translate: none;
@@ -1030,6 +1134,133 @@
     font-size: 16px;
     right: 4px;
     top: 12px;
+  }
+}
+
+/* a phone on its side: the card takes one half from top to bottom, the figure the other */
+@media (max-height: 560px) and (min-aspect-ratio: 86/100) {
+  .nav {
+    left: calc(256px + env(safe-area-inset-left));
+    top: calc(12px + env(safe-area-inset-top));
+    bottom: auto;
+    display: flex;
+  }
+  .mapBtn {
+    min-height: 44px;
+    border-width: 3px;
+    font-size: 16px !important;
+    box-shadow: none;
+  }
+  .nav[data-map] .map {
+    left: -244px;
+    top: 52px;
+    bottom: auto;
+    width: calc(100vw - 24px);
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 44px;
+  }
+  .tools {
+    left: calc(12px + env(safe-area-inset-left));
+  }
+  .card,
+  .card[data-wide] {
+    top: auto;
+    translate: none;
+    width: 51vw;
+    border-width: 4px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .left {
+    left: calc(12px + env(safe-area-inset-left));
+    bottom: 16px;
+    max-height: calc(100% - 96px);
+  }
+  .right,
+  .right[data-wide] {
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: 60px;
+    max-height: calc(100% - 92px);
+    /* the page corner stays free */
+    margin-right: 24px;
+  }
+  .card h2 {
+    font-size: 29px;
+  }
+  .card .kicker {
+    font-size: 16px;
+    border-width: 3px;
+    padding: 3px 10px 2px !important;
+  }
+  .scroll {
+    padding: 4px 16px 2px;
+  }
+  .foot {
+    padding: 6px 16px 10px;
+  }
+  .play {
+    flex-wrap: nowrap;
+  }
+  .hit,
+  .next {
+    font-size: 17px !important;
+    padding: 4px 11px 3px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--ink);
+    white-space: nowrap;
+  }
+  .links a {
+    font-size: 18px;
+    min-height: 44px;
+    border-width: 3px;
+  }
+  .card:has(.mail) .lead {
+    font-size: 15px;
+    margin-top: 2px !important;
+  }
+  .mail {
+    margin-top: 2px;
+  }
+  .links {
+    gap: 6px;
+    margin: 6px 0 2px !important;
+  }
+  .card.cover {
+    bottom: 14px;
+    max-height: none;
+    box-shadow: none;
+    border: 0;
+  }
+  .logo {
+    font-size: min(7.6vw, 14vh);
+    -webkit-text-stroke-width: 8px;
+  }
+  .strap {
+    margin-top: 8px !important;
+    font-size: 16px;
+    border-width: 3px;
+    padding: 3px 9px 1px !important;
+    white-space: nowrap;
+  }
+  .blurb {
+    max-width: none;
+    font-size: 15px;
+    line-height: 1.2;
+    padding: 6px 10px !important;
+    margin: -2px 0 8px 10px !important;
+    border-width: 3px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .cover .price {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 9px;
+    margin-bottom: 8px;
+    border-width: 3px;
+  }
+  .price b {
+    font-size: 18px;
+    white-space: nowrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {

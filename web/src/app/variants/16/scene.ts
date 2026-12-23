@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span, type createSound } from "../_shared/kit";
 import { warmUp } from "../_shared/three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ROLES, SKILLS, PERSON } from "../_shared/content";
 
 type Opts = {
@@ -14,6 +15,11 @@ type Opts = {
 export type Engine = Awaited<ReturnType<typeof createEngine>>;
 
 const Y = [-3.3, 10, 21, 32, 43, 54, 62, 70, 78, 86, 97, 111];
+// how far the camera stands to the side and steps in at each stop, so no two hollows are seen the same way
+const YAW = [0, 0, 0.05, -0.06, 0.05, -0.17, 0.15, -0.14, 0.17, -0.16, 0, 0],
+  // on phones the view tips up a little where the menu button would cover something
+  TIP = [0, 0, 0, 0, 0.35, 0, 0, 0, 0, 0, 0.95, 0.75],
+  NEARER = [0, 0, 0, 0, 0, 1.6, 0.2, 0.9, 0.2, 1.6, 0, 0];
 const N = Y.length,
   TURN = 0.85,
   TOP = 108;
@@ -31,7 +37,19 @@ const SEASONS = [
   { y: 28, top: C("#a9cdd6"), low: C("#f3e3d4"), page: "#f4f7e8" },
   { y: 50, top: C("#7dbcdc"), low: C("#dcefe6"), page: "#eff6e4" },
   { y: 82, top: C("#69afdd"), low: C("#f2ead0"), page: "#fbf3da" },
-  { y: 112, top: C("#5fa9e0"), low: C("#ffe3bd"), page: "#fff0d6" },
+  { y: 112, top: C("#6fb0dd"), low: C("#ffd2a4"), page: "#fff0d6" },
+];
+// toadstools in the soil: x, y, size
+const TOADS: [number, number, number][] = [
+  [-3.55, -7.55, 1.1],
+  [-3.05, -7.65, 0.75],
+  [-2.6, -7.5, 0.9],
+  [5.2, -6.6, 1.15],
+  [5.75, -6.75, 0.8],
+  [4.75, -6.8, 0.65],
+  [2.7, -7.7, 0.8],
+  [3.15, -7.6, 1],
+  [6.35, -4.35, 0.8],
 ];
 const LEAF: [number, string[]][] = [
   [0, ["#e8e4de", "#cdb9a5"]],
@@ -94,6 +112,27 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     cone = new THREE.ConeGeometry(1, 1, 20),
     ico = new THREE.IcosahedronGeometry(1, 2),
     pyr = new THREE.ConeGeometry(1, 1, 4);
+  /** Many copies of one shape in a single draw call. Each entry places the shared helper object. */
+  const many = (
+    p: THREE.Object3D,
+    g: THREE.BufferGeometry,
+    m: THREE.Material | string,
+    n: number,
+    f: (d: THREE.Object3D, i: number) => string | void,
+  ) => {
+    const im = new THREE.InstancedMesh(g, typeof m === "string" ? M(m) : m, n),
+      d = new THREE.Object3D(),
+      c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const tint = f(d, i);
+      d.updateMatrix();
+      im.setMatrixAt(i, d.matrix);
+      if (tint) im.setColorAt(i, c.set(tint));
+    }
+    im.castShadow = im.receiveShadow = true;
+    p.add(im);
+    return im;
+  };
   const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
   const tube = (pts: THREE.Vector3[], r0: number, r1: number, seg = 28, rad = 9, wob = 0.12) => {
     const c = new THREE.CatmullRomCurve3(pts),
@@ -129,7 +168,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   const [goudy, karla] = o.fonts;
 
   /* ---------------------------------------------------------------- sky --- */
-  const skyU = { top: { value: C("#c98f98") }, low: { value: C("#f3d3c6") }, t: { value: 0 } };
+  const skyU = { top: { value: C("#c98f98") }, low: { value: C("#f3d3c6") }, t: { value: 0 }, sunD: { value: new THREE.Vector3(0, 0, 1) }, sunK: { value: 0 } };
+  {
+    // the low sun stands behind the nest, seen from the last stop
+    const a = 11 * TURN;
+    skyU.sunD.value.set(-Math.sin(a), -0.085, -Math.cos(a)).normalize();
+  }
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(200, 32, 20),
     new THREE.ShaderMaterial({
@@ -139,9 +183,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       uniforms: skyU,
       vertexShader:
         "varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 d;uniform vec3 top,low;uniform float t;
+      fragmentShader: `varying vec3 d;uniform vec3 top,low,sunD;uniform float t,sunK;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){vec3 q=normalize(d);float a=smoothstep(-.05,.55,q.y);vec3 c=mix(low,top,a);vec2 u=vec2(atan(q.x,q.z)*3.,q.y*9.);float f=n(u+t*.01)*.55+n(u*2.3)*.28+n(u*5.)*.17;c=mix(c,vec3(1.,.985,.96),smoothstep(.5,.78,f)*.62*smoothstep(-.2,.1,q.y));gl_FragColor=vec4(c,1.);
+      void main(){vec3 q=normalize(d);float a=smoothstep(-.05,.55,q.y);vec3 c=mix(low,top,a);vec2 u=vec2(atan(q.x,q.z)*3.,q.y*9.);float f=n(u+t*.01)*.55+n(u*2.3)*.28+n(u*5.)*.17;c=mix(c,vec3(1.,.985,.96),smoothstep(.5,.78,f)*.62*smoothstep(-.2,.1,q.y));float m=dot(q,sunD);c=mix(c,vec3(1.,.72,.34),smoothstep(.8,.985,m)*.5*sunK);c=mix(c,vec3(1.,.93,.66),smoothstep(.9712,.9726,m)*sunK);gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }`,
     }),
@@ -204,7 +248,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         d = Math.atan2(Math.sin(d), Math.cos(d));
         const x = (Math.sin(d) * rough(y)) / HW,
           v = (y - Y[i]) / HH;
-        if (Math.cos(d) > 0 && x * x + v * v < 1) return true;
+        if (Math.cos(d) > 0 && x * x + v * v < 1.1) return true;
       }
       return false;
     };
@@ -296,7 +340,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   };
   const D = new THREE.Object3D(),
     tmpC = new THREE.Color();
-  const lump = new THREE.IcosahedronGeometry(1, 3);
+  const lump = (() => {
+    const g = new THREE.IcosahedronGeometry(1, 3);
+    g.deleteAttribute("normal");
+    g.deleteAttribute("uv");
+    return mergeVertices(g, 1e-3); // shared corners, so the clumps shade softly instead of in facets
+  })();
   {
     const p = lump.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
@@ -611,14 +660,18 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         tube(
           l.map(([a, b]) => V(a, b, Math.sin(a * 3 + b) * 0.12)),
           k ? 0.3 : 0.36,
-          k ? 0.2 : 0.3,
-          40,
-          10,
-          0.1,
+          k ? 0.07 : 0.3, // the second stroke runs out into a fine root
+          44,
+          14,
+          0.07,
         ),
         nameMat,
       ),
     );
+    st.forEach((l, k) => {
+      for (const [a, b] of k ? [l[0]] : [l[0], l[l.length - 1]])
+        put(g, ball, nameMat, a, b, Math.sin(a * 3 + b) * 0.12, k ? 0.3 : 0.34);
+    });
     for (let q = 0; q < 5; q++) {
       const a = st[0][q % st[0].length],
         dx = (R() - 0.5) * 1.6;
@@ -658,6 +711,27 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     ),
   );
 
+  // life in the soil: glowing toadstools and a worm that looks out now and then
+  many(under, cyl, M("#fff0d2", 0.25), 9, (d, i) => {
+    const [x, y, k] = TOADS[i];
+    d.position.set(x, y + 0.28 * k, FACE + 0.45);
+    d.rotation.z = (i % 3) * 0.16 - 0.16;
+    d.scale.set(0.09 * k, 0.56 * k, 0.09 * k);
+  });
+  many(under, new THREE.SphereGeometry(1, 20, 8, 0, 6.3, 0, 1.6), M("#ffb277", 0.55), 9, (d, i) => {
+    const [x, y, k] = TOADS[i];
+    d.position.set(x - Math.sin((i % 3) * 0.16 - 0.16) * 0.56 * k, y + 0.54 * k, FACE + 0.45);
+    d.rotation.z = (i % 3) * 0.16 - 0.16;
+    d.scale.set(0.36 * k, 0.28 * k, 0.36 * k);
+  });
+  const worm = new THREE.Group();
+  worm.position.set(5.75, -1.95, FACE + 0.1);
+  under.add(worm);
+  put(worm, tube([V(0, 0, -0.5), V(-0.1, 0.05, 0.25), V(-0.42, 0.3, 0.55), V(-0.75, 0.68, 0.62)], 0.21, 0.19, 24, 12, 0.03), "#e99a8c");
+  put(worm, ball, "#e99a8c", -0.75, 0.7, 0.62, 0.23);
+  for (const x of [-0.86, -0.66]) put(worm, ball, "#2c1a0c", x, 0.78, 0.82, 0.045);
+  put(worm, new THREE.TorusGeometry(0.3, 0.12, 8, 18), "#3a2716", 0, 0, -0.02);
+
   /* --------------------------------------------------------- stop frames --- */
   const stops = Y.map((y, i) => {
     const g = new THREE.Group(),
@@ -668,13 +742,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     scene.add(g);
     return g;
   });
-  type Pend = { o: THREE.Object3D; a: number; v: number; k: number; stop: number };
+  type Pend = { o: THREE.Object3D; a: number; v: number; k: number; stop: number; x: number };
   const pends: Pend[] = [];
   const pend = (stop: number, x: number, y: number, z: number, k = 9) => {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     stops[stop].add(g);
-    const p = { o: g, a: 0, v: 0, k, stop };
+    const p = { o: g, a: 0, v: 0, k, stop, x };
     pends.push(p);
     return p;
   };
@@ -738,6 +812,15 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       },
     });
     return b;
+  });
+  let duck = 0;
+  hits.push({
+    o: worm,
+    stop: 0,
+    act: () => {
+      duck = 1;
+      snd.tone(420, { dur: 0.22, to: 180, gain: 0.12 });
+    },
   });
   await breath();
 
@@ -926,22 +1009,40 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
 
   // parrot and shoots
   limb(3, -1.5, 2.5);
-  foliage(stops[3], [V(5.2, -0.5, 1.7), V(-4.2, -1.3, 1.2)], 60, 40, 1.1, 0.85);
+  foliage(stops[3], [V(6.6, -1.6, 0.8), V(-4.2, -1.3, 1.2)], 60, 40, 1.1, 0.85);
+  const stalk = new THREE.CylinderGeometry(0.88, 1, 1, 16),
+    sproutMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: "#8db255", emissiveIntensity: 0.35 });
   const shoots = [1.3, 2.1, 1.7, 3.1, 4.2].map((h, i) => {
     const g = new THREE.Group();
-    g.position.set(0.7 + i * 0.95, -1.25, 2.5);
+    g.position.set(0.45 + i * 0.84, -1.3 + Math.max(0, i - 2) * 0.08, 2.5);
     stops[3].add(g);
-    put(g, cyl, i % 2 ? "#8db255" : "#6f9a43", 0, h / 2, 0, 0.27, h, 0.27);
-    put(g, ball, "#c4d67e", 0, h, 0, 0.34, 0.26, 0.34);
-    for (let k = 1; k < h * 1.4; k++) {
-      const l = put(g, leafGeo, leafMat2(), 0, k * 0.62, 0, 0.9);
-      l.rotation.set(0.3, k * 2.4, k % 2 ? -1 : 1);
-    }
+    const seg = Math.round(h / 0.52),
+      len = h / seg;
+    many(g, stalk, "#ffffff", seg, (d, k) => {
+      d.position.set(0, (k + 0.5) * len, 0);
+      d.scale.set(0.31 - k * 0.008, len * 0.97, 0.31 - k * 0.008);
+      return ["#d3cf6a", "#c2c558"][(k + i) % 2];
+    });
+    many(g, cyl, "#93a83f", seg, (d, k) => {
+      d.position.set(0, (k + 1) * len, 0);
+      d.scale.set(0.335 - k * 0.008, 0.05, 0.335 - k * 0.008);
+    });
+    put(g, ball, "#e6e08c", 0, h, 0, 0.27, 0.12, 0.27);
+    many(g, leafGeo, sproutMat, 4, (d, k) => {
+      d.position.set(0, h, 0);
+      d.rotation.set(0, k * 1.57 + i, k ? 0.5 : 0.08, "YXZ");
+      d.scale.setScalar(k ? 0.85 : 1.15);
+      return ["#a9c868", "#8db255"][k % 2];
+    });
+    many(g, leafGeo, sproutMat, seg - 1, (d, k) => {
+      const up = (k + 1) * len;
+      d.position.set(0, up, 0);
+      d.rotation.set(0.5, k * 2.2 + i, k % 2 ? -1.05 : 1.05);
+      d.scale.setScalar(0.78 + (k % 3) * 0.12);
+      return ["#a9c868", "#8db255", "#c4d67e"][k % 3];
+    });
     return spring((x) => g.scale.set(1, Math.max(0.02, x), 1), 0.02, 70 - i * 7, 7);
   });
-  function leafMat2() {
-    return M("#a9c868");
-  }
   const parrot = new THREE.Group();
   parrot.position.set(-1.9, -0.95, 2.6);
   parrot.rotation.y = 0.45;
@@ -1013,8 +1114,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       f.rotation.x = Math.PI;
     }
   }
+  const lamps: { to: number }[] = [];
   const lanterns = (ROLES[0].cities ?? []).map((city, i) => {
-    const p = pend(4, -3.6 + i * 2.15, 3.2, 2.9, 10),
+    const p = pend(4, -3.3 + i * 2.08, 3.2, 2.9, 10),
       l = [1.1, 0.7, 1.4, 0.8][i % 4],
       m = new THREE.MeshLambertMaterial({ color: "#f6b04a", emissive: "#ffb347", emissiveIntensity: 0.75 });
     rope(p.o, l);
@@ -1054,13 +1156,19 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       p.v += 1;
       snd.tone(on ? 660 : 440, { dur: 0.3, gain: 0.12 });
     };
+    lamps.push(s);
     hits.push({ o: p.o, stop: 4, act, drag: p });
     return act;
   });
-  const swing = pend(4, 3.6, 3.2, 3, 5);
+  const swing = pend(4, 3.75, 3.2, 3, 5);
   rope(swing.o, 5.4, -0.75);
   rope(swing.o, 5.4, 0.75);
   put(swing.o, box, "#d9654c", 0, -5.4, 0, 2.1, 0.18, 0.75);
+  {
+    // the ropes are thin and the seat moves: an unseen panel between them makes it easy to grab
+    const grip = new THREE.MeshBasicMaterial({ visible: false });
+    put(swing.o, box, grip, 0, -2.9, 0, 2.3, 5.6, 0.5).castShadow = false;
+  }
   hits.push({
     o: swing.o,
     stop: 4,
@@ -1074,7 +1182,108 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   /* project hollows */
   const G = (c: string) => M(c, 0.4),
     rooms = ["#f2b96b", "#a8d5cf", "#f3a48c", "#e9c763", "#b9cc7c"],
+    paints = ["#6f9a5b", "#5c94b0", "#c9573f", "#d99a35", "#7d8f4a"],
+    sides = [1, -1, 1, -1, 1], // which side the door hangs on
+    rimMat = new THREE.MeshLambertMaterial({ map: barkTex, color: "#c49a72" }),
     doors: { s: ReturnType<typeof spring>; toy: THREE.Group; j: number; shut: number }[] = [];
+  const plankTex = (c: string) =>
+    paint(256, 256, (g) => {
+      g.fillStyle = c;
+      g.fillRect(0, 0, 256, 256);
+      for (let k = 0; k < 7; k++) {
+        g.fillStyle = k % 2 ? "rgba(255,245,220,.12)" : "rgba(44,26,12,.1)";
+        g.fillRect(k * 37, 0, 37, 256);
+        g.fillStyle = "rgba(44,26,12,.45)";
+        g.fillRect(k * 37 - 1, 0, 3, 256);
+      }
+      for (let k = 0; k < 150; k++) {
+        g.fillStyle = R() < 0.6 ? `rgba(44,26,12,${R() * 0.22})` : `rgba(255,248,228,${R() * 0.3})`;
+        g.fillRect(R() * 256, R() * 256, 1 + R() * 2, 8 + R() * 46);
+      }
+      g.strokeStyle = "rgba(255,246,226,.75)";
+      g.lineWidth = 7;
+      g.beginPath();
+      g.arc(128, 128, 111, 0, 7);
+      g.stroke();
+    });
+  const bulbs: THREE.InstancedMesh[] = [];
+  /** What grows or hangs around each hollow, so the five read as five different places. */
+  function dress(g: THREE.Group, i: number, z: (x: number) => number) {
+    const ring = (t: number, k: number) => {
+      const x = Math.cos(t) * HW * k;
+      return V(x, Math.sin(t) * HH * k, z(Math.min(HW * 1.6, Math.abs(x))) + 0.3);
+    };
+    if (i === 5) {
+      // bracket fungus with a few parcels for the round
+      for (const [x, y, w] of [
+        [-2.5, -2.75, 1.05],
+        [-1.2, -3.35, 1.3],
+        [2.55, 2.6, 0.8],
+      ] as const) {
+        put(g, new THREE.SphereGeometry(1, 26, 8, 0, 6.3, 0, 1.57), "#e6836b", x, y, z(Math.abs(x)) + 0.2, w, w * 0.32, w * 0.85);
+        put(g, cyl, "#fbe3cb", x, y - 0.04, z(Math.abs(x)) + 0.2, w * 0.97, 0.09, w * 0.82);
+      }
+      many(g, box, "#ffffff", 3, (d, k) => {
+        d.position.set(-1.5 + k * 0.55, [-2.72, -2.76, -2.32][k], z(1.2) + 0.35);
+        d.rotation.y = k * 0.6 - 0.3;
+        d.scale.set(0.46, 0.4, 0.42);
+        return ["#cf9b62", "#e0b47c", "#bf8350"][k];
+      });
+    } else if (i === 6 || i === 9) {
+      // a garland: flowering ivy in summer, turned leaves in autumn
+      const n = 74,
+        autumn = i === 9;
+      many(g, leafGeo, leafMat, n, (d, k) => {
+        const t = autumn ? Math.PI * (0.02 + 0.96 * (k / n)) : 0.5 + (k / n) * 4.1,
+          p = ring(t, 1.12 + R() * 0.2);
+        d.position.copy(p);
+        d.rotation.set(R() * 0.9, R() * 1.2 - 0.6, t + R() * 1.6 - 0.8);
+        d.scale.setScalar(0.5 + R() * 0.42);
+        return (autumn ? ["#e0852b", "#f0b43e", "#c9562c"] : ["#6f9a43", "#8db255", "#4c6b24"])[k % 3];
+      });
+      many(g, ball, "#ffffff", 16, (d, k) => {
+        const p = ring(autumn ? Math.PI * (0.05 + 0.9 * (k / 16)) : 0.55 + (k / 16) * 4, 1.2);
+        d.position.set(p.x + R() * 0.2, p.y + R() * 0.2, p.z + 0.24);
+        d.scale.setScalar(autumn ? 0.1 : 0.15);
+        return autumn ? "#a3472a" : k % 3 ? "#fff6f2" : "#f3b9c4";
+      });
+    } else if (i === 7) {
+      // a shop awning
+      const n = 9;
+      many(g, box, "#ffffff", n, (d, k) => {
+        const x = (k - (n - 1) / 2) * 0.62;
+        d.position.set(x, 2.72, z(Math.abs(x)) + 0.95);
+        d.rotation.set(0.62, 0, 0);
+        d.scale.set(0.61, 0.08, 1.7);
+        return k % 2 ? "#fff6e2" : "#c9573f";
+      });
+      const flap = new THREE.CylinderGeometry(0.305, 0.305, 0.08, 18, 1, false, Math.PI / 2, Math.PI);
+      flap.rotateX(Math.PI / 2);
+      many(g, flap, "#ffffff", n, (d, k) => {
+        const x = (k - (n - 1) / 2) * 0.62;
+        d.position.set(x, 2.24, z(Math.abs(x)) + 1.64);
+        d.rotation.z = 0;
+        return k % 2 ? "#fff6e2" : "#c9573f";
+      });
+    } else {
+      // show lights round the way in
+      const lit = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+      bulbs.push(
+        many(g, ball, lit, 26, (d, k) => {
+          const p = ring((k / 26) * 6.283, 1.2);
+          d.position.set(p.x, p.y, p.z + 0.2);
+          d.scale.setScalar(0.13);
+          return "#ffe9a8";
+        }),
+      );
+      many(g, cyl, "#6b4a2f", 26, (d, k) => {
+        const p = ring((k / 26) * 6.283, 1.2);
+        d.position.set(p.x, p.y, p.z + 0.06);
+        d.rotation.x = Math.PI / 2;
+        d.scale.set(0.12, 0.14, 0.12);
+      });
+    }
+  }
   const screen = (f: (g: CanvasRenderingContext2D) => void) =>
     new THREE.MeshBasicMaterial({ map: paint(256, 192, f) });
   for (let i = 5; i <= 9; i++) {
@@ -1086,7 +1295,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       const a = (k / 40) * 6.283;
       pts.push(V(Math.cos(a) * HW * 1.03, Math.sin(a) * HH * 1.03, z(Math.cos(a) * HW) + 0.12));
     }
-    put(g, tube(pts, 0.36, 0.36, 60, 9, 0.16), barkPlain);
+    put(g, tube(pts, 0.4, 0.4, 90, 12, 0.07), rimMat);
     const wall = new THREE.MeshBasicMaterial({
       side: THREE.BackSide,
       map: paint(128, 256, (c) => {
@@ -1104,21 +1313,51 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     put(g, cyl, "#3a2a20", 0, 2.1, -1.2, 0.03, 0.7, 0.03);
     put(g, ball, M("#fff0b8", 0.9), 0, 1.65, -1.2, 0.2);
     const toy = new THREE.Group();
-    toy.position.set(0, -1.58, -1.45);
+    toy.position.set(0, -1.58, -1.5);
+    toy.scale.setScalar(1.14);
+    {
+      // the same furniture in every room, in that room's colours: a shelf of books and a plant
+      const q = i - 5;
+      put(g, box, G("#8a6040"), -0.95, 0.55, -3.4, 1.7, 0.1, 0.6);
+      many(g, box, M("#ffffff", 0.2), 7, (d, k) => {
+        const tall = 0.42 + ((k * 7 + q * 3) % 4) * 0.07;
+        d.position.set(-1.6 + k * 0.19, 0.6 + tall / 2, -3.4);
+        d.rotation.z = k === 6 ? -0.22 : 0;
+        d.scale.set(0.15, tall, 0.4);
+        return ["#a3472a", "#fff6e2", "#355a75", "#8db255", "#e2a83f"][(k + q) % 5];
+      });
+      put(g, cyl, G("#d9654c"), 1.25, 0.72, -3.4, 0.2, 0.34, 0.2);
+      put(g, box, G("#8a6040"), 1.25, 0.5, -3.4, 0.8, 0.1, 0.5);
+      many(g, leafGeo, leafMat, 7, (d, k) => {
+        d.position.set(1.25, 0.86, -3.4);
+        d.rotation.set(0.5, k * 0.9, (k - 3) * 0.28);
+        d.scale.setScalar(0.55);
+        return ["#8db255", "#6f9a43"][k % 2];
+      });
+    }
     g.add(toy);
-    const hinge = new THREE.Group();
-    hinge.position.set(-HW - 0.12, 0, z(HW) + 0.3);
+    dress(g, i, z);
+    const hinge = new THREE.Group(),
+      hs = sides[i - 5];
+    hinge.position.set(hs * (HW + 0.12), 0, z(HW) + 0.3);
     g.add(hinge);
-    const dg = new THREE.CylinderGeometry(1, 1, 0.22, 36);
+    const dg = new THREE.CylinderGeometry(1, 1, 0.22, 48);
     dg.rotateX(Math.PI / 2);
-    put(hinge, dg, barkPlain, HW, 0, 0, HW, HH, 1);
-    for (const yy of [-1.1, 1.1]) put(hinge, box, "#3a2a20", HW * 0.62, yy, 0.13, 1.6, 0.16, 0.08);
-    put(hinge, ball, "#e2a83f", HW * 1.72, 0, 0.22, 0.17);
-    put(hinge, new THREE.TorusGeometry(0.3, 0.06, 8, 20), "#e2a83f", HW, 0.2, 0.2);
+    const planks = new THREE.MeshLambertMaterial({ map: plankTex(paints[i - 5]) });
+    const leaf = new THREE.Mesh(dg, [barkPlain, planks, planks]);
+    leaf.position.x = -hs * HW;
+    leaf.scale.set(HW, HH, 1);
+    leaf.castShadow = leaf.receiveShadow = true;
+    hinge.add(leaf);
+    for (const yy of [-1.1, 1.1])
+      for (const zz of [0.13, -0.13]) put(hinge, box, "#3a2a20", -hs * HW * 0.7, yy, zz, 2.2, 0.17, 0.06);
+    for (const zz of [0.22, -0.2]) put(hinge, ball, "#e2a83f", -hs * HW * 1.72, 0, zz, 0.17);
+    put(hinge, new THREE.TorusGeometry(0.3, 0.06, 8, 20), "#e2a83f", -hs * HW, 0.2, 0.2);
+    put(hinge, ball, "#e2a83f", -hs * HW, 0.52, 0.16, 0.12);
     const d = {
       s: spring(
         (x) => {
-          hinge.rotation.y = -x * 2.05;
+          hinge.rotation.y = hs * x * 2.05;
         },
         0,
         42,
@@ -1261,45 +1500,74 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         y = Math.floor(i / 4) * 227;
       g.save();
       g.translate(x + 256, y + 113);
-      g.fillStyle = LC[k];
+      // half the height of the leaf at t, from stalk to tip: willow, beech, linden, oak, maple
+      const half = (t: number) => {
+        const b = Math.sin(Math.PI * t);
+        if (k === 0) return 98 * Math.pow(b, 0.72);
+        if (k === 1) return 94 * Math.pow(b, 0.6) + ((t * 17) % 1) * 11 * b;
+        if (k === 2) return 106 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.6)), 0.66);
+        if (k === 3) return Math.pow(b, 0.5) * (92 + 13 * Math.cos(t * 31.4));
+        return Math.pow(b, 0.55) * (84 + 24 * Math.abs(Math.sin(t * 12.6)));
+      };
+      const edge = () => {
+        g.beginPath();
+        for (let q = 0; q <= 90; q++) g.lineTo(-216 + (q / 90) * 462, -half(q / 90));
+        for (let q = 90; q >= 0; q--) g.lineTo(-216 + (q / 90) * 462, half(q / 90));
+        g.closePath();
+      };
+      const shade = g.createLinearGradient(0, -104, 0, 104);
+      shade.addColorStop(0, "#fff3c4");
+      shade.addColorStop(0.42, LC[k]);
+      shade.addColorStop(1, LC[k]);
+      g.strokeStyle = "#6b4a2f";
+      g.lineCap = "round";
+      g.lineWidth = 11;
       g.beginPath();
-      const e = [0.1, 0.35, 0.6, 0.2, 0.5][k];
-      g.moveTo(-246, 0);
-      g.bezierCurveTo(-246 + 200 * e, -100, 60, -138, 246, -6);
-      g.bezierCurveTo(70, 132, -190 + 60 * e, 110, -246, 0);
+      g.moveTo(-250, 14);
+      g.quadraticCurveTo(-232, 2, -205, 0);
+      g.stroke();
+      g.fillStyle = shade;
+      edge();
       g.fill();
-      g.strokeStyle = "rgba(60,35,15,.28)";
+      g.save();
+      edge();
+      g.clip();
+      g.strokeStyle = "rgba(60,35,15,.4)";
+      g.lineWidth = 9;
+      edge();
+      g.stroke();
+      g.strokeStyle = "rgba(60,35,15,.24)";
       g.lineWidth = 4;
       g.beginPath();
-      g.moveTo(-246, 0);
-      g.lineTo(230, -4);
-      g.stroke();
-      for (let q = -3; q < 4; q++)
+      g.moveTo(-216, 0);
+      g.lineTo(236, 0);
+      for (let q = -3; q < 5; q++)
         for (const s of [-1, 1]) {
-          g.beginPath();
-          g.moveTo(q * 55, 0);
-          g.lineTo(q * 55 + 45, s * (62 - Math.abs(q) * 11));
-          g.stroke();
+          g.moveTo(q * 50 - 20, 0);
+          g.lineTo(q * 50 + 34, s * 96);
         }
-      g.fillStyle = "#2c1a0c";
-      const wd = t.length > 16 ? 40 : t.length > 11 ? 52 : 66;
-      g.font = `bold ${wd}px ${karla}`;
+      g.stroke();
+      g.restore();
+      // as large as the leaf allows, in one line or two
+      const w = t.split(" "),
+        cut = Math.ceil(w.length / 2),
+        lines = t.length > 13 ? [w.slice(0, cut).join(" "), w.slice(cut).join(" ")] : [t],
+        most = lines.length > 1 ? 66 : 92;
+      g.font = `bold 100px ${karla}`;
+      const wide = Math.max(...lines.map((l) => g.measureText(l).width)) / 100,
+        px = Math.min(most, (lines.length > 1 ? 330 : 372) / wide);
+      g.font = `bold ${px}px ${karla}`;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.lineWidth = 12;
-      g.strokeStyle = LC[k];
       g.lineJoin = "round";
-      if (t.length > 16) {
-        const w = t.split(" "),
-          c = Math.ceil(w.length / 2);
-        [w.slice(0, c).join(" "), w.slice(c).join(" ")].forEach((l, j) => {
-          g.strokeText(l, 0, -22 + j * 44);
-          g.fillText(l, 0, -22 + j * 44);
-        });
-      } else {
-        g.strokeText(t, 0, 2);
-        g.fillText(t, 0, 2);
-      }
+      g.lineWidth = 13;
+      g.strokeStyle = LC[k];
+      g.fillStyle = "#2c1a0c";
+      lines.forEach((l, j) => {
+        const ly = 5 + (j - (lines.length - 1) / 2) * px * 0.98;
+        g.strokeText(l, 10, ly);
+        g.fillText(l, 10, ly);
+      });
       g.restore();
     });
   });
@@ -1320,9 +1588,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       barkPlain,
     );
   }
+  // rows of five and four that interlock like shingles, and part around the owl at the foot
+  const wideRow = [-3.4, -1.7, 0, 1.7, 3.4],
+    gapRow = [-2.55, -0.85, 0.85, 2.55],
+    spots = [wideRow, gapRow, wideRow, gapRow, wideRow, gapRow, [-3.4, -1.7, 1.85, 3.5], [-2.7, 2.0, 3.6]].flatMap(
+      (row, q) => row.map((x) => [x, 3.75 - q * 0.77 - x * x * 0.032]),
+    );
   names.forEach((_, i) => {
-    const r = Math.floor(i / 5),
-      c = (i % 5) + (r === 6 && i % 5 > 1 ? 1 : 0),
+    const [sx, sy] = spots[i],
       g = new THREE.PlaneGeometry(1.9, 0.86, 6, 1),
       uv = g.attributes.uv as THREE.BufferAttribute,
       x0 = (i % 4) / 4,
@@ -1336,12 +1609,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       stops[10],
       g,
       tagMat,
-      -3.75 + c * 1.76 + (r % 2 ? 0.2 : -0.15),
-      3.6 - r * 0.92 + Math.sin(i * 2.1) * 0.12,
-      2.5 + Math.sin(i * 1.7) * 0.35,
+      sx,
+      sy + Math.sin(i * 2.1) * 0.05,
+      2.5 + Math.sin(i * 1.7) * 0.3,
     );
     m.scale.setScalar(0.9);
-    m.rotation.set(0.05, Math.sin(i) * 0.2, Math.sin(i * 2.7) * 0.16);
+    m.rotation.set(0.05, Math.sin(i) * 0.18, -sx * 0.035 + Math.sin(i * 2.7) * 0.07);
     const q = { m, r: m.rotation.z, v: 0 };
     tags.push(q);
     hits.push({
@@ -1411,7 +1684,16 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
 
   /* crown: clouds, nest, letter */
   {
-    const cl = new THREE.InstancedMesh(ball, M("#fbeee6", 0.24), 170);
+    // lit from above by the shader itself: scene lights turned their undersides brown
+    const cloudMat = new THREE.ShaderMaterial({
+      uniforms: { low: skyU.low },
+      vertexShader:
+        "varying float up,far;void main(){vec3 n=normalize(mat3(instanceMatrix)*(normal/vec3(1.,.4,1.)));up=n.y;vec4 v=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);far=-v.z;gl_Position=projectionMatrix*v;}",
+      fragmentShader: `varying float up,far;uniform vec3 low;void main(){vec3 c=mix(vec3(.82,.5,.42),vec3(1.,.95,.88),smoothstep(-.5,.75,up));c=mix(c,low,clamp((far-34.)/120.,0.,.72));gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+      }`,
+    });
+    const cl = new THREE.InstancedMesh(ball, cloudMat, 170);
     for (let i = 0; i < 170; i++) {
       let a = R() * 6.28;
       const d = 15 + R() * 58,
@@ -1462,11 +1744,27 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     ].forEach(([x, z]) => put(g, ball, "#8fc4d6", x, -1.1, z, 0.5, 0.64, 0.5));
   }
   const env = new THREE.Group();
-  env.position.set(0, -0.3, 0.5);
+  env.position.set(0, 0.05, 0.5);
+  env.scale.setScalar(1.18);
   env.rotation.set(-0.12, 0, 0.05);
   stops[11].add(env);
   hits.push({ o: env, stop: 11, act: () => poke(11) });
-  put(env, box, "#fff6e2", 0, 0, 0, 3.3, 2.1, 0.05);
+  const airmail = paint(660, 420, (g) => {
+    g.fillStyle = "#fff6e2";
+    g.fillRect(0, 0, 660, 420);
+    for (let k = -30; k < 60; k++) {
+      g.fillStyle = k % 2 ? "#c9573f" : "#6f9a43";
+      g.beginPath();
+      g.moveTo(k * 34, 420);
+      g.lineTo(k * 34 + 24, 420);
+      g.lineTo(k * 34 + 24 + 420, 0);
+      g.lineTo(k * 34 + 420, 0);
+      g.fill();
+    }
+    g.fillStyle = "#fbe8c6";
+    g.fillRect(20, 20, 620, 380);
+  });
+  put(env, box, new THREE.MeshLambertMaterial({ map: airmail }), 0, 0, 0, 3.3, 2.1, 0.05);
   {
     const s = new THREE.Shape();
     s.moveTo(-1.65, -1.05);
@@ -1474,7 +1772,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     s.lineTo(1.65, 1.0);
     s.lineTo(0, -0.15);
     s.lineTo(-1.65, 1.0);
-    put(env, new THREE.ShapeGeometry(s), "#f6e3bf", 0, 0, 0.17);
+    const front = new THREE.ShapeGeometry(s),
+      uv = front.attributes.uv as THREE.BufferAttribute;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / 3.3 + 0.5, uv.getY(k) / 2.1 + 0.5);
+    put(env, front, new THREE.MeshLambertMaterial({ map: airmail, color: "#fff6e6" }), 0, 0, 0.17);
   }
   const flapH = new THREE.Group();
   flapH.position.set(0, 1.04, 0.05);
@@ -1499,15 +1800,18 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       new THREE.PlaneGeometry(2.9, 1.9),
       new THREE.MeshLambertMaterial({
         map: paint(768, 512, (g) => {
-          g.fillStyle = "#ffffff";
+          g.fillStyle = "#fffdf6";
           g.fillRect(0, 0, 768, 512);
-          g.fillStyle = "#6b4a2f";
+          g.strokeStyle = "#8db255";
+          g.lineWidth = 5;
+          g.strokeRect(22, 22, 724, 468);
+          g.fillStyle = "#3a2716";
           g.textAlign = "center";
-          g.font = `64px ${goudy}`;
-          g.fillText(PERSON.shortName, 384, 130);
+          g.font = `86px ${goudy}`;
+          g.fillText(PERSON.shortName, 384, 142, 680);
           g.fillStyle = "#a3472a";
-          g.font = `bold 58px ${karla}`;
-          g.fillText(PERSON.email, 384, 235);
+          g.font = `bold 72px ${karla}`;
+          g.fillText(PERSON.email, 384, 252, 680);
         }),
       }),
       0,
@@ -1584,6 +1888,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     }
   };
 
+  const timers = new Set<number>(),
+    later = (f: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        f();
+      }, ms);
+      timers.add(id);
+    };
   let cur = 0,
     shakeK = 0;
   function shake() {
@@ -1606,7 +1918,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     a.n = 0;
     a.y = Y[cur] - 2.6;
     if (acN === 10) {
-      setTimeout(() => {
+      later(() => {
         sapStop = cur;
         place();
         sapS.to = 1;
@@ -1626,7 +1938,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   function poke(i: number) {
     if (i === 0)
       beetles.forEach((b, k) =>
-        setTimeout(() => {
+        later(() => {
           b.hop = 1;
           b.run = 1;
           snd.tone(520 + k * 90, { dur: 0.1, type: "square", gain: 0.04 });
@@ -1644,7 +1956,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       const d = doors[i - 5];
       d.shut = d.shut > 0 ? 0 : 1.1;
       knock(170);
-      setTimeout(() => knock(150), 170);
+      later(() => knock(150), 170);
       d.j = 1;
     } else if (i === 10) wake();
     else {
@@ -1666,7 +1978,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       hit: THREE.Intersection;
       last: number;
     } | null = null,
-    hover: { x: number; y: number } | null = null;
+    hover: { x: number; y: number } | null = null,
+    looked = 0;
   const pick = (x: number, y: number) => {
     const r = canvas.getBoundingClientRect();
     m2.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
@@ -1685,6 +1998,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     return [r.left + ((w.x + 1) / 2) * r.width, r.top + ((1 - w.y) / 2) * r.height];
   };
   const down = (e: PointerEvent) => {
+    if (drag || !e.isPrimary || e.button) return; // one finger or the left button, and one thing at a time
     const p = pick(e.clientX, e.clientY);
     if (!p) return;
     const [cx, cy] = centre();
@@ -1701,7 +2015,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     if (p.h.drag) canvas.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
-    hover = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === "mouse") hover = { x: e.clientX, y: e.clientY };
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag,
       dx = e.clientX - d.x;
@@ -1725,6 +2039,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     drag = null;
+    if (canvas.style.cursor === "grabbing") canvas.style.cursor = "";
     if (e.type === "pointerup" && d.moved < 8) d.h.act(d.hit);
   };
   const leave = () => {
@@ -1753,11 +2068,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     W = w;
     H = h;
     portrait = w / h < 0.85;
+    // hanging things move closer together on a narrow screen
+    for (const p of pends) p.o.position.x = p.x * (portrait ? 0.87 : 1);
     for (const q of tags) {
       const b = (q.m.userData.at ??= q.m.position.clone()) as THREE.Vector3;
-      if (portrait) q.m.position.set(b.x * 0.85, b.y * 0.85 - 0.5, b.z);
-      else q.m.position.copy(b);
-      q.m.scale.setScalar(portrait ? 0.78 : 0.9);
+      if (portrait) q.m.position.set(b.x * 0.9, b.y * 0.9 - 0.45, b.z);
+      else q.m.position.set(b.x - 0.3, b.y, b.z);
+      q.m.scale.setScalar(portrait ? 0.82 : 0.9);
     }
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
@@ -1783,7 +2100,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     look = new THREE.Vector3(),
     v3 = new THREE.Vector3(),
     par = { x: 0, y: 0 };
+  const shedColours = LEAF.map(([, p]) => p.map(C)),
+    lampOn = C("#fff0b0"),
+    lampOff = C("#c98a35");
   let lastPage = "",
+    greeted = false,
     alive = true;
 
   const frame = (raw: number, dt: number, t: number) => {
@@ -1812,11 +2133,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         dist +
         mid * 5 +
         (s < 1 ? (1 - s) * 2.6 : 0) -
-        (portrait ? 0 : 2.6 * smooth(span(s, 4, 5)) * (1 - smooth(span(s, 9, 10)))),
+        (portrait ? at(NEARER, s) * 0.5 : at(NEARER, s) + 1.7 * smooth(span(s, 4, 5)) * (1 - smooth(span(s, 9, 10)))),
       lift = s < 1 ? 0.3 : lerp(0.9, 2.4, span(s, 10, 11)),
-      ca = a + par.x * 0.12 + Math.sin(tt * 0.25) * 0.012;
-    const lx = portrait ? 0 : 0;
-    look.set(Math.sin(a) * r + lx, y, Math.cos(a) * r);
+      ca = a + at(YAW, s) + par.x * 0.12 + Math.sin(tt * 0.25) * 0.012;
+    look.set(Math.sin(a) * r, y + (portrait ? at(TIP, s) : 0), Math.cos(a) * r);
+    skyU.sunK.value = smooth(span(s, 10.15, 10.9));
     cam.position.set(Math.sin(ca) * rd, y + lift - par.y * 1.1 + mid * 1.4, Math.cos(ca) * rd);
     cam.lookAt(look);
     sky.position.copy(cam.position);
@@ -1887,9 +2208,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       const w = Math.sin(tt * 0.35 + i * 1.7) * 0.7 + Math.sin((1 - b.run) * 6.28 + i) * b.run;
       b.g.position.x = b.x + w;
       b.g.position.y = -4.75 + Math.sin(b.hop * 3.14) * 0.9;
-      b.g.rotation.z = Math.sin(t * 14 + i) * 0.03 + b.hop * 0.5 * (i % 2 ? 1 : -1);
-      b.s.rotation.x = Math.sin(t * 9 + i) * 0.05;
+      b.g.rotation.z = Math.sin(tt * 14 + i) * 0.03 + b.hop * 0.5 * (i % 2 ? 1 : -1);
+      b.s.rotation.x = Math.sin(tt * 9 + i) * 0.05;
     });
+    duck = Math.max(0, duck - dt * 0.4);
+    const peek = (o.reduced ? 1 : smooth(1 + Math.sin(tt * 0.5) * 1.1)) * (1 - smooth(duck * 3));
+    worm.scale.setScalar(0.3 + 0.7 * peek);
+    worm.rotation.z = Math.sin(tt * 1.7) * 0.1 * peek;
     glyphs.forEach((g, i) => {
       g.rotation.z = Math.sin(tt * 0.7 + i) * 0.012;
     });
@@ -1936,15 +2261,23 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       }
     }
     owl.scale.y = 1 + Math.sin(tt * 1.5) * 0.015;
-    if (s < 10.4) letter.to = 0;
-    else if (s > 10.85 && s < 10.97 && !o.reduced) letter.to = 1;
+    // the letter opens once on arrival, after that it is the visitor's to fold
+    if (s < 10.4) {
+      letter.to = 0;
+      greeted = false;
+    } else if (s > 10.85 && !greeted) {
+      letter.to = 1;
+      greeted = true;
+    }
     const ci = clamp(span(y, 0, 105) * 4, 0, 3.999),
       c0 = Math.floor(ci);
     tmpC.copy(driftC[c0]).lerp(driftC[c0 + 1], ci - c0);
     dr.forEach((d, i) => {
       if (d.amb) {
-        d.p.y -= dt * (0.6 + d.s * 0.6);
-        d.p.x += Math.sin(tt + i) * dt * 0.4;
+        if (!o.reduced) {
+          d.p.y -= dt * (0.6 + d.s * 0.6);
+          d.p.x += Math.sin(tt + i) * dt * 0.4;
+        }
         v3.copy(d.p).sub(cam.position);
         if (v3.lengthSq() > 30 * 30 || Math.abs(d.p.y - y) > 11) {
           const an = a + (Math.random() - 0.5) * 1.6,
@@ -1958,7 +2291,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         d.p.x += Math.sin(t * 3 + i) * dt * 1.2;
       }
       D.position.copy(d.p);
-      d.r += dt * (1 + d.s);
+      if (!o.reduced || !d.amb) d.r += dt * (1 + d.s);
       D.rotation.set(d.r, d.r * 0.7, i);
       D.scale.setScalar(
         d.p.distanceToSquared(cam.position) < 70
@@ -1976,16 +2309,17 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       drift.setMatrixAt(i, D.matrix);
       if (d.amb) drift.setColorAt(i, tmpC);
     });
-    for (let i = 90; i < 230; i++) {
-      const p =
-        LEAF[
-          Math.min(
-            LEAF.length - 1,
-            Math.max(0, LEAF.findIndex(([h]) => h > y) < 0 ? 5 : LEAF.findIndex(([h]) => h > y) - 1),
-          )
-        ][1];
-      drift.setColorAt(i, v3c.set(p[i % p.length]));
-    }
+    let season = LEAF.length - 1;
+    while (season > 0 && LEAF[season][0] > y) season--;
+    const shedC = shedColours[season];
+    for (let i = 90; i < 230; i++) drift.setColorAt(i, shedC[i % shedC.length]);
+    for (const b of bulbs)
+      if (stops[8].visible) {
+        // the lights run round the hollow two in three at a time; with reduced motion they simply stay on
+        const step = o.reduced ? 0 : Math.floor(t * 5);
+        for (let i = 0; i < b.count; i++) b.setColorAt(i, o.reduced || (i + step) % 3 ? lampOn : lampOff);
+        if (b.instanceColor) b.instanceColor.needsUpdate = true;
+      }
     drift.instanceMatrix.needsUpdate = true;
     if (drift.instanceColor) drift.instanceColor.needsUpdate = true;
     for (const x of ac)
@@ -2006,25 +2340,70 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         }
       }
     sh.rotation.z = Math.sin(tt * 2.1) * 0.09;
-    if (hover && !drag)
-      canvas.style.cursor =
-        Math.floor(t * 12) % 2 ? canvas.style.cursor : pick(hover.x, hover.y) ? "pointer" : "";
-    else if (drag) canvas.style.cursor = "grabbing";
+    // looking for something under the pointer costs a ray through the scene: five times a second is plenty
+    if (drag) canvas.style.cursor = "grabbing";
+    else if (hover && t - looked > 0.2) {
+      looked = t;
+      const under = pick(hover.x, hover.y);
+      canvas.style.cursor = under ? (under.h.drag ? "grab" : "pointer") : "";
+    }
     renderer.render(scene, cam);
   };
-  const v3c = new THREE.Color();
   stops.forEach((g) => {
     g.visible = true;
   });
   size(true);
   await warmUp(renderer, scene, cam);
+  /** A pixel where the k-th thing to touch at this stop can really be touched, or null. */
+  const find = (k: number) => {
+    const h = hits.filter((q) => q.stop === cur)[k];
+    if (!h) return null;
+    const b = new THREE.Box3().setFromObject(h.o),
+      r = canvas.getBoundingClientRect(),
+      v = new THREE.Vector3();
+    for (let n = 0; n < 60; n++) {
+      const j = (q: number) => 0.5 + (n ? (((n * q) % 1) - 0.5) * 0.9 : 0);
+      v.set(
+        lerp(b.min.x, b.max.x, j(0.618)),
+        lerp(b.min.y, b.max.y, j(0.755)),
+        lerp(b.min.z, b.max.z, j(0.57)),
+      ).project(cam);
+      const x = r.left + ((v.x + 1) / 2) * r.width,
+        y = r.top + ((1 - v.y) / 2) * r.height;
+      if (x < 4 || y < 4 || x > innerWidth - 4 || y > innerHeight - 4) continue;
+      if (document.elementFromPoint(x, y) === canvas && pick(x, y)?.h === h) return [x, y];
+    }
+    return null;
+  };
+  /** How far the moving parts are from rest. */
+  const probe = () => ({
+    stop: cur,
+    spin,
+    worm: worm.scale.x,
+    beetles: beetles.map((b) => b.hop),
+    houses: spr.slice(0, 3).map((q) => q.to),
+    pends: pends.filter((p) => p.stop === cur).map((p) => p.a),
+    flap,
+    lamps: lamps.map((q) => q.to),
+    doors: doors.map((d) => d.s.x),
+    toys: doors.map((d) => d.j),
+    tags: tags.map((q) => q.m.rotation.z - q.r),
+    owl: lid.x,
+    letter: letter.x,
+    falling: dr.filter((d) => !d.amb && d.l > 0).length,
+    acorns: acN,
+    sapling: sapS.x,
+  });
   return {
     frame,
+    find,
+    probe,
     poke,
     shake,
     acorn,
     dispose() {
       alive = false;
+      timers.forEach((id) => clearTimeout(id));
       removeEventListener("resize", onSize);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);

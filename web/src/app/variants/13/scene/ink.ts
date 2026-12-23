@@ -45,11 +45,17 @@ export function createInk() {
     if (m) return m;
     m = keep(
       new THREE.ShaderMaterial({
-        uniforms: { ...shared, uC: { value: raw(hex) }, uWave: { value: wave } },
+        uniforms: {
+          ...shared,
+          uC: { value: raw(hex) },
+          uWave: { value: wave },
+          // faces get lighter dots, or they read as stubble
+          uDark: { value: hex === C.skin ? 0.45 : 1 },
+        },
         vertexShader: `${WAVE} varying vec3 vN; varying vec3 vP; void main(){ vec4 mv = modelViewMatrix * vec4(wave(position),1.); vP = mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `uniform vec3 uC; uniform float uDot; varying vec3 vN; varying vec3 vP; ${DOTS}
-        void main(){ vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 L = normalize(vec3(-.55,.72,.55)); float l = dot(n,L);
-          vec3 shade = uC * mix(vec3(.45,.4,.62), vec3(.62), .25); float r = clamp((.52 - l) * .95, 0., .78);
+        fragmentShader: `uniform vec3 uC; uniform float uDot; uniform float uDark; varying vec3 vN; varying vec3 vP; ${DOTS}
+        void main(){ ${wave ? "vec3 n = normalize(cross(dFdx(vP), dFdy(vP)));" : "vec3 n = normalize(vN);"} if(!gl_FrontFacing) n = -n; vec3 L = normalize(vec3(-.55,.72,.55)); float l = dot(n,L);
+          vec3 shade = uC * mix(vec3(.45,.4,.62), vec3(.62), .25); float r = clamp((.52 - l) * .95, 0., .78) * uDark;
           float d = dots(gl_FragCoord.xy, uDot); vec3 c = mix(uC, shade, 1. - smoothstep(r - .07, r + .07, d));
           float g = dot(n, normalize(L + normalize(-vP))); c = mix(c, vec3(1.,.995,.96), smoothstep(.975,.982,g) * .92);
           gl_FragColor = vec4(c,1.); }`,
@@ -67,7 +73,7 @@ export function createInk() {
       new THREE.ShaderMaterial({
         uniforms: { ...shared, uW: { value: w }, uWave: { value: wave } },
         side: THREE.BackSide,
-        vertexShader: `${WAVE} uniform float uW; uniform float uAspect; void main(){ vec4 c = projectionMatrix * modelViewMatrix * vec4(wave(position),1.); vec3 n = normalMatrix * normal; vec2 e = normalize(n.xy + 1e-5); c.xy += e * vec2(1./uAspect,1.) * uW * min(c.w,11.) * .0062; gl_Position = c; }`,
+        vertexShader: `${WAVE} uniform float uW; uniform float uAspect; void main(){ vec4 c = projectionMatrix * modelViewMatrix * vec4(wave(position),1.); vec3 n = normalMatrix * normal; vec2 e = normalize(n.xy + 1e-5); c.xy += e * vec2(1./uAspect,1.) * uW * min(c.w,11.) * .0062; if (uWave > 0.) c.z += .003 * c.w; gl_Position = c; }`,
         fragmentShader: `void main(){ gl_FragColor = vec4(.067,.067,.067,1.); }`,
       }),
     );
@@ -95,7 +101,7 @@ export function createInk() {
     tor: keep(new THREE.TorusGeometry(0.5, 0.13, 10, 30)),
     cap: keep(new THREE.CapsuleGeometry(0.5, 1, 6, 16)),
     chest: keep(new THREE.CylinderGeometry(0.62, 0.36, 1, 20)),
-    cloth: keep(new THREE.BoxGeometry(1, 1, 0.03, 8, 12, 1)),
+    cloth: keep(new THREE.BoxGeometry(1, 1, 0.03, 10, 20, 1)),
     plane: keep(new THREE.PlaneGeometry(1, 1)),
     star: keep(starGeo(5, 0.5, 0.23, 0.16)),
     bolt: keep(

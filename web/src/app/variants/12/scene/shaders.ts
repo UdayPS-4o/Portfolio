@@ -2,11 +2,13 @@ export const RISE = /* glsl */ `
 uniform sampler2D uLand, uPush; uniform float uRise; uniform vec4 uBump;
 const vec2 HALF = vec2(80., 53.);
 float rise(vec2 p){ vec2 d = p - uBump.xy; return uRise + (1. - uRise) * uBump.z * exp(-dot(d, d) / uBump.w); }
+/** Two corners of the paper lift off the table while the sheet still lies flat. */
+float curl(vec2 p){ float a = max(0., p.x / HALF.x + p.y / HALF.y - 1.52), b = max(0., -p.x / HALF.x - p.y / HALF.y - 1.6); return (a * a * 46. + b * b * 40.) * (1. - uRise); }
 float raw(vec2 p){ vec2 u = p / HALF * .5 + .5; return texture2D(uLand, u).r + texture2D(uPush, u).r; }
 float land(vec2 p){ return max(raw(p), 0.) * rise(p); }`;
 export const LAND_V = /* glsl */ `${RISE}
 varying vec3 vP; varying float vFog;
-void main(){ vec3 p = vec3(position.x, 0., position.z); p.y = land(p.xz); vP = p; vec4 mv = modelViewMatrix * vec4(p, 1.); vFog = -mv.z; gl_Position = projectionMatrix * mv; }`;
+void main(){ vec3 p = vec3(position.x, 0., position.z); p.y = land(p.xz); vP = p; p.y += curl(p.xz); vec4 mv = modelViewMatrix * vec4(p, 1.); vFog = -mv.z; gl_Position = projectionMatrix * mv; }`;
 export const LAND_F = /* glsl */ `${RISE}
 uniform sampler2D uInk; uniform vec3 uSun, uHaze; uniform float uTime, uFar; uniform vec4 uBrush;
 varying vec3 vP; varying float vFog;
@@ -37,7 +39,7 @@ void main(){
   vec3 hv = normalize(cameraPosition - vP + uSun * 60.); wc += pow(max(hv.y, 0.), 60.) * .1;
   col = mix(col, wc, water); lit = mix(lit, mix(vec3(.62, .7, .8), vec3(1.), sh), water);
   vec4 ov = texture2D(uInk, vec2(uv.x, 1. - uv.y)); col = mix(col, ov.rgb / max(ov.a, .001), ov.a);
-  col *= lit;
+  col *= lit * (1. - min(curl(p) * .035, .3));
   float ring = abs(length(p - uBrush.xy) - uBrush.z); col = mix(col, lin(195., 42., 24.), (1. - smoothstep(.04, .04 + fwidth(ring) * 1.5, ring)) * uBrush.w);
   col = mix(col, uHaze, smoothstep(uFar * .45, uFar * 1.9, vFog) * .82);
   gl_FragColor = vec4(col, 1.);
@@ -49,7 +51,8 @@ export const SKY_F = `uniform vec3 uSun; varying vec3 vD; void main(){ vec3 d = 
  float s = max(dot(normalize(vec3(d.x, d.y, d.z)), normalize(vec3(uSun.x, .22, uSun.z))), 0.); c += vec3(1., .7, .35) * (pow(s, 12.) * .22 + pow(s, 700.) * 1.4); gl_FragColor = vec4(c, 1.);
  #include <colorspace_fragment>
 }`;
-export const FALL_V = `attribute float aI; uniform float uTime, uHold; varying float vY, vI; void main(){ vY = position.y; vI = aI; float t = position.y; vec3 p = vec3(aI * 8.4 - 4.2 + position.x + sin(aI * 91.) * .06, 9.5 - t * t * 9.6, .2 + t * (1.9 + sin(aI * 57.) * .35)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
-export const FALL_F = `uniform float uTime, uHold; varying float vY, vI; void main(){ float gate = clamp(uHold * 1.8 - vI * .8, 0., 1.); if (vY < gate - .001) discard; float s = sin(vY * 26. - uTime * 9. + vI * 340.); vec3 c = mix(vec3(.3,.55,.7), vec3(.97,1.,1.), smoothstep(-.7, .6, s)); gl_FragColor = vec4(c, .95);
+/* The falls: fifty separate strands. Each has its own speed, width and place in the pattern, so no strand mirrors the next. */
+export const FALL_V = `attribute float aI; uniform float uTime, uHold; varying float vY, vI, vX, vR; void main(){ vY = position.y; vI = aI; vX = position.x * 20.; vR = fract(sin(aI * 91.7) * 4375.85); float t = position.y; float wide = .85 + vR * .75 + t * .5; vec3 p = vec3((aI * 8.4 - 4.2) * (1. + t * .07) + position.x * wide + sin(aI * 91.) * .04 + sin(t * 9. - uTime * 3. + vR * 40.) * .03 * t, 9.5 - t * t * (9.4 + vR * .5), .2 + t * (1.75 + vR * .7)); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
+export const FALL_F = `uniform float uTime, uHold; varying float vY, vI, vX, vR; void main(){ float gate = clamp(uHold * 1.8 - vI * .8, 0., 1.); if (vY < gate - .001) discard; float q = vY * (1.15 - vY * .4), u = uTime * (.55 + vR * .35); float s = sin((q * 3.1 - u) * 6.283 + vR * 31.) * .55 + sin((q * 7.3 - u * 1.7) * 6.283 + vR * 77.) * .45; vec3 c = mix(vec3(.2,.44,.6), vec3(.62,.82,.9), smoothstep(-.9, .1, s)); c = mix(c, vec3(1.), smoothstep(.1, .75, s + vY * .55)); c *= 1. - .28 * vX * vX * (1. - vY * .6); gl_FragColor = vec4(c, 1. - smoothstep(.93, 1., vY) * .8);
  #include <colorspace_fragment>
 }`;

@@ -13,6 +13,7 @@ export type Room = {
   tick?: (t: number, dt: number, hit: number) => void;
   ko?: THREE.Object3D;
   eyes?: THREE.Object3D;
+  ring?: THREE.Object3D;
   pouches?: { lid: THREE.Object3D; toy: THREE.Object3D; up: number; v: number }[];
 };
 type Build = (k: Ink, room: Room, font: string) => void;
@@ -33,6 +34,21 @@ const text = (k: Ink, font: string, s: string, w = 256, h = 128, fg: string = C.
     c.fillText(s, w / 2, h * 0.54);
   });
 
+const grin = (k: Ink) =>
+  k.picture(176, 96, (c) => {
+    c.lineWidth = 11;
+    c.lineCap = c.lineJoin = "round";
+    c.strokeStyle = C.ink;
+    c.fillStyle = C.white;
+    c.beginPath();
+    c.moveTo(18, 22);
+    c.quadraticCurveTo(90, 46, 158, 14);
+    c.quadraticCurveTo(140, 84, 84, 82);
+    c.quadraticCurveTo(38, 78, 18, 22);
+    c.fill();
+    c.stroke();
+  });
+
 /** Our hero. Faces +z, feet at y = 0, 3.6 tall. */
 function hero(
   k: Ink,
@@ -40,7 +56,7 @@ function hero(
   font: string,
   p: V3,
   sc: number,
-  pose: "fly" | "stand" | "bump" | "point",
+  pose: "fly" | "stand" | "bump" | "point" | "wave",
 ) {
   const g = k.group(parent, p, sc),
     body = k.group(g, [0, 1.35, 0]);
@@ -83,8 +99,10 @@ function hero(
           ? arm(1, 1.75, -0.2, -0.2)
           : pose === "point"
             ? arm(1, 1.9, -0.3, 0)
+            : pose === "wave"
+              ? arm(1, 2.55, 0, -0.25)
             : arm(1, 0.7, 0, -1.1);
-  const head = k.group(body, [0, 1.62, 0.02]);
+  const head = k.group(body, [0, 1.66, 0.02], 1.14);
   k.add(body, "cyl", C.skin, [0, 1.28, 0], [0.34, 0.3, 0.34]);
   k.add(head, "ball", C.skin, [0, 0, 0], [0.86, 0.98, 0.86]);
   k.add(head, "ball", C.ink, [0, 0.2, -0.08], [0.95, 0.86, 0.9]);
@@ -94,8 +112,12 @@ function hero(
   for (const x of [-0.19, 0.19])
     k.add(head, "ball", C.white, [x, 0.06, 0.485], [0.25, 0.14, 0.07], [0, x * 1.6, x * 1.8], { line: 0 });
   k.add(head, "ball", C.skin, [0, -0.08, 0.52], [0.14, 0.18, 0.16], [0, 0, 0], { line: 0.4 });
-  k.add(head, "cap", C.ink, [0.05, -0.27, 0.43], [0.06, 0.15, 0.05], [0, 0, 1.8], { line: 0 });
-  const cape = k.add(body, "cloth", C.yel, [0, 0.16, -0.42], [1.9, 2.3, 1], [0.06, 0, 0], { wave: 0.13 });
+  k.decal(head, grin(k), 0.44, 0.24, [0.02, -0.26, 0.475], [0.42, 0, 0.06]);
+  // in flight the cape streams out to one side
+  const cape =
+    pose === "fly"
+      ? k.add(body, "cloth", C.yel, [-0.62, 0.12, -0.5], [3.1, 2.5, 1], [0.1, 0, -0.42], { wave: 0.17 })
+      : k.add(body, "cloth", C.yel, [0, 0.16, -0.42], [2.2, 2.3, 1], [0.06, 0, 0], { wave: 0.13 });
   return { g, body, head, L, R, cape };
 }
 
@@ -196,28 +218,52 @@ export const CAST: { colors: Room["colors"]; word: string; build: Build }[] = [
     colors: [C.cyan, C.sky, C.mag],
     word: "HOORAY!",
     build(k, r, font) {
-      // cover: the rooftop
+      // cover: the rooftop. A far row of towers, a near row with lit windows, and our hero up on the ledge
+      for (let i = 0; i < 12; i++) {
+        const h = 2.7 + ((i * 53) % 17) / 8;
+        k.add(r.group, "box", C.sky, [-8 + i * 1.46, FLOOR + h / 2, -10.5], [1.2, h, 0.4], [0, 0, 0], {
+          line: 0.6,
+        });
+      }
       for (let i = 0; i < 9; i++) {
         const h = 1.5 + ((i * 37) % 23) / 9,
-          x = -7 + i * 1.75;
+          x = -7 + i * 1.75,
+          top = FLOOR + h;
         k.add(r.group, "box", i % 3 ? C.blue : C.mag, [x, FLOOR + h / 2, -9.7], [1.45, h, 0.8]);
-        for (let j = 0; j < 4; j++)
-          if ((i * 5 + j) % 3)
-            k.add(
-              r.group,
-              "box",
-              C.yel,
-              [x + (j % 2 ? 0.3 : -0.3), FLOOR + h - 0.5 - Math.floor(j / 2) * 0.62, -9.28],
-              [0.26, 0.34, 0.06],
-              [0, 0, 0],
-              { line: 0.4 },
-            );
+        const lit = k.picture(144, 256, (c) => {
+          for (let q = 0; q < 24; q++) {
+            c.fillStyle = (q * 7 + i * 5) % 11 < 5 ? C.yel : C.ink;
+            c.globalAlpha = c.fillStyle === C.yel ? 1 : 0.55;
+            c.fillRect(8 + (q % 4) * 35, 6 + Math.floor(q / 4) * 42, 23, 28);
+          }
+        });
+        k.decal(r.group, lit, 1.1, 1.96, [x, top - 1.16, -9.27]);
+        k.add(r.group, "box", C.ink, [x, top, -9.7], [1.6, 0.14, 0.95], [0, 0, 0], { line: 0 });
+        if (i % 3 === 1) {
+          // water tank
+          k.add(r.group, "cyl", C.red, [x, top + 0.42, -9.7], [0.7, 0.5, 0.7]);
+          k.add(r.group, "cone", C.yel, [x, top + 0.8, -9.7], [0.84, 0.32, 0.84]);
+        }
+        if (i % 3 === 2) k.add(r.group, "cyl", C.ink, [x + 0.3, top + 0.5, -9.7], [0.06, 1, 0.06]);
       }
+      const bricks = k.picture(512, 88, (c) => {
+        c.strokeStyle = C.ink;
+        c.lineWidth = 5;
+        for (let y = 0; y < 3; y++)
+          for (let x = 0; x < 9; x++) c.strokeRect(x * 64 - (y % 2 ? 32 : 0), 2 + y * 28, 64, 28);
+      });
       k.add(r.main, "box", C.paper, [0, 0.28, 0], [3.4, 0.56, 2.2]);
+      k.decal(r.main, bricks, 3.24, 0.5, [0, 0.27, 1.115]);
       k.add(r.main, "box", C.red, [0, 0.62, 0], [3.7, 0.22, 2.5]);
+      // rooftop clutter
+      const vent = k.group(r.main, [1.35, 0.73, -0.5]);
+      k.add(vent, "cyl", C.white, [0, 0.3, 0], [0.4, 0.6, 0.4]);
+      const cap = k.add(vent, "gear", C.cyan, [0, 0.66, 0], 0.62, [Math.PI / 2, 0, 0]);
+      k.add(r.main, "box", C.blue, [-1.35, 0.94, -0.55], [0.7, 0.42, 0.7], [0, 0.4, 0]);
       const h = hero(k, r.main, font, [0, 0.74, 0.1], 1.08, "fly");
-      r.tick = (t) => {
+      r.tick = (t, _d, hit) => {
         h.head.rotation.y = Math.sin(t * 0.8) * 0.2;
+        cap.rotation.z = t * 2.2 + hit * 4;
         h.L.rotation.z = -0.75 + Math.sin(t * 1.7) * 0.04;
         h.R.rotation.z = 2.85 + Math.sin(t * 2.1) * 0.05;
       };
@@ -227,32 +273,58 @@ export const CAST: { colors: Room["colors"]; word: string; build: Build }[] = [
     colors: [C.yel, "#fff0a0", C.cyan],
     word: "AHA!",
     build(k, r, font) {
-      // origin: opening up the machine
-      const m = r.main;
-      k.add(m, "box", C.red, [0, 0.95, 0], [3.6, 0.24, 1.8]);
-      for (const x of [-1.5, 1.5]) k.add(m, "box", C.ink, [x, 0.42, 0], [0.24, 0.84, 1.3]);
-      k.add(m, "box", C.paper, [-0.45, 2.2, -0.1], [2.1, 1.8, 1.3]);
-      k.add(m, "box", C.ink, [-0.45, 2.28, 0.54], [1.7, 1.3, 0.12]);
-      k.add(m, "box", C.paper, [-0.45, 1.2, -0.1], [1.2, 0.3, 1]);
+      // origin: our hero looks into the machine
+      const m = k.group(r.main, [0.6, 0, 0]);
+      k.add(m, "box", C.red, [0, 0.95, 0], [3.4, 0.24, 1.8]);
+      for (const x of [-1.4, 1.4]) k.add(m, "box", C.ink, [x, 0.42, 0], [0.24, 0.84, 1.3]);
+      k.add(m, "box", C.paper, [0.1, 2.35, -0.1], [2.5, 2.1, 1.3]);
+      k.add(m, "box", C.ink, [0.1, 2.42, 0.54], [2.1, 1.6, 0.12]);
+      k.add(m, "box", C.paper, [0.1, 1.2, -0.1], [1.2, 0.3, 1]);
+      // the side panel leans against the desk, its screws next to it
+      k.add(m, "box", C.paper, [0.55, 0.52, 1.1], [1.3, 1, 0.12], [-0.22, -0.1, 0.04]);
+      for (const x of [-0.3, 0, 0.3])
+        k.add(m, "box", C.ink, [0.55 + x, 0.54, 1.18], [0.1, 0.5, 0.05], [-0.22, -0.1, 0.04], { line: 0 });
+      for (const [x, z] of [
+        [-0.45, 1.3],
+        [-0.75, 1.05],
+        [-0.3, 1.65],
+      ])
+        k.add(m, "gear", C.yel, [x, 0.06, z], 0.24, [Math.PI / 2, 0, 0], { line: 0.6 });
       const gears = [
-        [-0.85, 2.45, 0.85, C.cyan],
-        [-0.12, 2.1, 0.95, C.mag],
-        [-0.7, 1.85, 0.52, C.yel],
-      ].map(([x, y, s, c], i) =>
-        k.add(m, "gear", c as string, [x as number, y as number, 0.7 + i * 0.04], s as number),
+        [0.62, 2.8, 0.85, C.cyan],
+        [0.2, 2.1, 0.95, C.mag],
+        [0.92, 1.98, 0.62, C.yel],
+        [-0.6, 1.9, 0.6, C.green],
+      ].map(([x, y, s, c], i) => {
+        const g = k.add(m, "gear", c as string, [x as number, y as number, 0.7 + i * 0.04], s as number);
+        k.add(g, "cyl", C.ink, [0, 0, 0.1], [0.24, 0.1, 0.24], [Math.PI / 2, 0, 0], { line: 0 });
+        return g;
+      });
+      k.add(m, "box", C.white, [0.1, 1.13, 0.68], [1.7, 0.12, 0.4]);
+      for (let i = 0; i < 6; i++)
+        k.add(m, "box", i === 4 ? C.mag : C.ink, [-0.54 + i * 0.26, 1.2, 0.7], [0.18, 0.06, 0.2], [0, 0, 0], {
+          line: 0,
+        });
+      const h = hero(k, r.main, font, [-1.85, 0, 0.9], 0.94, "point");
+      // the magnifier sits in his fist, along the arm
+      const lens = k.group(h.R, [0, -2.1, 0.2]);
+      k.add(lens, "cap", C.red, [0, 0.66, 0], [0.2, 0.24, 0.2]);
+      k.add(
+        lens,
+        k.keep(new THREE.TorusGeometry(0.5, 0.075, 10, 32)) as THREE.BufferGeometry,
+        C.red,
+        [0, 0, 0],
+        [1.1, 1.3, 1.1],
       );
-      k.add(m, "box", C.white, [-0.2, 1.13, 0.68], [1.7, 0.12, 0.4]);
-      const lens = k.group(m, [1.3, 2.5, 1]);
-      k.add(lens, "tor", C.ink, [0, 0, 0], 1.25);
-      k.add(lens, "cyl", C.sky, [0, 0, 0], [1.05, 0.06, 1.05], [Math.PI / 2, 0, 0], { line: 0 });
-      k.add(lens, "gear", C.mag, [0, 0, 0.04], 0.75);
-      k.add(lens, "cap", C.red, [0.55, -0.85, 0], [0.24, 0.5, 0.24], [0, 0, 0.6]);
+      k.add(lens, "cyl", C.sky, [0, 0, 0], [1.02, 0.06, 1.2], [Math.PI / 2, 0, 0], { line: 0 });
+      const big = k.add(lens, "gear", C.mag, [0, 0, 0.04], [0.68, 0.8, 0.68]);
       r.tick = (t, _d, hit) => {
         gears.forEach((g, i) => (g.rotation.z = (i % 2 ? -1 : 1) * (t * 0.7 + hit * 3)));
-        lens.position.x = 1.3 + Math.sin(t * 0.9) * 0.22;
-        lens.children[2].rotation.z = -t;
+        h.R.rotation.z = 1.92 + Math.sin(t * 0.9) * 0.1;
+        h.head.rotation.y = 0.35 + Math.sin(t * 0.9) * 0.12;
+        big.rotation.z = -t;
       };
-      balloon(k, r, font, "HOW?", [0.7, 1.95, -6.6]);
+      balloon(k, r, font, "HOW?", [-0.75, 1.95, -6.4]);
       star(k, r, 0, [-2.9, 1.7, -8.6]);
     },
   },
@@ -570,22 +642,26 @@ export const CAST: { colors: Room["colors"]; word: string; build: Build }[] = [
       const m = r.main;
       r.pouches = [];
       const cols = [C.cyan, C.mag, C.red, C.cyan, C.mag];
-      for (let i = 0; i < 25; i++) {
-        const a = (i - 12) * 0.112;
-        k.add(
-          m,
-          "box",
-          C.ink,
-          [Math.sin(a) * 2.3, 1.35, Math.cos(a) * 1.7 - 1.7],
-          [0.34, 0.62, 0.2],
-          [0, a, 0],
-          { line: 0 },
-        );
-      }
-      k.add(m, "box", C.ink, [0, 1.35, 0.06], [3.9, 0.5, 0.12], [0, 0, 0], { line: 0 });
+      // a carousel: our hero in the middle, the belt around him; the open pouch swings to the front
+      const ring = k.group(m, [0, 1.3, -1.6]);
+      r.ring = ring;
+      const strap = k.keep(
+        new THREE.LatheGeometry(
+          [
+            [1.92, -0.28],
+            [2.08, -0.28],
+            [2.08, 0.28],
+            [1.92, 0.28],
+            [1.92, -0.28],
+          ].map(([x, y]) => new THREE.Vector2(x, y)),
+          48,
+        ),
+      );
+      k.add(ring, strap, C.ink, [0, 0, 0], 1, [0, 0, 0], { line: 0 });
+      hero(k, m, font, [0, 0.52, -1.6], 0.94, "stand");
       for (let i = 0; i < 5; i++) {
-        const a = (i - 2) * 0.46,
-          g = k.group(m, [Math.sin(a) * 2.3, 1.2, Math.cos(a) * 1.7 - 1.45], 1, [0, a * 0.8, 0]);
+        const a = (i - 2) * 0.5,
+          g = k.group(ring, [Math.sin(a) * 2.16, -0.12, Math.cos(a) * 2.16], 1, [0, a, 0]);
         const toy = k.group(g, [0, 0.2, 0]),
           lid = k.group(g, [0, 0.52, -0.2]);
         k.add(g, "box", cols[i], [0, 0, 0.1], [0.84, 1.1, 0.62]);
@@ -617,10 +693,10 @@ export const CAST: { colors: Room["colors"]; word: string; build: Build }[] = [
         r.pouches.push({ lid, toy, up: i ? 0 : 1, v: 0 });
         r.picks.push({ obj: g, kind: "pouch", id: i });
       }
-      const st = k.group(m, [0, 0.3, -0.9]);
-      k.add(st, "cyl", C.white, [0, 0, 0], [4.7, 0.55, 3.2]);
-      k.add(st, "cyl", C.red, [0, 0.26, 0], [4.9, 0.14, 3.4]);
-      k.decal(m, text(k, font, "GADGETS", 512, 96, C.ink), 2.4, 0.42, [0, 0.27, 0.78]);
+      const st = k.group(m, [0, 0.3, -1.4]);
+      k.add(st, "cyl", C.white, [0, 0, 0], [5.3, 0.5, 4.7]);
+      k.add(st, "cyl", C.red, [0, 0.24, 0], [5.5, 0.14, 4.9]);
+      k.decal(m, text(k, font, "GADGETS", 512, 96, C.ink), 2.4, 0.4, [0, 0.27, 0.98]);
       star(k, r, 4, [3.2, 2.8, -8.8]);
     },
   },
@@ -630,8 +706,10 @@ export const CAST: { colors: Room["colors"]; word: string; build: Build }[] = [
     build(k, r, font) {
       // letters page
       const m = r.main;
-      k.add(m, "cyl", C.white, [0, 0.8, 0], [0.42, 1.6, 0.42]);
-      const b = k.group(m, [0, 2.35, 0]);
+      k.add(m, "cyl", C.white, [0.75, 0.7, 0], [0.42, 1.4, 0.42]);
+      k.add(m, "cyl", C.red, [0.75, 0.1, 0], [1.1, 0.2, 1.1]);
+      const b = k.group(m, [0.75, 2.05, 0]);
+      const pal = hero(k, m, font, [-1.3, 0, 0.5], 0.82, "wave");
       k.add(b, "box", C.mag, [0, -0.2, 0], [2, 1.1, 2.3]);
       k.add(b, "cyl", C.mag, [0, 0.32, 0], [2, 2.3, 2], [Math.PI / 2, 0, 0]);
       k.add(b, "cyl", C.ink, [0, 0.3, 1.12], [1.7, 0.1, 1.7], [Math.PI / 2, 0, 0], { line: 0 });
@@ -654,13 +732,15 @@ export const CAST: { colors: Room["colors"]; word: string; build: Build }[] = [
       });
       r.tick = (t, _d, hit) => {
         lid.rotation.x = 0.12 + hit * 1.5;
+        pal.R.rotation.z = 2.55 + Math.sin(t * 5) * 0.22 + hit * 0.2;
+        pal.head.rotation.y = 0.2 + Math.sin(t * 0.9) * 0.15;
         flag.rotation.x = Math.sin(t * 2) * 0.08 - hit * 0.6;
         env.forEach((g, i) => {
           const a = t * 0.45 + i * 1.57;
           g.position.set(
-            Math.cos(a) * 2.4,
-            0.35 + Math.sin(t * 1.3 + i) * 0.35 + hit,
-            -7.2 + Math.sin(a) * 1.3,
+            0.5 + Math.cos(a) * 2,
+            1.75 + Math.sin(t * 1.3 + i) * 0.3 + hit * 0.8,
+            -7.4 + Math.sin(a) * 1.2,
           );
           g.rotation.set(0.1, Math.sin(a) * 0.6, Math.sin(t + i) * 0.3);
         });

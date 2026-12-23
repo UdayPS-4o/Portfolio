@@ -2,10 +2,13 @@ import * as THREE from "three";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span, type createSound } from "../_shared/kit";
 import { createReflections, warmUp } from "../_shared/three";
 import { gloss, puff } from "./puff";
+import { PROJECTS } from "../_shared/content";
 import { C, FLOOR, balloonGeo, buildStops, ring, type Stop, type Toy } from "./toys";
 
 const N = 12,
-  SP = 17;
+  SP = 17,
+  /* the projects follow the name, the about page and three jobs */
+  STOP_IDS = ["", "", "", "", "", ...PROJECTS.map((p) => p.id)];
 const SKY = [
     "#ffd9e9",
     "#fff0b8",
@@ -34,6 +37,7 @@ const SKY = [
     "#ffe59a",
     "#ffb9d6",
   ],
+  MID = ["#ffdf8c", "#ff9fcd"],
   RIM: [string, string][] = [
     [C.aqua, C.white],
     [C.aqua, C.lemon],
@@ -55,6 +59,13 @@ export type Engine = {
   valve(): void;
   pop(): void;
   nudge(): void;
+  /** the button on the card: turn the key, blow the horn and so on */ trick(): void;
+  /** makes the balls of one skill group jump */ hop(group: number): void;
+  /** for tests: a pixel where toy k of this stop can be touched, and how the toys are doing */ spot(
+    k: number,
+    valve?: boolean,
+  ): [number, number] | null;
+  state(): { stop: number; lift: number; toys: { name: string; x: number; y: number; fill: number; fly: number }[] };
   dispose(): void;
 };
 
@@ -155,7 +166,66 @@ export async function createEngine(
   hull.map!.colorSpace = THREE.SRGBColorSpace;
   const hullG = new THREE.SphereGeometry(1, 48, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
     disc = new THREE.CircleGeometry(1, 56);
+  const CLOCK = STOP_IDS.indexOf("ecommerce"),
+    PAIR = STOP_IDS.indexOf("copytrading");
+  /* the stopwatch stands on a stack of rings, the last stop is up on a cloud; everything else floats in a pool */
+  const podium = () => {
+    const g = new THREE.Group(),
+      cv = document.createElement("canvas");
+    cv.width = cv.height = 256;
+    const c = cv.getContext("2d")!;
+    for (let k = 0; k < 64; k++) {
+      c.fillStyle = (k + Math.floor(k / 8)) % 2 ? "#ffffff" : "#ff7fbb";
+      c.fillRect((k % 8) * 32, Math.floor(k / 8) * 32, 32, 32);
+    }
+    const map = new THREE.CanvasTexture(cv);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    const top = new THREE.Mesh(disc, gloss({ map }));
+    top.rotation.x = -Math.PI / 2;
+    top.scale.setScalar(4.1);
+    top.position.y = FLOOR;
+    top.receiveShadow = true;
+    g.add(top);
+    for (let k = 0; k < 5; k++) {
+      const r = ring(4.1 + k * 0.42, 0.62, k % 2 ? C.lemon : C.tang, k % 2 ? C.pink : C.white, 12);
+      r.rotation.x = Math.PI / 2;
+      r.rotation.z = k * 0.13;
+      r.position.y = FLOOR - 0.3 - k * 1.08;
+      g.add(r);
+    }
+    return g;
+  };
+  const island = () => {
+    const LUMPS = 32,
+      im = new THREE.InstancedMesh(
+        new THREE.SphereGeometry(1, 30, 20),
+        gloss({ color: "#eba9c8", roughness: 0.3, envMapIntensity: 0.7 }),
+        LUMPS,
+      ),
+      p = new THREE.Object3D();
+    im.castShadow = im.receiveShadow = true;
+    im.frustumCulled = false;
+    for (let k = 0; k < LUMPS; k++) {
+      const a = k * 2.39996,
+        d = Math.sqrt(k / LUMPS),
+        s = 2.05 - d * 0.6 + Math.sin(k * 5.3) * 0.34;
+      p.position.set(Math.cos(a) * d * 5.9, FLOOR - s * 0.72 - d * d * 0.7, Math.sin(a) * d * 4.6);
+      p.scale.set(s * 1.1, s * 0.86, s);
+      p.updateMatrix();
+      im.setMatrixAt(k, p.matrix);
+    }
+    return im;
+  };
   for (let i = 0; i < N; i++) {
+    if (i === CLOCK || i === N - 1) {
+      const g = new THREE.Group();
+      g.add(i === CLOCK ? podium() : island());
+      g.position.y = i * SP;
+      pools.push(g);
+      scene.add(g);
+      continue;
+    }
     const g = new THREE.Group(),
       big = i === 0,
       R = big ? 40 : 6.4,
@@ -165,6 +235,7 @@ export async function createEngine(
     w.position.y = FLOOR;
     w.receiveShadow = true;
     g.add(w);
+    g.userData.wet = true;
     g.position.y = i * SP;
     if (!big) {
       const a = ring(6.5, 0.62, RIM[i][0], RIM[i][1], 14),
@@ -221,8 +292,81 @@ export async function createEngine(
       g.roundRect(-255, 30, 520, 104, 52);
       g.fill();
     },
-    { fat: 0.8, n: 50, seam: "#ffd7ea" },
+    { fat: 0.8, n: 84, seam: "#ffe9f3", flange: 0.07 },
   );
+  /* halfway between two stops hangs something to fly past: a star in a ring, a bunch of balloons, a rainbow */
+  const star = puff(
+      4.4,
+      4.4,
+      C.lemon,
+      (g) => {
+        g.fillStyle = g.strokeStyle = C.lemon;
+        g.lineWidth = 60;
+        g.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = (k * Math.PI) / 5 - Math.PI / 2,
+            r = k % 2 ? 78 : 168;
+          g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        g.closePath();
+        g.fill();
+        g.stroke();
+      },
+      { fat: 0.8, n: 64 },
+    ),
+    passing: THREE.Group[] = [];
+  for (let i = 0; i < N - 1; i++) {
+    const g = new THREE.Group();
+    if (i % 3 === 0) {
+      const s = star.g.clone();
+      s.scale.setScalar(0.72);
+      g.add(s, ring(2.35, 0.42, RIM[i][0], C.white, 9));
+    } else if (i % 3 === 1) {
+      const bunch = new THREE.InstancedMesh(balloonGeo, gloss({ color: "#ffffff" }), 24),
+        p = new THREE.Object3D(),
+        c = new THREE.Color(),
+        ends: THREE.Vector3[] = [],
+        knot = new THREE.Vector3(0, -3.3, 0);
+      bunch.frustumCulled = false;
+      for (let k = 0; k < 24; k++) {
+        const y = 1 - (k / 23) * 1.55,
+          r = Math.sqrt(Math.max(0, 1 - y * y));
+        p.position.set(Math.cos(k * 2.4) * r * 1.75, y * 1.6 + 0.7, Math.sin(k * 2.4) * r * 1.75);
+        p.scale.setScalar(0.62);
+        p.rotation.set(0, 0, -p.position.x * 0.22);
+        p.updateMatrix();
+        bunch.setMatrixAt(k, p.matrix);
+        bunch.setColorAt(k, c.set([C.pink, C.tang, C.lemon, C.aqua, C.white][k % 5]));
+        ends.push(p.position.clone().setY(p.position.y - 0.8), knot);
+      }
+      g.add(
+        bunch,
+        new THREE.LineSegments(
+          new THREE.BufferGeometry().setFromPoints(ends),
+          new THREE.LineBasicMaterial({ color: "#c4126b" }),
+        ),
+      );
+    } else {
+      [C.pink, C.tang, C.lemon, C.aqua].forEach((c, k) => {
+        const arc = new THREE.Mesh(
+          new THREE.TorusGeometry(3.1 - k * 0.56, 0.31, 18, 48, Math.PI),
+          gloss({ color: c }),
+        );
+        arc.position.y = -1.3;
+        g.add(arc);
+      });
+      for (const x of [-2.3, 2.3]) {
+        const c = cloud.g.clone();
+        c.scale.setScalar(0.5);
+        c.position.set(x, -1.5, 0.45);
+        g.add(c);
+      }
+    }
+    g.position.set(0, (i + 0.5) * SP - 0.4, -1);
+    passing.push(g);
+    scene.add(g);
+  }
+
   const drift: { o: THREE.Object3D; x: number; s: number }[] = [];
   for (let i = 0; i < 26; i++) {
     const c = cloud.g.clone(),
@@ -252,14 +396,67 @@ export async function createEngine(
   sd.forEach((_, i) => stray.setColorAt(i, col.set([C.pink, C.tang, C.lemon, C.aqua][i % 4])));
   decor.add(stray);
 
-  const stops: Stop[] = [];
+  /* drops off the water, and scraps of vinyl from a pop */
+  const DROPS = 54,
+    drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), gloss({ color: "#ffffff" }), DROPS),
+    dp = Array.from({ length: DROPS }, () => ({
+      p: new THREE.Vector3(),
+      v: new THREE.Vector3(),
+      life: 0,
+      size: 0,
+    }));
+  drops.frustumCulled = false;
+  drops.setColorAt(0, col.set("#ffffff"));
+  let nextDrop = 0,
+    wetDrops = true;
+  scene.add(drops);
+  const burst = (at: THREE.Vector3, n: number, power: number, color: string, up: number) => {
+    for (let i = 0; i < n; i++) {
+      const d = dp[nextDrop],
+        a = Math.random() * 7;
+      drops.setColorAt(nextDrop, col.set(i % 3 ? color : "#ffffff"));
+      nextDrop = (nextDrop + 1) % DROPS;
+      d.p.copy(at);
+      d.v.set(Math.cos(a) * power, up + Math.random() * power, Math.sin(a) * power * 0.7);
+      d.life = 1.4;
+      d.size = 0.06 + Math.random() * 0.09;
+    }
+    drops.instanceColor!.needsUpdate = true;
+    wetDrops = true;
+  };
+  const dropStep = (dt: number) => {
+    if (!wetDrops) return;
+    wetDrops = false;
+    tmp.rotation.set(0, 0, 0);
+    dp.forEach((d, i) => {
+      if (d.life > 0) {
+        wetDrops = true;
+        d.life -= dt;
+        d.v.y -= 17 * dt;
+        d.p.addScaledVector(d.v, dt);
+        if (d.p.y < FLOOR + cur * SP) d.life = 0;
+      }
+      tmp.position.copy(d.p);
+      tmp.scale.setScalar(d.life > 0 ? d.size * Math.min(1, d.life * 3) : 0);
+      tmp.updateMatrix();
+      drops.setMatrixAt(i, tmp.matrix);
+    });
+    drops.instanceMatrix.needsUpdate = true;
+  };
+
+  const stops: Stop[] = [],
+    picks: THREE.Object3D[][] = [];
+  /* ---- which stop the visitor is at ---- */
+  let cur = 0;
   for (const [i, make] of buildStops(o.fonts).entries()) {
     const s = make();
     s.g.position.y = i * SP;
     stops.push(s);
+    picks.push(s.toys.map((t) => t.g));
     scene.add(s.g);
     await new Promise((r) => setTimeout(r, 0));
     if (o.dead()) {
+      env.dispose();
       renderer.dispose();
       return null;
     }
@@ -296,10 +493,10 @@ export async function createEngine(
         r = phone
           ? { x: 8, w: W - 16, y: 60, h: Math.max(130, (signs[i]?.offsetTop || IH * 0.45) - 74) }
           : i === 0
-            ? { x: 90, w: W - 130, y: 34, h: IH - 350 }
+            ? { x: 90, w: W - 130, y: 30, h: IH - 330 }
             : i % 2
-              ? { x: 190 + cw + 16, w: W - cw - 226, y: 40, h: IH - 100 }
-              : { x: 116, w: W - cw - 48 - 136, y: 40, h: IH - 100 };
+              ? { x: 190 + cw + 16, w: W - cw - 226, y: 34, h: IH - 92 }
+              : { x: 116, w: W - cw - 48 - 136, y: 34, h: IH - 92 };
       const sw = phone ? (s.pw ?? s.w) : s.w,
         sh = phone ? (s.ph ?? s.h) : s.h;
       frames[i] = {
@@ -314,13 +511,14 @@ export async function createEngine(
   addEventListener("resize", onR);
 
   /* ---- play ---- */
-  let cur = 0,
-    pumping = false,
+  let pumping = false,
     blows = 0,
     lift = 0,
     liftV = 0,
-    lifted = false,
+    lifted = 0, // seconds left in the air
     intro = 0,
+    tilt = 0,
+    frameNo = 0,
     nextPop = 0,
     hissT = 0,
     shock = 0;
@@ -330,7 +528,10 @@ export async function createEngine(
     hit = new THREE.Vector3(),
     q = new THREE.Vector3(),
     grab = new THREE.Vector3();
+  const hits: THREE.Intersection[] = [];
   let held: Toy | null = null,
+    heldBy = -1,
+    stirred = false,
     hover: Toy | null = null,
     downAt = 0,
     moved = 0,
@@ -338,10 +539,8 @@ export async function createEngine(
     inside = false;
   const pick = () => {
     ray.setFromCamera(ptr, camera);
-    const h = ray.intersectObjects(
-      stops[cur].toys.map((t) => t.g),
-      true,
-    )[0];
+    hits.length = 0;
+    const h = ray.intersectObjects(picks[cur], true, hits)[0];
     if (!h) return null;
     let n: THREE.Object3D | null = h.object,
       v = false;
@@ -362,6 +561,8 @@ export async function createEngine(
     t.v.set((Math.random() - 0.5) * 14, 11, 3);
     t.w.set(3, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 22);
     shock = 1;
+    q.copy(t.p).setY(t.p.y + cur * SP);
+    burst(q, t.pit ? 5 : 12, 5, "#ff8fc5", 3);
     o.sound.noise({ dur: 0.16, freq: 900, type: "lowpass", gain: 0.7 });
     o.sound.tone(190, { to: 45, dur: 0.2, gain: 0.4 });
     o.sound.noise({ dur: 1.1, freq: 2600, to: 500, q: 3, gain: 0.25, delay: 0.1 });
@@ -375,11 +576,13 @@ export async function createEngine(
   const squeak = (g = 0.12) =>
     o.sound.tone(520 + Math.random() * 300, { to: 900, dur: 0.09, gain: g, type: "triangle" });
   const down = (e: PointerEvent) => {
+    if (held || !e.isPrimary || e.button) return; // one finger or the main button, nothing else
     at(e);
     inside = true;
     const h = pick();
     if (!h) return;
     held = h.toy;
+    heldBy = e.pointerId;
     onValve = h.valve;
     downAt = performance.now();
     moved = 0;
@@ -392,6 +595,8 @@ export async function createEngine(
     held.fv -= 1.6;
   };
   const move = (e: PointerEvent) => {
+    if (held ? e.pointerId !== heldBy : !e.isPrimary) return;
+    stirred = true;
     at(e);
     inside = true;
     moved += Math.abs(e.movementX) + Math.abs(e.movementY);
@@ -423,22 +628,33 @@ export async function createEngine(
       o.sound.noise({ dur: 0.2, freq: 700, to: 300, gain: 0.12 });
     }
   };
-  const up = () => release(true),
-    cancel = () => {
-      release(false);
+  const away = () => {
       inside = false;
+      hover = null;
       ptr.set(9, 9);
     },
+    up = (e: PointerEvent) => {
+      if (held && e.pointerId !== heldBy) return;
+      release(true);
+      if (e.pointerType === "touch") away();
+    },
+    cancel = (e: Event) => {
+      if (held && e instanceof PointerEvent && e.pointerId !== heldBy) return;
+      release(false);
+      away();
+    },
+    lost = (e: PointerEvent) => {
+      if (held) cancel(e);
+    },
     leave = () => {
-      if (!held) {
-        inside = false;
-        ptr.set(9, 9);
-      }
+      if (!held) away();
     };
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", cancel);
+  canvas.addEventListener("lostpointercapture", lost);
+  addEventListener("blur", cancel);
   canvas.addEventListener("pointerleave", leave);
 
   const airAt = (d: number) => smooth(1 - span(Math.abs(d), 0.2, 0.46));
@@ -480,7 +696,7 @@ export async function createEngine(
         t.w.z += Math.sin(a) * 60 * dt;
       }
       const free = t.loose > 0 || t.fly > 0,
-        bob = t.pit || o.reduced ? 0 : Math.sin(time * 0.9 + k * 1.7 + i) * 0.13;
+        bob = t.pit || o.reduced ? 0 : Math.sin(time * 0.9 + (t.rides ? 0 : k * 1.7) + i) * 0.13;
       if (free) t.v.y -= (t.fly > 0 ? 2 : 13) * dt;
       else {
         const c = t.pit ? 26 : 30,
@@ -496,6 +712,11 @@ export async function createEngine(
         if (t.v.y < -1.5) {
           t.fv -= t.v.y * -0.32;
           o.sound.tone(150, { to: 90, dur: 0.12, gain: 0.16 });
+          if (pools[i].userData.wet && t.v.y < -3) {
+            q.set(t.p.x, i * SP + FLOOR + 0.1, t.p.z);
+            burst(q, 9, Math.min(5, -t.v.y * 0.4), "#8cf0fa", 2);
+            o.sound.noise({ dur: 0.3, freq: 1800, to: 600, gain: 0.14 });
+          }
         }
         t.v.y = Math.abs(t.v.y) * 0.74;
         t.v.x *= 0.96;
@@ -510,7 +731,7 @@ export async function createEngine(
         t.p.y = 6;
         t.v.y = -Math.abs(t.v.y) * 0.5;
       }
-      t.p.z = clamp(t.p.z, -3, 3);
+      t.p.z = clamp(t.p.z, -4, 4);
     }
     const back = t.loose > 0 || mine ? 1.5 : t.fly > 0 ? 0 : 26;
     t.w.x += (-t.rot.x * back - t.w.x * 4) * dt;
@@ -522,7 +743,7 @@ export async function createEngine(
     t.g.position.copy(t.p);
     t.g.rotation.set(
       t.lean.x + t.rot.x,
-      t.lean.y + t.rot.y + (t.pit ? 0 : ptr.x > 2 ? 0 : ptr.x * 0.12),
+      t.lean.y + t.rot.y + (t.pit ? 0 : tilt),
       t.lean.z + t.rot.z,
     );
     if (t.air) {
@@ -553,18 +774,14 @@ export async function createEngine(
     pumping = false;
     if (s === stops[0]) {
       blows++;
-      if (blows >= 3 && !lifted) {
-        lifted = true;
+      if (blows >= 3 && lifted <= 0) {
+        lifted = 9;
         liftV = 0;
         o.say("Three pops. The whole pool is taking off.");
         [262, 330, 392, 523, 659].forEach((f, i) =>
           o.sound.tone(f, { delay: 0.3 + i * 0.12, dur: 0.6, gain: 0.18 }),
         );
-        setTimeout(() => {
-          lifted = false;
-          blows = 0;
-        }, 9000);
-      } else o.say(blows === 1 ? "Pop. It can take two more." : "Pop again. One more and something gives.");
+      } else if (lifted <= 0) o.say(blows === 1 ? "Pop. It can take two more." : "Pop again. One more and something gives.");
     } else o.say("Too much air. Give it a second to refill.");
   }
 
@@ -573,9 +790,13 @@ export async function createEngine(
   const api: Engine = {
     frame(step, dt, t) {
       gov.sample(dt);
+      frameNo++;
       if (o.reduced) step = Math.round(step);
       intro = Math.min(1, intro + dt / 1.1);
-      wt.value = o.reduced ? 0 : t;
+      const still = o.reduced,
+        T = still ? 0 : t; // the clock for everything that moves by itself
+      wt.value = T;
+      tilt = damp(tilt, still || ptr.x > 2 ? 0 : ptr.x * 0.14, 6, dt);
       const n = clamp(Math.round(step), 0, N - 1);
       if (n !== cur) {
         cur = n;
@@ -593,9 +814,12 @@ export async function createEngine(
         cy = lerp(stops[i0].cy ?? 0, stops[i0 + 1].cy ?? 0, f),
         d = lerp(A.d, B.d, f) + mid * 3,
         side = i0 % 2 ? -1 : 1,
-        az = (o.reduced ? 0 : Math.sin(t * 0.25) * 0.03) + side * mid * 0.5,
-        el = 0.17 - mid * 0.12;
-      if (lifted) liftV += (1.5 - liftV) * dt;
+        SA = stops[i0],
+        SB = stops[i0 + 1],
+        az = lerp(SA.az ?? 0, SB.az ?? 0, f) + Math.sin(T * 0.25) * 0.03 + side * mid * 0.5,
+        el = lerp(SA.el ?? 0.17, SB.el ?? 0.17, f) - mid * 0.12;
+      if (lifted > 0 && (lifted -= dt) <= 0) blows = 0;
+      if (lifted > 0) liftV += (1.5 - liftV) * dt;
       else liftV += (-lift * 3 - liftV * 2.4) * dt;
       lift = Math.max(0, Math.min(2.4, lift + liftV * dt));
       shock *= Math.exp(-7 * dt);
@@ -610,12 +834,15 @@ export async function createEngine(
       camera.updateMatrixWorld();
       skyU.a.value.set(SKY[i0]).lerp(ca.set(SKY[i0 + 1]), f);
       skyU.b.value.set(LOW[i0]).lerp(cb.set(LOW[i0 + 1]), f);
+      skyU.a.value.lerp(ca.set(MID[0]), mid * 0.75); // two pastels mixed go grey, so the way up glows instead
+      skyU.b.value.lerp(cb.set(MID[1]), mid * 0.75);
       fog.color.copy(skyU.b.value).lerp(skyU.a.value, 0.35);
       fog.near = d + 9;
       fog.far = d + 52;
       sun.position.set(-6, cur * SP + 13, 11);
       sun.target.position.set(0, cur * SP - 1, 0);
-      if (inside && !held && !touch) {
+      if (inside && !held && !touch && (stirred || frameNo % 8 === 0)) {
+        stirred = false;
         const h = pick(),
           was = hover;
         hover = h?.toy ?? null;
@@ -680,7 +907,7 @@ export async function createEngine(
               }
           }
         }
-        if (i === 9) {
+        if (i === PAIR) {
           const a = s.toys[0],
             b = s.toys[1],
             lead = held === b ? b : a,
@@ -695,7 +922,7 @@ export async function createEngine(
           }
         }
         s.g.position.y = i * SP + (i ? 0 : lift);
-        s.tick?.(t, dt, s.toys[0].fill);
+        s.tick?.(T, dt, s.toys[0].fill, still);
       });
       if (!o.reduced) {
         floats.forEach((r, i) => {
@@ -709,14 +936,21 @@ export async function createEngine(
         });
       }
       sd.forEach((b, i) => {
-        const by = b.y + (o.reduced ? 0 : Math.sin(t * 0.5 + b.p) * 0.5) + lift * (b.y < 20 ? 1.6 : 0);
-        tmp.position.set(b.x + Math.sin(t * 0.2 + b.p) * 0.4, by, b.z);
+        const by = b.y + Math.sin(T * 0.5 + b.p) * 0.5 + lift * (b.y < 20 ? 1.6 : 0);
+        tmp.position.set(b.x + Math.sin(T * 0.2 + b.p) * 0.4, by, b.z);
         tmp.scale.setScalar(Math.abs(by - y) < 17 ? b.s : 0);
-        tmp.rotation.z = Math.sin(t * 0.6 + b.p) * 0.13;
+        tmp.rotation.z = Math.sin(T * 0.6 + b.p) * 0.13;
         tmp.updateMatrix();
         stray.setMatrixAt(i, tmp.matrix);
       });
       stray.instanceMatrix.needsUpdate = true;
+      passing.forEach((g, i) => {
+        const off = step - i - 0.5;
+        g.visible = Math.abs(off) < 0.42;
+        g.rotation.y = off * (i % 3 === 2 ? 1.4 : 5) - side * 0.3;
+        g.scale.setScalar(0.4 + 0.6 * smooth(1 - span(Math.abs(off), 0.14, 0.4)));
+      });
+      dropStep(dt);
       renderer.render(scene, camera);
     },
     pressure: () => {
@@ -746,6 +980,54 @@ export async function createEngine(
       });
       squeak(0.2);
     },
+    trick() {
+      const s = stops[cur];
+      if (s.trick) s.trick();
+      else s.poke?.(s.toys[0]);
+      squeak(0.2);
+      if (cur === 2) {
+        // the ship's horn
+        o.sound.tone(116, { dur: 0.9, gain: 0.3, type: "sawtooth" });
+        o.sound.tone(146, { dur: 0.9, gain: 0.2, type: "sawtooth" });
+      }
+    },
+    hop(group) {
+      stops[cur].toys.forEach((t, k) => {
+        if (t.group !== group) return;
+        t.v.y += 9 + (k % 4);
+        t.fv += 3;
+        t.rot.y = Math.PI * 2;
+      });
+      squeak(0.2);
+    },
+    spot(k, valve) {
+      const t = stops[cur].toys[k],
+        b = canvas.getBoundingClientRect(),
+        was = ptr.clone();
+      let found: [number, number] | null = null;
+      // feel around the middle of the toy until a pixel really hits it
+      q.copy(t.p).setY(t.p.y + stops[cur].g.position.y).project(camera);
+      for (let n = 0; n < 1600 && !found; n++) {
+        const a = n * 2.39996,
+          d = Math.sqrt(n) * (valve ? 0.022 : 0.009),
+          x = q.x + (Math.cos(a) * d) / camera.aspect,
+          y = q.y + Math.sin(a) * d;
+        if (Math.abs(x) > 0.98 || Math.abs(y) > 0.98) continue;
+        const px = b.left + ((x + 1) / 2) * b.width,
+          py = b.top + ((1 - y) / 2) * b.height;
+        if (document.elementFromPoint(px, py) !== canvas) continue;
+        ptr.set(x, y);
+        const h = pick();
+        if (h && h.toy === t && h.valve === !!valve) found = [px, py];
+      }
+      ptr.copy(was);
+      return found;
+    },
+    state: () => ({
+      stop: cur,
+      lift,
+      toys: stops[cur].toys.map((t) => ({ name: t.name, x: t.p.x, y: t.p.y, fill: t.fill, fly: t.fly })),
+    }),
     dispose() {
       if (dead) return;
       dead = true;
@@ -754,10 +1036,13 @@ export async function createEngine(
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", cancel);
+      canvas.removeEventListener("lostpointercapture", lost);
+      removeEventListener("blur", cancel);
       canvas.removeEventListener("pointerleave", leave);
       scene.traverse((x) => {
         const m = x as THREE.Mesh;
         m.geometry?.dispose();
+        (x as THREE.InstancedMesh).isInstancedMesh && (x as THREE.InstancedMesh).dispose();
         const l = m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : [];
         l.forEach((y) => {
           (y as THREE.MeshStandardMaterial).map?.dispose();

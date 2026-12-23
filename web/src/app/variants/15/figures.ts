@@ -338,50 +338,55 @@ export const FIGURES: Figure[] = [
     color: P.pink,
     shadow: { value: String(sum), label: "tools on the plate" },
     draw(g, f) {
-      const t = ["FRONTEND", "BACKEND", "DATA", "CLOUD", "AI"],
-        c = [P.cobalt, P.vermilion, P.yellow, P.green, P.pink];
-      t.forEach((x, i) => {
+      const c = [P.cobalt, P.vermilion, P.yellow, P.green, P.pink],
+        most = Math.max(...SKILLS.map((x) => x.items.length));
+      // a column is as tall as the number of tools in its group
+      SKILLS.forEach((x, i) => {
+        const name = x.id === "ai" ? "AI" : x.id.toUpperCase(),
+          tall = (960 * x.items.length) / most;
         g.fillStyle = c[i];
-        g.fillRect(i * 260 + 12, 0, 236, 960);
+        g.fillRect(i * 260 + 12, 960 - tall, 236, tall);
         g.save();
-        g.translate(i * 260 + 130, 480);
+        g.translate(i * 260 + 130, 960 - tall / 2);
         g.rotate(-Math.PI / 2);
         g.fillStyle = i === 2 || i === 4 ? P.ink : P.white;
-        word(g, f, x, 0, 84, 168, [860, 800, 520, 640, 220][i]);
+        word(g, f, name, 0, 84, 168, Math.min(tall - 70, 140 + name.length * 75));
         g.restore();
       });
     },
   },
   {
     w: 1200,
-    h: 820,
-    size: 6,
-    cut: { kind: "tri", nx: 9, ny: 6 },
+    h: 980,
+    size: 5.7,
+    cut: { kind: "tri", nx: 9, ny: 7 },
     color: P.cobalt,
     shadow: { value: "@", label: PERSON.email },
     draw(g) {
+      // a letter halfway out of its envelope
       g.fillStyle = P.cobalt;
-      rr(g, 20, 20, 1160, 780, 24);
-      g.strokeStyle = "#000";
-      g.lineWidth = 34;
-      g.lineJoin = "round";
+      poly(g, [20, 420, 600, 40, 1180, 420]);
+      g.fillStyle = P.pink;
+      rr(g, 150, 110, 900, 640, 10);
+      g.fillStyle = P.ink;
+      rr(g, 235, 190, 330, 34, 6);
+      for (let i = 0; i < 3; i++) rr(g, 235, 270 + i * 66, i === 2 ? 520 : 730, 20, 6);
+      g.fillStyle = P.cobalt;
+      poly(g, [20, 420, 600, 760, 1180, 420, 1180, 960, 20, 960]);
       cutout(g, () => {
+        g.strokeStyle = "#000";
+        g.lineWidth = 20;
         g.beginPath();
-        g.moveTo(20, 60);
-        g.lineTo(600, 490);
-        g.lineTo(1180, 60);
-        g.stroke();
-        g.beginPath();
-        g.moveTo(40, 780);
-        g.lineTo(430, 380);
-        g.moveTo(1160, 780);
-        g.lineTo(770, 380);
+        g.moveTo(20, 960);
+        g.lineTo(470, 684);
+        g.moveTo(1180, 960);
+        g.lineTo(730, 684);
         g.stroke();
       });
       g.fillStyle = P.vermilion;
-      disc(g, 600, 470, 112);
+      disc(g, 600, 735, 118);
       g.fillStyle = P.white;
-      word(g, "sans-serif", "@", 600, 520, 105, 116);
+      word(g, "sans-serif", "@", 600, 786, 108, 120);
     },
   },
 ];

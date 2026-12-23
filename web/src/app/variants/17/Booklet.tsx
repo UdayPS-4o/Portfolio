@@ -70,6 +70,19 @@ const PLAY = [
   "Open the mailbox",
 ];
 const LAST = STOPS.length - 1;
+/** One line about the next page, shown while its bricks are in the air. */
+const NEXT: string[] = [
+  PERSON.headline,
+  PERSON.headline,
+  role("delivo").line,
+  role("tradyon").line,
+  role("akin").line,
+  ...PROJ.map((p) => project(p).tagline),
+  SKILLS.map((g) => g.title).join(", "),
+  "",
+  PERSON.availability,
+];
+const RAIL_C: Col[] = ["r", "y", "b", "g"];
 
 /** A numbers box drawn like the parts callout in a building booklet. */
 function Parts({ items, tone = 0 }: { items: readonly Metric[]; tone?: number }) {
@@ -109,8 +122,7 @@ const rolePage = (id: Role["id"], tone: number): Page => {
         <h2>{r.company}</h2>
         <p className={s.meta}>
           <b>{r.title}</b>
-          <br />
-          {r.start} – {r.end} · {r.place} · {r.mode}
+          <span>{r.start} – {r.end} · {r.place} · {r.mode}</span>
         </p>
         <Parts items={r.metrics} tone={tone} />
       </>
@@ -133,9 +145,10 @@ const projectPage = (id: ProjectId, tone: number): Page => {
         <h2>{p.title}</h2>
         <p className={s.meta}>
           <b>{p.client}</b>
-          <br />
-          {p.role}
-          {p.year ? ` · ${p.year}` : ""}
+          <span>
+            {p.role}
+            {p.year ? ` · ${p.year}` : ""}
+          </span>
         </p>
         <Parts items={[p.metric]} tone={tone} />
       </>
@@ -163,7 +176,10 @@ export default function Booklet({ font }: { font: string }) {
     menuBtn = useRef<HTMLButtonElement>(null),
     T = useRef(0),
     sheetRef = useRef(-1),
-    nowRef = useRef(0);
+    nowRef = useRef(0),
+    focusAt = useRef(-1),
+    next = useRef<HTMLDivElement>(null),
+    shown = useRef({ to: -1, n: -1 });
   const [now, setNow] = useState(0),
     [ready, setReady] = useState(false),
     [flat, setFlat] = useState(false),
@@ -175,7 +191,7 @@ export default function Booklet({ font }: { font: string }) {
     [ow, setOw] = useState<{ x: number; y: number; k: number } | null>(null);
   const [shape, setShape] = useState(2),
     [col, setCol] = useState<Col>("r"),
-    [count, setCount] = useState(6);
+    [count, setCount] = useState(0);
   const say = useCallback((m: string) => {
     setToast(m);
     clearTimeout(T.current);
@@ -185,7 +201,7 @@ export default function Booklet({ font }: { font: string }) {
     setMenu(false);
     setSheet(-1);
     tl.current?.goTo(i / LAST);
-    if (focus) cards.current[i]?.focus({ preventScroll: true });
+    focusAt.current = focus ? i : -1; // the card is still hidden: focus moves there on arrival
   }, []);
   const openSheet = (i: number) => {
     openAt.current = window.scrollY;
@@ -229,25 +245,71 @@ export default function Booklet({ font }: { font: string }) {
       sd = createSound("v17-sound", 0.5);
     tl.current = line;
     snd.current = sd;
+    /** between two pages: what is being built, and how many bricks are in place */
+    const fly = (st: number) => {
+      const el = next.current,
+        e = eng.current;
+      if (!el) return;
+      const a = Math.min(LAST - 1, Math.floor(st)),
+        f = st - a,
+        up = e ? smooth(span(f, 0.3, 0.42)) * (1 - smooth(span(f, 0.62, 0.72))) : 0;
+      el.style.visibility = up < 0.02 ? "hidden" : "visible";
+      if (up < 0.02 || !e) return;
+      el.style.setProperty("--u", up.toFixed(3));
+      const old = shown.current,
+        [name, tallyEl, line] = el.querySelectorAll<HTMLElement>("[data-t]");
+      if (old.to !== a + 1) {
+        old.to = a + 1;
+        old.n = -1;
+        name.textContent = STOPS[a + 1];
+        line.textContent = NEXT[a + 1];
+      }
+      if (old.n !== e.tally.done) {
+        old.n = e.tally.done;
+        tallyEl.textContent = `${e.tally.done} of ${e.tally.of} bricks`;
+        el.style.setProperty("--p", (e.tally.done / e.tally.of).toFixed(3));
+      }
+    };
     const layout = (st: number) => {
       const near = Math.round(st);
       if (near !== nowRef.current) {
         nowRef.current = near;
         setNow(near);
       }
+      if (focusAt.current === near && Math.abs(st - near) < 0.1) {
+        focusAt.current = -1;
+        const card = cards.current[near];
+        if (card && !card.contains(document.activeElement)) {
+          card.style.visibility = "visible";
+          card.focus({ preventScroll: true });
+        }
+      }
       cards.current.forEach((el, i) => {
         if (!el) return;
         const d = (reduced ? near : st) - i,
-          k = smooth(span(Math.abs(d), 0.26, 0.44));
-        el.style.opacity = String(1 - k);
+          k = smooth(span(Math.abs(d), 0.24, 0.42));
+        if (reduced) el.style.opacity = String(1 - k);
         el.style.visibility = k > 0.98 ? "hidden" : "visible";
         el.style.pointerEvents = k < 0.4 ? "auto" : "none";
-        el.style.setProperty("--t", reduced ? "0" : String(k * (d < 0 ? 1 : -1)));
+        el.style.setProperty("--k", reduced ? "0" : k.toFixed(4));
+        el.style.setProperty("--t", reduced ? "0" : (k * (d < 0 ? 1 : -1)).toFixed(4));
       });
+      if (!reduced) fly(st);
       if (sheetRef.current >= 0 && Math.abs(window.scrollY - openAt.current) > 50) closeSheet(false);
     };
     layout(line.progress * LAST);
+    let vw = innerWidth,
+      vh = innerHeight,
+      at = line.target;
     const stop = startLoop((dt, t) => {
+      // a new window size keeps the page you were on; a folding phone toolbar is too small a change to act on
+      if (vw !== innerWidth || Math.abs(vh - innerHeight) > 120) {
+        vw = innerWidth;
+        vh = innerHeight;
+        line.goTo(at, "auto");
+        line.progress = at;
+        openAt.current = window.scrollY;
+      } else at = line.target;
       const st = line.update(dt) * LAST;
       layout(st);
       eng.current?.frame(st, dt, t);
@@ -273,6 +335,14 @@ export default function Booklet({ font }: { font: string }) {
               y: clamp(y, 120, innerHeight - 40),
               k: performance.now(),
             }),
+          photo: (png) => {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(png);
+            a.download = "my-build.png";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            say("Picture saved.");
+          },
           free: () => {
             const c = cards.current[nowRef.current],
               r = c?.getBoundingClientRect(),
@@ -291,6 +361,7 @@ export default function Booklet({ font }: { font: string }) {
         });
         if (dead) return made.dispose();
         eng.current = made;
+        Object.assign(canvas.current, { bricks: made.test }); // read by the interaction tests
         setReady(true);
       } catch (e) {
         console.warn("3D scene unavailable", e);
@@ -390,7 +461,14 @@ export default function Booklet({ font }: { font: string }) {
       short: (
         <>
           <h2>Skills</h2>
-          <p>Five colours, one part for each skill. Press a part and it jumps.</p>
+          <p>One part for each skill. Press a part and it jumps.</p>
+          <div className={s.bays} role="group" aria-label="Go to a group of skills">
+            {SKILLS.map((g, i) => (
+              <button key={g.id} type="button" data-c={SKILL_C[i]} onClick={() => eng.current?.bay(i)}>
+                {g.title}
+              </button>
+            ))}
+          </div>
         </>
       ),
       full: (
@@ -492,9 +570,17 @@ export default function Booklet({ font }: { font: string }) {
             >
               Clear
             </button>
+            <button
+              type="button"
+              className={s.ghost}
+              disabled={!ready || !count}
+              onClick={() => eng.current?.photo()}
+            >
+              Save picture
+            </button>
           </div>
           <p className={s.small} aria-live="polite">
-            {count} {count === 1 ? "brick" : "bricks"} on the table.
+            {ready ? `${count} ${count === 1 ? "brick" : "bricks"} on the table.` : ""}
             <span className={s.keys}> With Place brick focused, the arrow keys move it.</span>
           </p>
         </>
@@ -574,6 +660,7 @@ export default function Booklet({ font }: { font: string }) {
               go(0);
             }}
           >
+            <i className={s.chip} data-c="r" aria-hidden="true" />
             {PERSON.shortName}
           </a>
           <button
@@ -618,6 +705,7 @@ export default function Booklet({ font }: { font: string }) {
               <li key={t}>
                 <button
                   type="button"
+                  data-c={RAIL_C[i % 4]}
                   data-done={i <= now || undefined}
                   aria-label={t}
                   aria-current={now === i ? "step" : undefined}
@@ -629,6 +717,14 @@ export default function Booklet({ font }: { font: string }) {
             ))}
           </ol>
         </nav>
+        <div ref={next} className={s.next} aria-hidden="true">
+          <p>
+            <b data-t="" />
+            <span data-t="" />
+          </p>
+          <i />
+          <p data-t="" />
+        </div>
         <main>
           {pages.map((p, i) => (
             <section
@@ -641,7 +737,7 @@ export default function Booklet({ font }: { font: string }) {
               data-open={sheet === i || undefined}
               tabIndex={-1}
               aria-label={STOPS[i]}
-              style={i ? { opacity: 0 } : undefined}
+              style={i ? { visibility: "hidden" } : undefined}
               onFocusCapture={(e) => {
                 if (e.target !== e.currentTarget && nowRef.current !== i && !flat) go(i, false);
               }}

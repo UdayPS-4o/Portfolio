@@ -34,7 +34,9 @@ const NAMES = [
     "Skills",
     "Contact",
   ],
-  LAST = NAMES.length - 1;
+  LAST = NAMES.length - 1,
+  /** which side of the book each card stands on: -1 left, 1 right */
+  SIDES = [-1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1];
 const PULL: [string, string][] = [
   ["Spring the letters", ""],
   ["Raise the sun", "Lower the sun"],
@@ -50,7 +52,7 @@ const PULL: [string, string][] = [
   ["Open the envelope", "Close the envelope"],
 ];
 const Nums = ({ m }: { m: Metric[] }) => (
-  <dl className={s.nums}>
+  <dl className={s.nums} data-count={m.length}>
     {m.map((x) => (
       <div key={x.label}>
         <dt>{x.label}</dt>
@@ -88,7 +90,8 @@ export default function Book({ fonts }: { fonts: string }) {
   const openRef = useRef(-1),
     menuRef = useRef(false),
     openAt = useRef(0),
-    nowRef = useRef(0);
+    nowRef = useRef(0),
+    copyTimer = useRef(0);
   const refocus = (i: number) =>
     cards.current[i]?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
   const showSheet = useCallback((i: number) => {
@@ -122,13 +125,15 @@ export default function Book({ fonts }: { fonts: string }) {
       sd = createSound("v11-sound", 0.5);
     tl.current = line;
     snd.current = sd;
+    let place = line.target;
     const stop = startLoop((dt, t) => {
       const st = line.update(dt) * LAST;
+      place = line.target;
       cards.current.forEach((el, i) => {
         if (!el) return;
         const d = (reduced ? Math.round(st) : st) - i,
           k = smooth(span(Math.abs(d), 0.2, 0.42));
-        el.style.setProperty("--fold", `${(d < 0 ? 1 : -1) * k * 96}deg`);
+        el.style.setProperty("--fold", `${(d < 0 ? 1 : -1) * k * 96}deg`); // the style sheet decides around which edge
         el.style.opacity = k > 0.985 ? "0" : "1";
         el.style.pointerEvents = k < 0.3 ? "auto" : "none";
         el.toggleAttribute("data-on", k < 0.5);
@@ -138,7 +143,7 @@ export default function Book({ fonts }: { fonts: string }) {
         nowRef.current = n;
         setNow(n);
       }
-      if ((openRef.current >= 0 || menuRef.current) && Math.abs(line.target * LAST - openAt.current) > 0.12) {
+      if ((openRef.current >= 0 || menuRef.current) && Math.abs(line.target * LAST - openAt.current) > 0.17) {
         if (openRef.current >= 0) showSheet(-1);
         if (menuRef.current) {
           if (document.activeElement?.closest("nav ol")) ribbon.current?.focus({ preventScroll: true });
@@ -158,6 +163,7 @@ export default function Book({ fonts }: { fonts: string }) {
         const e = await createEngine(canvas.current, {
           font,
           reduced,
+          sides: SIDES,
           sound: sd,
           onSector: setSector,
           onRibbon: () => {
@@ -186,6 +192,20 @@ export default function Book({ fonts }: { fonts: string }) {
         if (!dead) setFlat(true);
       }
     })();
+    /* A new window size changes the length of the page: stay on the same spread. A folding phone toolbar only
+       changes the height a little and is left alone. */
+    let w = innerWidth,
+      h = innerHeight;
+    const resize = () => {
+      if (innerWidth === w && Math.abs(innerHeight - h) < 120) return;
+      w = innerWidth;
+      h = innerHeight;
+      const max = document.documentElement.scrollHeight - h;
+      scrollTo({ top: place * max, behavior: "instant" as ScrollBehavior });
+    };
+    const outside = (e: PointerEvent) => {
+      if (menuRef.current && !(e.target as Element).closest("nav, canvas")) showMenu(false);
+    };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (openRef.current >= 0) showSheet(-1);
@@ -194,17 +214,22 @@ export default function Book({ fonts }: { fonts: string }) {
           ribbon.current?.focus({ preventScroll: true });
         }
       }
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         go(Math.round(line.target * LAST) + (e.key === "ArrowRight" ? 1 : -1));
       }
     };
     addEventListener("keydown", key);
+    addEventListener("resize", resize);
+    addEventListener("pointerdown", outside);
     return () => {
       dead = true;
       stop();
       removeEventListener("keydown", key);
+      removeEventListener("resize", resize);
+      removeEventListener("pointerdown", outside);
+      clearTimeout(copyTimer.current);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
@@ -249,6 +274,9 @@ export default function Book({ fonts }: { fonts: string }) {
           </p>
           <p className={s.lead}>{r.line}</p>
           <Nums m={r.metrics} />
+          <div className={s.peek}>
+            <Tags t={r.stack} />
+          </div>
           {more(
             <>
               <ul>
@@ -256,7 +284,6 @@ export default function Book({ fonts }: { fonts: string }) {
                   <li key={x}>{x}</li>
                 ))}
               </ul>
-              <Tags t={r.stack} />
             </>,
           )}
         </>
@@ -272,6 +299,9 @@ export default function Book({ fonts }: { fonts: string }) {
         </p>
         <p className={s.lead}>{p.tagline}</p>
         <Nums m={[p.metric]} />
+        <div className={s.peek}>
+          <Tags t={p.stack} />
+        </div>
         {more(
           <>
             <p>{p.summary}</p>
@@ -280,7 +310,6 @@ export default function Book({ fonts }: { fonts: string }) {
                 <li key={x}>{x}</li>
               ))}
             </ul>
-            <Tags t={p.stack} />
           </>,
         )}
       </>
@@ -327,7 +356,8 @@ export default function Book({ fonts }: { fonts: string }) {
           onClick={async () => {
             if (await copyText(PERSON.email)) {
               setCopied(true);
-              setTimeout(() => setCopied(false), 1800);
+              clearTimeout(copyTimer.current);
+              copyTimer.current = window.setTimeout(() => setCopied(false), 1800);
             }
           }}
         >
@@ -377,6 +407,7 @@ export default function Book({ fonts }: { fonts: string }) {
               className={s.card}
               aria-label={NAMES[i]}
               data-i={i}
+              data-side={SIDES[i] > 0 ? "right" : "left"}
               data-sheet={open === i ? "" : undefined}
               data-on={i ? undefined : ""}
               style={{ opacity: i ? 0 : 1 }}

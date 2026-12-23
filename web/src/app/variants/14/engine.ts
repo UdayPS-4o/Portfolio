@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { PROJECTS, SKILLS, HEADLINE_METRICS } from "../_shared/content";
+import { HEADLINE_METRICS, PERSON, PROJECTS, ROLES, SKILLS } from "../_shared/content";
 import { clamp, createDprGovernor, createSound, damp, lerp, rng, smooth, span } from "../_shared/kit";
 import { createReflections, warmUp } from "../_shared/three";
 
@@ -14,6 +14,7 @@ const C = {
   violet: "#ab98d6",
   sun: "#ffd27d",
 };
+const HAZE = "#e4daee"; // where the desk meets the backdrop
 const COLS = 48,
   ROWS = 27,
   N = COLS * ROWS,
@@ -28,26 +29,45 @@ type Stop = {
   h: number;
   lift?: number;
   pull?: number;
+  /** what changes on an upright phone, where the scene has a small wide window */
+  tall?: Partial<Stop>;
 };
 const PX = [-18, -13, -8, -3, 2];
+/* One camera per project, so five wells in a row never look like the same picture twice. */
+const PCAM = [
+  [-0.36, 0.76],
+  [0.46, 0.62],
+  [-0.08, 0.96],
+  [0.52, 0.7],
+  [-0.52, 0.6],
+];
 export const STOPS3D: Stop[] = [
   { t: [-16, 0.9, 7], az: -0.12, el: 0.82, w: 10, h: 7.4 },
   { t: [-2, 1, 7.3], az: 0.16, el: 0.52, w: 12.5, h: 5.6, lift: -0.3, pull: -0.3 },
   { t: [10, 2.3, 7.5], az: 0.5, el: 0.3, w: 7.4, h: 6.6, lift: -0.2, pull: -0.4 },
-  { t: [17, 2, -1], az: -0.45, el: 0.42, w: 11, h: 7, lift: 0.4, pull: 0.5 },
-  { t: [3.5, 1.9, -1], az: 0.35, el: 0.36, w: 11, h: 6.4, lift: -0.25, pull: -0.2 },
-  { t: [-11, 1.8, -1], az: -0.5, el: 0.4, w: 12.5, h: 6.6, lift: -0.25, pull: -0.2 },
-  ...PX.map((x, i): Stop => ({
-    t: [x, 1.8, -9],
-    az: i % 2 ? 0.28 : -0.28,
-    el: 0.74,
-    w: 6.6,
-    h: 6.8,
+  { t: [17, 2.6, -1], az: -0.32, el: 0.36, w: 11, h: 7.8, lift: 0.4, pull: 0.5 },
+  { t: [3.3, 3.2, -1.6], az: 0.3, el: 0.26, w: 12, h: 8.2, lift: -0.2, pull: -0.2 },
+  { t: [-11, 2, -1], az: -0.46, el: 0.36, w: 12.5, h: 7, lift: -0.25, pull: -0.2 },
+  ...PCAM.map(([az, el], i): Stop => ({
+    t: [PX[i], 1.7, -9.1],
+    az,
+    el,
+    w: 6.2,
+    h: 6.6,
     lift: -0.4,
     pull: i ? -0.15 : 0.6,
   })),
-  { t: [12, 0.9, -8], az: 0.1, el: 0.98, w: 12.4, h: 10.6, lift: 0.1, pull: 0.7 },
-  { t: [24.4, 0.3, -4.8], az: 0.36, el: 0.7, w: 14.5, h: 10.5, lift: 0.15, pull: 2.1 },
+  { t: [11.5, 0.9, -8], az: 0.08, el: 0.98, w: 16.4, h: 10.4, lift: 0.1, pull: 0.7 },
+  {
+    t: [26.7, 1.2, -7.4],
+    az: 0.24,
+    el: 0.46,
+    w: 16.4,
+    h: 9.8,
+    lift: 0.3,
+    pull: 1.7,
+    tall: { t: [28.4, 1.5, -8], w: 11.5, h: 9.6 },
+  },
 ];
 export const LAST = STOPS3D.length - 1;
 
@@ -120,14 +140,13 @@ export function createEngine(
   },
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setClearColor(C.lilac);
+  renderer.setClearColor(HAZE);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(C.lilac);
-  const fog = (scene.fog = new THREE.Fog(C.lilac, 20, 60));
+  const fog = (scene.fog = new THREE.Fog(HAZE, 20, 60));
   const cam = new THREE.PerspectiveCamera(30, 1, 0.3, 220);
   const refl = createReflections(
     renderer,
@@ -140,8 +159,8 @@ export function createEngine(
     () => [scene],
   );
   scene.environment = refl.texture;
-  const hemi = new THREE.HemisphereLight("#fff6ff", "#a48fc4", 0.62),
-    sun = new THREE.DirectionalLight("#fff1df", 1.55);
+  const hemi = new THREE.HemisphereLight("#fff6ff", "#957fba", 0.56),
+    sun = new THREE.DirectionalLight("#ffeedb", 1.75);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   const sc = sun.shadow.camera;
@@ -157,7 +176,7 @@ export function createEngine(
     texs: THREE.Texture[] = [],
     geos: THREE.BufferGeometry[] = [];
   const mat = (color: string, rough = 0.46, extra: THREE.MeshStandardMaterialParameters = {}) => {
-    const m = new THREE.MeshStandardMaterial({ color, roughness: rough, envMapIntensity: 0.42, ...extra });
+    const m = new THREE.MeshStandardMaterial({ color, roughness: rough, envMapIntensity: 0.36, ...extra });
     mats.push(m);
     return m;
   };
@@ -204,8 +223,13 @@ export function createEngine(
     let rows = lines ?? [text],
       size = d * u * max;
     if (!lines && text.length > 11 && text.includes(" ")) {
-      const ws = text.split(" ");
-      rows = ws.length > 2 ? [ws[0], ws.slice(1, -1).join(" "), ws[ws.length - 1]].filter(Boolean) : ws;
+      // two lines, broken at the space that keeps them most alike in length
+      const ws = text.split(" "),
+        cut = (n: number) => [ws.slice(0, n).join(" "), ws.slice(n).join(" ")],
+        long = (n: number) => Math.max(...cut(n).map((x) => x.length));
+      let best = 1;
+      for (let n = 2; n < ws.length; n++) if (long(n) < long(best)) best = n;
+      rows = cut(best);
       size = ((d * u * 0.9) / rows.length) * 0.86;
     }
     c.font = `800 100px ${o.font}`;
@@ -266,7 +290,7 @@ export function createEngine(
     g.position.set(x, 0, z);
     const b = mesh(cap(w, d, h), m, g);
     if (text) {
-      const l = label(text, w - 0.62, d - 0.42, ink, max);
+      const l = label(text, w - 0.6, d - (kind === "skill" ? 0.36 : 0.42), ink, max);
       l.position.y = h - 0.012;
       g.add(l);
     }
@@ -278,6 +302,23 @@ export function createEngine(
     if (hold) reserve(x, z, w, d);
     return s;
   };
+
+  /* --- a photographer's backdrop: pale at the horizon, deeper lilac above --- */
+  const skyG = G(new THREE.SphereGeometry(150, 24, 48)),
+    skyC = new Float32Array(skyG.attributes.position.count * 3),
+    low = new THREE.Color(HAZE),
+    high = new THREE.Color("#a593cf"),
+    tint = new THREE.Color();
+  for (let i = 0; i < skyC.length / 3; i++) {
+    tint.lerpColors(low, high, smooth(span(skyG.attributes.position.getY(i) / 150, 0, 0.42)));
+    tint.toArray(skyC, i * 3);
+  }
+  skyG.setAttribute("color", new THREE.BufferAttribute(skyC, 3));
+  const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  mats.push(skyM);
+  const sky = new THREE.Mesh(skyG, skyM);
+  sky.frustumCulled = false;
+  scene.add(sky);
 
   /* --- desk, case, plate --- */
   const desk = mesh(G(new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2)), M.desk, scene, 0, -1.35, 0);
@@ -409,15 +450,29 @@ export function createEngine(
     ship: typeof city = [];
   const tall: Record<string, [number, string]> = {
     "1,1": [7, C.coral],
-    "3,2": [6, C.mint],
+    "3,2": [5, C.mint],
     "6,1": [8, C.sun],
-    "8,2": [7, C.violet],
+    "8,2": [6, C.violet],
   };
+  // a rooftop sign with a city's name on each of the four towers
+  const signs = (ROLES.find((r) => r.id === "akin")?.cities ?? []).slice(0, 4).map((name) => {
+    const g = new THREE.Group();
+    mesh(box(2.3, 0.78, 0.2, 0.1), M.plum, g, 0, 0.72, 0);
+    for (const x of [-0.3, 0.3]) mesh(box(0.1, 0.5, 0.1, 0.03), M.steel, g, x, 0.2, 0);
+    const l = label(name, 2, 0.62, C.cream, 0.82);
+    l.rotation.x = Math.PI / 2;
+    l.position.set(0, 0.72, 0.106);
+    g.add(l);
+    scene.add(g);
+    return g;
+  }),
+    roofs: number[] = [];
   for (let x = 0; x < 10; x++)
     for (let z = 0; z < 4; z++) {
       const t = tall[`${x},${z}`],
         h = t ? t[0] : 1 + ((R() * (z < 2 ? 4 : 2.4)) | 0);
       if (!t && R() < 0.14) continue;
+      if (t) roofs.push(city.length + h - 1);
       for (let y = 0; y < h; y++)
         city.push([
           x - 4.5,
@@ -429,7 +484,7 @@ export function createEngine(
   [1, 2, 2, 4, 3, 5, 7].forEach((h, i) => {
     for (let y = 0; y < h; y++)
       for (let z = 0; z < 2; z++)
-        chart.push([(i - 3) * 1.35, y, z - 0.5, i === 6 ? C.coral : [C.mint, C.violet, C.cream][i % 3]]);
+        chart.push([(i - 3) * 1.35, y, z - 0.5, i === 6 ? C.coral : [C.mint, C.violet, C.sun][i % 3]]);
   });
   for (let z = 0; z < 3; z++) {
     for (let x = -3; x <= 3; x++) ship.push([x, 0, z - 1, C.coral]);
@@ -462,10 +517,35 @@ export function createEngine(
     vox.push({ at: [...at], x, m, r: 0, kick: 99 });
   });
 
+  // the chart is part of a chat answer: a speech bubble behind it, with three dots that never stop typing
+  const bubble = new THREE.Group();
+  scene.add(bubble);
+  const talk = new THREE.Shape();
+  talk.moveTo(-4.4, 1.7).lineTo(4.5, 1.7).absarc(4.5, 2.6, 0.9, -Math.PI / 2, 0, false);
+  talk.lineTo(5.4, 6.2).absarc(4.5, 6.2, 0.9, 0, Math.PI / 2, false);
+  talk.lineTo(-4.5, 7.1).absarc(-4.5, 6.2, 0.9, Math.PI / 2, Math.PI, false);
+  talk.lineTo(-5.4, 1.7).lineTo(-5.9, 0.5).quadraticCurveTo(-5.2, 0.7, -4.4, 1.7);
+  const slab = { depth: 0.2, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 4, curveSegments: 14 };
+  mesh(G(new THREE.ExtrudeGeometry(talk, slab)), M.plum, bubble, 0, 0, -0.2);
+  for (let y = 0; y < 4; y++) mesh(box(9.4, 0.05, 0.05, 0.02), M.violet, bubble, 0, 2.3 + y * 0.95, 0.12);
+  const dots = [0, 1, 2].map((i) =>
+    mesh(G(new THREE.SphereGeometry(0.21, 20, 14)), M.cream, bubble, -4.4 + i * 0.62, 6.2, 0.22),
+  );
+
+  // the ship floats on a sea of mint caps, and its funnel smokes
+  const sea = new THREE.InstancedMesh(cap1, vm, 60);
+  sea.castShadow = sea.receiveShadow = true;
+  sea.frustumCulled = false;
+  for (let i = 0; i < 60; i++) sea.setColorAt(i, col.set((i * 7) % 11 === 0 ? "#e4f6ec" : i % 3 ? C.mint : "#94cfb3"));
+  scene.add(sea);
+  const steam = mat("#ffffff", 1, { emissive: C.lilac, emissiveIntensity: 0.45 });
+  const puffs = Array.from({ length: 5 }, () => mesh(G(new THREE.IcosahedronGeometry(0.5, 3)), steam, scene));
+
   // five macro keys, each with a small machine in its well
   type Mech = (dt: number, t: number, sp: number) => void;
   const mechs: Mech[] = [],
-    boost = [0, 0, 0, 0, 0];
+    boost = [0, 0, 0, 0, 0],
+    opened = [0, 0, 0, 0, 0];
   const gear = (r: number, n: number, m: THREE.Material, p: THREE.Object3D, x: number, z: number) => {
     const g = new THREE.Group();
     g.position.set(x, 0.5, z);
@@ -517,8 +597,11 @@ export function createEngine(
           z,
         );
       }
+      const lm2 = mat("#f1e4c6", 0.4, { emissive: "#ff9a3d", emissiveIntensity: 0 });
+      mesh(G(new THREE.SphereGeometry(0.17, 18, 12)), lm2, Rr, 0.1, 0.4, 0);
       mechs.push((_, t, s) => {
         const k = smooth(0.5 + 0.7 * Math.sin(t * 1.2 * s));
+        lm2.emissiveIntensity = k > 0.97 ? 1.5 : 0; // lit while the two halves are connected
         L.position.x = lerp(-1.1, -0.62, k);
         Rr.position.x = lerp(1.1, 0.52, k);
       });
@@ -537,7 +620,7 @@ export function createEngine(
           q.scale.setScalar(smooth(Math.min(u, 1 - u) * 9));
         });
         const c = (t * 0.28 * s * 5) % 1;
-        stamp.position.y = 1.16 + 0.5 * Math.abs(Math.sin(c * Math.PI));
+        stamp.position.y = 1.02 + 0.64 * Math.abs(Math.sin(c * Math.PI)) * opened[2]; // stays inside a closed key
       });
     } else if (i === 3) {
       const im = new THREE.InstancedMesh(box(0.26, 0.2, 0.42, 0.05), vm, 50);
@@ -593,10 +676,10 @@ export function createEngine(
     g.items.forEach((it, r) =>
       key(
         "skill",
-        it.replace(" (", " ("),
-        8 + c * 2,
+        it,
+        5.5 + c * 3,
         -12 + r,
-        2,
+        3,
         1,
         SM[c],
         C.plum,
@@ -622,53 +705,99 @@ export function createEngine(
     a.rotation.y = s * -0.75;
   }
 
+  // the computer at the end of the cable: a swivelling screen on a base, with the socket in front
+  const pc = new THREE.Group();
+  pc.position.set(30.2, -1.35, -10.4);
+  scene.add(pc);
+  const plugs = (m: THREE.Mesh) => {
+    m.userData.plug = true;
+    hits.push(m);
+    return m;
+  };
+  plugs(mesh(box(5.6, 1.4, 4.2, 0.35), M.mint, pc, 0, 0.7, 0));
+  mesh(box(1.7, 1, 0.16, 0.06), M.plum, pc, 0, 0.7, 2.06);
+  for (let i = 0; i < 4; i++) mesh(box(0.09, 0.62, 0.1, 0.03), M.plum, pc, 1.5 + i * 0.26, 0.7, 2.08);
+  const lampM = mat("#ffd9a0", 0.4, { emissive: "#ff8a3c", emissiveIntensity: 0 });
+  mesh(G(new THREE.SphereGeometry(0.15, 18, 12)), lampM, pc, -1.9, 0.7, 2.08);
+  mesh(cyl(1.1, 0.5, 36), M.plum, pc, 0, 1.55, 0);
+  const head = new THREE.Group();
+  head.position.set(0, 1.75, 0);
+  head.rotation.set(-0.1, 0.24, 0);
+  pc.add(head);
+  plugs(mesh(box(6.6, 5, 2.4, 0.5), M.cream, head, 0, 2.5, 0.4));
+  mesh(box(4.8, 3.9, 1.6, 0.5), M.cream, head, 0, 2.4, -1.3);
+  mesh(box(5.7, 3.9, 0.2, 0.09), M.plum, head, 0, 2.75, 1.58);
+  mesh(box(1.1, 0.16, 0.12, 0.05), M.coral, head, 2.2, 0.42, 1.62);
+  for (let i = 0; i < 5; i++) mesh(box(0.12, 0.12, 1.3, 0.04), M.violet, head, -1.2 + i * 0.6, 5, 0.3);
+  const cv = document.createElement("canvas");
+  cv.width = 800;
+  cv.height = 520;
+  const sx = cv.getContext("2d")!,
+    screenT = new THREE.CanvasTexture(cv);
+  screenT.colorSpace = THREE.SRGBColorSpace;
+  screenT.anisotropy = 8;
+  texs.push(screenT);
+  const screenM = new THREE.MeshBasicMaterial({ map: screenT });
+  mats.push(screenM);
+  const screen = new THREE.Mesh(G(new THREE.PlaneGeometry(5.2, 3.38)), screenM);
+  screen.position.set(0, 2.75, 1.69);
+  head.add(screen);
+  /** Asleep until it is plugged in; then it shows the address and whatever the visitor types. */
+  const drawScreen = (on: boolean, line: string) => {
+    const ink = on ? C.plum : "#8f7bb0";
+    sx.fillStyle = on ? C.mint : "#2b1d38";
+    sx.fillRect(0, 0, 800, 520);
+    sx.strokeStyle = sx.fillStyle = ink;
+    sx.lineWidth = 16;
+    sx.lineCap = "round";
+    for (const x of [320, 480]) {
+      sx.beginPath();
+      if (on) sx.ellipse(x, 120, 15, 24, 0, 0, 7);
+      else sx.arc(x, 105, 26, 0.35, Math.PI - 0.35);
+      if (on) sx.fill();
+      else sx.stroke();
+    }
+    sx.beginPath();
+    if (on) sx.arc(400, 140, 52, 0.45, Math.PI - 0.45);
+    else sx.arc(400, 180, 12, 0, 7);
+    sx.stroke();
+    sx.textAlign = "center";
+    sx.textBaseline = "middle";
+    const write = (text: string, y: number, size: number) => {
+      sx.font = `800 ${size}px ${o.font}`;
+      sx.font = `800 ${Math.min(size, (size * 720) / sx.measureText(text).width)}px ${o.font}`;
+      sx.fillText(text, 400, y);
+    };
+    if (on) {
+      write(PERSON.email, 285, 84);
+      sx.fillRect(40, 372, 720, 6);
+      write(line ? `${line}_` : "Now type something", 442, 62);
+    } else write("Plug me in", 350, 92);
+    screenT.needsUpdate = true;
+  };
+  drawScreen(false, "");
+
   // cable and plug
   const pts = [
-    [14, -0.7, -14.4],
-    [15, -0.75, -17],
-    [21, -0.95, -18.5],
-    [28, -0.95, -16.5],
-    [30.6, -0.9, -13.6],
-    [28.8, -0.5, -11],
-    [28.8, -0.45, -8],
+    [24.4, -0.7, -0.6],
+    [26.2, -0.85, -0.6],
+    [27.1, -0.95, 1.5],
+    [29, -0.95, 3],
+    [31.4, -0.95, 2.6],
+    [31.7, -0.9, 0.7],
+    [30.3, -0.68, -0.8],
+    [30.2, -0.65, -2.1],
+    [30.2, -0.65, -3.4],
   ].map((p) => new THREE.Vector3(...(p as [number, number, number])));
-  mesh(G(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.36, 14)), M.coral, scene);
-  const plug = new THREE.Group();
-  plug.position.set(28.8, -0.45, -6.8);
+  mesh(G(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 110, 0.34, 14)), M.coral, scene);
+  const plug = new THREE.Group(),
+    lying = (r: number, h: number, n: number) => G(cyl(r, h, n).clone().rotateX(Math.PI / 2));
   scene.add(plug);
-  mesh(box(1.7, 1.2, 2.2, 0.3), M.plum, plug);
-  mesh(box(1.1, 0.6, 1.2, 0.08), M.steel, plug, 0, 0, 1.5);
-  mesh(
-    cyl(0.5, 0.7, 24)
-      .clone()
-      .rotateX(Math.PI / 2),
-    M.plum,
-    plug,
-    0,
-    0,
-    -1.3,
-  );
-  mesh(
-    cyl(0.355, 3, 14)
-      .clone()
-      .rotateX(Math.PI / 2),
-    M.coral,
-    plug,
-    0,
-    0,
-    -2.6,
-  );
-  (plug.children[0] as THREE.Mesh).userData.plug = true;
-  hits.push(plug.children[0] as THREE.Mesh);
-  const dock = new THREE.Group();
-  dock.position.set(28.8, -0.45, -1.4);
-  scene.add(dock);
-  const dm = mesh(box(3.2, 1.7, 2.6, 0.4), M.mint, dock);
-  dm.userData.plug = true;
-  hits.push(dm);
-  const lampM = mat("#ffe9b8", 0.4, { emissive: "#ffb347", emissiveIntensity: 0 });
-  mesh(G(new THREE.SphereGeometry(0.36, 24, 16)), lampM, dock, 0, 0.95, 0.4);
-  mesh(box(1.5, 0.9, 0.12, 0.04), M.plum, dock, 0, 0, -1.28);
+  plugs(mesh(box(1.7, 1.2, 2.2, 0.3), M.violet, plug));
+  mesh(box(1.1, 0.6, 1.2, 0.08), M.steel, plug, 0, 0, -1.5);
+  for (const z of [0.2, 0.5, 0.8]) mesh(box(1.78, 0.5, 0.12, 0.05), M.plum, plug, 0, 0, z);
+  mesh(lying(0.5, 0.6, 24), M.plum, plug, 0, 0, 1.3);
+  mesh(lying(0.335, 2.6, 14), M.coral, plug, 0, 0, 2.4);
   let plugged = false,
     plugK = 0;
 
@@ -727,24 +856,19 @@ export function createEngine(
       r = (i / COLS) | 0,
       nm = nameCell.get(i),
       q = R(),
-      patch = Math.sin(c * 0.37 + r * 0.6) + Math.sin(r * 0.9 - c * 0.21);
+      patch = Math.sin(c * 0.26 + r * 0.31) + Math.sin(r * 0.47 - c * 0.17 + 1);
+    // broad fields of one colour, like a well-chosen keycap set, and only now and then a stray accent
     const color = nm
       ? [C.violet, C.sun, C.cream][nm[1]]
-      : patch > 1.15
-        ? q < 0.7
-          ? C.mint
-          : C.cream
-        : patch < -1.2
-          ? q < 0.7
-            ? C.violet
-            : C.cream
-          : q < 0.8
-            ? C.cream
-            : q < 0.87
-              ? C.coral
-              : q < 0.94
-                ? C.violet
-                : C.plum;
+      : q < 0.025
+        ? C.coral
+        : q < 0.045
+          ? C.plum
+          : patch > 1.05
+            ? C.mint
+            : patch < -0.95
+              ? C.violet
+              : C.cream;
     glyph[i] = nm ? nm[0] : LEG[r % 4][(c + (r >> 2) * 5) % 12];
     const g = chars.indexOf(glyph[i]);
     cell[i * 2] = g % 8;
@@ -766,13 +890,15 @@ export function createEngine(
     swP = 0,
     swV = 0,
     swHold = false,
-    now = 0,
     typedBuf = "",
+    line = "",
+    calm = o.reduced ? 0 : 1,
     W = 1,
     H = 1,
     free = { x: 0, y: 0, fw: 1, fh: 1 },
     sway = 0,
-    lastStep = 0;
+    lastStep = 0,
+    stops = STOPS3D;
   const focus = new THREE.Vector3(),
     look = new THREE.Vector3(),
     ray = new THREE.Raycaster(),
@@ -807,8 +933,13 @@ export function createEngine(
     renderer.setPixelRatio(gov.dpr);
     renderer.setSize(W, H, false);
     cam.aspect = W / H;
-    const portrait = W < 760 || W / H < 0.85;
-    free = portrait ? { x: 0, y: 0.19, fw: 0.94, fh: 0.36 } : { x: -0.175, y: -0.01, fw: 0.6, fh: 0.8 };
+    const portrait = W / H < 0.85;
+    free = portrait
+      ? { x: 0, y: 0.19, fw: 0.94, fh: 0.36 }
+      : H < 520
+        ? { x: -0.23, y: -0.03, fw: 0.5, fh: 0.8 }
+        : { x: -0.18, y: -0.01, fw: 0.6, fh: 0.8 };
+    stops = STOPS3D.map((s) => (portrait && s.tall ? { ...s, ...s.tall } : s));
     cam.setViewOffset(W, H, free.x * W, free.y * H, W, H); // moves the subject into the part of the window that text leaves free
   };
   const near = (ch: string) => {
@@ -833,6 +964,8 @@ export function createEngine(
   };
   const type = (ch: string) => {
     o.typed(ch);
+    line = (line + ch).slice(-14);
+    if (plugged) drawScreen(true, line);
     typedBuf = (typedBuf + ch).slice(-4);
     if (typedBuf === "UDAY") {
       typedBuf = "";
@@ -857,6 +990,8 @@ export function createEngine(
   };
   const setPlug = () => {
     plugged = !plugged;
+    line = "";
+    drawScreen(plugged, line);
     o.sound.noise({ dur: 0.12, freq: 500, gain: 0.5 });
     if (plugged) {
       wave = 0;
@@ -1028,16 +1163,41 @@ export function createEngine(
   addEventListener("resize", rs);
   resize(true);
 
+  /** How high the stadium wave lifts whatever stands at x. */
+  const wv = (x: number) => {
+    if (wave < 0) return 0;
+    const q = ((x + 24) / 48) * 2.2 - wave * 1.35 + 0.3;
+    return Math.exp(-q * q * 34) * 2.1;
+  };
+  /** The sea around the ship, and the smoke: slow while it rests, thick after the horn. */
+  const sail = (r: number, kick: number, t: number) => {
+    sea.visible = r > 0.002;
+    const swell = 0.13 * calm + 0.3 * Math.exp(-kick * 1.4);
+    for (let i = 0; i < 60 && sea.visible; i++) {
+      const x = (i % 12) - 5.5,
+        z = ((i / 12) | 0) - 2;
+      const y = Math.sin(x * 0.8 + z * 0.9 - t * 1.5) * swell;
+      sea.setMatrixAt(i, mx.makeTranslation(-11 + x, lerp(-0.9, 0.16, r) + y, -1 + z));
+    }
+    sea.instanceMatrix.needsUpdate = sea.visible;
+    const blow = Math.exp(-kick * 0.9);
+    puffs.forEach((p, i) => {
+      const u = (t * 0.22 + i / 5) % 1;
+      p.visible = r > 0.9 && (calm > 0 || blow > 0.05);
+      p.position.set(-14 - u * 2.2, 5.6 + u * 2.4, -1 + Math.sin(i * 2.1 + u * 3) * 0.3);
+      p.scale.setScalar((0.3 + u) * smooth(span(1 - u, 0, 0.35)) * (0.62 + blow));
+    });
+  };
+  const TURNED = [0, 1, 2, 4, 5, 6, 8, 9, 10];
+
   const frame = (step: number, dt: number, t: number) => {
     gov.sample(dt);
-    now = t;
-    const calm = o.reduced ? 0 : 1;
     if (o.reduced) step = Math.round(step);
     const k = Math.min(LAST - 1, Math.max(0, Math.floor(step))),
       f = clamp(step - k),
       u = smooth(span(f, 0.18, 0.82)),
-      a = STOPS3D[k],
-      b = STOPS3D[k + 1],
+      a = stops[k],
+      b = stops[k + 1],
       arch = Math.sin(u * Math.PI);
     look.set(lerp(a.t[0], b.t[0], u), lerp(a.t[1], b.t[1], u), lerp(a.t[2], b.t[2], u));
     if ((b.pull ?? 0) > 1) look.lerp(hitP.set(0, 0, 0), arch * 0.8);
@@ -1048,15 +1208,16 @@ export function createEngine(
     lastStep = step;
     const dist = lerp(fit(a), fit(b), u) * (1 + arch * (b.pull ?? 0)),
       el = clamp(lerp(a.el, b.el, u) + arch * (b.lift ?? 0), 0.16, 1.35),
-      az = lerp(a.az, b.az, u) + calm * Math.sin(t * 0.3) * 0.02 + sway;
+      az = lerp(a.az, b.az, u) + calm * (Math.sin(t * 0.3) * 0.02 + sway);
     cam.position.set(
       look.x + Math.sin(az) * Math.cos(el) * dist,
       look.y + Math.sin(el) * dist,
       look.z + Math.cos(az) * Math.cos(el) * dist,
     );
     cam.lookAt(look);
-    fog.near = dist + 7;
-    fog.far = dist + 52 + arch * 40;
+    sky.position.copy(cam.position);
+    fog.near = dist + 9;
+    fog.far = dist + 60 + arch * 40;
     sun.target.position.copy(focus);
     sun.position.set(focus.x - 9, 22, focus.z + 9);
     hue = damp(hue, hueT, 8, dt);
@@ -1067,11 +1228,6 @@ export function createEngine(
       wave += dt;
       if (wave > 4.5) wave = -1;
     }
-    const wv = (x: number) => {
-      if (wave < 0) return 0;
-      const q = ((x + 24) / 48) * 2.2 - wave * 1.35 + 0.3;
-      return Math.exp(-q * q * 34) * 2.1;
-    };
     // field
     const fm = field.instanceMatrix.array as Float32Array,
       sm = stems.instanceMatrix.array as Float32Array,
@@ -1127,7 +1283,7 @@ export function createEngine(
       pvel[i] *= Math.exp(-22 * dt);
       press[i] = clamp(press[i] + pvel[i] * dt, -0.34, 0.2);
       const gone = sunk[i] < 0 ? 0 : vox[sunk[i]].r;
-      yy[i] = damp(yy[i], y, 12, dt || 1);
+      yy[i] = calm ? damp(yy[i], y, 12, dt || 1) : y;
       y = Math.max(0.02, yy[i] + press[i]) * (1 - gone) - gone * 1.1;
       let gx = 0,
         gz = 0,
@@ -1179,9 +1335,10 @@ export function createEngine(
         z += 0.1;
         y += Math.max(0, bob) * act;
       } else if (s.kind === "lid") {
-        y = 0.72 + wv(s.x) + act * 2;
-        tilt = act * 0.82;
-        z -= act * 2.1;
+        opened[s.n] = act;
+        y = 0.72 + wv(s.x) + act * 1.8;
+        tilt = act * 0.95;
+        z -= act * 2.25;
         y += bob * act;
       } else if (s.kind === "skill")
         y +=
@@ -1209,6 +1366,14 @@ export function createEngine(
       v.kick += dt;
       const want = 1 - smooth(span(Math.abs(step - 3 - q), 0.3, 0.9));
       v.r = smooth(want * 1.8);
+      if (q === 0) for (const g of signs) g.visible = want > 0.002;
+      if (q === 1) {
+        bubble.visible = want > 0.002;
+        bubble.position.set(v.x, lerp(-8, 0, v.r) + Math.sin(v.kick * 9) * Math.exp(-v.kick * 2.4) * 0.3, -2.95);
+        for (let i = 0; i < 3; i++)
+          dots[i].position.y = 6.2 + Math.max(0, Math.sin(t * 5 - i * 0.7)) * 0.24 * calm;
+      }
+      if (q === 2) sail(v.r, v.kick, t);
       decks[q].position.y = lerp(-0.4, 0.12, v.r);
       v.m.visible = want > 0.002;
       if (!v.m.visible) return;
@@ -1220,30 +1385,77 @@ export function createEngine(
         const r = smooth(clamp(want * 2.3 - (p[1] * 0.12 + (p[0] + 5) * 0.05))),
           kk = v.kick * 9 - (p[0] + 5) * 0.7,
           hop = kk > 0 && kk < Math.PI ? Math.sin(kk) * (q === 2 ? 0 : 0.35 * (p[1] + 1)) : 0,
-          yv = 0.28 + p[1] * 0.62 * r + (1 - r) * 0.1 + hop + (q === 2 ? 0.12 : 0);
+          yv = 0.28 + p[1] * 0.62 * r + (1 - r) * 0.1 + hop + (q === 2 ? 0.5 : 0);
         mx.makeRotationZ(rock);
         mx.elements[12] = v.x + p[0] * Math.cos(rock) - p[1] * 0.62 * Math.sin(rock);
         mx.elements[13] = yv + p[0] * Math.sin(rock);
         mx.elements[14] = -1 + p[2];
         const sc1 = 0.2 + 0.8 * r;
-        for (const n of [0, 1, 2, 4, 5, 6, 8, 9, 10]) mx.elements[n] *= sc1;
+        for (const n of TURNED) mx.elements[n] *= sc1;
         v.m.setMatrixAt(i, mx);
+        const sign = q ? undefined : signs[roofs.indexOf(i)];
+        if (!sign) return;
+        sign.position.set(mx.elements[12], yv + KEYH * sc1 - 0.06, mx.elements[14]);
+        sign.scale.setScalar(Math.max(0.001, r));
+        sign.rotation.set(0, -0.22, hop * 0.12);
       });
       v.m.instanceMatrix.needsUpdate = true;
     });
     mechs.forEach((m, i) => {
       boost[i] = damp(boost[i], 0, 0.9, dt);
-      phase[i] += dt * calm * (1 + boost[i] * 1.6);
+      phase[i] += dt * (calm + boost[i] * 1.6);
       if (Math.abs(step - 6 - i) < 1.4) m(dt * (calm + boost[i]) * 1.4, phase[i], 1);
     });
     plugK = damp(plugK, plugged ? 1 : 0, 9, dt);
-    plug.position.z = lerp(-6.8, -4.5, plugK);
+    plug.position.set(30.2, -0.65, lerp(-4.7, -7.2, plugK));
+    head.rotation.y = 0.24 + calm * Math.sin(t * 0.6) * 0.05;
     lampM.emissiveIntensity = plugK * 1.6;
     renderer.shadowMap.needsUpdate = (tick++ & 1) === 0;
     renderer.render(scene, cam);
   };
   let tick = 0;
   const phase = [0, 0, 0, 0, 0];
+  /* For the tests: where on screen a part can be touched, and how far the moving parts are from rest. */
+  const spot = new THREE.Vector3();
+  Object.assign(canvas, {
+    keys: {
+      find(kind: string, n = 0): [number, number] | null {
+        if (kind === "cap") {
+          // the nth ordinary cap that nothing covers, on the page or in the scene
+          for (let i = 0; i < N; i++) {
+            const x = cx(i % COLS),
+              z = rz((i / COLS) | 0);
+            if (reserved[i] || Math.hypot(x - focus.x, z - focus.z) > 9) continue;
+            spot.set(x, 0.6, z).project(cam);
+            const px = ((spot.x + 1) / 2) * W,
+              py = ((1 - spot.y) / 2) * H;
+            if (document.elementFromPoint(px, py) !== canvas) continue;
+            ray.setFromCamera(ptr.set(spot.x, spot.y), cam);
+            if (pick()?.i === i && n-- <= 0) return [px, py];
+          }
+          return null;
+        }
+        const s = specials.find((q) => q.kind === kind && q.n === n),
+          e = s ? s.g : kind === "knob" ? knob : kind === "switch" ? swCap : kind === "plug" ? plug : null;
+        if (!e) return null;
+        e.getWorldPosition(spot);
+        spot.y += s ? 0.6 : 0.5;
+        spot.project(cam);
+        return [((spot.x + 1) / 2) * W, ((1 - spot.y) / 2) * H];
+      },
+      state: () => ({
+        press: Object.fromEntries(specials.map((s) => [s.kind + s.n, s.press])),
+        kick: vox.map((v) => v.kick),
+        boost: [...boost],
+        knob: knobA,
+        sw: swP,
+        plug: plugK,
+        wave,
+        pulled: grab.i >= 0 ? grab.y : -1,
+        line,
+      }),
+    },
+  });
   const ready = warmUp(renderer, scene, cam);
   return {
     ready,
@@ -1255,12 +1467,12 @@ export function createEngine(
       const s = specials.find((q) => q.kind === "skill" && q.char === name);
       if (s) hit(s);
     },
-    type(ch: string, on: boolean) {
-      if (!on) {
-        for (let i = 0; i < N; i++) held[i] = 0;
-        click(false);
-        return;
-      }
+    enter: () => hit(enter),
+    release() {
+      held.fill(0);
+      click(false);
+    },
+    type(ch: string) {
       const i = near(ch);
       if (i >= 0) {
         pvel[i] = -8;
@@ -1293,6 +1505,7 @@ export function createEngine(
       field.dispose();
       legends.dispose();
       stems.dispose();
+      sea.dispose();
       vox.forEach((v) => v.m.dispose());
       refl.dispose();
       renderer.dispose();

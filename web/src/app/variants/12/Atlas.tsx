@@ -90,13 +90,13 @@ const roleCard = (r: Role): [ReactNode, ReactNode] => [
     <Nums m={r.metrics} />
   </>,
   <>
-    <p className={s.lead}>{r.line}</p>
+    <p className={`${s.lead} ${s.roomy}`}>{r.line}</p>
     <ul className={s.pts}>
       {r.points.map((p) => (
         <li key={p}>{p}</li>
       ))}
     </ul>
-    <p className={s.stack}>
+    <p className={`${s.stack} ${s.deep}`}>
       <b>Built with</b> {r.stack.join(", ")}
     </p>
   </>,
@@ -109,25 +109,27 @@ const projectCard = (id: ProjectId): [ReactNode, ReactNode] => {
       <p className={s.sub}>
         {p.client}
         {p.year && `, ${p.year}`}
-        <br />
-        {p.role}
+        <span className={s.what}>{p.role}</span>
       </p>
       <Nums m={[p.metric]} />
     </>,
     <>
       <p className={s.lead}>{p.tagline}</p>
-      <p>{p.summary}</p>
+      <p className={s.deep}>{p.summary}</p>
       <ul className={s.pts}>
         {p.points.map((x) => (
           <li key={x}>{x}</li>
         ))}
       </ul>
-      <p className={s.stack}>
+      <p className={`${s.stack} ${s.deep}`}>
         <b>Built with</b> {p.stack.join(", ")}
       </p>
     </>,
   ];
 };
+
+/** The first sentence of About fits on a phone card; the rest waits for "Read it all" there. */
+const cut = ABOUT[0].indexOf(". ") + 1;
 
 export default function Atlas({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null),
@@ -151,6 +153,8 @@ export default function Atlas({ fonts }: { fonts: string }) {
     [msg, setMsg] = useState("");
   const openAt = useRef(-1),
     msgT = useRef(0),
+    copyT = useRef(0),
+    aim = useRef({ i: 0, t: -1e9, focus: false }), // the stop we are flying to
     sheetR = useRef(-1);
   const say = useCallback((m: string) => {
     setMsg(m);
@@ -173,7 +177,7 @@ export default function Atlas({ fonts }: { fonts: string }) {
     (i: number, focus = true) => {
       open(-1);
       tl.current?.goTo(i / 11);
-      if (focus) cards.current[i]?.focus({ preventScroll: true });
+      aim.current = { i, t: performance.now(), focus };
     },
     [open],
   );
@@ -198,6 +202,12 @@ export default function Atlas({ fonts }: { fonts: string }) {
         el.toggleAttribute("data-on", k < 0.4);
         el.style.visibility = k > 0.99 ? "hidden" : "visible";
       });
+      // the card takes the focus on arrival: before that it is hidden and cannot
+      const to = aim.current;
+      if (to.focus && Math.abs(step - to.i) < 0.25) {
+        to.focus = false;
+        cards.current[to.i]?.focus({ preventScroll: true });
+      } else if (to.focus && performance.now() - to.t > 6000) to.focus = false;
       walker.current?.style.setProperty("--p", String(T.progress));
       const n = clamp(Math.round(step), 0, 11);
       if (n !== cur) {
@@ -249,18 +259,32 @@ export default function Atlas({ fonts }: { fonts: string }) {
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input")) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        go(clamp(Math.round(T.target * 11) + (e.key === "ArrowRight" ? 1 : -1), 0, 11));
+        // several quick presses count from the stop we are flying to
+        const from = performance.now() - aim.current.t < 1200 ? aim.current.i : Math.round(T.target * 11);
+        go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, 11));
       }
     };
     addEventListener("keydown", key);
+    // a new window size keeps the visitor at the same stop; the folding toolbar of a phone is left alone
+    let vw = innerWidth,
+      vh = innerHeight;
+    const keep = () => {
+      if (innerWidth === vw && (Math.abs(innerHeight - vh) < 140 || innerHeight === vh)) return;
+      vw = innerWidth;
+      vh = innerHeight;
+      T.goTo(T.target, "instant");
+    };
+    addEventListener("resize", keep);
     return () => {
       dead = true;
       stop();
       removeEventListener("keydown", key);
+      removeEventListener("resize", keep);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
       clearTimeout(msgT.current);
+      clearTimeout(copyT.current);
     };
   }, [go, open, say]);
   useEffect(() => {
@@ -282,6 +306,7 @@ export default function Atlas({ fonts }: { fonts: string }) {
     );
   };
   const down = (e: React.PointerEvent) => {
+    if (e.button || !e.isPrimary || drag.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const isSun = !!(e.target as HTMLElement).closest("[data-sun]");
     drag.current = { id: e.pointerId, sun: isSun, a: angle(e) };
@@ -295,7 +320,8 @@ export default function Atlas({ fonts }: { fonts: string }) {
     else engine.current?.compass(((a - d.a + 540) % 360) - 180, true);
     d.a = a;
   };
-  const up = () => {
+  const up = (e: React.PointerEvent) => {
+    if (drag.current?.id !== e.pointerId) return;
     if (drag.current && !drag.current.sun) engine.current?.compass(0, false);
     drag.current = null;
   };
@@ -317,12 +343,15 @@ export default function Atlas({ fonts }: { fonts: string }) {
           <br />
           {PERSON.availability}
         </p>
-        <p className={s.lead}>{ABOUT[0]}</p>
+        <p className={s.lead}>
+          {ABOUT[0].slice(0, cut)}
+          <span className={s.wide}>{ABOUT[0].slice(cut)}</span>
+        </p>
       </>,
       <>
         <p>{ABOUT[1]}</p>
-        <p>{ABOUT[2]}</p>
-        <dl className={s.caps}>
+        <p className={s.deep}>{ABOUT[2]}</p>
+        <dl className={`${s.caps} ${s.deep}`}>
           {CAPABILITIES.map((c) => (
             <div key={c.id}>
               <dt>{c.title}</dt>
@@ -330,7 +359,7 @@ export default function Atlas({ fonts }: { fonts: string }) {
             </div>
           ))}
         </dl>
-        <p className={s.stack}>
+        <p className={`${s.stack} ${s.deep}`}>
           <b>Education</b> {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
         </p>
       </>,
@@ -361,7 +390,7 @@ export default function Atlas({ fonts }: { fonts: string }) {
       </>,
       <dl className={s.caps}>
         {SKILLS.map((g, i) => (
-          <div key={g.id} data-hot={grove === i || undefined}>
+          <div key={g.id} data-hot={grove === i || undefined} className={grove === i ? undefined : s.deep}>
             <dt>{g.title}</dt>
             <dd>{g.items.join(", ")}</dd>
           </div>
@@ -379,7 +408,8 @@ export default function Atlas({ fonts }: { fonts: string }) {
             onClick={async () => {
               if (await copyText(PERSON.email)) {
                 setCopied(true);
-                setTimeout(() => setCopied(false), 1800);
+                clearTimeout(copyT.current);
+                copyT.current = window.setTimeout(() => setCopied(false), 1800);
               }
             }}
           >
@@ -455,13 +485,16 @@ export default function Atlas({ fonts }: { fonts: string }) {
             >
               <div className={s.paper}>
                 <div className={s.body} data-body="">
-                  {head}
-                  {more && <div className={s.more}>{more}</div>}
+                  <div className={s.cols}>
+                    {head}
+                    {more && <div className={s.more}>{more}</div>}
+                  </div>
                 </div>
                 <div className={s.acts}>
                   <button
                     type="button"
                     className={s.act}
+                    data-scene={i ? "" : undefined}
                     disabled={i > 0 && !ready}
                     onClick={() => {
                       if (!i) go(1);
@@ -538,6 +571,7 @@ export default function Atlas({ fonts }: { fonts: string }) {
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
+          onLostPointerCapture={up}
           title="Drag the rose to turn the view, drag the sun to move the shadows"
         >
           <svg viewBox="-50 -50 100 100" aria-hidden="true">

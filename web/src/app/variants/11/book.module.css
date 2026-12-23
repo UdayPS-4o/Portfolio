@@ -66,12 +66,41 @@
   transform: translateY(-50%) rotateY(var(--fold, 0deg));
   backface-visibility: hidden;
 }
+/* a scalloped strip of coloured card along the top edge */
+.card::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  height: 13px;
+  border-radius: 5px 5px 0 0;
+  background: radial-gradient(circle at 50% 2px, var(--strip) 9.5px, transparent 10.5px) 50% 0 / 20px 13px repeat-x;
+  filter: drop-shadow(0 2px 1px rgba(28, 52, 66, 0.25));
+  pointer-events: none;
+}
+.card {
+  --strip: var(--coral);
+}
+.card:nth-of-type(3n + 2) {
+  --strip: var(--must);
+}
+.card:nth-of-type(3n) {
+  --strip: #3f8587;
+}
+.card[data-side="right"] {
+  left: auto;
+  right: clamp(20px, 4vw, 72px);
+  transform-origin: 100% 50%;
+  transform: translateY(-50%) rotateY(calc(var(--fold, 0deg) * -1));
+}
 .card:not([data-on]) {
   pointer-events: none;
 }
 .body {
   overflow-y: auto;
-  padding: 22px 26px 6px;
+  padding: 26px 26px 6px;
   min-height: 0;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -114,6 +143,17 @@
 .more {
   display: none;
 }
+.card[data-sheet] {
+  width: min(640px, 50vw);
+  max-height: calc(100vh - 142px);
+  max-height: calc(100svh - 142px);
+  z-index: 3;
+}
+.card[data-sheet][data-i="10"] .more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
 .card[data-sheet] .more {
   display: block;
 }
@@ -138,16 +178,16 @@
   transform: rotate(45deg);
 }
 .nums {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 6px 0 12px;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  justify-content: start;
+  gap: 4px 22px;
+  margin: 8px 0 12px;
 }
 .nums div {
   display: flex;
   flex-direction: column-reverse;
-  max-width: 220px;
+  justify-content: flex-end;
 }
 .nums dd {
   margin: 0;
@@ -158,6 +198,21 @@
 .nums dt {
   font-size: 15px;
   line-height: 1.25;
+}
+/* one number: beside its label, on one line */
+.nums[data-count="1"] {
+  display: block;
+}
+.nums[data-count="1"] div {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 12px;
+}
+.nums[data-count="1"] dd {
+  font-size: 48px;
+}
+.nums[data-count="1"] dt {
+  max-width: 190px;
 }
 .tags {
   display: flex;
@@ -274,6 +329,7 @@
 }
 .nav {
   position: absolute;
+  z-index: 4;
   right: clamp(16px, 3vw, 48px);
   top: 0;
 }
@@ -391,21 +447,36 @@
     width: auto;
     top: auto;
     bottom: calc(100lvh - 100svh + 68px);
-    max-height: calc(55svh - 72px);
+    max-height: calc(55svh - 68px);
+    transform-origin: 50% 100%;
+    transform: rotateX(calc(var(--fold, 0deg) * -1));
+  }
+  .card[data-side="right"] {
+    left: 12px;
+    right: 12px;
     transform-origin: 50% 100%;
     transform: rotateX(calc(var(--fold, 0deg) * -1));
   }
   .card[data-sheet] {
+    width: auto;
     max-height: calc(100svh - 150px);
-    z-index: 3;
+  }
+  .card[data-sheet][data-i="10"] .more {
+    display: block;
+  }
+  .card:not([data-sheet]) .peek {
+    display: none;
   }
   .body {
-    padding: 12px 16px 0;
+    padding: 15px 16px 0;
   }
   .card h1,
   .card h2 {
     font-size: 35px;
     margin-bottom: 4px;
+  }
+  .card:is([data-i="5"], [data-i="6"], [data-i="7"], [data-i="8"], [data-i="9"]) h2 {
+    font-size: min(31px, 7.9vw);
   }
   .card p {
     margin-bottom: 5px;
@@ -428,7 +499,7 @@
   .acts .moreBtn {
     padding: 0 13px;
   }
-  .card:not([data-sheet]):is([data-i="2"], [data-i="3"], [data-i="4"]) .lead {
+  .card:not([data-sheet]):is([data-i="3"], [data-i="4"]) .lead {
     display: none;
   }
   .nums {
@@ -438,17 +509,27 @@
   .nums dd {
     font-size: 32px;
   }
-  .nums div {
-    max-width: 150px;
-  }
   .nums dt {
     line-height: 1.15;
   }
-  .card:not([data-sheet])[data-i="1"] .lead {
-    display: -webkit-box;
-    -webkit-line-clamp: 5;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .nums[data-count="1"] dd {
+    font-size: 38px;
+  }
+  .nums[data-count="1"] dt {
+    max-width: none;
+  }
+  .card[data-i="1"] h2 {
+    float: left;
+    margin-right: 12px;
+  }
+  .card[data-i="1"] .meta:first-of-type {
+    padding-top: 9px;
+  }
+  .card[data-i="1"] .lead {
+    clear: both;
+  }
+  .card[data-i="10"]:not([data-sheet]) {
+    max-height: calc(61svh - 72px);
   }
   .card[data-i="10"]:not([data-sheet]) .group h3 {
     position: absolute;
@@ -467,15 +548,8 @@
   .group[data-now] {
     min-height: 0;
   }
-  .sectors {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin: 0 -16px 6px;
-    padding: 0 16px;
-    scrollbar-width: none;
-  }
   .sectors button {
-    flex: none;
+    padding: 0 10px;
   }
   .turn {
     left: 118px;
@@ -490,7 +564,7 @@
     min-width: 0;
   }
   .card[data-i="0"] {
-    max-height: calc(58svh - 72px);
+    max-height: calc(58svh - 68px);
   }
   .card h1 {
     font-size: min(32px, 8.1vw);
@@ -521,8 +595,9 @@
     padding-inline: 12px;
   }
   .card[data-i="11"] .acts button {
-    padding: 0 10px;
-    flex: 1;
+    padding: 0 8px;
+    flex: 1 1 auto;
+    white-space: nowrap;
   }
   .sound {
     left: 12px;
@@ -530,7 +605,6 @@
   }
   .nav {
     right: 14px;
-    z-index: 4;
   }
   .nav .ribbon {
     padding: 12px 12px 20px;

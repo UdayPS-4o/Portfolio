@@ -8,6 +8,7 @@ import { C, createInk, paintBurst } from "./ink";
 type Opts = {
   font: string;
   reduced: boolean;
+  names: string[];
   sound: ReturnType<typeof createSound>;
   onPouch: (i: number) => void;
   onStar: (i: number) => void;
@@ -25,6 +26,35 @@ const cell = (i: number) => {
     c = i % 4;
   return new THREE.Vector3((row % 2 ? 3 - c : c) * PX, -row * PY, 0);
 };
+/* How the camera rests in each panel, one angle per scene: low and tilted for the villains, level where you read most.
+   [sideways, up, closer, pitch, yaw, roll] */
+const SHOTS = [
+  [0, -0.75, 0.2, 0.085, 0, -0.035],
+  [0, 0.25, 0, -0.03, 0, 0.02],
+  [0, 0, 0, 0, 0, -0.03],
+  [0, 0.3, 0, -0.03, 0, 0.03],
+  [0, 0.7, 0, -0.075, 0, -0.03],
+  [0, -0.95, 0.2, 0.075, 0, 0.045],
+  [0, 0.1, 0, -0.01, 0, -0.05],
+  [0, -0.9, 0.3, 0.11, 0, 0.045],
+  [0, 1, 0.2, -0.1, 0, -0.045],
+  [0, -0.8, 0.2, 0.06, 0, 0.05],
+  [0, 0.7, 0, -0.07, 0, 0],
+  [0, 0, 0, 0, 0, 0.025],
+];
+/* Where the figures stand: [x, y, size] on a wide window, then on a phone, where the card covers the lower half. */
+const FIT = CAST.map((_, i) => {
+  const wide = [0, 0, 0.92],
+    phone = [0, 0, 0.84];
+  if (i === 0) phone.splice(0, 3, 0.75, 0, 0.6);
+  if (i === 1) {
+    wide.splice(0, 3, -0.15, 0.05, 0.84);
+    phone[2] = 0.74;
+  }
+  if (i === 10) phone.splice(1, 2, 0.8, 0.74);
+  if (i === 11) phone.splice(1, 2, 1.05, 0.72);
+  return { wide, phone };
+});
 const pause = () => new Promise<void>((r) => setTimeout(r, 0));
 
 export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () => boolean) {
@@ -91,6 +121,22 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     );
   });
   k.wall(scene, C.mag, C.pink, 1, [1.5 * PX, -PY, -30], 200, 120);
+
+  // a caption under every panel, so you can see where each leap goes
+  centers.forEach((c, i) => {
+    const t = k.picture(640, 96, (g) => {
+      g.font = `58px ${o.font}`;
+      const w = Math.min(600, g.measureText(o.names[i]).width);
+      g.fillStyle = C.ink;
+      g.fillRect(0, 4, w + 44, 88);
+      g.fillStyle = i > 4 && i < 10 ? C.mag : C.yel;
+      g.fillRect(6, 10, w + 32, 76);
+      g.fillStyle = i > 4 && i < 10 ? C.white : C.ink;
+      g.textBaseline = "middle";
+      g.fillText(o.names[i], 22, 52, 600);
+    });
+    k.decal(scene, t, 8, 1.2, [c.x - HW + 4.5, c.y + FLOOR - 0.35, 0.62], [0, 0, 0.02]).raycast = () => {};
+  });
 
   // rooms, one at a time so the page never freezes
   for (let i = 0; i < CAST.length; i++) {
@@ -192,13 +238,15 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     camera.aspect = W / H;
     camera.fov = tall ? 52 : 36;
     k.shared.uAspect.value = W / H;
+    // on the phone cover the hero fills the gap between the title and the text, so he grows with the screen
+    FIT[0].phone[2] = clamp(0.6 + (H / W - 1.7) * 0.43, 0.5, 0.86);
   };
 
   // state per room
   const st = rooms.map(() => ({ ry: 0, vy: 0, sq: 0, sv: 0, hit: 0, n: 0, koT: 0, x: 0, xv: 0 })),
     taken = new Set<number>(),
     homes = rooms.map((r) => r.picks.filter((p) => p.kind === "throw").map((p) => p.obj.position.clone()));
-  const fly = rooms.map(() => ({ v: new THREE.Vector3(), held: false, spin: 0 }));
+  const fly = rooms.map(() => ({ v: new THREE.Vector3(), held: false }));
   const stars = rooms.flatMap((r) =>
     r.picks.filter((p) => p.kind === "star").map((p) => ({ o: p.obj, at: p.obj.position.clone() })),
   );
@@ -240,11 +288,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     s.vy += r.eyes ? (s.n % 2 ? 7 : -7) : 3;
     s.hit = 1;
     if (r.eyes) s.koT = s.n % 3 === 0 ? 2.4 : 0.55;
-    v.copy(r.group.position).add(hp.set(s.n % 2 ? 0.5 : -0.9, 1.4, -4.6));
+    // beside the head, not over the face, and on the side where no card stands
+    const side = tall ? (s.n % 2 ? 1.1 : -1.1) : i % 2 ? -1.15 : 1.25;
+    v.copy(r.group.position).add(hp.set(side, tall ? 1 : s.n % 2 ? 1.3 : -0.35, -4.6));
     burst(
       r.eyes && s.n % 3 ? ["POW!", "BAM!"][s.n % 2] : r.eyes && s.n % 6 === 0 ? "KA-POW!" : r.word,
       v,
-      tall ? 2.3 : 2.9,
+      tall ? 1.7 : 2,
     );
     o.sound.noise({ dur: 0.16, freq: 900, to: 120, gain: 0.5, q: 0.7 });
     o.sound.tone(170, { to: 48, dur: 0.28, type: "square", gain: 0.22 });
@@ -256,7 +306,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   };
   const pouch = (j: number) => {
     rooms[10].pouches?.forEach((p, i) => {
-      p.up = i === j ? (p.up ? 0 : 1) : 0;
+      if (i === j && p.up) p.v = -9; // open already: the gadget ducks and pops out again
+      p.up = i === j ? 1 : 0;
     });
     st[10].hit = 1;
     o.sound.tone(320, { to: 900, dur: 0.18, type: "triangle", gain: 0.25 });
@@ -300,6 +351,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   // pointer: drag turns, tap hits, balloons fly
   let grab: {
     p: Pick;
+    room: number;
     id: number;
     x: number;
     y: number;
@@ -309,11 +361,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     t: number;
   } | null = null;
   const down = (e: PointerEvent) => {
-    if (!e.isPrimary || busy) return;
+    if (!e.isPrimary || e.button !== 0 || grab || busy) return;
     const p = cast(e.clientX, e.clientY);
     if (!p) return;
     grab = {
       p,
+      room: near,
       id: e.pointerId,
       x: e.clientX,
       y: e.clientY,
@@ -344,12 +397,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     grab.lx = e.clientX;
     grab.ly = e.clientY;
     if (grab.p.kind === "main" && grab.moved) {
-      st[near].ry += dx * 0.011;
-      st[near].vy = dx * 0.5;
+      st[grab.room].ry += dx * 0.011;
+      st[grab.room].vy = dx * 0.5;
     }
     if (grab.p.kind === "throw") {
       const ob = grab.p.obj,
-        g = rooms[near].group.position;
+        g = rooms[grab.room].group.position;
       ptr.set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2);
       ray.setFromCamera(ptr, camera);
       plane.constant = -(g.z + ob.position.z);
@@ -357,7 +410,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
         hp.sub(g);
         hp.x = clamp(hp.x, -6, 6);
         hp.y = clamp(hp.y, -2, 4.5);
-        const f = fly[near].v;
+        const f = fly[grab.room].v;
         f.set((hp.x - ob.position.x) * 14, (hp.y - ob.position.y) * 14, 0).clampLength(0, 22);
         ob.position.x = hp.x;
         ob.position.y = hp.y;
@@ -368,12 +421,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     if (!grab || e.pointerId !== grab.id) return;
     const g = grab;
     grab = null;
-    fly[near].held = false;
+    fly[g.room].held = false;
     o.onCursor("");
     if (e.type === "pointercancel") return;
     if (g.p.kind === "throw") {
-      if (!g.moved) fly[near].v.set(5, 7, 0);
-      fly[near].spin = 1;
+      if (!g.moved) fly[g.room].v.set(5, 7, 0);
       o.sound.noise({ dur: 0.25, freq: 500, to: 2400, gain: 0.18 });
       return;
     }
@@ -412,18 +464,21 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
       o.sound.noise({ dur: 0.45, freq: 300, to: 2600, gain: 0.2, q: 0.6 });
     }
     if (!busy) whoosh = -1;
-    px = damp(px, busy ? 0 : look.x, 4, dt);
-    py = damp(py, busy ? 0 : look.y, 4, dt);
-    // in portrait the camera drifts forward a little while you rest
+    const still = busy || o.reduced;
+    px = damp(px, still ? 0 : look.x, 4, dt);
+    py = damp(py, still ? 0 : look.y, 4, dt);
+    // a phone sees more floor: the camera must not go lower there, or it looks out under the frame
+    const shot = (j: number) =>
+      lerp(SHOTS[i][j], SHOTS[i + 1][j], side) * (1 - out) * (tall ? (j === 1 || j === 3 ? 0 : 0.45) : 1);
     camera.position.set(
-      lerp(A.x, B.x, side) + px * 0.35,
-      lerp(A.y, B.y, side) + 0.35 + out * 0.9 + py * 0.18,
-      hz + out * (tall ? 27 : 23),
+      lerp(A.x, B.x, side) + shot(0) + px * 0.35,
+      lerp(A.y, B.y, side) + 0.35 + shot(1) + out * 0.9 + py * 0.18,
+      hz - shot(2) + out * (tall ? 27 : 23),
     );
     camera.rotation.set(
-      -0.012 - py * 0.012,
-      px * 0.035 + (B.x - A.x) * out * 0.006 * (0.5 - side) * 2,
-      Math.sin(q * Math.PI) * (i % 2 ? 0.13 : -0.13),
+      -0.012 + shot(3) - py * 0.012,
+      shot(4) + px * 0.035 + (B.x - A.x) * out * 0.006 * (0.5 - side) * 2,
+      shot(5) + Math.sin(q * Math.PI) * (i % 2 ? 0.13 : -0.13),
     );
     const sgn = (n: number) => (n % 2 ? -1 : 1),
       sx = lerp(sgn(i), sgn(i + 1), side) * (1 - out);
@@ -445,7 +500,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
       r.group.visible = vis;
       if (!vis) return;
       const s = st[n],
-        held = grab?.p.kind === "main" && near === n && grab.moved;
+        held = grab?.p.kind === "main" && grab.room === n && grab.moved;
       s.hit = damp(s.hit, 0, 3.2, dt);
       const h = Math.min(dt, 0.04);
       if (!held) {
@@ -458,12 +513,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
       s.x += s.xv * h;
       s.koT -= dt;
       const d = Math.abs(step - n),
-        full = tall ? 0.84 : 0.92,
+        fit = tall ? FIT[n].phone : FIT[n].wide,
+        full = fit[2],
         pop = o.reduced ? full : full * (0.72 + 0.28 * smooth(1 - span(d, 0.1, 0.42))),
         idle = o.reduced ? 0 : Math.sin(t * 2.4 + n) * 0.012;
       r.main.rotation.y = s.ry + (o.reduced ? 0 : Math.sin(t * 0.6 + n) * 0.1) + px * 0.12;
-      r.main.position.z = -7 - s.x;
-      r.main.position.y = FLOOR + (tall ? (n === 0 ? 0.55 : n === 10 ? 0.8 : 0) : 0);
+      r.main.position.set(fit[0], FLOOR + fit[1], -7 - s.x);
       const sy = pop * (1 + clamp(s.sq, -0.45, 0.45) + idle);
       r.main.scale.set(pop * (1 - clamp(s.sq, -0.45, 0.45) * 0.6 - idle), sy, pop);
       if (r.ko && r.eyes) {
@@ -473,12 +528,16 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
         r.main.rotation.z = s.koT > 0.8 ? Math.sin(t * 9) * 0.07 : 0;
       }
       r.tick?.(t, dt, s.hit);
+      if (r.ring && r.pouches) {
+        const open = r.pouches.findIndex((p) => p.up);
+        r.ring.rotation.y = damp(r.ring.rotation.y, open < 0 ? 0 : (2 - open) * 0.36, o.reduced ? 1e3 : 5, dt);
+      }
       r.pouches?.forEach((p) => {
         p.v += ((p.up - p.toy.userData.y || 0) * 130 - p.v * 9) * h;
         p.toy.userData.y = (p.toy.userData.y ?? 0) + p.v * h;
         const y = Math.max(0, p.toy.userData.y);
-        p.toy.position.y = 0.05 + y * 1.35;
-        p.toy.scale.setScalar(0.35 + y * 0.75);
+        p.toy.position.set(0, 0.05 + y * 1.3, y * 0.45);
+        p.toy.scale.setScalar(0.35 + y * 0.95);
         p.toy.rotation.y = Math.sin(t * 1.6) * 0.5 * y;
         p.toy.visible = y > 0.03;
         p.lid.rotation.x = -y * 1.7;
@@ -494,8 +553,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
             home = homes[n][j++];
           if (!fl.held) {
             const ob = p.obj.position;
-            fl.v.x += (home.x - ob.x) * 9 * h;
-            fl.v.y += (home.y * (tall ? 0.78 : 1) - ob.y) * 9 * h;
+            fl.v.x += (home.x + (tall && n === 1 ? 1.7 : 0) - ob.x) * 9 * h;
+            fl.v.y += (home.y * (tall ? (n === 1 ? 0.78 : 0.68) : 1) - ob.y) * 9 * h;
             fl.v.multiplyScalar(1 - 1.5 * h);
             ob.addScaledVector(fl.v, h);
             if (Math.abs(ob.x) > 6.4) {
@@ -549,11 +608,70 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     collect,
     throwIt: (i: number) => {
       fly[i].v.set(9, 9, 0);
-      fly[i].spin = 1;
       o.sound.noise({ dur: 0.25, freq: 500, to: 2400, gain: 0.18 });
     },
-    spot: (i: number, kind: string) => {
-      const p = rooms[i].picks.find((x) => x.kind === kind);
+    /** The reward for all five stars: everybody in one picture, on the roof from the cover. */
+    groupPhoto: () => {
+      const home = rooms[0].group,
+        crew = rooms.slice(5, 10),
+        spots = [
+          [-3.05, 0, -6.2, 0.52],
+          [3.1, 0, -6.2, 0.5],
+          [0.25, 1.75, -8.6, 0.78],
+          [-1.75, 0.2, -7.6, 0.6],
+          [1.85, 0.2, -7.6, 0.56],
+        ],
+        dpr = renderer.getPixelRatio(),
+        dot = k.shared.uDot.value;
+      crew.forEach((r, j) => {
+        const [x, y, z, s] = spots[j];
+        home.add(r.main);
+        r.main.position.set(x, FLOOR + y, z);
+        r.main.rotation.set(0, -x * 0.09, (j % 2 ? 1 : -1) * 0.05);
+        r.main.scale.setScalar(s);
+        if (r.ko && r.eyes) {
+          r.ko.visible = true;
+          r.eyes.visible = false;
+        }
+      });
+      rooms.forEach((r) => (r.group.visible = r === rooms[0]));
+      home.visible = true;
+      rooms[0].main.position.set(0, FLOOR, -5.6);
+      rooms[0].main.rotation.set(0, 0, 0);
+      rooms[0].main.scale.setScalar(0.62);
+      pow.visible = speed.visible = false;
+      renderer.setPixelRatio(1);
+      renderer.setSize(1000, 750, false);
+      k.shared.uDot.value = 7;
+      k.shared.uAspect.value = 4 / 3;
+      camera.clearViewOffset();
+      camera.aspect = 4 / 3;
+      camera.fov = 36;
+      camera.position.copy(centers[0]).add(hp.set(0, -0.6, 2.2));
+      camera.rotation.set(0.035, 0, -0.02);
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+      const url = canvas.toDataURL("image/jpeg", 0.9);
+      // everyone home again; the next frame puts the poses and the camera right
+      crew.forEach((r) => r.group.add(r.main));
+      renderer.setPixelRatio(dpr);
+      k.shared.uDot.value = dot;
+      W = 0;
+      size();
+      return url;
+    },
+    /** For the tests: how far things have moved, and where on the screen they are. */
+    probe: (i: number) => ({
+      turn: st[i].ry,
+      squash: st[i].sq,
+      hits: st[i].n,
+      dizzy: st[i].koT > 0,
+      open: rooms[i].pouches?.findIndex((p) => p.up) ?? -1,
+      balloon: rooms[i].picks.find((p) => p.kind === "throw")?.obj.position.toArray(),
+      busy,
+    }),
+    spot: (i: number, kind: string, id?: number) => {
+      const p = rooms[i].picks.find((x) => x.kind === kind && (id === undefined || x.id === id));
       if (!p) return null;
       new THREE.Box3().setFromObject(p.obj).getCenter(v).project(camera);
       return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];

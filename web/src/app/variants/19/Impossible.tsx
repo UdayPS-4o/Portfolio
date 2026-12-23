@@ -22,9 +22,11 @@ import {
   span,
   startLoop,
 } from "../_shared/kit";
-import type { Engine } from "./scene/engine";
+import type { Engine, Frame } from "./scene/engine";
 import s from "./impossible.module.css";
 
+/** The card sits below the floor instead of beside it. Same words as in the style sheet. */
+const UPRIGHT = "(max-width: 860px) and (max-aspect-ratio: 1/1)";
 const LAST = 11,
   HUES = [
     "#ee9a8a",
@@ -58,7 +60,8 @@ const List = ({ p }: { p: readonly string[] }) => (
   </ul>
 );
 const Stack = ({ p }: { p: string[] }) => <p className={s.stack}>{p.join(", ")}</p>;
-type Card = { nav: string; head: ReactNode; more: ReactNode; act: string; hint: string };
+/** head: always on the card. main: the points, on the card where the window has room. more: behind "Read more". */
+type Card = { nav: string; head: ReactNode; main?: ReactNode; more: ReactNode; act: string; hint: string };
 
 const roleCard = (id: "delivo" | "tradyon" | "akin", act: string, hint: string): Card => {
   const r = role(id);
@@ -78,10 +81,10 @@ const roleCard = (id: "delivo" | "tradyon" | "akin", act: string, hint: string):
         <Nums m={r.metrics} />
       </>
     ),
+    main: <List p={r.points} />,
     more: (
       <>
         <p>{r.line}</p>
-        <List p={r.points} />
         <Stack p={r.stack} />
       </>
     ),
@@ -104,10 +107,10 @@ const projectCard = (i: number, act: string, hint: string): Card => {
         <p className={s.tag}>{p.tagline}</p>
       </>
     ),
+    main: <List p={p.points} />,
     more: (
       <>
         <p>{p.summary}</p>
-        <List p={p.points} />
         <Stack p={p.stack} />
       </>
     ),
@@ -131,6 +134,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
     [toast, setToast] = useState(""),
     [rounds, setRounds] = useState(-1);
   const toastT = useRef(0),
+    copyT = useRef(0),
     openAt = useRef(-1),
     menuBtn = useRef<HTMLButtonElement>(null),
     aimed = useRef(-1),
@@ -169,13 +173,37 @@ export default function Impossible({ fonts }: { fonts: string }) {
       setFlat(true);
       return () => sd.dispose();
     }
-    const box = () => {
+    /* The free part of the window for every floor: beside the card, or above it on a phone held upright.
+       Measured only when the window changes, so the frame loop never has to ask the page. */
+    const stage = root.current!.querySelector<HTMLElement>(`.${s.stage}`)!,
+      frames: Frame[] = HUES.map(() => ({ left: 0, right: 1, top: 0, bottom: 1 }));
+    let height = innerHeight;
+    const measure = () => {
       const w = innerWidth,
-        h = innerHeight;
-      return w <= 860
-        ? { left: 14, right: w - 14, top: 62, bottom: h * 0.47 }
-        : { left: Math.min(w * 0.44, 640), right: w - 74, top: h * 0.07, bottom: h * 0.93 };
+        h = (height = stage.clientHeight),
+        upright = matchMedia(UPRIGHT).matches;
+      frames.forEach((f, i) => {
+        const card = cards.current[i]!;
+        f.left = upright ? 14 : Math.min(card.offsetLeft + card.offsetWidth + 40, w * 0.5);
+        f.right = w - (upright ? 14 : h < 560 ? 24 : 74);
+        f.top = upright ? 64 : h * 0.07;
+        f.bottom = upright ? clamp(card.offsetTop - 20, h * 0.4, h * 0.56) : h * 0.93;
+      });
     };
+    // a new window size keeps the visitor on the same floor; a phone's folding toolbar is not a new size
+    let ww = innerWidth,
+      wh = innerHeight;
+    const resized = () => {
+      if (innerWidth !== ww || Math.abs(innerHeight - wh) > 120) line.goTo(line.target, "instant");
+      else if (matchMedia("(pointer: coarse)").matches) return;
+      ww = innerWidth;
+      wh = innerHeight;
+      setSheet(-1);
+      openAt.current = -1;
+      requestAnimationFrame(measure);
+    };
+    measure();
+    addEventListener("resize", resized);
     const layout = (step: number) => {
       const v = reduced ? Math.round(step) : step;
       cards.current.forEach((el, i) => {
@@ -208,14 +236,21 @@ export default function Impossible({ fonts }: { fonts: string }) {
       try {
         const { createEngine } = await import("./scene/engine");
         if (dead || !root.current || !canvas.current) return;
-        const font = getComputedStyle(root.current).getPropertyValue("--forum");
-        await document.fonts.load(`40px ${font}`).catch(() => null);
+        const css = getComputedStyle(root.current),
+          font = css.getPropertyValue("--forum"),
+          text = css.getPropertyValue("--mulish");
+        await Promise.all([document.fonts.load(`40px ${font}`), document.fonts.load(`800 40px ${text}`)]).catch(
+          () => null,
+        );
         if (dead) return;
+        measure(); // the cards have their final height now that the fonts are here
         const e = await createEngine(canvas.current, {
           font,
+          text,
           reduced,
           sound: sd,
-          box,
+          box: (i) => frames[i],
+          height: () => height,
           say,
           onRound: setRounds,
         });
@@ -227,7 +262,12 @@ export default function Impossible({ fonts }: { fonts: string }) {
         setReady(true);
       } catch (err) {
         console.warn("3D scene unavailable", err);
-        if (!dead) setFlat(true);
+        if (dead) return;
+        // without the scene the cards become a plain page: stop placing them and let go of what the loop set
+        stop();
+        for (const el of cards.current)
+          if (el) Object.assign(el.style, { opacity: "1", transform: "", visibility: "", pointerEvents: "" });
+        setFlat(true);
       }
     })();
     const key = (e: KeyboardEvent) => {
@@ -248,10 +288,12 @@ export default function Impossible({ fonts }: { fonts: string }) {
       dead = true;
       stop();
       removeEventListener("keydown", key);
+      removeEventListener("resize", resized);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
       clearTimeout(toastT.current);
+      clearTimeout(copyT.current);
     };
   }, [go, say]);
 
@@ -280,17 +322,15 @@ export default function Impossible({ fonts }: { fonts: string }) {
           <Nums m={HEADLINE_METRICS.slice(0, 2)} />
         </>
       ),
-      more: (
+      main: (
         <>
-          {ABOUT.map((a) => (
-            <p key={a}>{a}</p>
-          ))}
           <h3>Education</h3>
           <p>
             {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
           </p>
         </>
       ),
+      more: ABOUT.map((a) => <p key={a}>{a}</p>),
     },
     roleCard("delivo", "Spin the water wheel", "The canal runs uphill to its own waterfall."),
     roleCard("tradyon", "Ring the bell", "Or pull it sideways."),
@@ -331,7 +371,10 @@ export default function Impossible({ fonts }: { fonts: string }) {
     {
       nav: "Contact",
       act: "Climb the endless stair",
-      hint: rounds >= 0 && rounds < 4 ? `Times around: ${rounds}` : "Four times around, if you like.",
+      hint:
+        rounds >= 0 && rounds < 4
+          ? `Times around: ${rounds}`
+          : "Try four times around. Drag the light to turn it.",
       head: (
         <>
           <h2>Contact</h2>
@@ -344,7 +387,8 @@ export default function Impossible({ fonts }: { fonts: string }) {
               onClick={async () => {
                 if (await copyText(PERSON.email)) {
                   setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
+                  clearTimeout(copyT.current);
+                  copyT.current = window.setTimeout(() => setCopied(false), 1800);
                 }
               }}
             >
@@ -400,13 +444,15 @@ export default function Impossible({ fonts }: { fonts: string }) {
               aria-label={c.nav}
               data-hero={i === 0 ? "" : undefined}
               data-open={sheet === i ? "" : undefined}
+              data-wide={c.nav === "About" || c.nav === "Skills" ? "" : undefined}
               style={{ opacity: i && !flat ? 0 : 1, ["--hue" as string]: HUES[i] }}
               onFocusCapture={(e) => {
                 if (e.target !== e.currentTarget && nowRef.current !== i && !flat) go(i, false);
               }}
             >
               <div className={s.scroll}>
-                {c.head}
+                <div className={s.head}>{c.head}</div>
+                {c.main && <div className={s.main}>{c.main}</div>}
                 {c.more && <div className={s.more}>{c.more}</div>}
               </div>
               {!flat && (

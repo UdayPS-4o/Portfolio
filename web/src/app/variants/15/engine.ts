@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span, type createSound } from "../_shared/kit";
 import { createReflections, warmUp } from "../_shared/three";
 import { COUNT, FIGURES, HI, P, PAINTS, type Figure } from "./figures";
+import { createMurals } from "./murals";
 
 /** distance of the drawing plane, step between sweet spots, distance of the wall */
 const D = 9,
@@ -10,6 +11,8 @@ const D = 9,
   CEIL = 6.6,
   TURN = 0.61;
 const wallAt = (i: number) => (i ? 17.5 : 21);
+/** walking to the next picture, turned away from it, or standing right */
+export type Aim = "walk" | "away" | "set";
 export type Tool = "look" | "throw" | "paint";
 type Rect = { x: number; y: number; w: number; h: number };
 type Shard = {
@@ -44,7 +47,7 @@ export function createEngine(
     reduced: boolean;
     sound: ReturnType<typeof createSound>;
     free: () => Rect;
-    onMeter: (v: number, away: boolean) => void;
+    onMeter: (v: number, state: Aim) => void;
     say: (s: string) => void;
   },
 ) {
@@ -108,6 +111,8 @@ export function createEngine(
     }
   }
 
+  const murals = createMurals(spots, heads, D);
+
   const paper = (w: number, h: number, f: (g: CanvasRenderingContext2D) => void) => {
     const c = document.createElement("canvas");
     c.width = w;
@@ -153,16 +158,21 @@ export function createEngine(
     floor.repeat.set(44, 60);
     const f = new THREE.Mesh(
       keep(new THREE.PlaneGeometry(220, 300)),
-      keep(new THREE.MeshStandardMaterial({ map: floor, roughness: 0.62, envMapIntensity: 0.5 })),
+      murals.coat(
+        keep(new THREE.MeshStandardMaterial({ map: floor, roughness: 0.62, envMapIntensity: 0.5 })),
+      ),
     );
+    f.renderOrder = -2; // the hall first, then the wires, then the shards: see the wires below
     f.rotation.x = -Math.PI / 2;
     f.position.set(0, FLOOR, -60);
     f.receiveShadow = true;
     scene.add(f);
     const box = keep(new THREE.BoxGeometry(1, 1, 1)),
-      wm = keep(new THREE.MeshStandardMaterial({ color: "#ebebeb", roughness: 0.95, envMapIntensity: 0.4 })),
-      dark = keep(new THREE.MeshStandardMaterial({ color: "#45454a", roughness: 0.7 })),
-      oak = keep(new THREE.MeshStandardMaterial({ color: "#c39a69", roughness: 0.6 })),
+      wm = murals.coat(
+        keep(new THREE.MeshStandardMaterial({ color: "#ebebeb", roughness: 0.95, envMapIntensity: 0.4 })),
+      ),
+      dark = murals.coat(keep(new THREE.MeshStandardMaterial({ color: "#45454a", roughness: 0.7 }))),
+      oak = murals.coat(keep(new THREE.MeshStandardMaterial({ color: "#c39a69", roughness: 0.6 }))),
       lamp = keep(new THREE.MeshBasicMaterial({ color: "#ffffff" }));
     const put = (
       g: THREE.Object3D,
@@ -180,6 +190,7 @@ export function createEngine(
       b.scale.set(w, h, d);
       b.receiveShadow = true;
       b.castShadow = cast;
+      b.renderOrder = -2;
       g.add(b);
       return b;
     };
@@ -397,8 +408,19 @@ export function createEngine(
     wg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(shards.length * 6), 3));
     const wire = new THREE.LineSegments(
       wg,
-      keep(new THREE.LineBasicMaterial({ color: "#77777c", transparent: true, opacity: 0.26 })),
+      // drawn after the hall and before every shard, so a wire never crosses in front of a picture
+      keep(
+        new THREE.LineBasicMaterial({
+          color: "#5a5a60",
+          opacity: 0.2,
+          blending: THREE.CustomBlending,
+          blendSrcAlpha: THREE.ZeroFactor,
+          blendDstAlpha: THREE.OneFactor, // the canvas itself stays solid
+          depthWrite: false,
+        }),
+      ),
     );
+    wire.renderOrder = -1;
     wire.frustumCulled = false;
     if (!back) group.add(wire);
     return { group, shards, wire, flat, decal: null } as Bay;
@@ -456,7 +478,12 @@ export function createEngine(
     tool: Tool = "look",
     intro = !o.reduced,
     dead = false,
-    paintIx = 0;
+    paintIx = 0,
+    leanX = 0,
+    leanY = 0,
+    tLeanX = 0,
+    tLeanY = 0,
+    still = 0;
   const v = new THREE.Vector3(),
     c0 = new THREE.Vector3(),
     pos = new THREE.Vector3(),
@@ -531,7 +558,7 @@ export function createEngine(
     moved = 0,
     grabbed: Shard | null = null;
   const down = (ev: PointerEvent) => {
-    if (id >= 0 || ev.button) return;
+    if (id >= 0 || ev.button || ev.ctrlKey || !ev.isPrimary) return;
     id = ev.pointerId;
     sx = lx = ev.clientX;
     sy = ly = ev.clientY;
@@ -547,6 +574,12 @@ export function createEngine(
   };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== id) {
+      if (id < 0 && ev.pointerType === "mouse" && !o.reduced) {
+        // leaning a little with the mouse opens the cracks; hold still and the picture closes again
+        tLeanX = (ev.clientX / W - 0.5) * 0.11;
+        tLeanY = (ev.clientY / H - 0.5) * 0.06;
+        still = 0;
+      }
       if (ev.pointerType === "mouse" && tool !== "look")
         canvas.style.cursor = pick(ev.clientX, ev.clientY) ? "pointer" : "grab";
       return;
@@ -567,7 +600,7 @@ export function createEngine(
     if (cur) tYaw = clamp(tYaw, -1, 1);
     else tYaw = clamp(tYaw, -Math.PI - 0.3, Math.PI + 0.3);
     tPitch = clamp(tPitch + (dy / H) * 0.9, -0.2, 0.32);
-    if (Math.abs(tYaw) > 0.09) snapped = false;
+    snapped = false; // let go close to the spot and it slips back into place
   };
   const release = (ev: PointerEvent) => {
     if (ev.pointerId !== id) return;
@@ -575,7 +608,7 @@ export function createEngine(
     held = false;
     const g = grabbed;
     grabbed = null;
-    if (ev.type === "pointercancel") {
+    if (ev.type !== "pointerup") {
       if (g) g.vx = g.vz = 0;
       return;
     }
@@ -594,15 +627,26 @@ export function createEngine(
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("lostpointercapture", release);
 
   /* ---- every frame ---- */
-  const animate = (b: Bay, d: number, dt: number, back = false) => {
+  const PART = 4.7; // shards nearer to the visitor than this swing aside; at a sweet spot the nearest hangs at 5.4
+  const animate = (b: Bay, d: number, dt: number) => {
     const live = Math.abs(d) < 0.985;
     b.group.visible = live;
     if (!live) return;
-    const turn = back ? 0 : smooth(dark),
-      a = b.wire.geometry.attributes.position as THREE.BufferAttribute;
-    b.shards.forEach((s, i) => {
+    const turn = smooth(dark),
+      a = b.wire.geometry.attributes.position as THREE.BufferAttribute,
+      { position: at, rotation } = b.group,
+      cos = Math.cos(rotation.y),
+      sin = Math.sin(rotation.y),
+      wx = pos.x - at.x,
+      wz = pos.z - at.z,
+      ex = wx * cos - wz * sin,
+      ey = pos.y - at.y,
+      ez = wx * sin + wz * cos; // the visitor, seen from this room
+    for (let i = 0; i < b.shards.length; i++) {
+      const s = b.shards[i];
       if (s !== grabbed) {
         s.vx += (-26 * s.x - 1.5 * s.vx) * dt;
         s.vz += (-26 * s.z - 1.5 * s.vz) * dt;
@@ -620,15 +664,24 @@ export function createEngine(
         m = s.mesh;
       m.position.set(s.home.x + s.x, s.home.y + up1 * 11 + (s.x * s.x + s.z * s.z) * 0.08, s.home.z + s.z);
       m.rotation.set(s.z * 0.13, s.spin + s.edge * turn + up1 * (3 + s.seed * 5), -s.x * 0.13);
-      if (!back) {
-        v.copy(s.top).applyEuler(m.rotation).add(m.position);
-        a.setXYZ(i * 2, v.x, v.y, v.z);
-        a.setXYZ(i * 2 + 1, s.home.x, CEIL + 8, s.home.z);
+      const ox = m.position.x - ex,
+        oy = m.position.y - ey,
+        gap = Math.hypot(ox, oy, m.position.z - ez);
+      if (gap < PART) {
+        const far = Math.hypot(ox, oy) || 1,
+          push = (PART - gap) * 0.95;
+        m.position.x += (ox / far) * push;
+        m.position.y += (oy / far) * push * 0.6;
       }
-    });
+      v.copy(s.top).applyEuler(m.rotation).add(m.position);
+      a.setXYZ(i * 2, v.x, v.y, v.z);
+      a.setXYZ(i * 2 + 1, m.position.x * 0.3 + s.home.x * 0.7, CEIL + 8, s.home.z);
+    }
     a.needsUpdate = true;
     if (b.decal) b.decal.opacity = smooth(span(dark, 0.35, 1)) * 0.86;
   };
+  let fpx = 1,
+    trip = 0;
   const place = (st: number) => {
     const i = Math.min(COUNT - 2, Math.floor(st)),
       f = st - i,
@@ -648,8 +701,8 @@ export function createEngine(
     qa.setFromAxisAngle(up, heads[i]);
     qb.setFromAxisAngle(up, heads[i + 1]);
     q.slerpQuaternions(qa, qb, smooth(span(f, 0.2, 0.96)));
-    const trip = Math.sin(f * Math.PI);
-    return { fpx: lerp(focal(i), focal(i + 1), k) * (1 - 0.3 * trip), trip };
+    trip = Math.sin(f * Math.PI);
+    fpx = lerp(focal(i), focal(i + 1), k) * (1 - 0.3 * trip);
   };
   const frame = (st: number, dt: number) => {
     if (dead) return;
@@ -690,11 +743,17 @@ export function createEngine(
       intro = false;
     }
     dark = o.reduced ? (lights ? 0 : 1) : clamp(dark + (lights ? -dt : dt) * 1.25);
-    const { fpx, trip } = place(st),
-      turned = Math.abs(yaw) / Math.PI;
-    if (yaw || pitch) {
+    still += dt;
+    if (still > 0.7 || held || off > 0.03) tLeanX = tLeanY = 0;
+    leanX = Math.abs(leanX - tLeanX) < 2e-4 ? tLeanX : damp(leanX, tLeanX, tLeanX ? 5 : 3.4, dt);
+    leanY = Math.abs(leanY - tLeanY) < 2e-4 ? tLeanY : damp(leanY, tLeanY, tLeanY ? 5 : 3.4, dt);
+    place(st);
+    const turned = Math.abs(yaw) / Math.PI,
+      ry = yaw + leanX,
+      rx = pitch + leanY;
+    if (ry || rx) {
       c0.set(0, 0, -D).applyQuaternion(q).add(pos);
-      e.set(-pitch, yaw, 0);
+      e.set(-rx, ry, 0);
       q.multiply(qa.setFromEuler(e));
       pos
         .set(0, 0, lerp(D, 7.6, turned))
@@ -709,19 +768,21 @@ export function createEngine(
     const sh = 1 - 0.55 * trip;
     camera.setViewOffset(W, H, (W / 2 - free.x - free.w / 2) * sh, (H / 2 - free.y - free.h / 2) * sh, W, H);
     // paint goes flat the moment the picture locks
-    const near = Math.max(0, 1 - (off * 9 + Math.abs(yaw) * 1.4 + Math.abs(pitch) * 1.4)),
+    const near = Math.max(0, 1 - (off * 9 + Math.abs(ry) * 1.4 + Math.abs(rx) * 1.4)),
       lock = smooth(span(near, 0.86, 1));
-    walls.forEach((w, i) => {
-      const d = st - i,
+    for (let i = 0; i < walls.length; i++) {
+      const w = walls[i],
+        d = st - i,
         sunk = d < 0 ? 1 - smooth(span(d, -0.92, -0.4)) : smooth(span(d, 0.45, 0.85));
       w.visible = sunk < 0.999;
       w.position.y = -sunk * 11;
-    });
+    }
+    murals.update(st, dark);
     for (let i = 0; i < COUNT; i++) {
       const b = bays[i];
       if (!b) continue;
       const d = st - i;
-      b.flat.value = Math.abs(d) < 0.5 ? lock * 0.72 * (1 - dark) : 0;
+      b.flat.value = Math.abs(d) < 0.5 ? lock * 0.6 * (1 - dark) : 0;
       animate(b, d, dt);
     }
     if (hi) {
@@ -739,7 +800,7 @@ export function createEngine(
     const mt = Math.round((hiNow ? 1 : near) * 100);
     if (mt !== meter) {
       meter = mt;
-      o.onMeter(mt, Math.abs(tYaw) > 0.1);
+      o.onMeter(mt, off > 0.03 ? "walk" : Math.abs(tYaw) > 0.1 ? "away" : "set");
     }
     const near1 = Math.min(COUNT - 1, Math.floor(st + 0.45));
     v.set(-3.2, 4.6, 3.5).applyAxisAngle(up, heads[near1]).add(spots[near1]);
@@ -814,6 +875,7 @@ export function createEngine(
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", release);
       canvas.removeEventListener("pointercancel", release);
+      canvas.removeEventListener("lostpointercapture", release);
       trash.forEach((x) => x.dispose());
       env.dispose();
       renderer.dispose();

@@ -11,7 +11,7 @@ import {
   span,
   startLoop,
 } from "../_shared/kit";
-import { MORE, NAMES, PLAY, cards } from "./Cards";
+import { EXTRA, MORE, NAMES, PLAY, cards } from "./Cards";
 import type { Engine, SwitchKind } from "./engine";
 import s from "./keys.module.css";
 
@@ -28,6 +28,7 @@ export default function Keys({ font }: { font: string }) {
     snd = useRef<ReturnType<typeof createSound> | null>(null),
     openAt = useRef(-1),
     timer = useRef(0),
+    copyT = useRef(0),
     typedT = useRef(0);
   const [now, setNow] = useState(0),
     [ready, setReady] = useState(false),
@@ -69,7 +70,8 @@ export default function Keys({ font }: { font: string }) {
       return;
     }
     let dead = false,
-      cur = 0;
+      cur = 0,
+      tall = document.documentElement.scrollHeight;
     const reduced = prefersReducedMotion(),
       line = createScrollTimeline({ lambda: 6 }),
       sd = createSound("v14-sound", 0.5);
@@ -99,6 +101,15 @@ export default function Keys({ font }: { font: string }) {
       }
       engine.current?.frame(step, dt, t);
     });
+    // Turning the phone or resizing the window changes the length of the page: stay at the same stop.
+    const keep = () => {
+      const h = document.documentElement.scrollHeight;
+      if (Math.abs(h - tall) < 2) return;
+      tall = h;
+      const p = line.target;
+      scrollTo({ top: p * (h - innerHeight), behavior: "instant" });
+    };
+    addEventListener("resize", keep);
     void (async () => {
       try {
         const { createEngine } = await import("./engine");
@@ -138,23 +149,32 @@ export default function Keys({ font }: { font: string }) {
         });
         return;
       }
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.("input,textarea,select"))
-        return;
       if (e.type === "keyup") {
-        if (e.key.length === 1 && e.key !== " ") engine.current?.type(e.key.toUpperCase(), false);
+        if (e.key.length === 1 && e.key !== " ") engine.current?.release();
         return;
       }
-      if (e.key.length === 1 && e.key !== " " && !e.repeat) engine.current?.type(e.key.toUpperCase(), true);
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.("input,textarea,select"))
+        return;
+      if (e.repeat) return;
+      // "Press Enter" means it, unless a link or button has the focus and wants the key itself
+      const idle = !(e.target as HTMLElement)?.closest?.("a,button,summary");
+      if (e.key === "Enter" && idle && cur === LAST) engine.current?.enter();
+      if (e.key.length === 1 && e.key !== " ") engine.current?.type(e.key.toUpperCase());
     };
+    const blur = () => engine.current?.release();
     addEventListener("keydown", key);
     addEventListener("keyup", key);
+    addEventListener("blur", blur);
     return () => {
       dead = true;
       stop();
       removeEventListener("keydown", key);
       removeEventListener("keyup", key);
+      removeEventListener("blur", blur);
+      removeEventListener("resize", keep);
       clearTimeout(timer.current);
       clearTimeout(typedT.current);
+      clearTimeout(copyT.current);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
@@ -168,7 +188,8 @@ export default function Keys({ font }: { font: string }) {
       onClick={async () => {
         if (await copyText(PERSON.email)) {
           setCopied(true);
-          setTimeout(() => setCopied(false), 1800);
+          clearTimeout(copyT.current);
+          copyT.current = window.setTimeout(() => setCopied(false), 1800);
         } else say("Copy blocked: select the address");
       }}
     >
@@ -219,6 +240,7 @@ export default function Keys({ font }: { font: string }) {
               data-i={i}
               data-on={i ? undefined : ""}
               data-open={sheet === i || undefined}
+              data-extra={EXTRA[i] || undefined}
               style={{ opacity: i ? 0 : 1 }}
               onFocusCapture={(e) => {
                 if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat)
@@ -227,8 +249,10 @@ export default function Keys({ font }: { font: string }) {
             >
               <div className={s.card}>
                 <div className={s.body}>
-                  <div className={s.head}>{c.head}</div>
-                  {c.more && <div className={s.more}>{c.more}</div>}
+                  <div className={s.flow}>
+                    <div>{c.head}</div>
+                    {c.more && <div className={s.more}>{c.more}</div>}
+                  </div>
                 </div>
                 {!flat && (
                   <div className={s.acts}>
@@ -332,7 +356,7 @@ export default function Keys({ font }: { font: string }) {
           ))}
         </ol>
         <p className={s.hint} data-show={now === 0 && ready ? "" : undefined}>
-          <span>Scroll to travel. Type, press keys or pull one off.</span>
+          <span>Scroll to travel. Type on your keyboard, press a key or pull one off.</span>
         </p>
       </div>
     </div>

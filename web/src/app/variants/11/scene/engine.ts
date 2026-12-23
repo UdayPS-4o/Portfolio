@@ -12,6 +12,8 @@ const W = 3.3,
 type Opts = {
   font: string;
   reduced: boolean;
+  /** which side the text card of each spread is on: -1 left, 1 right */
+  sides: number[];
   sound: ReturnType<typeof createSound>;
   onSector: (i: number) => void;
   onRibbon: () => void;
@@ -46,15 +48,17 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#a5d2cd");
-  scene.fog = new THREE.Fog("#a5d2cd", 26, 62);
+  const ground = new THREE.Color("#a4d1c0");
+  scene.background = ground;
+  scene.fog = new THREE.Fog("#a4d1c0", 22, 50);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
   const bin: { dispose(): void }[] = [],
     keep = <T extends { dispose(): void }>(x: T) => {
       bin.push(x);
       return x;
     };
-  scene.add(new THREE.HemisphereLight("#fffaf0", "#d3c0aa", 2.0));
+  const sky = new THREE.HemisphereLight("#fffaf0", "#d3c0aa", 2.0);
+  scene.add(sky);
   const lamp = new THREE.DirectionalLight("#ffe2b0", 2.05);
   lamp.position.set(-6, 10, 5.5);
   lamp.castShadow = true;
@@ -64,6 +68,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   lamp.shadow.normalBias = 0.025;
   Object.assign(lamp.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -5, near: 1, far: 26 });
   scene.add(lamp);
+  /** the light of the two evening spreads: the marquee and the stadium */
+  const glow = new THREE.PointLight("#ffb970", 0, 14, 1.1);
+  scene.add(glow);
 
   /* ---- card stock ---- */
   const hit: THREE.Object3D[] = [];
@@ -90,6 +97,34 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     }
     return grp;
   };
+  /** soft round lights, added on top of what is behind them */
+  const dot = keep(
+    new THREE.CanvasTexture(
+      (() => {
+        const q = document.createElement("canvas");
+        q.width = q.height = 64;
+        const g = q.getContext("2d")!,
+          r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        r.addColorStop(0, "#fff");
+        r.addColorStop(0.17, "#fff");
+        r.addColorStop(0.24, "rgba(255,255,255,.42)");
+        r.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = r;
+        g.fillRect(0, 0, 64, 64);
+        return q;
+      })(),
+    ),
+  );
+  const glowDots = (size: number) =>
+    new THREE.PointsMaterial({
+      map: dot,
+      size,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
   const spreads: Spread[] = [],
     scenery = new THREE.Group();
   scene.add(scenery);
@@ -206,7 +241,42 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       s = { root, items: [], pull: 0, pv: 0, to: 0 };
     scenery.add(root);
     spreads.push(s);
+    if (spreads.length > 1) strew(s, spreads.length - 1);
     return s;
+  };
+  /** Bits of card that belong to the story slide out from under the book as it opens. */
+  const strew = (s: Spread, i: number) => {
+    const spots = [-4.6, 2.3, 4.5, 2.75, -2.4, 3.35, 1.1, 3.75, -4.9, -1.2, 4.9, -0.6, -3.7, -3.4, 3.6, -3.3],
+      num = spots.length / 2,
+      g = keep(new THREE.PlaneGeometry(1, 1)),
+      im = new THREE.InstancedMesh(
+        g.rotateX(-PI / 2),
+        mat(tex(1, 0.9, (q) => A.scrap(q, i))),
+        num,
+      ),
+      o3 = new THREE.Object3D(),
+      r = rng(i * 13),
+      turns = Array.from({ length: num }, () => (r() - 0.5) * 1.7);
+    im.receiveShadow = true;
+    im.frustumCulled = false;
+    s.root.add(im);
+    s.items.push({
+      k: 0,
+      v: 0,
+      amp: 0,
+      set() {},
+      tick(_d, _t, _p, phi) {
+        const u = smooth(span(phi, 0.9, PI));
+        for (let k = 0; k < num; k++) {
+          o3.position.set(spots[k * 2] * lerp(0.6, 1, u), -0.36 + k * 0.004, spots[k * 2 + 1] * lerp(0.55, 1, u));
+          o3.rotation.y = turns[k] + (1 - u) * 2;
+          o3.scale.setScalar(Math.max(0.001, u * 1.15));
+          o3.updateMatrix();
+          im.setMatrixAt(k, o3.matrix);
+        }
+        im.instanceMatrix.needsUpdate = true;
+      },
+    });
   };
 
   /* ---- 0 cover letters ---- */
@@ -360,19 +430,73 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       };
     });
     vfold(s, tex(6, 0.8, A.crowd), 6, 0.8, 1.55, 80);
+    /* strings of bulbs: from the big flag poles to the tent top, and down to the small poles */
+    const ropes = [
+        [-3.42, 2.72, 0.05, 0, 2.9, -0.7],
+        [1.68, 2.72, 0.05, 0, 2.9, -0.7],
+        [-3.42, 2.72, 0.05, -2.32, 1.82, 1],
+        [1.68, 2.72, 0.05, 1.16, 1.82, 1],
+      ],
+      each = 9,
+      pos = new THREE.BufferAttribute(new Float32Array(ropes.length * each * 3), 3),
+      col = new THREE.BufferAttribute(new Float32Array(ropes.length * each * 3), 3),
+      g = keep(new THREE.BufferGeometry());
+    g.setAttribute("position", pos);
+    g.setAttribute("color", col);
+    const bulbs = new THREE.Points(g, keep(glowDots(0.85)));
+    bulbs.frustumCulled = false;
+    const it: Item = {
+      k: 0,
+      v: 0,
+      amp: 0,
+      set(aL, aR) {
+        const up = smooth(span(aL - aR, 0.7, PI)),
+          lift = s0.pull * 0.4;
+        ropes.forEach((q, i) => {
+          for (let k = 0; k < each; k++) {
+            const u = k / (each - 1),
+              x = lerp(q[0], q[3], u),
+              y = (lerp(q[1], q[4], u) + lift * (i < 2 ? 1 - u : 1) - Math.sin(u * PI) * 0.34) * up,
+              an = x > 0 ? aR : aL,
+              si = x > 0 ? 1 : -1;
+            pos.setXYZ(
+              i * each + k,
+              Math.cos(an) * x * si - Math.sin(an) * y * si,
+              Math.sin(an) * x * si + Math.cos(an) * y * si,
+              lerp(q[2], q[5], u),
+            );
+          }
+        });
+        pos.needsUpdate = true;
+      },
+      tick(_d, t, _p, phi) {
+        const on = smooth(span(phi, 1.8, PI));
+        for (let i = 0; i < col.count; i++) {
+          const b = on * (0.75 + 0.25 * Math.sin(t * 2.2 + i * 2.4));
+          col.setXYZ(i, b, b * 0.66, b * 0.14);
+        }
+        col.needsUpdate = true;
+      },
+    };
+    const s0 = s;
+    s.root.add(bulbs);
+    s.items.push(it);
   }
   await pause();
   /* ---- 5 terminal, paper chain, phone ---- */
   s = make();
   {
-    vfold(s, tex(5.6, 2.2, A.parcels), 5.6, 2.2, -1.3, 99);
+    vfold(s, tex(5.6, 2.95, A.parcels), 5.6, 2.95, -1.4, 99);
     const te = card(tex(2.4, 2.2, A.terminal), 2.4, 2.2),
       ph = card(tex(1.5, 2.5, A.phone), 1.5, 2.5),
-      fa = flap(s, te, -1.95, 0.35),
-      fb = flap(s, ph, 2.05, 0.35);
-    const ring = keep(new THREE.TorusGeometry(0.15, 0.05, 5, 16));
+      big = 1.16;
+    te.scale.setScalar(big);
+    ph.scale.setScalar(big);
+    flap(s, te, -1.85, 0.4);
+    flap(s, ph, 2.1, 0.4);
+    const ring = keep(new THREE.TorusGeometry(0.2, 0.062, 6, 18));
     ring.scale(1, 0.8, 1);
-    const N0 = 13,
+    const N0 = 12,
       ch = new THREE.InstancedMesh(ring, plain("#ffffff"), N0),
       m = new THREE.Matrix4(),
       q = new THREE.Quaternion(),
@@ -392,8 +516,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       tick(_d, t, p, phi) {
         const h1 = te.parent!,
           h2 = ph.parent!;
-        p1.set(1.02, 1.1, 0.06).applyMatrix4(h1.matrix);
-        p2.set(-0.68, 1.4, 0.06).applyMatrix4(h2.matrix);
+        p1.set(1.02 * big, 1.1 * big, 0.06).applyMatrix4(h1.matrix);
+        p2.set(-0.68 * big, 1.4 * big, 0.06).applyMatrix4(h2.matrix);
         const sag = 0.75 * smooth(phi / PI);
         for (let i = 0; i < N0; i++) {
           const u = i / (N0 - 1),
@@ -408,8 +532,6 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       },
     };
     mount(s, it, ch);
-    void fa;
-    void fb;
     vfold(
       s,
       tex(6, 0.6, (g) => A.bushes(g, 290, 46, 12, [A.C.deep, A.C.leaf], 60)),
@@ -484,13 +606,61 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   /* ---- 8 fifty strips ---- */
   s = make();
   {
+    vfold(s, tex(5.5, 2.05, A.stand50), 5.5, 2.05, -1.62, 99);
+    /* floodlights: a beam from each mast to the pitch */
+    const beamT = keep(
+        A.sheet(0.32, 1.28, 1, (g) => {
+          const r = g.createLinearGradient(0, -128, 0, 0);
+          r.addColorStop(0, "#fff");
+          r.addColorStop(0.25, "#777");
+          r.addColorStop(1, "#000");
+          g.fillStyle = r;
+          g.fillRect(-16, -128, 32, 128);
+        }),
+      ),
+      beamM = keep(
+        new THREE.MeshBasicMaterial({
+          map: beamT,
+          color: "#ffe9b0",
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          fog: false,
+        }),
+      ),
+      headG = keep(new THREE.BufferGeometry()),
+      headM = keep(glowDots(1.05));
+    headM.vertexColors = false;
+    headM.color.set("#ffd67a");
+    headM.opacity = 0;
+    headG.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(
+        [0, 1, 2, 3, 4, 5].flatMap((i) => [((i % 3) - 1) * 0.27, 2.66 - Math.floor(i / 3) * 0.27, 0.06]),
+        3,
+      ),
+    );
     for (const x of [-1, 1]) {
-      const l = card(tex(1, 2.95, A.lamps), 1, 2.95);
-      flap(s, l, x * 2.75, -1.55);
+      const l = card(tex(1, 2.95, A.lamps), 1, 2.95),
+        way = new THREE.Vector3(-x * 2.5, -2.55, 1.75),
+        len = way.length(),
+        cone = keep(new THREE.CylinderGeometry(0.3, 1.25, len, 28, 1, true));
+      cone.translate(0, -len / 2, 0);
+      const beam = new THREE.Mesh(cone, beamM);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), way.normalize());
+      beam.position.set(0, 2.55, 0.05);
+      l.add(beam, new THREE.Points(headG, headM));
+      flap(s, l, x * 2.95, -1.5).tick = (_d, _t, _p, phi) => {
+        const on = smooth(span(phi, 2, PI));
+        beamM.opacity = on * 0.3;
+        headM.opacity = on * 0.8;
+      };
     }
-    const g = keep(new THREE.BoxGeometry(0.3, 1, 0.035));
+    const g = keep(new THREE.BoxGeometry(0.38, 1, 0.035));
     g.translate(0, 0.5, 0);
-    const im = new THREE.InstancedMesh(g, plain("#ffffff"), 50),
+    const im = new THREE.InstancedMesh(g, mat(tex(0.4, 1, A.strip)), 50),
       m = new THREE.Matrix4(),
       f0 = new THREE.Matrix4(),
       b0 = new THREE.Matrix4(),
@@ -549,22 +719,42 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   /* ---- 9 mirrored see-saws ---- */
   s = make();
   {
-    vfold(s, tex(5.8, 2.1, A.blocks), 5.8, 2.1, -1.3, 99);
-    const lagged = [0, 0];
-    [-1.65, 1.65].forEach((x, i) => {
+    vfold(s, tex(5.4, 2.85, A.blocks), 5.4, 2.85, -1.35, 99);
+    const lagged = [0, 0],
+      beamG = keep(new THREE.BoxGeometry(3, 0.13, 0.42)),
+      beamE = keep(new THREE.EdgesGeometry(beamG)),
+      white = keep(new THREE.LineBasicMaterial({ color: "#fffdf6" })),
+      coinG = keep(new THREE.CylinderGeometry(0.46, 0.46, 0.15, 36));
+    coinG.rotateX(PI / 2).rotateZ(PI / 2);
+    const coin = (col: string) => {
+      const rim = plain(A.C.cream),
+        face = keep(new THREE.MeshLambertMaterial({ map: tex(1.2, 1.2, (g) => A.coin(g, col)) })),
+        m = new THREE.Mesh(coinG, [rim, face, face]);
+      m.castShadow = m.receiveShadow = true;
+      return m;
+    };
+    [-1.62, 1.62].forEach((x, i) => {
       const st = card(tex(1.3, 1.5, A.stand), 1.3, 1.5),
-        pl = card(
-          tex(2.9, 1.15, (g) => A.plank(g, i ? A.C.sea : A.C.coral, i ? A.C.must : A.C.deep)),
-          2.9,
-          1.15,
-        );
-      pl.position.set(0, 1.06, 0.05);
+        pl = new THREE.Group(),
+        beam = new THREE.Mesh(beamG, plain(A.C.cream)),
+        one = coin(i ? A.C.deep : A.C.coral),
+        two = coin(i ? A.C.coral : A.C.deep);
+      beam.castShadow = beam.receiveShadow = true;
+      beam.add(new THREE.LineSegments(beamE, white));
+      one.position.set(-1.02, 0.52, 0);
+      two.position.set(1.02, 0.52, 0);
+      pl.add(beam, one, two);
+      pl.position.set(0, 1.36, 0.02);
       st.add(pl);
-      flap(s, st, x, 0.65).tick = (dt, t, p) => {
-        const aim = Math.sin(t * 0.9) * 0.1 + lerp(0.2, -0.22, p);
+      flap(s, st, x, 0.6).tick = (dt, t, p) => {
+        const aim = Math.sin(t * 0.9) * 0.05 + lerp(0.2, -0.2, p);
         if (!i) lagged[0] = aim;
         else lagged[1] = damp(lagged[1], lagged[0], 2.6, dt);
         pl.rotation.z = i ? -lagged[1] : aim;
+        // the coins roll a little toward the low end
+        one.rotation.z = two.rotation.z = pl.rotation.z * 2;
+        one.position.x = -1.02 - pl.rotation.z * 0.25;
+        two.position.x = 1.02 - pl.rotation.z * 0.25;
       };
     });
     vfold(
@@ -822,7 +1012,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   ribbon.castShadow = true;
   ribbon.userData.ribbon = true;
   scene.add(ribbon);
-  /* pull tab on the right edge */
+  /* pull tab on the front edge */
   const tabG = new THREE.Group(),
     tb = card(
       tex(0.8, 0.62, (g) => {
@@ -834,26 +1024,44 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     );
   tb.rotation.x = -PI / 2;
   tabG.add(tb);
-  tabG.position.set(W + 0.12, -0.02, 1.35);
+  tabG.position.set(2.1, -0.02, D / 2 - 0.1);
   tb.traverse((m) => {
     m.userData.tab = true;
     hit.push(m);
   });
   scene.add(tabG);
   hit.push(ribbon);
+  /* the turned-up corner of the page that you can drag */
+  const ear = new THREE.Group();
+  {
+    const e = 0.62,
+      tri = (col: string, ...v: number[]) => {
+        const g = keep(new THREE.BufferGeometry());
+        g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, plain(col));
+        m.receiveShadow = true;
+        return m;
+      };
+    const under = tri(A.C.coral, -e, 0.008, 0, 0, 0.008, 0, 0, 0.008, -e),
+      over = tri(A.C.white, -e, 0.012, 0, 0, 0.012, -e, -e * 0.8, 0.2, -e * 0.8);
+    over.castShadow = true;
+    ear.add(under, over);
+    ear.position.set(W, 0, D / 2);
+    ear.scale.setScalar(0.001);
+    scene.add(ear);
+  }
   /* table: fibre card, scissors-cut scraps */
   const tt = keep(
     A.sheet(5.12, 5.12, 1, (g) => {
-      g.fillStyle = "#93c9c4";
+      g.fillStyle = "#ffffff"; // the colour comes from the hour of the spread
       g.fillRect(-256, -512, 512, 512);
     }),
   );
   tt.wrapS = tt.wrapT = THREE.RepeatWrapping;
   tt.repeat.set(26, 26);
-  const table = new THREE.Mesh(
-    keep(new THREE.PlaneGeometry(130, 130)),
-    keep(new THREE.MeshLambertMaterial({ map: tt })),
-  );
+  const tableM = keep(new THREE.MeshLambertMaterial({ map: tt })),
+    table = new THREE.Mesh(keep(new THREE.PlaneGeometry(130, 130)), tableM);
   table.rotation.x = -PI / 2;
   table.position.y = TY;
   table.receiveShadow = true;
@@ -1004,20 +1212,46 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   );
   const onSize = () => size();
   addEventListener("resize", onSize);
+  /* turn, height angle, look height, distance (wide window), distance (upright phone) */
   const VIEW = [
-    [0.16, 0.95, 0],
-    [-0.1, 0.36, 0.95],
-    [0.16, 0.33, 0.95],
-    [-0.16, 0.44, 0.85],
-    [0.08, 0.34, 1],
-    [-0.14, 0.42, 0.85],
-    [0.16, 0.36, 0.9],
-    [-0.1, 0.4, 0.95],
-    [0.1, 0.62, 0.55],
-    [-0.16, 0.38, 0.85],
-    [0.06, 0.55, 0.95],
-    [-0.08, 0.42, 1.05],
-  ]; // side, height angle, look height
+    [0.16, 0.95, 0, 1, 1],
+    [-0.14, 0.27, 1.1, 0.99, 1],
+    [0.2, 0.36, 1, 0.96, 1],
+    [-0.24, 0.56, 0.8, 1, 1.02],
+    [0.1, 0.17, 1.3, 0.99, 1.04],
+    [-0.2, 0.4, 0.95, 0.97, 1],
+    [0.24, 0.32, 1, 1, 1],
+    [-0.08, 0.46, 0.9, 0.96, 1],
+    [0.18, 0.74, 0.45, 1.03, 1.08],
+    [-0.2, 0.3, 1.1, 0.97, 1.02],
+    [0.06, 0.66, 0.85, 0.97, 1],
+    [-0.16, 0.36, 1.15, 0.97, 1],
+  ];
+  /* the hour of each spread: sky, table, light from above (colour, strength), lamp (colour, strength), evening light */
+  const DAY = ["#a4d1c0", "#93c9c4", "#fffaf0", 2, "#ffe2b0", 2.05, 0] as const,
+    COOL = ["#9fcfdc", "#83bcd2", "#f4faff", 2.05, "#fff0d2", 1.95, 0] as const,
+    MOODS = [
+      DAY,
+      ["#c6e3d2", "#9ed6cb", "#fff6e6", 2, "#ffdca8", 2.2, 0],
+      COOL,
+      DAY,
+      ["#2b4a6e", "#5078ab", "#93a9e0", 0.95, "#a9b8ff", 0.5, 25],
+      ["#c6e3d2", "#9ed6cb", "#fff6e6", 2, "#ffdca8", 2.2, 0],
+      COOL,
+      ["#efd193", "#e6ba62", "#fff3dd", 2, "#ffe0b0", 2.05, 0],
+      ["#2f5f6d", "#558fa3", "#9dc0dd", 1.15, "#b9ccff", 0.55, 19],
+      COOL,
+      DAY,
+      ["#f6dcc6", "#eebd9f", "#fff0de", 1.95, "#ffd3a0", 2.15, 0],
+    ].map((m) => ({
+      sky: new THREE.Color(m[0]),
+      table: new THREE.Color(m[1]),
+      above: new THREE.Color(m[2]),
+      up: m[3] as number,
+      lamp: new THREE.Color(m[4]),
+      sun: m[5] as number,
+      glow: m[6] as number,
+    }));
   const look = new THREE.Vector3(),
     ptr = { x: 0, y: 0, sx: 0, sy: 0 };
   let step = 0;
@@ -1032,13 +1266,26 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     ptr.sy = damp(ptr.sy, ptr.y, 4, dt);
     const az = lerp(A0[0], B0[0], u) + ptr.sx * 0.07,
       el = lerp(A0[1], B0[1], u) + (o.reduced ? 0 : turn * 0.2) - ptr.sy * 0.04,
-      open = smooth(span(st, 0, 0.9));
+      open = smooth(span(st, 0, 0.9)),
+      m0 = MOODS[i],
+      m1 = MOODS[i + 1];
+    ground.copy(m0.sky).lerpHSL(m1.sky, u); // around the colour circle, so that no turn passes through grey
+    scene.fog!.color.copy(ground);
+    tableM.color.copy(m0.table).lerpHSL(m1.table, u);
+    sky.color.copy(m0.above).lerp(m1.above, u);
+    sky.intensity = lerp(m0.up, m1.up, u);
+    lamp.color.copy(m0.lamp).lerp(m1.lamp, u);
+    lamp.intensity = lerp(m0.sun, m1.sun, u);
+    glow.intensity = lerp(m0.glow, m1.glow, u);
+    if (st < 6) glow.position.set(0, 1.5, 1.5);
+    else glow.position.set(0, 3.1, 0.5);
     const tan = Math.tan((15 * PI) / 180),
       dist = wide
         ? Math.max(lerp(2.5, 4.15, open) / (tan * aspect * 0.6), lerp(11.2, 11.6, open))
         : Math.max(lerp(3.05, 3.65, open) / (tan * aspect), 13);
     const d =
       dist *
+      lerp(A0[wide ? 3 : 4], B0[wide ? 3 : 4], u) *
       (1 + (o.reduced ? 0 : turn * 0.1) - (o.reduced ? 0 : 0.03 * Math.cos((st - Math.round(st)) * 2 * PI)));
     look.set(lerp(W / 2, 0, open), lerp(A0[2], B0[2], u), 0);
     camera.position.set(
@@ -1048,8 +1295,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     );
     camera.aspect = aspect;
     camera.fov = 30;
-    if (wide) camera.setViewOffset(vw, vh, -vw * 0.175, 0, vw, vh);
-    else camera.setViewOffset(vw, vh, 0, vh * 0.245, vw, vh);
+    if (wide) camera.setViewOffset(vw, vh, vw * 0.175 * lerp(o.sides[i], o.sides[i + 1], u), 0, vw, vh);
+    else camera.setViewOffset(vw, vh, 0, vh * 0.26, vw, vh);
     camera.lookAt(look);
     camera.updateProjectionMatrix();
   };
@@ -1096,14 +1343,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     });
     const near = Math.round(st),
       sp = spreads[near];
-    tabG.position.x = damp(tabG.position.x, near && !moving ? W + 0.24 + sp.pull * 0.5 : W - 0.5, 9, dt);
-    ribbon.scale.z = 1 + Math.sin(t * 1.2) * 0.01;
+    tabG.position.z = damp(tabG.position.z, near && !moving ? D / 2 + 0.6 + sp.pull * 0.4 : D / 2 - 0.05, 9, dt);
+    ear.scale.setScalar(damp(ear.scale.x, near && near < LAST && !moving ? 1 : 0.001, 9, dt));
     if (flight >= 0) {
       flight += dt;
-      const u = flight,
-        g = smooth(u / 1.6),
+      const u = o.reduced ? 1.9 : flight, // without motion it simply stands there for a while
+        g = smooth(u / 1.6) * smooth(span(st, LAST - 0.7, LAST - 0.2)), // it folds away if you turn the page
         fly = Math.max(0, u - 1.8);
-      crane.scale.setScalar(Math.max(0.0001, g * 0.95));
+      crane.scale.setScalar(Math.max(0.0001, g * 1.35));
       crane.position.set(
         1.3 - g * 1.9 - fly * fly * 0.4 + Math.sin(fly * 1.5) * 1.3,
         0.3 + g * 1.35 + fly * 0.32 + Math.sin(u * 5) * 0.08,
@@ -1113,7 +1360,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       const fp = Math.sin(u * 7) * 0.62 * smooth(u - 0.8);
       wingL.rotation.z = lerp(1.35, 0, smooth((u - 0.4) / 1.0)) + fp;
       wingR.rotation.z = -wingL.rotation.z;
-      if (u > 6.5) {
+      if (flight > 6.5 || (g < 0.0001 && u > 0.5)) {
         flight = -1;
         crane.scale.setScalar(0.0001);
       }
@@ -1125,7 +1372,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     v2 = new THREE.Vector2(),
     pagePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
     pt = new THREE.Vector3();
-  const aim = (e: PointerEvent) => {
+  const aim = (e: { clientX: number; clientY: number }) => {
     const b = canvas.getBoundingClientRect();
     v2.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2);
     ray.setFromCamera(v2, camera);
@@ -1174,6 +1421,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         e.clientX - b.left - ((hub.x + 1) / 2) * b.width,
       );
     };
+  const waits: number[] = [];
   const kick = (it: Item, a2 = 1) => {
     it.v += it.amp * 14 * a2;
   };
@@ -1181,7 +1429,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     const sp = spreads[i];
     if (!sp) return;
     if (i === 0) {
-      sp.items.forEach((it, k) => setTimeout(() => kick(it), k * 90));
+      sp.items.forEach((it, k) => waits.push(window.setTimeout(() => kick(it), k * 90)));
       [523, 659, 784, 1047].forEach((q, k) =>
         o.sound.tone(q, { delay: k * 0.09, type: "triangle", dur: 0.3 }),
       );
@@ -1201,7 +1449,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     o.onPulled(i, sp.to > 0.5);
   };
   const down = (e: PointerEvent) => {
-    if (!e.isPrimary || e.button) return;
+    if (grab || !e.isPrimary || e.button) return;
     aim(e);
     const h = find();
     if (h.kind === "none") return;
@@ -1219,10 +1467,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       grab.a = angle(e);
       vol.v = 0;
     }
-    if (h.kind !== "pop") canvas.setPointerCapture(e.pointerId);
+    canvas.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") {
+    if (e.pointerType === "mouse" && !o.reduced) {
       ptr.x = (e.clientX / innerWidth) * 2 - 1;
       ptr.y = (e.clientY / innerHeight) * 2 - 1;
     }
@@ -1248,6 +1496,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       vol.v = lerp(vol.v, clamp((d / ms) * 1000, -14, 14), 0.4);
       grab.a = a1;
       grab.t = now;
+    }
+    /* a sideways drag that starts on a pop-up turns the page too */
+    if (grab.h.kind === "pop" && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(e.clientY - grab.y)) {
+      const to = dx < 0 ? 1 : -1;
+      if (grab.from + to >= 0 && grab.from + to <= LAST) grab.h = { kind: "corner", side: to };
     }
     if (grab.h.kind === "corner" && grab.moved) {
       o.cursor("grabbing");
@@ -1284,6 +1537,34 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       o.sound.tone(500 + Math.random() * 200, { to: 260, dur: 0.16, type: "triangle", gain: 0.2 });
     }
   };
+  /* for the tests: where a part can really be touched, and how far the parts have moved */
+  Object.assign(canvas, {
+    book: {
+      find(kind: Hit["kind"], side = 0) {
+        const is = (x: number, y: number) => {
+          if (document.elementFromPoint(x, y) !== canvas) return false;
+          aim({ clientX: x, clientY: y });
+          const h = find();
+          return h.kind === kind && (!side || h.side === side);
+        };
+        for (let y = innerHeight * 0.03; y < innerHeight; y += 9)
+          for (let x = 5; x < innerWidth; x += 9)
+            if (is(x, y) && is(x - 5, y) && is(x + 5, y) && is(x, y - 5) && is(x, y + 5)) return [x, y];
+        return null;
+      },
+      probe: () => {
+        const sp = spreads[Math.round(step)];
+        return {
+          step,
+          pull: sp.pull,
+          wheel: vol.a,
+          flight,
+          crane: crane.scale.x,
+          spring: Math.max(...sp.items.map((it) => Math.abs(it.k))),
+        };
+      },
+    },
+  });
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
@@ -1335,6 +1616,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       );
     },
     dispose() {
+      waits.forEach(clearTimeout);
       removeEventListener("resize", onSize);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);

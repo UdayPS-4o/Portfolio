@@ -7,7 +7,7 @@
   position: relative;
   color: var(--ink);
   font:
-    400 15px/1.45 var(--body),
+    400 15px/1.4 var(--body),
     sans-serif;
 }
 .root ::selection {
@@ -78,9 +78,9 @@
 .plate {
   position: absolute;
   left: 4vw;
-  top: calc((100svh - 80px) / 2 + 24px);
-  width: 432px;
-  max-height: calc(100svh - 156px);
+  top: calc((100svh - 80px) / 2 + 25px);
+  width: 446px;
+  max-height: calc(100svh - 150px);
   display: flex;
   flex-direction: column;
   background: #fdfdfb;
@@ -89,14 +89,13 @@
     0 1px 0 #fff inset,
     3px 4px 0 #d3d2cd,
     14px 22px 34px rgba(40, 38, 34, 0.2);
-  transform: translateY(-50%) perspective(1200px) rotateY(calc(var(--k, 0) * 62deg))
-    translateX(calc(var(--k, 0) * 40px));
+  transform: translateY(-50%) perspective(1200px) rotateY(calc(var(--k, 0) * 90deg));
   transform-origin: 0 50%;
 }
 .body {
   overflow-y: auto;
   overscroll-behavior: auto;
-  padding: 16px 24px 18px;
+  padding: 13px 24px 12px;
   scrollbar-width: thin;
   scrollbar-color: #b5b4ae transparent;
   /* a soft shade at the lower edge while there is more to read */
@@ -107,11 +106,11 @@
 .plate h1,
 .plate h2 {
   font:
-    900 48px/0.98 var(--big),
+    900 40px/1 var(--big),
     sans-serif;
   letter-spacing: -0.01em;
   text-wrap: balance;
-  margin: 0 0 10px;
+  margin: 0 0 6px;
 }
 .plate h1 {
   font-size: 52px;
@@ -123,7 +122,7 @@
   margin: 20px 0 8px;
 }
 .plate p {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 .plate ul {
   margin: 0 0 12px;
@@ -132,7 +131,7 @@
 }
 .plate li {
   padding: 0 0 0 16px;
-  margin: 0 0 7px;
+  margin: 0 0 5px;
   position: relative;
 }
 .plate li::before {
@@ -159,7 +158,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 6px 22px;
-  margin: 12px 0 14px;
+  margin: 8px 0 10px;
 }
 .nums {
   flex-wrap: nowrap;
@@ -249,6 +248,31 @@
 .contact li:last-child::before {
   top: 6px !important;
 }
+/* on a big screen only the skills have a second side */
+@media (min-width: 821px) and (min-aspect-ratio: 1/1) {
+  .plate[data-flip] .more {
+    display: block;
+  }
+  .plate[data-flip][data-sheet] .skills,
+  .plate[data-flip]:not([data-sheet]) .uses {
+    display: none;
+  }
+  .plate[data-flip] h2 {
+    margin-bottom: 4px;
+  }
+  .uses h3 {
+    margin-top: 12px;
+  }
+  .plate[data-flip] .body {
+    padding-bottom: 8px;
+  }
+}
+.uses b {
+  display: block;
+}
+.phone {
+  display: none;
+}
 .root .more {
   display: none;
   margin: 0;
@@ -261,7 +285,7 @@
 
 .top {
   position: absolute;
-  top: 16px;
+  top: 14px;
   left: 4vw;
   right: 4vw;
   display: flex;
@@ -275,8 +299,6 @@
 }
 .root .name {
   margin-right: auto;
-  padding: 0;
-  background: none;
   font:
     900 24px/1 var(--big),
     sans-serif;
@@ -288,8 +310,10 @@
   position: absolute;
   left: 4vw;
   right: 190px;
-  top: calc(100svh - 72px);
-  height: 64px;
+  top: calc(100svh - 74px);
+  height: 66px;
+  background: #fdfdfb;
+  box-shadow: 3px 4px 0 #d3d2cd;
 }
 .plan svg {
   position: absolute;
@@ -437,10 +461,15 @@
   position: absolute;
   left: calc(5vw + 450px);
   top: calc(100svh - 136px);
-  width: 214px;
+  width: 226px;
+  height: 44px;
   margin: 0;
+  display: grid;
+  align-content: center;
+  padding: 0 12px;
+  background: #fdfdfb;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.3;
   opacity: 0;
   visibility: hidden;
   transition:
@@ -457,10 +486,6 @@
   .tools > button:not([aria-pressed="true"]):hover {
     background: #ffc800;
   }
-  .root .name:hover {
-    background: none;
-    color: #f03a1f;
-  }
   .plan button:hover i {
     transform: scale(1.7) rotate(60deg);
   }
@@ -472,7 +497,10 @@
 
 @media (max-width: 1100px) and (min-width: 821px) {
   .cue {
-    display: none;
+    left: auto;
+    right: 4vw;
+    width: auto;
+    top: calc(100svh - 188px);
   }
   .plate {
     width: 370px;
@@ -493,8 +521,21 @@
   .root .menuBtn {
     display: block;
   }
+  .top {
+    gap: 6px;
+  }
+  .top button {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
   .root .name {
-    font-size: 22px;
+    font-size: 20px;
+  }
+  .phone {
+    display: inline;
+  }
+  .desk {
+    display: none;
   }
   .frame {
     left: 20px;
@@ -528,7 +569,7 @@
     width: auto;
     top: calc(45svh + 60px);
     max-height: calc(55svh - 112px);
-    transform: perspective(900px) rotateY(calc(var(--k, 0) * 50deg));
+    transform: perspective(900px) rotateY(calc(var(--k, 0) * 90deg));
     transform-origin: 50% 50%;
     border-top-width: 8px;
   }
@@ -592,10 +633,15 @@
     -webkit-mask-image: linear-gradient(#000 55%, transparent);
     mask-image: linear-gradient(#000 55%, transparent);
   }
+  .plate[data-flip]:not([data-sheet]) .full {
+    max-height: calc(55svh - 214px);
+  }
   .cue {
     left: 12px;
-    top: calc(100svh - 58px);
+    top: calc(100svh - 56px);
     width: 206px;
+    padding: 0 10px;
+    line-height: 1.25;
   }
   .toast {
     left: 12px;
@@ -671,6 +717,15 @@
 .root[data-flat] .menuBtn {
   display: none;
 }
+.root[data-flat] .toast {
+  position: fixed;
+  top: auto;
+  bottom: 70px;
+}
+.root[data-flat] .plate .skills,
+.root[data-flat] .plate .uses {
+  display: block;
+}
 .root[data-flat] .top {
   position: static;
   padding: 16px;
@@ -682,7 +737,7 @@
   margin: 32px auto;
   max-height: none;
   transform: none;
-  opacity: 1 !important;
+  pointer-events: auto !important;
   visibility: visible !important;
 }
 .root[data-flat] .full {

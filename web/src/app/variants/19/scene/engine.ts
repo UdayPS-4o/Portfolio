@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { clamp, createDprGovernor, damp, lerp, rng, smooth, span, type createSound } from "../../_shared/kit";
 import { warmUp } from "../../_shared/three";
-import { Build, SKY, mist, sky } from "./lib";
+import { Build, SKY, handle, mist, sky } from "./lib";
 import { LOOP, PAL, builders, type P, type Station } from "./stations";
 
 const N = 12,
@@ -29,9 +29,12 @@ export async function createEngine(
   canvas: HTMLCanvasElement,
   o: {
     font: string;
+    text: string;
     reduced: boolean;
     sound: ReturnType<typeof createSound>;
-    box: () => Frame;
+    /** the part of the window the floor may fill, and the height that is always visible */
+    box: (i: number) => Frame;
+    height: () => number;
     say: (s: string) => void;
     onRound: (n: number) => void;
   },
@@ -60,9 +63,21 @@ export async function createEngine(
     new THREE.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
-      uniforms: { ...sky, uSun: { value: new THREE.Vector3(0.7, 0.6, 0.3) } },
+      uniforms: sky,
       vertexShader: "void main(){gl_Position=vec4(position.xy,1.,1.);}",
-      fragmentShader: `${SKY} uniform vec3 uSun; void main(){ vec3 c=skyAt(gl_FragCoord.xy); vec2 p=(gl_FragCoord.xy-uSun.xy*uRes)/min(uRes.x,uRes.y); float d=length(p); c=mix(c,vec3(1.,.97,.89),(1.-smoothstep(uSun.z-.002,uSun.z+.002,d))*.3); c=mix(c,vec3(1.,.97,.89),(1.-smoothstep(uSun.z*1.32-.002,uSun.z*1.32+.002,d))*.14); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.; gl_FragColor=vec4(c,1.);} `,
+      // the sky, a few slow stars on the dark floors, and a little grain against banding
+      fragmentShader: `${SKY} uniform float uTime;
+        float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+        void main(){
+          vec3 c=skyAt(gl_FragCoord.xy);
+          float night=1.-smoothstep(.3,.5,dot(uTop,vec3(.3,.59,.11)));
+          vec2 g=gl_FragCoord.xy/uRes.y*15., id=floor(g), at=vec2(hash(id),hash(id+7.))*.7+.15;
+          float on=step(.62,hash(id+3.)), size=.03+.045*hash(id+5.);
+          float star=on*(1.-smoothstep(size*.5,size,length(fract(g)-at)))*(.55+.45*sin(uTime*(.6+hash(id))+hash(id)*40.));
+          c+=star*night*smoothstep(.25,.8,gl_FragCoord.y/uRes.y)*vec3(1.,.92,.78)*.8;
+          c+=(hash(gl_FragCoord.xy)-.5)/200.;
+          gl_FragColor=vec4(c,1.);
+        }`,
     }),
   );
   back.frustumCulled = false;
@@ -78,7 +93,7 @@ export async function createEngine(
     fit: { x0: number; x1: number; y0: number; y1: number }[] = [],
     v = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
-    const s = builders[i](PAL[i], { mat, font: o.font });
+    const s = builders[i](PAL[i], { mat, font: o.font, text: o.text });
     s.move(0, 0);
     s.g.updateMatrixWorld(true);
     const f = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
@@ -133,13 +148,15 @@ export async function createEngine(
       const b = new Build();
       for (let k = 0; k < 7; k++) {
         const a = r() * TAU,
-          d = 19 + r() * 16,
-          x = Math.cos(a) * d,
-          z = Math.sin(a) * d,
-          y = (r() - 0.5) * 16,
+          d = 19 + r() * 16;
+        let x = Math.cos(a) * d,
+          z = Math.sin(a) * d;
+        const y = (r() - 0.5) * 16,
           w = 1.4 + r() * 1.8,
           h = 4 + r() * 7,
           c = PAL[clamp(i, 0, 11)];
+        // on the first screen nothing may stand behind the words on the left
+        if (i <= 0 && x < z) [x, z] = [z, x];
         b.box(x, y, z, w, h, w, c.a).box(x, y + h, z, w + 0.4, 0.3, w + 0.4, c.b);
         if (r() < 0.5) b.cyl(x, y + h + 0.3, z, w * 0.62, w, c.b, 0.02, 4);
         else b.dome(x, y + h + 0.3, z, w * 0.5, c.b);
@@ -234,6 +251,7 @@ export async function createEngine(
   let yaw = 0,
     yawV = 0,
     turning = false;
+  const used = Array<boolean>(N).fill(false); // floors whose moving part the visitor has found
   const S = o.sound,
     notes = [392, 440, 523.25, 587.33, 659.25, 784, 880, 1046.5, 880, 784, 659.25, 1046.5];
   const chime = (i: number, g = 0.16) => {
@@ -243,6 +261,7 @@ export async function createEngine(
   const bong = () =>
     [1, 2.01, 2.76, 5.4].forEach((m, k) => S.tone(330 * m, { dur: 2.6 / (k + 1), gain: 0.2 / (k + 1) }));
   const poke = (i: number) => {
+    used[i] = true;
     if (i === 3) {
       vel[3] += 9;
       bong();
@@ -259,11 +278,13 @@ export async function createEngine(
     m2 = new THREE.Vector2();
   let pid = -1,
     part = false,
+    over = false,
     sx = 0,
     sy = 0,
     lx = 0,
     ly = 0,
     moved = 0,
+    from = 0,
     lit = 0;
   const cast = (e: PointerEvent, obj: THREE.Object3D) => {
     const r = canvas.getBoundingClientRect();
@@ -271,26 +292,27 @@ export async function createEngine(
     ray.setFromCamera(m2, cam);
     return ray.intersectObject(obj, true)[0];
   };
-  const mid = new THREE.Box3(),
-    spot = new THREE.Vector3();
+  const spot = new THREE.Vector3();
+  /** Where the handle of the current floor is on the page. */
+  const gripAt = () => {
+    const r = canvas.getBoundingClientRect(),
+      g = st[near].grip;
+    spot.set(...g.at);
+    g.on.localToWorld(spot).project(cam);
+    return [((spot.x + 1) / 2) * r.width + r.left, ((1 - spot.y) / 2) * r.height + r.top];
+  };
   const onPart = (e: PointerEvent) => {
     const a = cast(e, st[near].part),
       b = a && cast(e, st[near].g);
     if (a && a.distance < (b?.distance ?? 0) + 0.6) return true;
-    if (near !== 2 && near !== 3) return false; // the wheel and the bell are small: a near miss still counts
-    const r = canvas.getBoundingClientRect();
-    mid.setFromObject(st[near].part).getCenter(spot).project(cam);
-    return (
-      Math.hypot(
-        ((spot.x + 1) / 2) * r.width + r.left - e.clientX,
-        ((1 - spot.y) / 2) * r.height + r.top - e.clientY,
-      ) < 30
-    );
+    const [x, y] = gripAt();
+    return Math.hypot(x - e.clientX, y - e.clientY) < 30; // a near miss of the handle still counts
   };
   const down = (e: PointerEvent) => {
     if (pid >= 0 || (e.pointerType === "mouse" && e.button)) return;
     pid = e.pointerId;
     part = onPart(e);
+    from = u[near];
     sx = lx = e.clientX;
     sy = ly = e.clientY;
     moved = 0;
@@ -303,7 +325,10 @@ export async function createEngine(
   };
   const drag = (e: PointerEvent) => {
     if (e.pointerId !== pid) {
-      if (e.pointerType === "mouse") canvas.style.cursor = onPart(e) ? "grab" : "default";
+      if (pid < 0 && e.pointerType === "mouse") {
+        over = onPart(e);
+        canvas.style.cursor = over ? "grab" : "default";
+      }
       return;
     }
     const dx = e.clientX - lx,
@@ -333,7 +358,10 @@ export async function createEngine(
     canvas.style.cursor = "default";
     turning = false;
     if (part && moved >= 5) {
-      rest[near] = st[near].turns ? Math.round(u[near] + clamp(vel[near] * 0.12, -0.5, 0.5)) : 0;
+      used[near] = true;
+      // a fifth of a turn is enough: the part finishes the rest by itself, in the direction it was pushed
+      const push = u[near] - from;
+      rest[near] = st[near].turns ? Math.round(u[near] + Math.sign(push) * 0.3) : 0;
       if (near === 3) bong();
       else chime(near);
     }
@@ -376,6 +404,14 @@ export async function createEngine(
     new THREE.MeshBasicMaterial({ color: "#fffaf0", transparent: true, opacity: 0, depthTest: false }),
   );
   scene.add(ring);
+  /* a small round handle that shows what can be moved; it goes once the visitor has moved it */
+  const knob = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: handle(), transparent: true, depthTest: false, depthWrite: false }),
+  );
+  knob.renderOrder = 20;
+  scene.add(knob);
+  let shown = 0,
+    grow = 1;
 
   /* size */
   let W = 1,
@@ -406,12 +442,14 @@ export async function createEngine(
   );
   addEventListener("resize", resize);
   const cols = PAL.map((p) => [p.top, p.bot].map((c) => new THREE.Color(c).convertLinearToSRGB())),
+    dawn = ["#f3a9a6", "#fff0d6"].map((c) => new THREE.Color(c).convertLinearToSRGB()),
     view = { x: 0, y: 0, s: 40 };
   let first = true,
     lastNear = -1;
 
   const frame = (step: number, dt: number, t: number) => {
     gov.sample(dt);
+    if (o.reduced) t = 0; // nothing moves by itself then
     sky.uTime.value = t;
     const s0 = o.reduced ? Math.round(step) : step,
       turn = o.reduced ? s0 : turnAt(s0),
@@ -423,6 +461,7 @@ export async function createEngine(
     if (near !== lastNear) {
       if (lastNear >= 0) chime(near, 0.08);
       lastNear = near;
+      over = false;
       goal = -1;
       walk = d < 0 ? 0 : 1;
       if (first) walk = 0.5;
@@ -440,21 +479,27 @@ export async function createEngine(
       m.position.y = (j - turn) * H;
       m.visible = Math.abs(j - turn) < 1.6;
     }
-    // squeeze every floor into the free part of the window
-    const b = o.box(),
+    // squeeze every floor into the free part of the window; halfway between two, use the whole window
+    const ba = o.box(i),
+      bb = o.box(i + 1),
       A = fit[i],
       B = fit[i + 1],
-      mix = (k: "x0" | "x1" | "y0" | "y1") => lerp(A[k], B[k], f),
-      fw = mix("x1") - mix("x0"),
-      fh = mix("y1") - mix("y0");
-    const scale =
-        Math.min((b.right - b.left) / fw, (b.bottom - b.top) / fh) * (1 - 0.16 * Math.sin(Math.PI * f)),
-      cx = (mix("x0") + mix("x1")) / 2,
-      cy = (mix("y0") + mix("y1")) / 2,
+      left = lerp(ba.left, bb.left, f),
+      right = lerp(ba.right, bb.right, f),
+      top = lerp(ba.top, bb.top, f),
+      bottom = lerp(ba.bottom, bb.bottom, f),
+      x0 = lerp(A.x0, B.x0, f),
+      x1 = lerp(A.x1, B.x1, f),
+      y0 = lerp(A.y0, B.y0, f),
+      y1 = lerp(A.y1, B.y1, f),
+      open = Math.sin(Math.PI * f),
+      px = lerp((left + right) / 2, W / 2, open * 0.85),
+      py = lerp((top + bottom) / 2, o.height() / 2, open * 0.85),
+      scale = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) * (1 + (HT > W ? 0.14 : -0.24) * open),
       k = first ? 1 : 1 - Math.exp(-9 * dt);
     view.s = lerp(view.s, scale, k);
-    view.x = lerp(view.x, cx - ((b.left + b.right) / 2 - W / 2) / view.s, k);
-    view.y = lerp(view.y, cy + ((b.top + b.bottom) / 2 - HT / 2) / view.s, k);
+    view.x = lerp(view.x, (x0 + x1) / 2 - (px - W / 2) / view.s, k);
+    view.y = lerp(view.y, (y0 + y1) / 2 + (py - HT / 2) / view.s, k);
     first = false;
     cam.left = view.x - W / 2 / view.s;
     cam.right = view.x + W / 2 / view.s;
@@ -463,9 +508,11 @@ export async function createEngine(
     cam.updateProjectionMatrix();
     sky.uTop.value.lerpColors(cols[i][0], cols[i + 1][0], f);
     sky.uBot.value.lerpColors(cols[i][1], cols[i + 1][1], f);
-    (back.material.uniforms.uSun.value as THREE.Vector3).set(
-      (b.left + b.right) / 2 / W + Math.sin(turn * 1.7) * 0.05,
-      1 - (b.top + b.bottom) / 2 / HT + 0.05 + Math.cos(turn * 2.1) * 0.04,
+    sky.uTop.value.lerp(dawn[0], open * 0.42); // a straight blend of two skies turns muddy halfway
+    sky.uBot.value.lerp(dawn[1], open * 0.42);
+    sky.uSun.value.set(
+      px / W + Math.sin(turn * 1.7) * 0.05,
+      1 - py / HT + 0.05 + Math.cos(turn * 2.1) * 0.04,
       0.3 + Math.sin(turn * 2.4) * 0.05,
     );
     for (let j = 0; j < N; j++) {
@@ -478,16 +525,14 @@ export async function createEngine(
       /* floors pass each other closely, then spread out */ if (!on) continue;
       stems[j].scale.y = 1e-3 + smooth(clamp(1 - (j - turn))); // the stem only grows once the floor is below the one above
       if (!(pid >= 0 && part && j === near && moved >= 5)) {
-        const g = j === 3 ? [26, 0.9] : st[j].turns ? [9, 4.4] : [40, 3.2];
-        vel[j] += ((rest[j] - u[j]) * g[0] - vel[j] * g[1]) * dt;
+        // the bell swings for a while; with reduced motion everything settles without swinging back
+        const pull = j === 3 ? 26 : st[j].turns ? 9 : 40,
+          drag = o.reduced ? 2 * Math.sqrt(pull) : j === 3 ? 0.9 : st[j].turns ? 4.4 : 3.2;
+        vel[j] += ((rest[j] - u[j]) * pull - vel[j] * drag) * dt;
         u[j] += vel[j] * dt;
-        if (o.reduced) {
-          u[j] = rest[j];
-          vel[j] = 0;
-        }
       }
-      st[j].move(u[j], o.reduced ? 0 : t);
-      st[j].tick?.(o.reduced ? 0 : t, walk);
+      st[j].move(u[j], t);
+      st[j].tick?.(t, walk);
     }
     world.updateMatrixWorld(true);
     // scroll sets where the walker is; standing still it strolls a little
@@ -503,7 +548,6 @@ export async function createEngine(
       if (!loopLens.length) loopLens = lens[11];
       l = loopLens;
       if (rounds >= 0) {
-        const w0 = walk;
         walk += (dt * 9) / L;
         if (walk >= 1) {
           walk -= 1;
@@ -518,8 +562,7 @@ export async function createEngine(
             S.tone(290, { dur: 0.24, type: "sawtooth", gain: 0.09, to: 190, delay: 0.3 });
           }
         }
-        void w0;
-        want = walk;
+            want = walk;
       }
     }
     if (rounds < 0) {
@@ -570,15 +613,26 @@ export async function createEngine(
     const fl = Math.sin(t * 13) * 0.7;
     wl.rotation.z = fl;
     wr.rotation.z = Math.PI - fl;
+    const grip = s.grip;
+    shown = damp(shown, used[near] || Math.abs(d) > 0.22 || rounds >= 0 ? 0 : 1, 7, dt);
+    grow = damp(grow, over || (pid >= 0 && part) ? 1.3 : 1 + Math.sin(t * 3) * 0.07, 12, dt);
+    grip.on.localToWorld(knob.position.set(...grip.at));
+    knob.position.addScalar(40); // nearer to the eye, same place on screen
+    knob.material.opacity = shown;
+    knob.scale.setScalar((36 * grow * (0.4 + 0.6 * shown)) / view.s);
     lit = damp(lit, 0, 3.2, dt);
     (ring.material as THREE.MeshBasicMaterial).opacity = lit;
     ring.scale.setScalar(1 + (1 - lit) * 1.2);
     renderer.render(scene, cam);
   };
+  // lets a test ask where a part is and whether it moved
+  Object.assign(canvas, {
+    world: () => ({ near, u: u.slice(), rest: rest.slice(), yaw, walk, goal, rounds, crowOn, grip: gripAt() }),
+  });
   return {
     ready: warmUp(renderer, scene, cam),
     frame,
-    poke: (i) => poke(i),
+    poke,
     stroll: () => {
       rounds = 0;
       crowOn = false;

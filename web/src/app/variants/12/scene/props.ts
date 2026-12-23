@@ -1,6 +1,7 @@
 /* Everything that stands on the map. Each prop is a small model with an origin on the ground. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { PERSON } from "../../_shared/content";
 import { rng } from "../../_shared/kit";
 
 export function createProps(serif: string) {
@@ -43,6 +44,12 @@ export function createProps(serif: string) {
     stone = mat("#a8a298"),
     brass = mat("#d9a441", { metalness: 0.85, roughness: 0.28, flatShading: false }),
     steel = mat("#dfe3e2", { metalness: 0.8, roughness: 0.25, flatShading: false });
+  /** Many small parts of one material as a single mesh. Each part is a geometry already moved into place. */
+  const many = (g: THREE.Object3D, m: THREE.Material, parts: THREE.BufferGeometry[]) => {
+    const all = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
+    parts.forEach((p) => p.dispose());
+    return put(g, all, m);
+  };
   const prism = (w: number, h: number, d: number) => {
     const s = new THREE.Shape([
       new THREE.Vector2(-w / 2, 0),
@@ -108,6 +115,34 @@ export function createProps(serif: string) {
     put(g, gable, wood, 0, 2.4);
     for (const s of [-1, 1]) put(g, box(4.6, 0.16, 2.35), mat("#b5402b"), 0, 3.02, s * 0.83, s * 0.72);
     put(g, box(0.55, 1.5, 0.55), stone, 1.2, 3.6, -0.5);
+    put(g, box(0.75, 0.16, 0.75), dark, 1.2, 4.38, -0.5);
+    // shingles in courses, a stack of firewood and a paling fence
+    const tiles: THREE.BufferGeometry[] = [];
+    for (const s of [-1, 1])
+      for (let row = 0; row < 5; row++)
+        for (let i = 0; i < 9; i++)
+          tiles.push(
+            box(0.47, 0.07, 0.46)
+              .rotateX(-s * 0.05)
+              .translate((i - 4) * 0.51 + (row % 2) * 0.1 - 0.05, 0.1 + (row % 2) * 0.01, -s * 0.94 + s * row * 0.45)
+              .rotateX(s * 0.72)
+              .translate(0, 3.02, s * 0.83),
+          );
+    many(g, mat("#c8503a"), tiles);
+    const logs: THREE.BufferGeometry[] = [];
+    for (let row = 0; row < 3; row++)
+      for (let i = 0; i < 5 - row; i++)
+        logs.push(
+          cyl(0.14, 0.14, 0.8, 7)
+            .rotateX(Math.PI / 2)
+            .translate(2.45 + (i + row / 2) * 0.29, 0.2 + row * 0.25, 0.9),
+        );
+    many(g, mat("#a9764a"), logs);
+    const pales: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 9; i++)
+      pales.push(box(0.1, 0.8, 0.06).translate(-5.6 + i * 0.36, 0.3 + (i % 3) * 0.03, 2.5));
+    pales.push(box(3.1, 0.08, 0.05).translate(-4.16, 0.2, 2.46), box(3.1, 0.08, 0.05).translate(-4.16, 0.5, 2.46));
+    many(g, cream, pales);
     const win = lamp("#ffd97a");
     for (const x of [-1.25, 1.25]) {
       put(g, box(0.72, 0.7, 0.06), win, x, 1.55, 1.42);
@@ -131,8 +166,21 @@ export function createProps(serif: string) {
     for (const s of [-1, 1]) {
       put(g, box(1.1, 3.6, 1.1), stone, s * 2.3, 1.8);
       put(g, box(1.4, 0.3, 1.4), cream, s * 2.3, 3.7);
-      put(g, cone(0.75, 0.9, 4), red, s * 2.3, 4.3, 0, 0, Math.PI / 4);
+      put(g, cone(1.02, 0.95, 4), red, s * 2.3, 4.3, 0, 0, Math.PI / 4);
+      put(g, box(0.22, 0.62, 0.06), dark, s * 2.3, 2.75, 0.56);
+      put(g, new THREE.SphereGeometry(0.11, 10, 8), brass, s * 2.3, 4.84);
+      // courses of dressed stone, every other one turned
+      const course: THREE.BufferGeometry[] = [];
+      for (let row = 0; row < 6; row++)
+        for (let i = 0; i < 2; i++) {
+          const w = (row + i) % 2 ? 0.72 : 0.42;
+          course.push(
+            box(w, 0.5, 1.2).translate(s * 2.3 + (i ? 0.6 - w / 2 : w / 2 - 0.6), 0.3 + row * 0.57, 0),
+          );
+        }
+      many(g, mat("#b7b0a3"), course);
     }
+    put(g, box(0.34, 1.9, 0.34), dark, 1.72, 0.7, 0.7);
     const arm = new THREE.Group();
     arm.position.set(-1.7, 1.6, 0.7);
     g.add(arm);
@@ -249,6 +297,35 @@ export function createProps(serif: string) {
     });
     return { g, fire, rings };
   };
+  /** The lip of the falls: one brass wheel works fifty small boards. The boards are instanced; the engine lets them down. */
+  const sluice = () => {
+    const g = new THREE.Group();
+    many(g, wood, [
+      box(9.6, 0.3, 0.34).translate(0, 1.1, 0),
+      box(9.6, 0.2, 0.3).translate(0, 0.62, -0.06),
+      box(0.42, 2.6, 0.42).translate(-4.7, 0.3, 0),
+      box(0.42, 2.6, 0.42).translate(4.7, 0.3, 0),
+      box(0.3, 1.9, 0.3).rotateX(-0.6).translate(-4.7, 0.2, -0.7),
+      box(0.3, 1.9, 0.3).rotateX(-0.6).translate(4.7, 0.2, -0.7),
+    ]);
+    many(g, dark, [box(0.56, 0.16, 0.56).translate(-4.7, 1.66, 0), box(0.56, 0.16, 0.56).translate(4.7, 1.66, 0)]);
+    const wheel = new THREE.Group();
+    wheel.position.set(4.7, 1.15, 0.5);
+    g.add(wheel);
+    put(wheel, new THREE.TorusGeometry(0.85, 0.1, 8, 28), brass);
+    put(wheel, cyl(0.17, 0.17, 0.6, 10), brass, 0, 0, -0.05, Math.PI / 2);
+    many(
+      wheel,
+      brass,
+      [0, 1, 2, 3].map((i) => box(0.09, 1.7, 0.09).rotateZ((i * Math.PI) / 4)),
+    );
+    put(wheel, new THREE.SphereGeometry(0.16, 10, 8), red, 0, 0.98, 0.05);
+    const boards = new THREE.InstancedMesh(box(0.13, 0.85, 0.07), cream, 50);
+    boards.frustumCulled = false;
+    trash.push(boards.geometry, boards);
+    g.add(boards);
+    return { g, wheel, boards };
+  };
   const book = () => {
     const g = new THREE.Group();
     put(g, box(1.8, 2.2, 0.35), wood, 0, 0.9, 0);
@@ -257,28 +334,52 @@ export function createProps(serif: string) {
     b.position.set(0, 2.22, 0.04);
     b.rotation.x = 0.42;
     g.add(b);
-    const page = canvasTex(512, 700, (c) => {
-      c.fillStyle = "#fffcf0";
-      c.fillRect(0, 0, 512, 700);
-      c.strokeStyle = "#a9c6d2";
-      c.lineWidth = 3;
-      for (let y = 110; y < 660; y += 48) {
+    // a ruled page with a heading and a few written lines
+    const page = (head: string, lines: string[]) => {
+      const map = canvasTex(512, 700, (c) => {
+        c.fillStyle = "#fbf4df";
+        c.fillRect(0, 0, 512, 700);
+        c.lineWidth = 2;
+        c.strokeStyle = "#a9c6d2";
+        for (let y = 190; y < 660; y += 54) {
+          c.beginPath();
+          c.moveTo(34, y);
+          c.lineTo(478, y);
+          c.stroke();
+        }
+        c.strokeStyle = "#cf301c";
         c.beginPath();
-        c.moveTo(40, y);
-        c.lineTo(472, y);
+        c.moveTo(34, 128);
+        c.lineTo(478, 128);
         c.stroke();
-      }
-      c.strokeStyle = "#cf301c";
-      c.beginPath();
-      c.moveTo(120, 40);
-      c.lineTo(120, 660);
-      c.stroke();
-    });
-    const pm = new THREE.MeshStandardMaterial({ map: page, roughness: 0.9, side: THREE.DoubleSide });
+        c.fillStyle = "#2f3329";
+        c.font = `700 64px ${serif}`;
+        c.fillText(head, 34, 104, 444);
+        c.fillStyle = "#24506a";
+        lines.forEach((t, i) => {
+          c.font = `italic 500 46px ${serif}`;
+          c.fillText(t, 38, 180 + i * 54, 436);
+        });
+      });
+      const m = new THREE.MeshBasicMaterial({ map });
+      trash.push(m);
+      return m;
+    };
+    const wrap = (t: string, n = 21) =>
+      t.split(" ").reduce<string[]>((a, w) => {
+        const l = a[a.length - 1];
+        if (l !== undefined && (l + " " + w).length <= n) a[a.length - 1] = l + " " + w;
+        else a.push(w);
+        return a;
+      }, []);
+    const left = page(PERSON.first, wrap(PERSON.headline)),
+      right = page(PERSON.email.split("@")[0], [PERSON.phone, ...wrap(PERSON.location)]),
+      front = page("Contact", [PERSON.email, "", ...wrap(PERSON.availability)]),
+      back = page("Links", [PERSON.githubLabel, PERSON.linkedinLabel, PERSON.site]);
     put(b, box(3.6, 0.12, 2.5), red);
     for (const s of [-1, 1]) {
       put(b, box(1.68, 0.2, 2.3), cream, s * 0.86, 0.12);
-      put(b, new THREE.PlaneGeometry(1.66, 2.28), pm, s * 0.86, 0.23, 0, -Math.PI / 2);
+      put(b, new THREE.PlaneGeometry(1.66, 2.28), s < 0 ? left : right, s * 0.86, 0.23, 0, -Math.PI / 2);
     }
     const leaf = new THREE.Group();
     leaf.position.y = 0.25;
@@ -286,7 +387,11 @@ export function createProps(serif: string) {
     const lg = new THREE.PlaneGeometry(1.66, 2.28, 8, 1);
     lg.rotateX(-Math.PI / 2);
     lg.translate(0.85, 0, 0);
-    put(leaf, lg, pm);
+    put(leaf, lg, front);
+    const bg = new THREE.PlaneGeometry(1.66, 2.28, 8, 1);
+    bg.rotateX(-Math.PI / 2).rotateZ(Math.PI).translate(0.85, 0, 0);
+    put(leaf, bg, back);
+    put(b, box(0.09, 0.02, 2.7), red, 0.02, 0.27, 0.2);
     put(g, cyl(0.05, 0.02, 1.3, 6), brass, 1.55, 2.9, -0.2, 0.3, 0, -0.5);
     return { g, leaf };
   };
@@ -417,13 +522,15 @@ export function createProps(serif: string) {
     rocks,
     flag,
     beacon,
+    sluice,
     book,
     balloon,
     serpent,
     treeKinds,
     boulder: () => {
       const g = new THREE.Group();
-      put(g, new THREE.DodecahedronGeometry(0.75, 0), stone);
+      put(g, new THREE.DodecahedronGeometry(1.25, 0), mat("#8d8377"));
+      put(g, new THREE.DodecahedronGeometry(0.8, 0), stone, 0.45, 0.35, 0.3, 0.6);
       return g;
     },
     dispose() {

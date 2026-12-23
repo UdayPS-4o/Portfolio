@@ -17,6 +17,7 @@ import {
   createScrollTimeline,
   createSound,
   hasWebGL,
+  isTouch,
   prefersReducedMotion,
   smooth,
   span,
@@ -73,10 +74,11 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     [cut, setCut] = useState(0.8),
     [tempo, setTempo] = useState(104),
     [copied, setCopied] = useState(false),
-    [row, setRow] = useState<boolean[]>(() =>
+    /** the kick pattern, kept in step with the 3D panel by the engine */ [row, setRow] = useState<boolean[]>(() =>
       Array.from({ length: 16 }, (_, i) => [0, 4, 8, 12, 14].includes(i)),
     );
   const toastT = useRef(0),
+    copiedT = useRef(0),
     sheetFrom = useRef(0),
     sheetRef = useRef(-1),
     menuBtn = useRef<HTMLButtonElement>(null);
@@ -100,7 +102,10 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       tl.current?.goTo(i / N);
       setMenu(false);
       openSheet(-1);
-      if (focus) cards.current[i]?.focus({ preventScroll: true });
+      if (!focus) return;
+      // on phones the list folds away, so the focus goes back to the button that opened it
+      if (menuBtn.current?.offsetParent) menuBtn.current.focus({ preventScroll: true });
+      else cards.current[i]?.focus({ preventScroll: true });
     },
     [openSheet],
   );
@@ -108,9 +113,16 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     if (await copyText(PERSON.email)) {
       setCopied(true);
       say("Email copied");
-      setTimeout(() => setCopied(false), 1800);
-    }
+      clearTimeout(copiedT.current);
+      copiedT.current = window.setTimeout(() => setCopied(false), 1800);
+    } else say("Copying is blocked here: select the address");
   }, [say]);
+  const toggle = useCallback(() => {
+    const S = snd.current;
+    if (!S) return;
+    S.setOn(!S.on);
+    setSound(S.on);
+  }, []);
 
   useEffect(() => {
     if (!hasWebGL()) {
@@ -124,13 +136,26 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       reduced = prefersReducedMotion();
     tl.current = line;
     snd.current = S;
+    const portrait = () => innerWidth < 700 || innerWidth / innerHeight < 0.85; // same test as the style sheet
+    /* cards slide in and out of the side of the screen like cartridges; on phones they come up from the bottom */
+    const shown: number[] = [];
     const place = (step: number) => {
+      const tall = portrait(),
+        at = reduced ? Math.round(step) : step;
       cards.current.forEach((el, i) => {
         if (!el) return;
-        const d = (reduced ? Math.round(step) : step) - i,
-          k = smooth(span(Math.abs(d), 0.26, 0.46)); // cards slot in like cartridges
-        el.style.opacity = String(1 - k);
-        el.style.transform = `translate3d(0,${(d < 0 ? 1 : -1) * k * 90}px,0) rotateX(${(d < 0 ? -1 : 1) * k * 38}deg)`;
+        const d = at - i,
+          k = smooth(span(Math.abs(d), 0.27, 0.5)),
+          key = k * (d < 0 ? -1 : 1) + (tall ? 10 : 0);
+        if (shown[i] === key) return;
+        shown[i] = key;
+        el.style.transform = !k
+          ? "none"
+          : tall
+            ? `translate3d(0,${k * 118}%,0) rotate(${k * (i % 2 ? 5 : -5)}deg)`
+            : i
+              ? `translate3d(${(i % 2 ? 1 : -1) * k * 118}%,0,0) rotate(${k * (i % 2 ? 7 : -7)}deg)`
+              : `translate3d(0,${-k * 160}%,0)`;
         el.style.visibility = k > 0.99 ? "hidden" : "visible";
         el.toggleAttribute("data-on", k < 0.4);
       });
@@ -138,9 +163,8 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       if (n !== cur) {
         cur = n;
         setNow(n);
-        if (eng.current) setRow(eng.current.kicks());
       }
-      if (sheetRef.current >= 0 && Math.abs(line.target - sheetFrom.current) * N > 0.12) {
+      if (sheetRef.current >= 0 && Math.abs(line.target - sheetFrom.current) * N > 0.24) {
         const c = cards.current[sheetRef.current];
         if (c?.contains(document.activeElement))
           c.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
@@ -150,20 +174,20 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     /* where the machine may stand: beside the card, or above it on phones */
     const region = (i: number): Rect => {
       const w = innerWidth,
-        h = innerHeight,
-        c = cards.current[i];
-      if (w / h < 0.85 || w < 700)
-        return {
-          x: 8,
-          y: 58,
-          w: w - 16,
-          h: Math.max(150, Math.min(h * 0.46, c ? h - c.offsetHeight - (i ? 60 : 46) : h) - 66),
-        };
-      if (!i) {
-        const t = h * 0.36;
-        return { x: 24, y: t, w: w - 48, h: h - t - 92 };
+        c = cards.current[i],
+        open = sheetRef.current === i; // an open sheet is bigger than the card, so it does not count
+      if (portrait()) {
+        // the cards hang from the small screen height, which stays the same while Safari folds its toolbar
+        const h = (cards.current[0]?.offsetTop ?? innerHeight - 10) + 10,
+          card = c && !open ? c.offsetHeight : 260;
+        return { x: 8, y: 58, w: w - 16, h: Math.max(150, h - card - (i ? 60 : 46) - 66) };
       }
-      const cw = (c?.offsetWidth ?? 430) + 70;
+      const h = innerHeight;
+      if (!i) {
+        const t = h * 0.3;
+        return { x: 24, y: t, w: w - 48, h: h - t - 78 };
+      }
+      const cw = (c && !open ? c.offsetWidth : 440) + 70;
       return { x: i % 2 ? 20 : cw, y: 74, w: w - cw - 20, h: h - 156 };
     };
     const stop = startLoop((dt, t) => {
@@ -189,6 +213,8 @@ export default function Groovebox({ fonts }: { fonts: string }) {
           region,
           say,
           copy: () => void copy(),
+          toggleSound: toggle,
+          onKicks: setRow,
           onCut: setCut,
           onTempo: setTempo,
         });
@@ -225,21 +251,30 @@ export default function Groovebox({ fonts }: { fonts: string }) {
         cards.current[cur]?.focus({ preventScroll: true });
     };
     addEventListener("keydown", key);
+    /* a new window size keeps the visitor at the same stop; only a phone toolbar folding away is left alone */
+    let ww = innerWidth,
+      wh = innerHeight;
+    const keep = () => {
+      const bar = isTouch() && innerWidth === ww && Math.abs(innerHeight - wh) < 120;
+      if (bar || (innerWidth === ww && innerHeight === wh)) return;
+      ww = innerWidth;
+      wh = innerHeight;
+      line.goTo(line.target, "instant");
+    };
+    addEventListener("resize", keep);
     return () => {
       dead = true;
       stop();
       removeEventListener("keydown", key);
+      removeEventListener("resize", keep);
       eng.current?.dispose();
       eng.current = null;
       S.dispose();
       clearTimeout(toastT.current);
+      clearTimeout(copiedT.current);
     };
-  }, [go, say, copy, openSheet]);
+  }, [go, say, copy, openSheet, toggle]);
 
-  const toggle = (v = !sound) => {
-    snd.current?.setOn(v);
-    setSound(v);
-  };
   const btn = (label: string, f: (e: Engine) => void, cls = s.btn) => (
     <button type="button" className={cls} disabled={!ready} onClick={() => eng.current && f(eng.current)}>
       {label}
@@ -259,25 +294,29 @@ export default function Groovebox({ fonts }: { fonts: string }) {
   const job = (r: Role, i: number, play: ReactNode) => ({
     head: (
       <>
-        <p className={s.kick}>
-          {r.start} – {r.end}
-        </p>
-        <h2>{r.company}</h2>
+        <div className={s.title}>
+          <h2>{r.company}</h2>
+          <p className={s.kick}>
+            {r.start} – {r.end}
+          </p>
+        </div>
         <p className={s.sub}>
           {r.title} · {r.place} · {r.mode}
         </p>
         <Nums list={r.metrics} />
+        <p className={`${s.lead} ${s.extra}`}>{r.line}</p>
       </>
     ),
     full: (
       <>
-        <p className={s.lead}>{r.line}</p>
         <ul className={s.pts}>
           {r.points.map((p) => (
             <li key={p}>{p}</li>
           ))}
         </ul>
-        <Tags list={r.stack} />
+        <div className={s.extra}>
+          <Tags list={r.stack} />
+        </div>
       </>
     ),
     play,
@@ -295,7 +334,7 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       ),
       play: (
         <>
-          <button type="button" className={s.btn} onClick={() => toggle()}>
+          <button type="button" className={s.btn} onClick={toggle}>
             {sound ? "Stop the music" : "Play with sound"}
           </button>
           <button type="button" className={`${s.btn} ${s.ghost}`} onClick={() => go(1)}>
@@ -307,16 +346,20 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     {
       head: (
         <>
-          <p className={s.kick}>{PERSON.location}</p>
-          <h2>About</h2>
+          <div className={s.title}>
+            <h2>About</h2>
+            <p className={s.kick}>{PERSON.location}</p>
+          </div>
           <p className={s.lead}>{ABOUT[0]}</p>
         </>
       ),
       full: (
         <>
-          {ABOUT.slice(1).map((a) => (
-            <p key={a}>{a}</p>
-          ))}
+          <div className={s.extra}>
+            {ABOUT.slice(1).map((a) => (
+              <p key={a}>{a}</p>
+            ))}
+          </div>
           <h3>Education</h3>
           <p>
             {EDUCATION.degree}
@@ -339,17 +382,11 @@ export default function Groovebox({ fonts }: { fonts: string }) {
               disabled={!ready}
               aria-pressed={on}
               aria-label={`Kick step ${i + 1}`}
-              onClick={() => {
-                const v = eng.current?.toggleStep(0, i);
-                setRow((r) => r.map((x, k) => (k === i ? !!v : x)));
-              }}
+              onClick={() => eng.current?.kickStep(i)}
             />
           ))}
         </div>
-        {btn("New pattern", (e) => {
-          e.shuffle();
-          setRow(e.kicks());
-        })}
+        {btn("New pattern", (e) => e.shuffle())}
       </>,
     ),
     job(
@@ -390,18 +427,20 @@ export default function Groovebox({ fonts }: { fonts: string }) {
           <h2 className={s.long}>{p.title}</h2>
           <p className={s.sub}>{p.role}</p>
           <Nums list={[p.metric]} />
+          <p className={s.lead}>{p.tagline}</p>
+          <p className={s.extra}>{p.summary}</p>
         </>
       ),
       full: (
         <>
-          <p className={s.lead}>{p.tagline}</p>
-          <p>{p.summary}</p>
           <ul className={s.pts}>
             {p.points.map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>
-          <Tags list={p.stack} />
+          <div className={s.extra}>
+            <Tags list={p.stack} />
+          </div>
         </>
       ),
       play: btn("Pop the cartridge", (e) => e.cart(i)),
@@ -485,6 +524,28 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     },
   ];
 
+  const tempoKeys = (
+    <span className={s.tempo}>
+      <button
+        type="button"
+        aria-label="Slower"
+        disabled={!ready}
+        onClick={() => eng.current?.setTempo(tempo - 8)}
+      >
+        –
+      </button>
+      <b>{tempo} bpm</b>
+      <button
+        type="button"
+        aria-label="Faster"
+        disabled={!ready}
+        onClick={() => eng.current?.setTempo(tempo + 8)}
+      >
+        +
+      </button>
+    </span>
+  );
+
   return (
     <div
       ref={root}
@@ -495,12 +556,7 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     >
       <div className={s.track} aria-hidden="true" />
       <div className={s.stage}>
-        <canvas
-          ref={canvas}
-          className={s.canvas}
-          aria-hidden="true"
-          onPointerUp={() => eng.current && setRow(eng.current.kicks())}
-        />
+        <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
         <main>
           {list.map((c, i) => (
             <section
@@ -512,11 +568,12 @@ export default function Groovebox({ fonts }: { fonts: string }) {
               tabIndex={-1}
               aria-label={STOPS[i]}
               data-side={i % 2 ? "right" : "left"}
+              data-full={c.full ? "" : undefined}
               data-sheet={sheet === i ? "" : undefined}
               style={{ visibility: i ? "hidden" : "visible" }}
             >
               <div className={s.body} data-body="">
-                {c.head}
+                <div className={s.head}>{c.head}</div>
                 {c.full && <div className={s.full}>{c.full}</div>}
               </div>
               <div className={s.play}>
@@ -527,29 +584,11 @@ export default function Groovebox({ fonts }: { fonts: string }) {
           ))}
         </main>
         <header className={s.bar}>
-          <button type="button" className={s.pill} aria-pressed={sound} onClick={() => toggle()}>
+          <button type="button" className={s.pill} aria-pressed={sound} onClick={toggle}>
             <i aria-hidden="true" />
             {sound ? "Sound on" : "Sound off"}
           </button>
-          <span className={s.tempo}>
-            <button
-              type="button"
-              aria-label="Slower"
-              disabled={!ready}
-              onClick={() => eng.current?.setTempo(tempo - 8)}
-            >
-              –
-            </button>
-            <b>{tempo} bpm</b>
-            <button
-              type="button"
-              aria-label="Faster"
-              disabled={!ready}
-              onClick={() => eng.current?.setTempo(tempo + 8)}
-            >
-              +
-            </button>
-          </span>
+          {tempoKeys}
         </header>
         <nav className={s.nav} aria-label="Stops" data-open={menu || undefined}>
           <button
@@ -580,6 +619,7 @@ export default function Groovebox({ fonts }: { fonts: string }) {
                 </button>
               </li>
             ))}
+            <li className={s.phoneTempo}>{tempoKeys}</li>
           </ol>
         </nav>
         <p className={s.toast} role="status" data-show={toast ? "" : undefined}>

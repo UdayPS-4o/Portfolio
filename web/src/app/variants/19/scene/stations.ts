@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ROLES, SKILLS } from "../../_shared/content";
+import { rng } from "../../_shared/kit";
 import { Build, carve, facets, mist, paint, type V3 } from "./lib";
 
 /** x, y, z and 1 when the walker steps over a seam: two far edges that only meet on screen. */
@@ -10,6 +11,8 @@ export type Station = {
   /** the part you turn or slide. u = 0 (or a whole number when it turns) is where the path joins */
   part: THREE.Object3D;
   turns: boolean;
+  /** where the round handle sits: a point on the object that moves */
+  grip: { on: THREE.Object3D; at: V3 };
   move: (u: number, t: number) => void;
   ride?: boolean;
   tick?: (t: number, walk: number) => void;
@@ -33,7 +36,8 @@ const DARK = "#3b2b56",
   LEAF = "#5fa58f",
   WATER = "#5b9fd2";
 
-export type Ctx = { mat: THREE.Material; font: string };
+/** font: the display face, for carving. text: the plain face, for names that must be read small. */
+export type Ctx = { mat: THREE.Material; font: string; text: string };
 const group = (...o: THREE.Object3D[]) => {
   const g = new THREE.Group();
   if (o.length) g.add(...o);
@@ -74,7 +78,7 @@ function gate(c: Pal, k: Ctx): Station {
   const l = carve("Uday Pratap", k.font, 8.4, 1.9, c.c, "#ffd9c4");
   l.position.set(1.1, -1.5, 3.02);
   g.add(l);
-  const r = carve("Singh Parihar", k.font, 5.7, 1.4, "#43325c", "#f7b3a0");
+  const r = carve("Singh Parihar", k.font, 5.7, 1.4, "#2c1f44", "#f7b3a0");
   r.rotation.y = Math.PI / 2;
   r.position.set(6.52, -1.5, 0);
   g.add(r);
@@ -98,12 +102,15 @@ function gate(c: Pal, k: Ctx): Station {
     ]),
     "#e58a9a",
   );
-  const tri = group(t.mesh(k.mat));
+  const beams = t.mesh(k.mat);
+  beams.receiveShadow = false; // three clean tones, so nothing gives away which beam is nearer
+  const tri = group(beams);
   g.add(tri);
   const top = y0 + s;
   return {
     g,
     part: tri,
+    grip: { on: tri, at: [n / 2, y0 + 5.2, 0.75] },
     turns: true,
     ride: true,
     move: (u) => {
@@ -157,12 +164,7 @@ function garden(c: Pal, k: Ctx): Station {
   wa.position.set(2.8, 0.36, 3.6);
   g.add(wa);
   // balcony tower: the seam lies 5 steps nearer to the eye
-  const t = new Build(),
-    h = 3.2,
-    x = -1 + h + 0.5,
-    z = 0.5 + h;
-  void x;
-  void z;
+  const t = new Build();
   t.box(-0.8, 0, -4.8, 2, 5.4, 2, "#f4b8a0")
     .box(-0.8, 5.4, -4.8, 2.3, 0.3, 2.3, "#fff4dd")
     .battlement(-0.8, 5.7, -4.8, 2.3, 2.3, "#f4b8a0", 0.3);
@@ -175,6 +177,7 @@ function garden(c: Pal, k: Ctx): Station {
   return {
     g,
     part: tw,
+    grip: { on: tw, at: [0.25, 4.3, -4.8] },
     turns: false,
     move: (u) => {
       tw.position.y = u;
@@ -192,6 +195,30 @@ function garden(c: Pal, k: Ctx): Station {
       [5.6, 0.3, 0.5],
     ],
   };
+}
+
+/** A small sailing boat that points along x. */
+function boat(k: Ctx, hull: string, sail: string) {
+  const b = new Build(),
+    v = (x: number, y: number) => new THREE.Vector2(x, y),
+    cut = (p: THREE.Vector2[], depth: number) =>
+      new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth, bevelEnabled: false }).translate(0, 0, -depth / 2);
+  b.add(cut([v(-0.95, 0.42), v(-0.7, 0), v(0.65, 0), v(1.15, 0.42)], 0.8), hull);
+  b.box(0, 0.42, 0, 1.5, 0.05, 0.6, "#fff4dd").cyl(0.1, 0.42, 0, 0.05, 2.3, DARK);
+  b.add(cut([v(0.2, 0.7), v(1, 0.7), v(0.2, 2.4)], 0.05), sail);
+  b.add(cut([v(-0.8, 0.7), v(0, 0.7), v(0, 2.1)], 0.05), "#fff8ea");
+  return group(b.mesh(k.mat));
+}
+/** Short waves on the two near sides of a square sea. */
+function waves(b: Build, seed: number, from: number, to: number, c: string) {
+  const r = rng(seed);
+  for (let i = 0; i < 26; i++) {
+    const a = (r() * 2 - 1) * (to - 0.4),
+      e = from + r() * (to - from),
+      l = 0.5 + r() * 0.7;
+    if (i % 2) b.box(a, 0, e, l, 0.03, 0.09, c);
+    else b.box(e, 0, a, 0.09, 0.03, l, c);
+  }
 }
 
 /* 2. The harbour: the canal climbs back to the top of its own waterfall. */
@@ -223,15 +250,17 @@ function harbour(c: Pal, k: Ctx): Station {
   );
   // warehouses and quay life
   b.box(-0.4, 0.35, -3, 3, 3.6, 2.6, c.b);
+  const vault = new THREE.Shape();
+  vault.absarc(0, 0, 1.45, 0, Math.PI, false);
   b.at(
-    new THREE.CylinderGeometry(1.5, 1.5, 3, 24, 1, false, 0, Math.PI)
-      .rotateZ(Math.PI / 2)
-      .rotateX(-Math.PI / 2),
+    new THREE.ExtrudeGeometry(vault, { depth: 3.3, bevelEnabled: false, curveSegments: 18 }).translate(0, 0, -1.65),
     -0.4,
     3.95,
     -3,
     "#d9727a",
+    Math.PI / 2,
   );
+  b.door(1.25, 3.95, -3, "x", 0.8, 1.05, "#fff0c4");
   b.door(-1, 0.35, -1.7, "z", 0.8, 1.6, c.c)
     .door(0.3, 0.35, -1.7, "z", 0.8, 1.6, c.c)
     .door(1.1, 0.35, -3, "x", 1, 1.8, c.c)
@@ -246,8 +275,32 @@ function harbour(c: Pal, k: Ctx): Station {
     [1.6, 0.35, 1, "#a8d5c2"],
     [2.6, 0.35, -0.1, "#4a5f8f"],
   ].forEach(([x, y, z, q2]) => b.box(x as number, y as number, z as number, 0.7, 0.7, 0.7, q2 as string));
+  // foam round the quay, short waves, a jetty and two buoys
+  b.box(-1, 0, -1, 10.1, 0.06, 10.1, "#bfe2f3").box(X, 0, Z, s + 0.9, 0.06, s + 0.9, "#bfe2f3");
+  waves(b, 7, 4.9, 6.2, "#a9d8f2");
+  b.box(-4.4, 0.3, 5, 1, 0.14, 2.6, "#c98f7a");
+  for (const z of [4.4, 6.1]) for (const x of [-4.8, -4]) b.cyl(x, 0, z, 0.1, 0.62, c.c);
+  for (const [x, z] of [
+    [5.9, 5.9],
+    [6, -5.9],
+  ])
+    b.cyl(x, 0, z, 0.3, 0.3, "#d9727a").cyl(x, 0.3, z, 0.22, 0.6, "#fff4dd", 0.05);
+  // a crane at the water's edge
+  b.box(3, 0.35, -1.1, 1, 0.5, 1, c.c)
+    .box(3, 0.85, -1.1, 0.34, 4.3, 0.34, "#f3c04f")
+    .box(3.9, 4.9, -1.1, 4.4, 0.26, 0.34, "#f3c04f")
+    .box(2.1, 4.5, -1.1, 0.7, 0.5, 0.6, c.c)
+    .box(3, 5.16, -1.1, 0.16, 0.7, 0.16, "#f3c04f");
   const g = group(b.mesh(k.mat)),
-    put = (wd: number, l: number, x: number, y: number, z: number, ry: number) => {
+    b1 = boat(k, "#d9727a", "#f7dd9a"),
+    b2 = boat(k, "#4a3a63", "#f4b8a0"),
+    rope = new Build().box(0, -1, 0, 0.06, 1, 0.06, c.c).mesh(k.mat),
+    load = group(new Build().box(0, -0.7, 0, 0.9, 0.7, 0.7, "#a8d5c2").mesh(k.mat));
+  rope.position.set(5.7, 4.9, -1.1);
+  load.position.set(5.7, 0, -1.1);
+  b2.rotation.y = Math.PI / 2;
+  g.add(b1, b2, load, rope);
+  const put = (wd: number, l: number, x: number, y: number, z: number, ry: number) => {
       const m = water(w, wd, l);
       m.geometry.rotateX(-Math.PI / 2);
       m.rotation.y = ry;
@@ -257,8 +310,7 @@ function harbour(c: Pal, k: Ctx): Station {
     };
   put(s * 0.66, n + 0.2, X - n / 2, Y + h + 0.02, Z, Math.PI / 2);
   put(s * 0.66, n - 0.4, X - n, Y + h + 0.03, Z - n / 2 + 0.2, 0);
-  const cap = put(s * 0.66, s, X, T + h + 0.02, Z, 0);
-  void cap;
+  put(s * 0.66, s, X, T + h + 0.02, Z, 0);
   const fall = water(w, s * 0.62, n - 0.1);
   w[w.length - 1].v = 1.4;
   fall.rotation.y = Math.PI / 2;
@@ -282,14 +334,22 @@ function harbour(c: Pal, k: Ctx): Station {
   return {
     g,
     part: wheel,
+    grip: { on: wheel, at: [0.6, 0, 0] },
     turns: true,
     move: (u, t) => {
       wheel.rotation.x = u * Math.PI * 2 + t * 0.7;
+      // the wheel works the crane: one turn takes the crate up and down again
+      const up = 0.5 - 0.5 * Math.cos(u * Math.PI * 2 + t * 0.35);
+      load.children[0].position.y = 1.5 + up * 2.5;
+      rope.scale.y = 3.4 - up * 2.5;
     },
-    tick: (t) =>
-      w.forEach((a) => {
-        a.t.offset.y = t * a.v;
-      }),
+    tick: (t) => {
+      for (const a of w) a.t.offset.y = t * a.v;
+      b1.position.set(0.6 + Math.sin(t * 0.17) * 2.2, Math.sin(t * 1.3) * 0.05 - 0.05, 5.6);
+      b1.rotation.z = Math.sin(t * 1.1) * 0.05;
+      b2.position.set(5.5, Math.sin(t * 1.2 + 2) * 0.05 - 0.05, -2.6 + Math.sin(t * 0.13 + 1) * 1.6);
+      b2.rotation.z = Math.sin(t * 1.4) * 0.05;
+    },
     path: [
       [X - 0.4, y, Z],
       [X - n, y, Z],
@@ -353,6 +413,7 @@ function bell(c: Pal, k: Ctx): Station {
   return {
     g,
     part: be,
+    grip: { on: be, at: [0, -1.1, 0] },
     turns: false,
     move: (u) => {
       be.rotation.x = u * 0.5;
@@ -426,6 +487,7 @@ function doors(c: Pal, k: Ctx): Station {
   return {
     g,
     part: all,
+    grip: { on: leaves[1], at: [0.8, 1.3, 0.1] },
     turns: true,
     path: pt,
     move: (u) => {
@@ -524,6 +586,7 @@ function engineRoom(c: Pal, k: Ctx): Station {
   return {
     g,
     part: gears,
+    grip: { on: gears, at: [-2.7, 2, 1.5] },
     turns: true,
     move: (u, t) => {
       a.rotation.z = -u * Math.PI * 2 - t * 0.25;
@@ -587,6 +650,7 @@ function lock(c: Pal, k: Ctx): Station {
   return {
     g,
     part: key,
+    grip: { on: key, at: [-3.6, 0.5, 0] },
     turns: true,
     ride: false,
     move: (u) => {
@@ -648,6 +712,7 @@ function dial(c: Pal, k: Ctx): Station {
   return {
     g,
     part: gn,
+    grip: { on: gn, at: [-2.2, 5.6, 0] },
     turns: true,
     move: (u) => {
       gn.rotation.y = u * Math.PI * 2 + 0.6;
@@ -657,7 +722,7 @@ function dial(c: Pal, k: Ctx): Station {
 }
 
 /* 8. Fifty flights, side by side, one landing. */
-function fifty(c: Pal, k: Ctx): Station & { runners: THREE.InstancedMesh } {
+function fifty(c: Pal, k: Ctx): Station {
   const b = new Build(),
     tint = ["#a9cbe8", "#c7dff0"],
     warm = ["#f4b8a0", "#f7dd9a"];
@@ -668,7 +733,6 @@ function fifty(c: Pal, k: Ctx): Station & { runners: THREE.InstancedMesh } {
     for (let i = 0; i < 10; i++) {
       const x = -4.95 + i * 1.1;
       b.stairs(x, y0, z0, [0, 0, -1], 5, 1.04, 0.3, 0.3, (r === 2 ? warm : tint)[(i + r) % 2], 0);
-      b.door(x, y0 + 1.5 - 1.5, z0 - 1.5 + 1.502, "z", 0.01, 0.02, DARK);
     }
     b.box(0, 0, z0 - 1.85, 11.04, y0 + 1.5, 0.7, "#fbeed3");
   }
@@ -687,11 +751,17 @@ function fifty(c: Pal, k: Ctx): Station & { runners: THREE.InstancedMesh } {
     m = new THREE.Matrix4();
   for (let i = 0; i < 50; i++) rn.setColorAt(i, col.set(["#e58a9a", "#4a3a63", "#f3c04f"][i % 3]));
   g.add(rn);
+  // the runners are tiny, so whole flights can be grabbed: unseen slabs over the lower steps
+  const slabs = new Build();
+  for (let r = 0; r < 5; r++) slabs.box(0, r * 1.5, 4.7 - r * 2.2, 11, 1.4, 1, DARK);
+  const grab = slabs.mesh(k.mat);
+  grab.visible = false;
+  g.add(grab);
   return {
     g,
-    part: rn,
+    part: grab,
+    grip: { on: g, at: [0.55, 3.7, 0.65] },
     turns: true,
-    runners: rn,
     move: (u) => {
       const f = u - Math.floor(u);
       for (let i = 0; i < 50; i++) {
@@ -775,11 +845,11 @@ function mirror(c: Pal, k: Ctx): Station {
   return {
     g,
     part: both,
+    grip: { on: t1, at: [0, 5, 0.9] },
     turns: false,
-    move: (u, t) => {
+    move: (u) => {
       t1.position.y = u;
       t2.position.y += (u - t2.position.y) * 0.12;
-      void t;
     },
     path: [
       [3.7, 0.2, -4.2],
@@ -792,84 +862,166 @@ function mirror(c: Pal, k: Ctx): Station {
   };
 }
 
-/* 10. Five mosaic walls, one per group, every name set in tile. */
+/** A wall with a pointed top. */
+function windowShape(w: number, h: number, arch: number) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, 0);
+  s.lineTo(w / 2, 0);
+  s.lineTo(w / 2, h - arch);
+  s.quadraticCurveTo(w / 2, h - arch * 0.3, 0, h);
+  s.quadraticCurveTo(-w / 2, h - arch * 0.3, -w / 2, h - arch);
+  s.closePath();
+  return s;
+}
+const LEAD = "#3b2b56";
+/** Rings of wedge-shaped glass around (x, y), like a rose window. */
+function rose(q: CanvasRenderingContext2D, x: number, y: number, r0: number, r1: number, rings: number, cols: string[]) {
+  const step = (r1 - r0) / rings;
+  q.lineWidth = 4;
+  q.strokeStyle = LEAD;
+  for (let i = 0; i < rings; i++) {
+    const n = 12 + i * 4,
+      a = r0 + step * i;
+    for (let j = 0; j < n; j++) {
+      const t0 = ((j + (i % 2) / 2) / n) * Math.PI * 2,
+        t1 = t0 + (Math.PI * 2) / n;
+      q.beginPath();
+      q.arc(x, y, a, t0, t1);
+      q.arc(x, y, a + step, t1, t0, true);
+      q.closePath();
+      q.fillStyle = cols[(j * 2 + i) % cols.length];
+      q.fill();
+      q.stroke();
+    }
+  }
+  q.beginPath();
+  q.arc(x, y, r0, 0, Math.PI * 2);
+  q.fillStyle = "#fff3c9";
+  q.fill();
+  q.stroke();
+}
+/** One wall of coloured glass: a rose under the arch, the group title, then a pane for every name. */
+function glass(k: Ctx, title: string, items: string[], w: number, h: number, arch: number, hues: string[]) {
+  const s = 104,
+    W = Math.round(w * s),
+    H = Math.round(h * s);
+  return paint(W, H, (q) => {
+    const side = 22, // the strip of small tiles down each edge
+      room = W - side * 2 - 26,
+      small = 50;
+    q.fillStyle = LEAD;
+    q.fillRect(0, 0, W, H);
+    rose(q, W / 2, arch * s, 26, W * 0.72, 6, hues);
+    // a long name takes two lines rather than a smaller size
+    q.font = `800 ${small}px ${k.text}`;
+    const rows = items.map((n) => {
+      const cut = n.lastIndexOf(" ");
+      return q.measureText(n).width > room * 1.12 && cut > 0 ? [n.slice(0, cut), n.slice(cut + 1)] : [n];
+    });
+    const top = arch * s + 8,
+      weight = rows.reduce((a, r) => a + (r.length > 1 ? 1.55 : 1), 1.25),
+      unit = (H - top - 8) / weight;
+    const line = (t: string, y: number, size: number, font: string) => {
+      q.font = font.replace("#", `${size}px`);
+      const m = q.measureText(t).width;
+      if (m > room) q.font = font.replace("#", `${(size * room) / m}px`);
+      q.fillText(t, W / 2, y + size * 0.05);
+    };
+    q.textAlign = "center";
+    q.textBaseline = "middle";
+    q.fillStyle = LEAD;
+    q.fillRect(0, top - 8, W, unit * 1.25 + 8);
+    q.fillStyle = "#fff0cf";
+    line(title, top + unit * 0.6, Math.min(unit * 0.84, 74), `# ${k.font}`);
+    let y = top + unit * 1.25;
+    rows.forEach((r, i) => {
+      const rh = unit * (r.length > 1 ? 1.55 : 1);
+      q.fillStyle = hues[i % 3];
+      q.fillRect(side + 5, y, W - side * 2 - 10, rh - 5);
+      q.fillStyle = "rgba(255,255,255,.3)"; // light caught in the upper left of each pane
+      q.beginPath();
+      q.moveTo(side + 5, y);
+      q.lineTo(W * 0.42, y);
+      q.lineTo(W * 0.3, y + rh - 5);
+      q.lineTo(side + 5, y + rh - 5);
+      q.fill();
+      const tiles = Math.round(rh / 26);
+      for (let j = 0; j < tiles; j++)
+        for (const x of [2, W - side]) {
+          q.fillStyle = hues[(i * 2 + j + 1) % hues.length];
+          q.fillRect(x, y + (j * rh) / tiles, side - 2, rh / tiles - 4);
+        }
+      q.fillStyle = "#2c1f44";
+      const size = Math.min(unit * 0.62, small);
+      r.forEach((t, j) => line(t, y + (rh - 5) / 2 + (j - (r.length - 1) / 2) * size * 1.12, size, `800 # ${k.text}`));
+      y += rh;
+    });
+  });
+}
+/* 10. Five walls of coloured glass, one per group, every name in its own pane. */
 function mosaic(c: Pal, k: Ctx): Station {
   const b = new Build();
-  b.box(0, -1.3, 0, 13, 1.3, 13, c.a).box(0, 0, 0, 12.4, 0.2, 12.4, c.b);
+  b.box(0, -1.3, 0, 12.4, 1.3, 12.4, c.a).box(0, 0, 0, 11.9, 0.2, 11.9, "#fff1da");
+  for (let i = 0; i < 11; i++) {
+    const a = -5.4 + i * 1.08; // a border of tiles along the two near edges
+    b.box(a, 0.2, 5.7, 0.9, 0.03, 0.3, i % 2 ? "#e58a9a" : "#f3c04f");
+    b.box(5.7, 0.2, a, 0.3, 0.03, 0.9, i % 2 ? "#a9cbe8" : "#a8d5c2");
+  }
   const hues = [
-    ["#a8d5c2", "#c5e6d6", "#8fc4ae"],
-    ["#f7dd9a", "#fbeab9", "#f0cc78"],
-    ["#a9cbe8", "#c8dff2", "#8db7da"],
-    ["#f0a3ae", "#f8c3c8", "#e58a9a"],
-    ["#f4b8a0", "#fbd3bf", "#ee9f86"],
+    ["#a8d5c2", "#d3eddd", "#83bfa8", "#f7dd9a", "#5fa58f"],
+    ["#f7dd9a", "#fcefc4", "#efc565", "#f4b8a0", "#e59a5c"],
+    ["#a9cbe8", "#d4e6f5", "#86b4db", "#f7dd9a", "#5b8fc6"],
+    ["#f0a3ae", "#fad3d6", "#e58a9a", "#f7dd9a", "#c96580"],
+    ["#c9b5e2", "#e5daf2", "#ad93cf", "#f4b8a0", "#8468ad"],
   ];
-  // a room open towards the eye: two walls on each side of the far corner, one low wall in front
-  const at: [number, number, number, number, number, number][] = [
-    [-5.6, 0.2, 3, 5.4, 6, 1],
-    [-5.6, 0.2, -2.7, 5.2, 7.6, 1],
-    [2, 0.2, 2.6, 4, 2.7, 0],
-    [-2.7, 0.2, -5.6, 5.2, 7.6, 0],
-    [3, 0.2, -5.6, 5.4, 6, 0],
+  // a room open towards the eye: two walls on each side of the far corner, a low one in front. x, z, width, height, arch, faces x
+  const at = [
+    [-5.4, 2.95, 5.2, 7.3, 1.5, 1],
+    [-5.4, -2.45, 5.2, 8.4, 1.5, 1],
+    [2, 2.7, 4.6, 4.7, 1.2, 0],
+    [-2.45, -5.4, 5.2, 8.4, 1.5, 0],
+    [2.95, -5.4, 5.2, 7.3, 1.5, 0],
   ];
   const g = group(),
     walls: THREE.Group[] = [];
   SKILLS.forEach((sk, i) => {
-    const [x, y, z, w, h, f] = at[i],
-      s = 96,
-      W = Math.round(w * s),
-      H = Math.round(h * s),
-      hu = hues[i];
-    const tex = paint(W, H, (q) => {
-      q.fillStyle = "#fff6e6";
-      q.fillRect(0, 0, W, H);
-      let r = 7 + i * 13;
-      const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647,
-        t = 24;
-      for (let a = 0; a < W; a += t)
-        for (let d = 0; d < H; d += t) {
-          q.fillStyle = hu[Math.floor(rnd() * 3)];
-          q.fillRect(a + 1.5, d + 1.5, t - 3, t - 3);
-        }
-      const rows = sk.items.length + 1,
-        rh = (H - 20) / rows;
-      [sk.title, ...sk.items].forEach((n, j) => {
-        const cy = 10 + rh * (j + 0.5);
-        q.fillStyle = j ? "#fff8ec" : DARK;
-        q.fillRect(14, cy - rh / 2 + 3, W - 28, rh - 6);
-        let fs = Math.min(rh * 0.72, 62);
-        q.font = `${fs}px ${k.font}`;
-        const m = q.measureText(n).width;
-        if (m > W - 48) {
-          fs *= (W - 48) / m;
-          q.font = `${fs}px ${k.font}`;
-        }
-        q.fillStyle = j ? DARK : "#fff0cf";
-        q.textAlign = "center";
-        q.textBaseline = "middle";
-        q.fillText(n, W / 2, cy + 2);
-      });
-    });
-    const wb = new Build();
-    wb.box(0, 0, -0.25, w + 0.3, h + 0.2, 0.46, i % 2 ? "#e58a9a" : c.a);
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, h),
-      mist(new THREE.MeshLambertMaterial({ map: tex })),
+    const [x, z, w, h, arch, side] = at[i],
+      map = glass(k, sk.title, sk.items, w, h, arch, hues[i]),
+      frame = new Build(),
+      pane = new THREE.ShapeGeometry(windowShape(w, h, arch), 16),
+      uv = pane.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) / w + 0.5, uv.getY(j) / h);
+    frame.add(
+      new THREE.ExtrudeGeometry(windowShape(w + 0.34, h + 0.26, arch), {
+        depth: 0.44,
+        bevelEnabled: false,
+        curveSegments: 16,
+      }).translate(0, 0, -0.46),
+      i % 2 ? "#d9727a" : c.a,
     );
-    face.position.set(0, h / 2 + 0.05, 0.01);
-    face.receiveShadow = true;
-    const wg = group(wb.mesh(k.mat), face);
-    wg.position.set(x, y, z);
-    wg.rotation.y = f ? Math.PI / 2 : 0;
+    // lit from behind, so the glass keeps its colour whichever way the wall faces
+    const face = new THREE.Mesh(pane, mist(new THREE.MeshBasicMaterial({ map }))),
+      light = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, 3.4),
+        mist(new THREE.MeshBasicMaterial({ map: spill(hues[i]), transparent: true, depthWrite: false })),
+      );
+    face.position.set(0, 0.05, 0.01);
+    light.geometry.rotateX(-Math.PI / 2);
+    light.position.set(0, 0.02 + i * 0.002, 1.72);
+    const wg = group(frame.mesh(k.mat), face, light);
+    wg.position.set(x, 0.2, z);
+    wg.rotation.y = side ? Math.PI / 2 : 0;
     wg.userData.r = wg.rotation.y;
     walls.push(wg);
   });
   const all = group(...walls);
   g.add(all);
-  b.tree(5.5, 0.2, 5.4, 1.5, LEAF).tree(5.6, 0.2, 4.5, 1, LEAF);
+  b.tree(5, 0.2, 4.9, 1.5, LEAF).tree(5.1, 0.2, 4, 1, LEAF);
   g.add(b.mesh(k.mat));
   return {
     g,
     part: all,
+    grip: { on: walls[3], at: [1.9, 0.9, 0.1] },
     turns: true,
     move: (u) => {
       const f = u - Math.floor(u);
@@ -880,36 +1032,74 @@ function mosaic(c: Pal, k: Ctx): Station {
     },
     path: [
       [-3.6, 0.2, 5],
-      [-3.6, 0.2, -3.4],
-      [4.8, 0.2, -3.4],
-      [4.8, 0.2, 1.4],
+      [-3.4, 0.2, -3.2],
+      [4.8, 0.2, -3.2],
+      [4.9, 0.2, 1.4],
     ],
   };
 }
+/** The coloured light a wall of glass throws on the floor, fading out away from it. */
+const spill = (hues: string[]) =>
+  paint(256, 168, (q) => {
+    for (let y = 0; y < 5; y++)
+      for (let x = 0; x < 6; x++) {
+        q.fillStyle = hues[(x * 2 + y * 3) % hues.length];
+        q.fillRect(6 + x * 41, y * 33.6, 38, 31);
+      }
+    const g = q.createLinearGradient(0, 0, 0, 168);
+    g.addColorStop(0, "rgba(0,0,0,.85)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    q.globalCompositeOperation = "destination-in";
+    q.fillStyle = g;
+    q.fillRect(0, 0, 256, 168);
+  });
 
 /** The endless stair: 14 steps up, and the last one meets the first. */
 export const LOOP: P[] = [];
-/* 11. The summit light, with the endless stair at its foot. */
+/* 11. The summit light on its rock, with the endless stair at its foot. */
 function summit(c: Pal, k: Ctx): Station {
   const b = new Build(),
-    s = 1.15,
+    s = 1.4,
     r = (3 * s) / 14,
-    ox = 2.1,
-    oz = 2.1,
+    ox = 1.5,
+    oz = 1.5,
     y0 = 1.3;
-  b.box(0, -1.4, 0, 13, 1.4, 13, "#8f76a8").box(0, 0, 0, 12.4, 0.2, 12.4, "#cdb3c9");
-  // tower
-  const tx = -4,
-    tz = -4;
-  b.box(tx, 0.2, tz, 4, 1.2, 4, c.b).cyl(tx, 1.4, tz, 1.45, 9, c.a, 1);
-  b.cyl(tx, 4, tz, 1.33, 1.5, c.b, 1.26).cyl(tx, 7, tz, 1.17, 1.5, c.b, 1.1);
-  b.cyl(tx, 10.4, tz, 1.6, 0.3, c.c).cyl(tx, 12.3, tz, 1.25, 1.3, c.b, 0.02);
-  for (let i = 0; i < 8; i++)
-    b.cyl(tx + Math.cos(i * 0.785) * 1.02, 10.7, tz + Math.sin(i * 0.785) * 1.02, 0.05, 1.6, c.c);
-  b.door(tx, 0.2, tz + 2, "z", 1, 1.15, DARK).door(tx + 2, 0.2, tz, "x", 1, 1.15, DARK);
-  b.tree(4.8, 0.2, -5, 2.6, "#6d9f97")
-    .tree(3.6, 0.2, -5.4, 1.7, "#6d9f97")
-    .tree(-5.4, 0.2, 4.9, 2, "#6d9f97");
+  b.box(0, -1.3, 0, 13, 1.3, 13, "#46549a")
+    .box(-0.35, 0, -0.35, 11.5, 0.07, 11.5, "#a9b8e8")
+    .box(-0.35, 0, -0.35, 11.1, 0.3, 11.1, "#8f76a8")
+    .box(-0.35, 0.3, -0.35, 10.9, 0.12, 10.9, "#d8c0d2");
+  waves(b, 23, 5.55, 6.3, "#8fa3dd");
+  // the rock and the tower, ring on ring
+  const tx = -3.9,
+    tz = -3.9,
+    ty = 2.2,
+    n = 6,
+    seg = 1.15;
+  b.box(tx, 0.4, tz, 4, 1.8, 4, "#a386b4").box(tx, ty, tz, 3.7, 0.15, 3.7, "#d8c0d2");
+  b.box(tx + 2.4, 0.4, tz - 0.6, 1.2, 1, 2, "#8f76a8").box(tx - 0.6, 0.4, tz + 2.4, 2, 1, 1.2, "#8f76a8");
+  for (let i = 0; i < n; i++) {
+    const at = (q: number) => 1.45 - (q / n) * 0.5;
+    b.cyl(tx, ty + 0.1 + i * seg, tz, at(i), seg, i % 2 ? c.b : c.a, at(i + 1), 36);
+  }
+  const deck = ty + 0.1 + n * seg;
+  b.cyl(tx, deck, tz, 1.45, 0.28, c.c).cyl(tx, deck + 1.75, tz, 1.2, 1.2, c.b, 0.02);
+  for (let i = 0; i < 8; i++) {
+    const a = i * 0.785;
+    b.cyl(tx + Math.cos(a) * 0.98, deck + 0.28, tz + Math.sin(a) * 0.98, 0.05, 1.5, c.c);
+    b.cyl(tx + Math.cos(a) * 1.35, deck + 0.28, tz + Math.sin(a) * 1.35, 0.03, 0.5, c.a);
+  }
+  b.at(new THREE.TorusGeometry(1.35, 0.04, 6, 36).rotateX(Math.PI / 2), tx, deck + 0.78, tz, c.a);
+  const lampY = deck + 1;
+  for (const [y, z] of [
+    [3.4, 1.42],
+    [5.7, 1.26],
+    [8, 1.09],
+  ])
+    b.door(tx, y, tz + z, "z", 0.42, 0.8, "#ffd97a").door(tx + z, y - 1.1, tz, "x", 0.42, 0.8, "#ffd97a");
+  b.tree(4.4, 0.4, -4.9, 2.6, "#6d9f97")
+    .tree(3.2, 0.4, -5.2, 1.7, "#6d9f97")
+    .tree(-5, 0.4, 4.2, 2, "#6d9f97")
+    .tree(-4.2, 0.4, 4.7, 1.3, "#6d9f97");
   // endless stair: -x 2, -z 2, +x 5, +z 5
   const dirs: [number, number, number][] = [
     [-1, 0, 2],
@@ -928,39 +1118,37 @@ function summit(c: Pal, k: Ctx): Station {
       i++;
       steps.push([x, y0 + i * r, z]);
     }
-  const cs = ["#fbe6cf", "#f4b8a0"];
+  const tread = "#fff0dc",
+    body = "#f0a898",
+    lip = 0.2;
   for (let j = 0; j < 13; j++) {
     const [a, y, d] = steps[j];
-    b.box(a, y - 1.1, d, s, 1.1, s, cs[j % 2]);
+    b.box(a, y - 1.1, d, s, 1.1 - lip, s, body).box(a, y - lip, d, s, lip, s, tread);
   }
   {
     const [a, y, d] = steps[13],
       e = s / 2;
-    b.add(
-      facets([
-        [
-          [a - e, y, d - e],
-          [a - e, y, d + e],
-          [a + e, y, d + e],
-          [a + e, y, d - e],
-        ],
-        [
-          [a + e, y, d + e],
-          [a + e, y - 1.1, d + e],
-          [a + e, y - 1.1, d - e],
-          [a + e, y, d - e],
-        ],
-      ]),
-      cs[1],
-    );
+    const side = (y0: number, y1: number): V3[] => [
+      [a + e, y1, d + e],
+      [a + e, y0, d + e],
+      [a + e, y0, d - e],
+      [a + e, y1, d - e],
+    ];
+    const flat: V3[] = [
+      [a - e, y, d - e],
+      [a - e, y, d + e],
+      [a + e, y, d + e],
+      [a + e, y, d - e],
+    ];
+    b.add(facets([flat, side(y - lip, y)]), tread).add(facets([side(y - 1.1, y - lip)]), body);
   }
   for (const j of [0, 4]) {
     const [a, y, d] = steps[j];
-    b.box(a, 0.2, d, 0.5, y - 1.3, 0.5, "#8f76a8");
+    b.box(a, 0, d, 0.55, y - 1.1, 0.55, "#8f76a8");
   }
   for (const j of [9, 12]) {
     const [a, y, d] = steps[j];
-    b.box(a, 0.2, d, 0.5, y - 1.3, 0.5, "#8f76a8");
+    b.box(a, 0, d, 0.55, y - 1.1, 0.55, "#8f76a8");
   }
   LOOP.length = 0;
   steps.slice(0, 14).forEach((p) => LOOP.push([...p] as P));
@@ -970,18 +1158,36 @@ function summit(c: Pal, k: Ctx): Station {
       new THREE.SphereGeometry(0.55, 20, 14),
       new THREE.MeshBasicMaterial({ color: "#fff0b8" }),
     );
-  lamp.position.set(tx, 11.4, tz);
+  lamp.position.set(tx, lampY, tz);
   g.add(lamp);
+  // the light thins out along the beam; it is brightest right at the lamp
+  const fade = paint(4, 128, (q) => {
+      const l = q.createLinearGradient(0, 128, 0, 0);
+      l.addColorStop(0, "rgba(255,240,184,.62)");
+      l.addColorStop(1, "rgba(255,240,184,0)");
+      q.fillStyle = l;
+      q.fillRect(0, 0, 4, 128);
+    }),
+    glow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: paint(128, 128, (q) => {
+          const l = q.createRadialGradient(64, 64, 4, 64, 64, 64);
+          l.addColorStop(0, "rgba(255,236,170,.75)");
+          l.addColorStop(1, "rgba(255,236,170,0)");
+          q.fillStyle = l;
+          q.fillRect(0, 0, 128, 128);
+        }),
+        depthWrite: false,
+        depthTest: false,
+      }),
+    );
+  glow.position.copy(lamp.position);
+  glow.scale.setScalar(6);
+  g.add(glow);
   const cone = (d: number) => {
     const m = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.9, 0.35, 13, 20, 1, true).rotateZ(-Math.PI / 2).translate(6.9, 0, 0),
-      new THREE.MeshBasicMaterial({
-        color: "#ffe9a8",
-        transparent: true,
-        opacity: 0.2,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
+      new THREE.CylinderGeometry(2, 0.35, 13, 28, 1, true).rotateZ(-Math.PI / 2).translate(6.9, 0, 0),
+      new THREE.MeshBasicMaterial({ map: fade, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
     );
     m.rotation.y = d;
     return m;
@@ -990,15 +1196,20 @@ function summit(c: Pal, k: Ctx): Station {
     new THREE.CylinderGeometry(1.6, 1.6, 3, 12),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
   );
-  const beam = group(cone(0), cone(Math.PI), hit);
-  beam.position.set(tx, 11.4, tz);
+  const beam = group(cone(0), cone(Math.PI), hit),
+    moored = boat(k, "#d9727a", "#f7dd9a");
+  g.add(moored);
+  beam.position.set(tx, lampY, tz);
   g.add(beam);
   return {
     g,
     part: hit,
+    grip: { on: beam, at: [4.6, 0, 0] },
     turns: true,
     move: (u, t) => {
-      beam.rotation.y = u * Math.PI * 2 + t * 0.25;
+      beam.rotation.y = u * Math.PI * 2 + t * 0.25 + 0.9;
+      moored.position.set(-1.2 + Math.sin(t * 0.12) * 1.6, Math.sin(t * 1.3) * 0.05 - 0.05, 5.95);
+      moored.rotation.z = Math.sin(t * 1.1) * 0.05;
     },
     path: LOOP.slice(),
   };

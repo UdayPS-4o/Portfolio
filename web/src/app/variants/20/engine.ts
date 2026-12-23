@@ -5,6 +5,7 @@ import type { createSound } from "../_shared/kit";
 import { createReflections, warmUp } from "../_shared/three";
 import { PERSON, PROJECTS, ROLES, SKILLS, role } from "../_shared/content";
 import { LAYERS, createBand } from "./audio";
+import { buildMachines, buildSpeakerCorner, paintGrille, type Beat, type Kit } from "./details";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -25,15 +26,14 @@ const CAMS: Cam[] = [
   { at: [-11, 0, 7.6], az: -0.3, el: 0.74, w: 22, h: 11 },
   { at: [4, 0.4, 8], az: 0.34, el: 0.82, w: 11, h: 10.5 },
   { at: [12.5, 0, 8], az: -0.36, el: 0.8, w: 9.5, h: 10.5 },
-  ...PROJECTS.map((_, i) => ({
-    at: [CX(i), 1.7, -3] as [number, number, number],
-    az: i % 2 ? -0.34 : 0.34,
-    el: 0.36,
-    w: 8,
-    h: 6.4,
-  })),
+  /* the five cartridges: same shelf, five different seats */
+  { at: [CX(0) + 0.3, 1.3, -1.9], az: 0.42, el: 0.5, w: 7.6, h: 6.4 },
+  { at: [CX(1) + 0.2, 1.1, -1.7], az: -0.5, el: 0.8, w: 7.2, h: 6.6 },
+  { at: [CX(2) + 0.2, 1.4, -1.9], az: 0.14, el: 0.4, w: 7, h: 6 },
+  { at: [CX(3), 0.9, -1.5], az: -0.22, el: 0.96, w: 7, h: 6.6 },
+  { at: [CX(4), 1.3, -1.9], az: 0.62, el: 0.42, w: 7.6, h: 6.2 },
   { at: [18.8, 0.4, 5.9], az: -0.4, el: 0.98, w: 9, h: 8.6 },
-  { at: [16.6, 0, -6.2], az: -0.12, el: 1.12, w: 12.5, h: 14.5 },
+  { at: [16.5, 0, -6.1], az: -0.12, el: 1.14, w: 12, h: 13.4 },
   { at: [19.3, 0.2, 11.4], az: 0.4, el: 0.66, w: 9, h: 7.6 },
 ];
 const PATTERN = [
@@ -56,6 +56,8 @@ export function createEngine(
     region: (i: number) => Rect;
     say: (s: string) => void;
     copy: () => void;
+    toggleSound: () => void;
+    onKicks: (row: boolean[]) => void;
     onCut: (v: number) => void;
     onTempo: (v: number) => void;
   },
@@ -206,6 +208,10 @@ export function createEngine(
     recM = std("#ff3b1f", 0.3);
   recM.emissive.set("#ff3b1f");
 
+  const kit: Kit = { box, M, std, mesh, rb, tag, paint, dot: dotF };
+  let corner!: ReturnType<typeof buildSpeakerCorner>, machines!: ReturnType<typeof buildMachines>;
+  const pulse: Beat = { dt: 0, pos: 0, moving: true, kick: 0 };
+
   /* ---- build, in pieces ---- */
   const build = [
     () => {
@@ -277,9 +283,8 @@ export function createEngine(
         plate(11.4, -13.2, 10.1, 14.4, NAVY);
         plate(-6.4, -6.6, 17, 7.8, "#1731b4");
         plate(-6.4, -13.2, 17, 6, "#0c1238");
-        LAYERS.forEach((l, i) => {
-          c.fillStyle = i % 2 ? "#ffe1c4" : CREAM;
-        });
+        paintGrille(c);
+        txt("SOUND", -20.15, -0.36, 0.34, CREAM, "center");
         txt(role("delivo").company, -20.4, 2.68, 0.66, COB, "left", textF, "900");
         txt("16 STEPS", -2.2, 2.68, 0.42, NAVY, "right");
         txt(role("tradyon").company, -0.3, 2.78, 0.76, NAVY, "left", textF, "900");
@@ -316,19 +321,12 @@ export function createEngine(
           c.stroke();
           txt(s.name, s.x, s.z + 0.68, 0.36, "#fff", "center", textF, "700", 1.96);
         });
-        PROJECTS.forEach((q, i) => txt(q.short, CX(i), 0.35, 0.56, CREAM, "center", textF, "800", 3));
+        PROJECTS.forEach((q, i) => txt(q.short, CX(i), 0.66, 0.56, CREAM, "center", textF, "800", 3));
         c.strokeStyle = "rgba(255,241,220,.4)";
         c.lineWidth = 0.05;
         c.beginPath();
         c.arc(-14, -5.5, 6.75, 0, 7);
         c.stroke();
-        for (const x of [-21.2, 21.2])
-          for (const z of [-13.2, 13.2]) {
-            c.fillStyle = NAVY;
-            c.beginPath();
-            c.arc(x, z, 0.16, 0, 7);
-            c.fill();
-          }
       });
       const s = new THREE.ShapeGeometry(roundShape(44, 28, 1.4), 40),
         P = s.attributes.position,
@@ -389,6 +387,9 @@ export function createEngine(
       }
       const cap = mesh(new THREE.SphereGeometry(1.75, 40, 20, 0, 7, 0, 1.25), M.cream, 0, -2.95, 0, cone);
       tag(cap, "speaker");
+      const ring = mesh(new THREE.TorusGeometry(0.95, 0.045, 8, 48), M.org, 0, -1.47, 0, cone);
+      ring.rotation.x = Math.PI / 2;
+      ring.castShadow = false;
       const sur = new THREE.Group();
       sur.position.copy(cone.position);
       box.add(sur);
@@ -405,13 +406,13 @@ export function createEngine(
       );
       L(
         [
-          [5.9, -0.5],
-          [5.9, 0.35],
+          [6.8, 0.02], // from the outside in, so that the faces look up
+          [6.62, 0.46],
           [6.15, 0.55],
-          [6.6, 0.5],
-          [6.8, 0.02],
+          [5.9, 0.35],
+          [5.9, -0.5],
         ],
-        M.steel,
+        std("#f3e4d2", 0.34, 0.25),
         sur,
       );
       for (let i = 0; i < 8; i++) {
@@ -426,6 +427,7 @@ export function createEngine(
         );
       }
       tag(cone.children[0], "speaker");
+      corner = buildSpeakerCorner(kit);
     },
     () => {
       // sequencer, belt
@@ -552,6 +554,7 @@ export function createEngine(
           mesh(rb(1.7, 0.1, 0.1, 0.04), M.navy, 0, 3.12 + k * 0.17 - 0.02, 0.36, g).castShadow = false;
         g.rotation.x = -0.2;
       });
+      machines = buildMachines(kit, PROJECTS.map((_, i) => CX(i)));
     },
     () => {
       // display, faders, record, jack
@@ -684,6 +687,15 @@ export function createEngine(
         );
         r.rotation.set(Math.PI / 2, x > 0 ? -0.5 : 0.5, 0);
       }
+      const lead = new THREE.CatmullRomCurve3([
+        V(-26, -4.6, -4.5),
+        V(-29.5, -4.7, 3),
+        V(-34, -4.7, 2),
+        V(-35, -4.7, -7),
+        V(-29, -4.7, -15),
+        V(-22, -3.4, -11.4),
+      ]);
+      mesh(new THREE.TubeGeometry(lead, 90, 0.17, 10), M.navy, 0, 0, 0, scene);
       [
         [-31, 6, 0.5, "#ffc247"],
         [30, -11, -0.3, SKY],
@@ -709,6 +721,7 @@ export function createEngine(
     end: THREE.Vector3;
     mid: THREE.Vector3;
     vel: THREE.Vector3;
+    /** the five points the rope hangs through, from socket to plug */ way: THREE.CatmullRomCurve3;
     m: THREE.Mesh;
     plugs: THREE.Mesh[];
     live: number;
@@ -716,24 +729,55 @@ export function createEngine(
   const cables: Cable[] = [],
     held = { c: -1, p: V() };
   const at = (i: number, y = 0.9) => V(skills[i].x, y, skills[i].z);
+  /* A rope is one fixed grid of rings. Moving it rewrites the numbers, so a dragged cable makes no garbage. */
+  const RINGS = 34,
+    SIDES = 8;
+  const rope = () => {
+    const g = new THREE.BufferGeometry(),
+      size = (RINGS + 1) * SIDES * 3,
+      index: number[] = [];
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(size), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(size), 3));
+    for (let i = 0; i < RINGS; i++)
+      for (let k = 0; k < SIDES; k++) {
+        const a = i * SIDES + k,
+          b = i * SIDES + ((k + 1) % SIDES);
+        index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
+      }
+    g.setIndex(index);
+    return g;
+  };
+  const p0 = V(),
+    p1 = V(),
+    along = V(),
+    side = V(),
+    top = V(),
+    out = V();
   const shape = (c: Cable) => {
-    const a = at(c.a),
-      l = a.distanceTo(c.end);
-    c.m.geometry.dispose();
-    c.m.geometry = new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3([
-        a,
-        V(a.x, 1.7, a.z + 0.15),
-        c.mid,
-        V(c.end.x, c.end.y + 0.8, c.end.z + 0.15),
-        c.end.clone(),
-      ]),
-      34,
-      0.13,
-      8,
-    );
-    c.plugs[1].position.copy(c.end).setY(c.end.y - 0.3);
-    return l;
+    const [a, rise, mid, fall, end] = c.way.points,
+      P = c.m.geometry.attributes.position as THREE.BufferAttribute,
+      Nm = c.m.geometry.attributes.normal as THREE.BufferAttribute;
+    a.set(skills[c.a].x, 0.9, skills[c.a].z);
+    rise.set(a.x, 1.7, a.z + 0.15);
+    mid.copy(c.mid);
+    end.copy(c.end);
+    fall.set(end.x, end.y + 0.8, end.z + 0.15);
+    side.set(1, 0, 0);
+    for (let i = 0; i <= RINGS; i++) {
+      c.way.getPoint(i / RINGS, p0);
+      c.way.getPoint(Math.min(1, (i + 0.5) / RINGS), p1);
+      along.copy(p1).sub(c.way.getPoint(Math.max(0, (i - 0.5) / RINGS), out)).normalize();
+      side.addScaledVector(along, -side.dot(along)).normalize();
+      top.crossVectors(along, side);
+      for (let k = 0; k < SIDES; k++) {
+        const w = (k / SIDES) * Math.PI * 2;
+        out.copy(side).multiplyScalar(Math.cos(w)).addScaledVector(top, Math.sin(w));
+        Nm.setXYZ(i * SIDES + k, out.x, out.y, out.z);
+        P.setXYZ(i * SIDES + k, p0.x + out.x * 0.13, p0.y + out.y * 0.13, p0.z + out.z * 0.13);
+      }
+    }
+    P.needsUpdate = Nm.needsUpdate = true;
+    c.plugs[1].position.set(c.end.x, c.end.y - 0.3, c.end.z);
   };
   const buildCables = () => {
     (
@@ -749,7 +793,7 @@ export function createEngine(
         a = idx(x),
         b = idx(y),
         pg = new THREE.CylinderGeometry(0.24, 0.3, 1, 20),
-        m = mesh(new THREE.BufferGeometry(), mat, 0, 0, 0);
+        m = mesh(rope(), mat, 0, 0, 0);
       m.frustumCulled = false;
       const end = at(b);
       const c: Cable = {
@@ -761,6 +805,7 @@ export function createEngine(
           .setY(2.3)
           .add(V(0, 0, 1.2)),
         vel: V(),
+        way: new THREE.CatmullRomCurve3([V(), V(), V(), V(), V()]),
         m,
         plugs: [mesh(pg, mat, skills[a].x, 0.6, skills[a].z), mesh(pg, mat, 0, 0, 0)],
         live: 1,
@@ -777,6 +822,7 @@ export function createEngine(
     tempo = 104,
     cut = 0.8,
     seed = 5,
+    thumps = 0,
     slow = 0,
     t0 = 0,
     n = 0,
@@ -821,6 +867,12 @@ export function createEngine(
     t0 = now - pos * dur();
     o.onTempo(tempo);
   };
+  const setKnob = (i: number, v: number) => {
+    if (!i) return setCut(v);
+    kv[i] = clamp(v);
+    if (i === 1) band.setRes(kv[1]);
+    else band.setLength(kv[2]);
+  };
   const setCut = (v: number) => {
     cut = kv[0] = clamp(v);
     band.setCut(cut);
@@ -843,9 +895,11 @@ export function createEngine(
         }),
       );
       stepsDirty = true;
+      o.onKicks([...cells[0]]);
     }
   };
   const thump = () => {
+    thumps++;
     hit[0] = 1.8;
     band.play(0, 0, o.sound.ctx?.currentTime ?? 0, 1);
   };
@@ -864,6 +918,7 @@ export function createEngine(
     cells[r][i % 16] = !cells[r][i % 16];
     press[i] = 1;
     stepsDirty = true;
+    if (!r) o.onKicks([...cells[0]]);
     if (cells[r][i % 16]) band.play(r, i % 16, o.sound.ctx?.currentTime ?? 0, 0.9);
   };
   const api = {
@@ -871,11 +926,7 @@ export function createEngine(
     thump,
     setCut,
     setTempo,
-    toggleStep: (r: number, s: number) => {
-      doStep(r * 16 + s);
-      return cells[r][s];
-    },
-    kicks: () => [...cells[0]],
+    kickStep: (s: number) => doStep(s),
     shuffle: () => {
       const r = rng(seed++);
       cells.forEach((row, k) =>
@@ -885,7 +936,9 @@ export function createEngine(
         }),
       );
       stepsDirty = true;
+      o.onKicks([...cells[0]]);
       band.click();
+      o.say("New pattern");
     },
     cart: (i: number) => {
       cartOut[i] = !cartOut[i];
@@ -922,7 +975,7 @@ export function createEngine(
     tmp = V();
   let drag: { kind: string; i: number; x: number; y: number; v: number; moved: number; id: number } | null =
     null;
-  const aim = (e: PointerEvent) => {
+  const aim = (e: { clientX: number; clientY: number }) => {
     const r = canvas.getBoundingClientRect();
     nd.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
     ray.setFromCamera(nd, camera);
@@ -933,7 +986,7 @@ export function createEngine(
       : null;
   };
   const down = (e: PointerEvent) => {
-    if (drag || !e.isPrimary) return;
+    if (drag || !e.isPrimary || e.button) return;
     const h = aim(e);
     if (!h) return;
     const v = h.kind === "knob" ? kv[h.i] : h.kind === "fader" ? level[h.i] : h.kind === "wheel" ? tempo : 0;
@@ -967,9 +1020,7 @@ export function createEngine(
       d = dx - dy;
     drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
     if (drag.kind === "knob") {
-      const v = clamp(drag.v + d / 220);
-      if (drag.i) kv[drag.i] = v;
-      else setCut(v);
+      setKnob(drag.i, drag.v + d / 220);
     }
     if (drag.kind === "fader") level[drag.i] = clamp(drag.v + d / 190);
     if (drag.kind === "wheel") setTempo(drag.v + d / 4);
@@ -983,7 +1034,13 @@ export function createEngine(
     const d = drag;
     drag = null;
     held.c = -1;
-    if (e.type === "pointercancel") return;
+    if (e.type === "pointercancel") {
+      // the browser took the gesture over, for a page scroll: put things back
+      if (d.kind === "knob") setKnob(d.i, d.v);
+      if (d.kind === "fader") level[d.i] = d.v;
+      if (d.kind === "wheel") setTempo(d.v);
+      return;
+    }
     const tap = d.moved < 9;
     if (d.kind === "plug" && !tap) {
       let b = -1,
@@ -1000,6 +1057,11 @@ export function createEngine(
     if (!tap) return;
     if (d.kind === "step") doStep(d.i);
     if (d.kind === "speaker") thump();
+    if (d.kind === "switch") o.toggleSound();
+    if (d.kind === "machine") {
+      machines.burst(d.i);
+      band.click(520 + d.i * 90);
+    }
     if (d.kind === "cart") api.cart(d.i);
     if (d.kind === "rec") {
       api.record();
@@ -1011,6 +1073,42 @@ export function createEngine(
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
+
+  /* What the tests use: a pixel where a part can really be touched, and the state behind the panel. */
+  Object.assign(canvas, {
+    groovebox: {
+      find(kind: string, i = 0, step = 14) {
+        const r = canvas.getBoundingClientRect(),
+          is = (x: number, y: number) => {
+            if (document.elementFromPoint(x, y) !== canvas) return false;
+            const h = aim({ clientX: x, clientY: y });
+            return h?.kind === kind && h.i === i;
+          };
+        let best: [number, number] | null = null,
+          room = -1;
+        for (let y = r.top + 8; y < Math.min(r.bottom, innerHeight) - 8; y += step)
+          for (let x = 8; x < innerWidth - 8; x += step)
+            if (is(x, y)) {
+              const n = +is(x + 6, y) + +is(x - 6, y) + +is(x, y + 6) + +is(x, y - 6);
+              if (n > room) [room, best] = [n, [x, y]];
+              if (n === 4) return best;
+            }
+        return best;
+      },
+      state: () => ({
+        knobs: [...kv],
+        levels: [...level],
+        tempo,
+        steps: cells.map((q) => q.map(Number).join("")),
+        out: [...cartOut],
+        plugs: cables.map((q) => q.b),
+        wake: machines.energy(),
+        dance,
+        thumps,
+        typed,
+      }),
+    },
+  });
 
   /* ---- size and camera ---- */
   let W = 1,
@@ -1144,6 +1242,7 @@ export function createEngine(
     white = new THREE.Color("#fffaf0"),
     look = V(),
     dir = V();
+  const slotted = (i: number) => 1 - cartUp[i];
   let lastStep = -1,
     tick = false;
   const frame = (step: number, dt: number, time: number) => {
@@ -1229,6 +1328,12 @@ export function createEngine(
       c.position.y = cartUp[i] * (0.35 + 1.15 * clamp(step)) + (want < 0.1 ? hit[4] * 0.16 : 0);
       c.rotation.z = cartUp[i] * Math.sin(time * 1.3 + i) * (o.reduced ? 0 : 0.05);
     });
+    pulse.dt = dt;
+    pulse.pos = last;
+    pulse.moving = moving;
+    pulse.kick = hit[0];
+    if (step < 2.5) corner(pulse, cells[0], o.sound.on);
+    machines.update(pulse, tempo, slotted, step < 1 || (step > 3.5 && step < 10.5));
     recOn = Math.max(0, recOn - dt);
     recM.emissiveIntensity = recOn > 0 ? 1.1 : 0.25 + hit[0] * 0.4;
     rec.position.y = 0.5 - (recOn > 2 ? 0.25 : 0);

@@ -1,5 +1,5 @@
 "use client";
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ABOUT,
   CAPABILITIES,
@@ -49,7 +49,7 @@ const HINT = [
   "Scroll to climb",
   "Drag the slice to turn it, tap a ring for its year",
   "Drag a birdhouse and let go",
-  "Tap the bird",
+  "Tap the parrot",
   "Drag the swing, tap a lantern",
   ...PROJECTS.map(() => "Tap what is inside"),
   "Tap a leaf, then the owl",
@@ -70,7 +70,7 @@ const YEARS = Array.from({ length: Y1 - Y0 + 1 }, (_, i) => Y0 + i).map((year) =
 });
 
 const Nums = ({ m }: { m: readonly Metric[] }) => (
-  <dl className={s.nums}>
+  <dl className={s.nums} data-one={m.length === 1 || undefined}>
     {m.map((x) => (
       <div key={x.label}>
         <dt>{x.label}</dt>
@@ -124,6 +124,10 @@ function panels(copy: ReactNode): Panel[] {
         <>
           <p>{ABOUT[0]}</p>
           <p>{ABOUT[1]}</p>
+          <h3>Education</h3>
+          <p>
+            {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
+          </p>
           <h3>What the rings hold</h3>
           <dl className={s.years}>
             {YEARS.map((y) => (
@@ -133,10 +137,6 @@ function panels(copy: ReactNode): Panel[] {
               </div>
             ))}
           </dl>
-          <h3>Education</h3>
-          <p>
-            {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
-          </p>
         </>
       ),
       label: "Read more",
@@ -189,10 +189,10 @@ function panels(copy: ReactNode): Panel[] {
       more: (
         <>
           {SKILLS.map((g, k) => (
-            <Fragment key={g.id}>
+            <div key={g.id} className={s.group}>
               <h3>{g.title}</h3>
               <Stack t={g.items} k={k} />
-            </Fragment>
+            </div>
           ))}
           <h3>What I do with them</h3>
           <dl className={s.caps}>
@@ -258,7 +258,8 @@ export default function Tree({ fonts }: { fonts: string }) {
     [acorns, setAcorns] = useState(0);
   const toastT = useRef(0),
     openAt = useRef(-1),
-    aim = useRef({ i: 0, t: -1e9 });
+    copyT = useRef(0),
+    aim = useRef({ i: 0, t: -1e9, focus: false });
   const say = useCallback((m: string) => {
     setToast(m);
     clearTimeout(toastT.current);
@@ -280,11 +281,10 @@ export default function Tree({ fonts }: { fonts: string }) {
       menuBtn.current?.focus({ preventScroll: true });
   }, []);
   const go = useCallback(
-    (i: number, focus = true) => {
+    (i: number, focus = false) => {
       close();
-      aim.current = { i, t: performance.now() };
+      aim.current = { i, t: performance.now(), focus };
       tl.current?.goTo(i / LAST);
-      if (focus) cards.current[i]?.focus({ preventScroll: true });
     },
     [close],
   );
@@ -317,10 +317,29 @@ export default function Tree({ fonts }: { fonts: string }) {
       if (n !== cur) {
         cur = n;
         setNow(n);
+        // after an arrow key the next Tab continues on the card that has just arrived
+        if (aim.current.focus && aim.current.i === n) {
+          aim.current.focus = false;
+          cards.current[n]?.focus({ preventScroll: true });
+        }
       }
       if (openAt.current >= 0 && Math.abs(line.target * LAST - openAt.current) > 0.12) close();
     };
+    // The track is measured in screen heights, so a new window size moves every stop. Stay at the one being read.
+    // A phone toolbar folding away changes the height a little too: leave that alone, it happens in mid-swipe.
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    let range = 0,
+      wide = innerWidth;
+    const holdPlace = () => {
+      const now = document.documentElement.scrollHeight - innerHeight;
+      if (now === range) return;
+      if (range && !(coarse && innerWidth === wide && Math.abs(now - range) < 140))
+        scrollTo({ top: line.target * now, behavior: "instant" });
+      range = now;
+      wide = innerWidth;
+    };
     const stop = startLoop((dt, t) => {
+      holdPlace();
       const step = line.update(dt) * LAST;
       layout(step);
       engine.current?.frame(step, dt, t);
@@ -346,6 +365,7 @@ export default function Tree({ fonts }: { fonts: string }) {
         if (dead) return e.dispose();
         e.frame(line.progress * LAST, 0, 0);
         engine.current = e;
+        (canvas.current as HTMLCanvasElement & { tree?: Engine }).tree = e; // a handle for the tests
         setReady(true);
       } catch (e) {
         console.warn("3D scene unavailable", e);
@@ -354,23 +374,37 @@ export default function Tree({ fonts }: { fonts: string }) {
     })();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return close();
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         const from =
           performance.now() - aim.current.t < 1500 ? aim.current.i : Math.round(line.target * LAST);
-        go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, LAST));
+        go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, LAST), true);
       }
     };
     addEventListener("keydown", key);
+    // A card that cannot show everything gets a button that opens it wide.
+    const fits = new ResizeObserver((list) => {
+      for (const { target } of list) {
+        const card = target.closest("section");
+        if (card && !card.hasAttribute("data-open"))
+          card.toggleAttribute("data-over", target.scrollHeight > target.clientHeight + 6);
+      }
+    });
+    cards.current.forEach((c) => {
+      const body = c?.querySelector("[data-body]");
+      if (body) fits.observe(body);
+    });
     return () => {
       dead = true;
       stop();
+      fits.disconnect();
       removeEventListener("keydown", key);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
       clearTimeout(toastT.current);
+      clearTimeout(copyT.current);
     };
   }, [close, go, say]);
 
@@ -395,7 +429,8 @@ export default function Tree({ fonts }: { fonts: string }) {
         setCopied(ok);
         if (ok) {
           snd.current?.tone(880, { dur: 0.12 });
-          setTimeout(() => setCopied(false), 1800);
+          clearTimeout(copyT.current);
+          copyT.current = window.setTimeout(() => setCopied(false), 1800);
         }
       }}
     >
@@ -445,7 +480,6 @@ export default function Tree({ fonts }: { fonts: string }) {
                   >
                     {sheet === i ? "Close" : p.label}
                   </button>
-                  <span>{HINT[i]}</span>
                 </div>
               )}
             </section>
@@ -483,16 +517,19 @@ export default function Tree({ fonts }: { fonts: string }) {
           </nav>
         )}
         {!flat && (
-          <div className={s.tools}>
+          <div className={s.tools} role="group" aria-label="Play with the tree">
             <button type="button" disabled={!ready} onClick={() => engine.current?.shake()}>
-              Shake <span>the tree</span>
+              Shake<span> the tree</span>
             </button>
             <button type="button" disabled={!ready} onClick={() => engine.current?.acorn()}>
-              Drop <span>an</span> acorn{acorns > 0 && <b>{Math.min(acorns, 10)}/10</b>}
+              <span>Drop an </span>acorn{acorns > 0 && <b>{Math.min(acorns, 10)}/10</b>}
             </button>
             <button type="button" aria-pressed={sound} onClick={toggleSound}>
               {sound ? "Sound on" : "Sound off"}
             </button>
+            <p className={s.hint} data-first={now === 0 || undefined}>
+              {HINT[now]}
+            </p>
           </div>
         )}
         <p className={s.toast} role="status" data-show={toast ? "" : undefined}>

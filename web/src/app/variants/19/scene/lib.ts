@@ -8,9 +8,16 @@ export const sky = {
   uBot: { value: new THREE.Color() },
   uRes: { value: new THREE.Vector2(1, 1) },
   uTime: { value: 0 },
+  /** the pale disc behind the floor: centre as a share of the window, radius as a share of its short side */
+  uSun: { value: new THREE.Vector3(0.7, 0.6, 0.3) },
 };
-export const SKY = /* glsl */ `uniform vec3 uTop; uniform vec3 uBot; uniform vec2 uRes;
-vec3 skyAt(vec2 f){ float y=clamp(f.y/uRes.y,0.,1.); return mix(uBot,uTop,smoothstep(0.,1.,y)); }`;
+export const SKY = /* glsl */ `uniform vec3 uTop; uniform vec3 uBot; uniform vec2 uRes; uniform vec3 uSun;
+vec3 skyAt(vec2 f){
+  float y=clamp(f.y/uRes.y,0.,1.), m=min(uRes.x,uRes.y), d=length(f-uSun.xy*uRes)/m, e=1.5/m;
+  vec3 c=mix(uBot,uTop,smoothstep(0.,1.,y)), sun=vec3(1.,.97,.89);
+  c=mix(c,sun,(1.-smoothstep(uSun.z*1.32-e,uSun.z*1.32+e,d))*.14);
+  return mix(c,sun,(1.-smoothstep(uSun.z-e,uSun.z+e,d))*.3);
+}`;
 
 export function mist<T extends THREE.Material>(m: T, extra = 0): T {
   m.onBeforeCompile = (s) => {
@@ -219,3 +226,23 @@ export function carve(text: string, font: string, w: number, h: number, dark: st
     mist(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })),
   );
 }
+
+/** The round handle drawn over whatever can be dragged. */
+export const handle = () =>
+  paint(96, 96, (g) => {
+    g.lineWidth = 7;
+    g.fillStyle = "#fff8ea";
+    g.strokeStyle = "#3a2b56";
+    g.beginPath();
+    g.arc(48, 48, 34, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.lineJoin = g.lineCap = "round";
+    for (const d of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(48 + d * 9, 37);
+      g.lineTo(48 + d * 20, 48);
+      g.lineTo(48 + d * 9, 59);
+      g.stroke();
+    }
+  });

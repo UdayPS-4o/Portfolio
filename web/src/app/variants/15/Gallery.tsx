@@ -17,12 +17,13 @@ import {
   createScrollTimeline,
   createSound,
   hasWebGL,
+  isTouch,
   prefersReducedMotion,
   smooth,
   span,
   startLoop,
 } from "../_shared/kit";
-import type { Engine, Tool } from "./engine";
+import type { Aim, Engine, Tool } from "./engine";
 import s from "./gallery.module.css";
 
 const roles = [...ROLES].reverse();
@@ -172,12 +173,15 @@ const plates = (copy: ReactNode): Plate[] => [
             </div>
           ))}
         </dl>
-        <h3>What I do with them</h3>
-        {CAPABILITIES.map((c) => (
-          <p key={c.id}>
-            <b>{c.title}.</b> {c.body}
-          </p>
-        ))}
+        <div className={s.uses}>
+          <h3>What I do with them</h3>
+          {CAPABILITIES.map((c) => (
+            <p key={c.id}>
+              <b>{c.title}</b>
+              {c.body}
+            </p>
+          ))}
+        </div>
       </>
     ),
   },
@@ -250,16 +254,22 @@ export default function Gallery({ fonts }: { fonts: string }) {
     [lights, setLights] = useState(true),
     [ready, setReady] = useState(false),
     [flat, setFlat] = useState(false),
-    [away, setAway] = useState(false),
+    [aim, setAim] = useState<Aim>("set"),
     [copied, setCopied] = useState(false),
     [toast, setToast] = useState("");
-  const tt = useRef(0),
+  const ct = useRef(0),
+    tt = useRef(0),
     say = useCallback((m: string) => {
       setToast(m);
       clearTimeout(tt.current);
       tt.current = window.setTimeout(() => setToast(""), 4000);
     }, []);
   const close = useCallback(() => {
+    // what had the focus is about to be hidden: hand it to the button that opened the panel
+    const on = document.activeElement as HTMLElement | null;
+    if (on?.closest("nav")) menuBtn.current?.focus({ preventScroll: true });
+    else if (openAt.current >= 0)
+      on?.closest("section")?.querySelector<HTMLElement>("[aria-expanded]")?.focus({ preventScroll: true });
     openAt.current = -1;
     setSheet(-1);
     setMenu(false);
@@ -280,6 +290,7 @@ export default function Gallery({ fonts }: { fonts: string }) {
     }
     let dead = false,
       cur = 0,
+      at = 0,
       typed = "";
     const reduced = prefersReducedMotion(),
       line = createScrollTimeline({ lambda: 6 }),
@@ -287,15 +298,15 @@ export default function Gallery({ fonts }: { fonts: string }) {
     tl.current = line;
     snd.current = sd;
     const stop = startLoop((dt) => {
-      const p = line.update(dt),
-        st = reduced ? Math.round(p * LAST) : toStep(p),
+      const p = line.update(dt);
+      at = line.target;
+      const st = reduced ? Math.round(p * LAST) : toStep(p),
         n = Math.round(st);
       cards.current.forEach((el, i) => {
         if (!el) return;
         const d = st - i,
           k = smooth(span(Math.abs(d), 0.1, 0.4));
         el.style.setProperty("--k", String(k * (d < 0 ? 1 : -1)));
-        el.style.opacity = String(1 - k);
         el.style.visibility = k > 0.98 ? "hidden" : "visible";
         el.style.pointerEvents = k < 0.4 ? "auto" : "none";
       });
@@ -310,6 +321,31 @@ export default function Gallery({ fonts }: { fonts: string }) {
       if (openAt.current >= 0 && Math.abs(line.target * LAST - openAt.current) > 0.16) close();
       engine.current?.frame(st, dt);
     });
+    // a new window size changes the height of the page: stay with the same picture. Folding browser bars do not count.
+    let wide = innerWidth,
+      tall = innerHeight;
+    const resize = () => {
+      const bars = innerWidth === wide && Math.abs(innerHeight - tall) < 120 && isTouch();
+      if (!bars) line.goTo(at, "instant");
+      wide = innerWidth;
+      tall = innerHeight;
+    };
+    addEventListener("resize", resize);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        go(clamp(Math.round(line.target * LAST) + (e.key === "ArrowRight" ? 1 : -1), 0, LAST));
+      }
+      typed = (typed + e.key.toLowerCase()).slice(-2);
+      if (typed === "hi" && cur === 0) engine.current?.hi();
+    };
+    addEventListener("keydown", key);
+    const quiet = () => {
+      removeEventListener("keydown", key);
+      removeEventListener("resize", resize);
+    };
     void (async () => {
       try {
         const { createEngine } = await import("./engine");
@@ -328,10 +364,10 @@ export default function Gallery({ fonts }: { fonts: string }) {
             const b = frame.current!.getBoundingClientRect();
             return { x: b.left, y: b.top, w: b.width, h: b.height };
           },
-          onMeter: (v, a) => {
+          onMeter: (v, state) => {
             meter.current?.style.setProperty("--m", String(v / 100));
             if (pct.current) pct.current.textContent = `${v}%`;
-            setAway(a);
+            setAim(state);
           },
         });
         await made.ready;
@@ -341,32 +377,21 @@ export default function Gallery({ fonts }: { fonts: string }) {
         setReady(true);
       } catch (e) {
         console.warn("3D scene unavailable", e);
-        if (!dead) setFlat(true);
+        if (dead) return;
+        stop(); // the plates become an ordinary page
+        quiet();
+        setFlat(true);
       }
     })();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if ((document.activeElement as HTMLElement | null)?.closest("nav"))
-          menuBtn.current?.focus({ preventScroll: true });
-        close();
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        go(clamp(Math.round(line.target * LAST) + (e.key === "ArrowRight" ? 1 : -1), 0, LAST));
-      }
-      typed = (typed + e.key.toLowerCase()).slice(-2);
-      if (typed === "hi" && cur === 0) engine.current?.hi();
-    };
-    addEventListener("keydown", key);
     return () => {
       dead = true;
       stop();
-      removeEventListener("keydown", key);
+      quiet();
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
       clearTimeout(tt.current);
+      clearTimeout(ct.current);
     };
   }, [say, go, close]);
 
@@ -376,8 +401,9 @@ export default function Gallery({ fonts }: { fonts: string }) {
       onClick={async () => {
         if (await copyText(PERSON.email)) {
           setCopied(true);
-          setTimeout(() => setCopied(false), 1800);
-        }
+          clearTimeout(ct.current);
+          ct.current = window.setTimeout(() => setCopied(false), 1800);
+        } else say(`Could not copy. The address is ${PERSON.email}`);
       }}
     >
       {copied ? "Copied" : "Copy email"}
@@ -408,11 +434,11 @@ export default function Gallery({ fonts }: { fonts: string }) {
               aria-label={STOPS[i]}
               className={s.plate}
               data-sheet={sheet === i || undefined}
+              data-flip={i === LAST - 1 || undefined}
               data-peek={i === 1 || i === LAST - 1 || undefined}
               style={
                 {
                   "--tint": TINT[i],
-                  opacity: i ? 0 : 1,
                   visibility: i ? "hidden" : "visible",
                 } as React.CSSProperties
               }
@@ -434,7 +460,16 @@ export default function Gallery({ fonts }: { fonts: string }) {
                   }
                 }}
               >
-                {sheet === i ? "Close" : "Read more"}
+                {sheet === i ? (
+                  "Close"
+                ) : i === LAST - 1 ? (
+                  <>
+                    <span className={s.phone}>Read more</span>
+                    <span className={s.desk}>What I do with them</span>
+                  </>
+                ) : (
+                  "Read more"
+                )}
               </button>
             </section>
           ))}
@@ -519,12 +554,12 @@ export default function Gallery({ fonts }: { fonts: string }) {
             <span>Lights</span>
           </button>
           <div ref={meter} className={s.meter}>
-            {away ? (
+            {aim === "away" ? (
               <button type="button" onClick={() => engine.current?.align()}>
                 Line it up
               </button>
             ) : (
-              <span>Aligned</span>
+              <span>{aim === "walk" ? "Walking" : "Aligned"}</span>
             )}
             <span ref={pct} aria-hidden="true">
               0%

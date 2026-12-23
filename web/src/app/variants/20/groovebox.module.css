@@ -84,12 +84,6 @@
   right: 40px;
   pointer-events: none;
 }
-.hero .body {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 40px;
-}
 .hero h1 {
   font-size: clamp(56px, 7.4vw, 124px);
   line-height: 0.74;
@@ -99,7 +93,14 @@
   max-width: 8.6em;
   text-wrap: balance;
 }
-.hero .body > div {
+.hero .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 40px;
+  width: 100%;
+}
+.hero .head > div {
   width: 400px;
   flex: none;
 }
@@ -123,7 +124,7 @@
   top: calc(50vh + 2px);
   top: calc(50svh + 2px);
   translate: 0 -50%;
-  width: clamp(360px, 31vw, 460px);
+  width: clamp(380px, 34vw, 480px);
   max-height: calc(100vh - 156px);
   max-height: calc(100svh - 156px);
   display: flex;
@@ -158,6 +159,15 @@
   display: block;
   height: 16px;
 }
+.title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+}
+.title .kick {
+  white-space: nowrap;
+}
 .card .body h2 {
   font-size: 78px;
   line-height: 0.9;
@@ -190,6 +200,9 @@
 .sub {
   font-weight: 700;
 }
+.nums + .lead {
+  margin-top: 12px;
+}
 .full {
   margin-top: 14px;
 }
@@ -211,6 +224,9 @@
     400 15px/1.15 var(--dot),
     monospace;
   flex: 1 1 auto;
+}
+.nums li:nth-child(2):nth-last-child(2) {
+  order: 1; /* of three, the long middle one gets its own row below the two short ones */
 }
 .nums b {
   font-size: 32px;
@@ -341,7 +357,8 @@
 .more {
   background: #ffdcb8;
 }
-.card .more {
+.card .more,
+.phoneTempo {
   display: none;
 }
 .rec::before {
@@ -414,12 +431,13 @@
   display: flex;
   gap: 14px;
   align-items: center;
-  width: 100%;
+  flex: 1 1 180px;
   min-height: 44px;
   font-weight: 800;
 }
 .range input {
   flex: 1;
+  min-width: 0;
   height: 44px;
   accent-color: var(--org);
 }
@@ -492,11 +510,13 @@
   display: none;
 }
 .nav ol {
-  display: grid;
-  grid-template-columns: repeat(13, 1fr);
-  gap: 5px;
+  display: flex;
+  gap: 9px;
 }
-.nav li button {
+.nav li {
+  flex: 1 1 auto;
+}
+.nav li > button {
   width: 100%;
   height: 44px;
   padding: 0;
@@ -601,6 +621,58 @@
   .caps {
     gap: 8px;
   }
+  .card .body {
+    padding: 20px 26px 0;
+  }
+  .card .play {
+    padding: 10px 26px 20px;
+  }
+  .card .body h2 {
+    margin-bottom: 12px;
+  }
+  .full,
+  .nums + .lead {
+    margin-top: 10px;
+  }
+  .nums {
+    margin-top: 10px !important;
+    gap: 6px;
+  }
+  .pts {
+    gap: 7px;
+  }
+  .pads button {
+    min-height: 50px;
+  }
+  .pads b {
+    line-height: 1;
+  }
+}
+
+/* Where the whole text does not fit, the card keeps the essentials and "Read more" folds it out to two columns. */
+@media (max-height: 1000px) and (min-width: 700px) and (min-aspect-ratio: 85/100) {
+  .card[data-full] .more {
+    display: inline-block;
+  }
+  .card:not([data-sheet]) .extra {
+    display: none;
+  }
+  .card[data-sheet] {
+    width: min(860px, 100vw - 80px);
+    z-index: 3;
+  }
+  .card[data-sheet] .body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 34px;
+    overscroll-behavior: contain;
+  }
+  .card[data-sheet] .full {
+    margin-top: 6px;
+  }
+  .card[data-sheet] .play > :not(.more) {
+    max-width: 380px;
+  }
 }
 
 @media (max-width: 699px), (max-aspect-ratio: 85/100) {
@@ -624,8 +696,16 @@
     top: 10px;
     right: 10px;
   }
-  .tempo {
+  .bar .tempo {
     display: none;
+  }
+  .phoneTempo {
+    display: block;
+  }
+  .phoneTempo .tempo {
+    display: flex;
+    justify-content: space-between;
+    height: 46px;
   }
   .nav[data-open] ~ .toast {
     opacity: 0;
@@ -646,7 +726,7 @@
       0 6px 0 #e4bfa2,
       0 24px 40px -10px rgba(120, 40, 10, 0.5);
   }
-  .nav li button {
+  .nav li > button {
     height: 46px;
     font-size: 20px;
     padding: 0 10px;
@@ -691,10 +771,10 @@
   .pads b {
     line-height: 1;
   }
-  .hero .body {
+  .hero .head {
     display: block;
   }
-  .hero .body > div {
+  .hero .head > div {
     width: auto;
     margin-top: 14px;
   }
@@ -728,6 +808,10 @@
   .card .kick {
     margin-bottom: 7px;
   }
+  .sub {
+    font-size: 18px;
+    letter-spacing: -0.012em;
+  }
   .nums {
     margin-top: 9px !important;
     gap: 6px;
@@ -745,7 +829,8 @@
   .card .more {
     display: inline-block;
   }
-  .full {
+  .full,
+  .card:not([data-sheet]) .extra {
     display: none;
   }
   .card:not([data-sheet]) .caps p,
@@ -812,7 +897,7 @@
 .root[data-flat] .full {
   display: block;
 }
-.root[data-flat] :is(.canvas, .nav, .toast, .tempo) {
+.root[data-flat] :is(.canvas, .nav, .toast, .bar, .strip, .range, .pads, .more, .hero .play, .btn:disabled) {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {

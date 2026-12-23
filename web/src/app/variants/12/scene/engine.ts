@@ -19,20 +19,21 @@ type Cam = {
   pw?: number;
   ph?: number;
   pel?: number;
+  px?: number;
 };
 const CAMS: Cam[] = [
-  { x: 3, y: 2, z: 0, az: -0.2, el: 0.6, w: 144, h: 74, pw: 150, ph: 84, pel: 0.9 },
+  { x: 14, y: 0, z: 1, az: -0.36, el: 0.52, w: 152, h: 78, pw: 158, ph: 84, pel: 0.86, px: 1 },
   { x: -54, y: 1.8, z: 25, az: 0.4, el: 0.3, w: 14, h: 9 },
   { x: -38.5, y: 6, z: -15, az: 0.22, el: 0.3, w: 31, h: 20 },
-  { x: -18.5, y: 3.4, z: 18, az: -0.2, el: 0.34, w: 22, h: 13 },
+  { x: -18.5, y: 4.1, z: 18, az: -0.2, el: 0.25, w: 18, h: 11.5 },
   { x: -3.5, y: 5, z: -14, az: 0.16, el: 0.36, w: 30, h: 19, ph: 17 },
   { x: 10, y: 3.9, z: 25, az: -0.46, el: 0.26, w: 13, h: 9 },
   { x: 21, y: 4.6, z: 1, az: 0.2, el: 0.24, w: 15, h: 9 },
-  { x: 32, y: 2.6, z: -26, az: -0.3, el: 0.34, w: 15, h: 10 },
-  { x: 54, y: 4.8, z: -29, az: 0.14, el: 0.2, w: 19, h: 13 },
-  { x: 54, y: 5, z: 5, az: 0, el: 0.28, w: 27, h: 15 },
+  { x: 34.2, y: 2.9, z: -25.4, az: -0.3, el: 0.3, w: 17, h: 11, px: 33 },
+  { x: 54.4, y: 5.4, z: -29, az: 0.16, el: 0.17, w: 17, h: 12.4, pel: 0.34 },
+  { x: 54, y: 5.6, z: 5, az: -0.5, el: 0.25, w: 25, h: 15 },
   { x: 32, y: 2.6, z: 31.5, az: 0.12, el: 0.62, w: 25, h: 17, pw: 24, ph: 17 },
-  { x: 62.6, y: 14.6, z: 30.4, az: -0.42, el: 0.3, w: 9, h: 7 },
+  { x: 62.6, y: 15.4, z: 30.4, az: 0.72, el: 0.25, w: 10, h: 7.6 },
 ];
 const wait = () => new Promise<void>((r) => setTimeout(r, 0));
 const FOV = 32;
@@ -123,8 +124,12 @@ export async function createEngine(
   const camp = P.camp();
   place(camp.g, -54, 25, 1.2);
   occ.push([-56, 25.2, 1.1, 1.8], [-52.2, 24.2, 1.1, 1.8], [-53.9, 22.6, 1.1, 1.8]);
-  const beacon = P.beacon();
-  place(beacon.g, PEAKS[2][0], PEAKS[2][1], 0.8, -0.1, [0.5, 2]);
+  // one beacon on each Tradyon hill: light the first and the second answers
+  const beacons = [2, 3].map((p) => {
+    const b = P.beacon();
+    place(b.g, PEAKS[p][0], PEAKS[p][1], 1.15, -0.15, [0.7, 2.8]);
+    return b;
+  });
   const hut = P.hut();
   place(hut.g, 10, 25, 1.15, 0, [2.3, 3.6]);
   hut.g.rotation.y = -0.2;
@@ -137,9 +142,9 @@ export async function createEngine(
   place(P.rocks(), 31, -27.3, 1);
   const book = P.book();
   place(book.g, 62.6, 30.6, 0.85, 0, [1.4, 2.3]);
-  book.g.rotation.y = -0.3;
+  book.g.rotation.y = 0.62;
   const topFlag = P.flag("#cf301c");
-  place(topFlag.g, 60.9, 29.4, 1.3, -0.1);
+  place(topFlag.g, 63.6, 28.2, 1.7, -0.3);
   const cities = [0, 1, 2, 3].map((i) => {
     const f = P.flag(["#cf301c", "#3f7f98", "#d9a441", "#4d6e3e"][i]);
     place(f.g, -9 + i * 4.1, -9.5 + (i % 2) * 2.2);
@@ -190,6 +195,39 @@ export async function createEngine(
   falls.frustumCulled = false;
   falls.position.set(54, 0, -31.2);
   scene.add(falls);
+  const sluice = P.sluice();
+  place(sluice.g, 54, -31, 1);
+  // spray where the strands land
+  const spray = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(0.42, 1),
+    new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.55, depthWrite: false }),
+    34,
+  );
+  spray.frustumCulled = false;
+  scene.add(spray);
+  /* the names printed on the map; trees keep off them */
+  type Word = [text: string, x: number, z: number, size: number, c?: string, sp?: number, it?: boolean, rot?: number];
+  const brown = "#87481d",
+    WORDS: Word[] = [
+      [role("delivo").company, -39, -4, 3, undefined, 1.6],
+      [role("tradyon").company, -19.5, 25.4, 1.9, undefined, 0.8],
+      [role("akin").company, -2, -4.8, 3, undefined, 2],
+      [project("fieldops").short, 7.2, 30.2, 2, brown, 0.1, true],
+      [project("ehr").short, 20, 5.7, 2, brown, 0.3, true],
+      [project("ecommerce").short, 33, -17.9, 2, brown, 0.1, true],
+      [project("ticketing").short, 54, -17.5, 2.2, brown, 0.2, true],
+      [project("copytrading").short, 54, 14, 2.4, brown, 0.2, true],
+      ["Skills", 32, 43.6, 3, "#3c5c31", 1.6, true],
+      ["About", -54, 31, 1.8, brown, 0.2, true],
+      ["Contact", 62, 43.6, 2.4, brown, 0.2, true],
+      ["here be undocumented", -57.5, -41.5, 2.3, "#1f5a78", 0.12, true, -0.06],
+      ["endpoints", -57.5, -38.4, 2.3, "#1f5a78", 0.12, true, -0.06],
+    ];
+  const onWord = (x: number, z: number) =>
+    WORDS.some(
+      ([t, a, b, s, , sp = 0]) =>
+        Math.abs(x - a) < (t.length * (s * 0.55 + sp)) / 2 + 0.8 && z > b - s * 0.6 && z < b + s * 0.6 + 2.2,
+    );
   /* forest */
   const kinds = P.treeKinds(),
     r = rng(77),
@@ -203,6 +241,7 @@ export async function createEngine(
       z = (r() * 2 - 1) * (LZ - 4);
     if (
       sample(land.wood, NX, NZ, x, z) < 0.55 ||
+      onWord(x, z) ||
       Math.hypot((x - 32) / 1.15, z - 31.5) < 11.5 ||
       SITES.some(([a, b], q) => q && q !== 10 && Math.hypot(x - a, z - b) < 5.5)
     )
@@ -396,19 +435,7 @@ export async function createEngine(
       g.restore();
       g.textAlign = "center";
     };
-    word(role("delivo").company, -39, -4, 3, undefined, 1.6);
-    word(role("tradyon").company, -20, 28, 2.4, undefined, 0.8);
-    word(role("akin").company, -2, -4.8, 3, undefined, 2);
-    word(project("fieldops").short, 10, 31, 2.1, "#87481d", 0.1, true);
-    word(project("ehr").short, 21, 6.5, 2.3, "#87481d", 0.3, true);
-    word(project("ecommerce").short, 37, -17.6, 2.1, "#87481d", 0.1, true);
-    word(project("ticketing").short, 54, -17.5, 2.2, "#87481d", 0.2, true);
-    word(project("copytrading").short, 54, 14, 2.4, "#87481d", 0.2, true);
-    word("Skills", 32, 43.6, 3, "#3c5c31", 1.6, true);
-    word("About", -54, 31, 1.8, "#87481d", 0.2, true);
-    word("Contact", 62, 43.6, 2.4, "#87481d", 0.2, true);
-    word("here be undocumented", -57.5, -41.5, 2.3, "#1f5a78", 0.12, true, -0.06);
-    word("endpoints", -57.5, -38.4, 2.3, "#1f5a78", 0.12, true, -0.06);
+    WORDS.forEach((q) => word(...q));
   }
   const inkT = new THREE.CanvasTexture(inkC);
   inkT.colorSpace = THREE.SRGBColorSpace;
@@ -483,7 +510,6 @@ export async function createEngine(
   /* boulders and flags wait below the table until they are needed */
   const rocks = Array.from({ length: 8 }, () => {
     const g = P.boulder();
-    g.visible = true;
     g.position.y = -50;
     scene.add(g);
     return { g, v: new THREE.Vector3(), life: 0 };
@@ -523,11 +549,12 @@ export async function createEngine(
     page = 0,
     pageT = 0,
     cityT = 99,
-    dirty = true,
+    dirty = true, // the trees must be laid again
+    pushDirty = true, // the pushed heights must go to the graphics card again
     lastRise = -1,
     pokeT = 99,
     booted = false;
-  const twin = { y: 0, v: 0, on: false },
+  const twin = { y: 0, v: 0, on: false, late: 0 }, // late: the second peak, a beat behind the first
     ptr = { x: 0, y: 0, in: false, at: new THREE.Vector3(), hit: false };
   const gov = createDprGovernor(
     (d) => {
@@ -559,8 +586,7 @@ export async function createEngine(
         const d = Math.hypot(a - ci, b - cj) * 0.63;
         push[b * DX + a] = clamp(push[b * DX + a] + amt * Math.exp((-d * d) / (rad * rad * 0.5)), -9, 9);
       }
-    pushLive = true;
-    dirty = true;
+    pushLive = pushDirty = dirty = true;
   };
   const ray = new THREE.Raycaster(),
     ndc = new THREE.Vector2();
@@ -583,9 +609,13 @@ export async function createEngine(
     }
     return false;
   };
+  const spot: [number, number, number] = [0, 0, 0]; // read it at once: every call writes into the same three numbers
   const scr = (v: THREE.Vector3) => {
     V.copy(v).project(camera);
-    return [(V.x * 0.5 + 0.5) * w, (0.5 - V.y * 0.5) * h, V.z] as const;
+    spot[0] = (V.x * 0.5 + 0.5) * w;
+    spot[1] = (0.5 - V.y * 0.5) * h;
+    spot[2] = V.z;
+    return spot;
   };
   const plant = (x: number, z: number) => {
     const f = flags[nextFlag++ % 10];
@@ -596,7 +626,7 @@ export async function createEngine(
   };
   const drop = (x: number, z: number, vx = 0, vz = 0) => {
     const b = rocks[nextRock++ % 8];
-    b.g.position.set(x, H(x, z) + 3, z);
+    b.g.position.set(x, H(x, z) + 3.4, z);
     b.v.set(vx, 0, vz);
     b.life = 14;
   };
@@ -608,7 +638,7 @@ export async function createEngine(
     7: [36, 4.4, -22.5],
     8: [54, 5, -30],
     9: [54, 4, 4],
-    11: [62.6, 15.5, 30.6],
+    11: [62.6, 16, 30.6],
   };
 
   function poke(i: number) {
@@ -620,12 +650,14 @@ export async function createEngine(
       snd.noise({ dur: 0.7, freq: 700, gain: 0.12 });
     }
     if (i === 2) {
-      drop(PEAKS[0][0] - 0.6, PEAKS[0][1] + 1.2, -1.5, 5);
+      drop(PEAKS[0][0] - 0.6, PEAKS[0][1] + 1.6, -1.5, 5);
       drop(PEAKS[1][0] + 0.4, PEAKS[1][1] + 1, 1.5, 4);
       o.say("Two boulders on their way");
+      snd.noise({ dur: 1.4, freq: 90, to: 220, gain: 0.3 });
     }
     if (i === 3) {
       beaconT = 0;
+      o.say("The second beacon answers");
       [523, 659, 784].forEach((f, k) => snd.tone(f, { delay: k * 0.12, dur: 0.5 }));
     }
     if (i === 4) {
@@ -680,6 +712,7 @@ export async function createEngine(
     downAt = { x: 0, y: 0, t: 0 },
     pid = -1;
   const onMove = (e: PointerEvent) => {
+    if (!e.isPrimary) return;
     ptr.x = e.clientX;
     ptr.y = e.clientY;
     ptr.in = true;
@@ -706,7 +739,7 @@ export async function createEngine(
     );
   };
   const onDown = (e: PointerEvent) => {
-    if (e.button) return;
+    if (e.button || !e.isPrimary) return; // no second finger, no right click
     onMove(e);
     downAt = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     pid = e.pointerId;
@@ -728,6 +761,8 @@ export async function createEngine(
     return Math.hypot(e.clientX - x, e.clientY - y) < (w < 820 ? 52 : 80);
   };
   const onUp = (e: PointerEvent) => {
+    if (pid !== e.pointerId) return;
+    pid = -1;
     const tap = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 9;
     if (bal.held) {
       bal.held = false;
@@ -735,12 +770,11 @@ export async function createEngine(
         bal.v.y += 9;
         snd.noise({ dur: 0.6, freq: 500, gain: 0.15 });
       }
-      pushing = false;
       return;
     }
     const was = pushing;
     pushing = false;
-    if (!tap || pid !== e.pointerId) return;
+    if (!tap) return;
     if (!was && hot(e)) return poke(Math.round(step));
     if (!cast(e.clientX, e.clientY)) return;
     const { x, z } = ptr.at;
@@ -775,6 +809,15 @@ export async function createEngine(
     ),
     at = new THREE.Vector3(),
     eye = new THREE.Vector3();
+  const EGG: Cam = { x: -60, y: 2, z: -36, az: 0, el: 0.34, w: 26, h: 15 };
+  /** How far back the camera stands to fit a view into the free part of the screen. */
+  const dist = (c: Cam, phone: boolean, fw: number, fh: number) => {
+    const T = Math.tan((FOV * Math.PI) / 360) * 2;
+    return Math.max(
+      (phone && c.ph ? c.ph : c.h) / (T * fh),
+      (phone && c.pw ? c.pw : c.w) / (T * camera.aspect * fw),
+    );
+  };
   const setCam = (st: number) => {
     const phone = w / h < 1 || w < 820,
       i = Math.min(10, Math.floor(st)),
@@ -784,24 +827,19 @@ export async function createEngine(
       mid = Math.sin(Math.PI * f),
       local = st - Math.round(st);
     const fw = phone ? 0.94 : 1 - clamp((Math.min(416, w * 0.36) + Math.min(72, w * 0.04) + 24) / w, 0, 0.5),
-      fh = phone ? 0.36 : 0.74,
-      T = Math.tan((FOV * Math.PI) / 360) * 2;
-    const dist = (c: Cam) =>
-      Math.max(
-        (phone && c.ph ? c.ph : c.h) / (T * fh),
-        (phone && c.pw ? c.pw : c.w) / (T * camera.aspect * fw),
-      );
+      fh = phone ? 0.36 : 0.74;
     const eg = o.reduced ? (eggT < 6 ? 1 : 0) : smooth(span(eggT, 0, 1.4)) * (1 - smooth(span(eggT, 5.6, 7)));
     track.getPoint((i + f) / 11, at);
-    at.lerp(V.set(-60, 2, -36), eg);
-    let d = lerp(dist(a), dist(b), f) * (1 - mid * (i ? 0.06 : 0));
-    d = lerp(d, dist({ w: 26, h: 15 } as Cam), eg);
-    const el = lerp(lerp(phone && a.pel ? a.pel : a.el, b.el, f) + mid * (i ? 0.07 : -0.1), 0.34, eg),
+    if (phone) at.x += ((a.px ?? a.x) - a.x) * (1 - f) + ((b.px ?? b.x) - b.x) * f;
+    at.lerp(V.set(EGG.x, EGG.y, EGG.z), eg);
+    let d = lerp(dist(a, phone, fw, fh), dist(b, phone, fw, fh), f) * (1 - mid * (i ? 0.06 : 0));
+    d = lerp(d, dist(EGG, phone, fw, fh), eg);
+    const el = lerp(lerp((phone && a.pel) || a.el, (phone && b.pel) || b.el, f) + mid * (i ? 0.07 : -0.1), 0.34, eg),
       az =
         lerp(a.az, b.az, f) +
         (o.reduced ? 0 : local * 0.55 * (1 - mid * 0.6) * (i || st > 0.5 ? 1 : 0.3)) +
         yaw +
-        (ptr.in && !phone ? (ptr.x / w - 0.5) * -0.05 : 0);
+        (ptr.in && !phone && !o.reduced ? (ptr.x / w - 0.5) * -0.05 : 0);
     eye.set(
       at.x + Math.sin(az) * Math.cos(el) * d,
       at.y + Math.sin(el) * d,
@@ -862,10 +900,12 @@ export async function createEngine(
     });
   };
 
-  function frame(st: number, dt: number, t: number) {
+  const cloths = [topFlag, ...cities, ...twinFlags, ...flags];
+  function frame(st: number, dt: number, time: number) {
+    const t = o.reduced ? 0 : time; // nothing moves by itself under reduced motion
     step = st;
     gov.sample(dt);
-    U.uTime.value = fallU.uTime.value = o.reduced ? 0 : t;
+    U.uTime.value = fallU.uTime.value = t;
     pokeT += dt;
     shakeT += dt;
     eggT += dt;
@@ -873,7 +913,7 @@ export async function createEngine(
     beaconT += dt;
     watchT += dt;
     if (st > 0.5 && eggT < 5.6) eggT = 5.6;
-    rise = o.reduced ? (st > 0.5 ? 1 : 0.12) : 0.1 + 0.9 * smooth(span(st, 0.2, 0.86));
+    rise = o.reduced ? (st > 0.5 ? 1 : 0.42) : 0.42 + 0.58 * smooth(span(st, 0.2, 0.86));
     U.uRise.value = rise;
     // at the start, the land under the pointer lifts out of the paper; without a pointer the lift wanders along the route
     if (st < 0.9) {
@@ -890,7 +930,7 @@ export async function createEngine(
         bump.y = damp(bump.y, tz, o.reduced ? 0 : k, dt);
       }
       bump.w = 640;
-      bump.z = 2.5;
+      bump.z = 1.5;
       dirty = true;
     }
     booted = true;
@@ -923,19 +963,23 @@ export async function createEngine(
           else any = 1;
         }
       pushLive = !!any;
-      dirty = true;
+      pushDirty = dirty = true;
     }
     const ty = twin.on ? 3.4 : 0;
     if (Math.abs(ty - twin.y) + Math.abs(twin.v) > 0.003) {
       const b = twin.y;
       twin.v += ((ty - twin.y) * 60 - twin.v * 5) * dt;
       twin.y += twin.v * dt;
-      const dy = twin.y - b;
-      brushAt(48.5, 4, dy, 4.2);
-      brushAt(59.5, 4, dy, 4.2);
+      brushAt(48.5, 4, twin.y - b, 4.2);
+    }
+    if (Math.abs(twin.y - twin.late) > 0.003) {
+      const b = twin.late;
+      twin.late = damp(b, twin.y, 3.4, dt);
+      brushAt(59.5, 4, twin.late - b, 4.2);
     }
     if (twin.on) pushLive = false;
-    if (pushLive || pushing || dirty) {
+    if (pushDirty) {
+      pushDirty = false;
       for (let i = 0; i < push.length; i++) pushD[i] = push[i] ? half(push[i]) : 0;
       pushT.needsUpdate = true;
     }
@@ -945,20 +989,23 @@ export async function createEngine(
       dirty = false;
     }
     for (const s of stand) {
-      const ri = clamp(riseAt(s.x, s.z) * 1.2 - 0.2);
       s.g.position.set(s.x, H(s.x, s.z) + s.dy, s.z);
+      // anything the camera is about to fly through shrinks out of its way
+      const ri = clamp(riseAt(s.x, s.z) * 1.2 - 0.2) * smooth(span(camera.position.distanceTo(s.g.position), 5, 11));
       s.g.scale.setScalar(Math.max(0.001, s.s * ri));
     }
     // props
     const fl = 0.85 + Math.sin(t * 13) * 0.1 + Math.sin(t * 21) * 0.08;
     camp.fire.scale.setScalar(Math.max(0.001, damp(camp.fire.scale.x, fire * fl, 6, dt)));
-    const bf = beaconT < 6 ? 1.7 : 0.7;
-    beacon.fire.scale.setScalar(damp(beacon.fire.scale.x, bf * fl, 5, dt));
-    beacon.rings.forEach((m, k) => {
-      const q = (((beaconT * 0.6 - k * 0.33) % 1) + 1) % 1,
-        on = beaconT < 6 && beaconT * 0.6 > k * 0.33;
-      m.scale.setScalar(0.5 + q * 7);
-      (m.material as THREE.MeshBasicMaterial).opacity = on ? (1 - q) * 0.9 : 0;
+    beacons.forEach((b, n) => {
+      const bt = beaconT - n * 0.9,
+        lit = bt > 0 && bt < 6;
+      b.fire.scale.setScalar(damp(b.fire.scale.x, (lit ? 1.7 : 0.7) * fl, 5, dt));
+      b.rings.forEach((m, k) => {
+        const q = (((bt * 0.6 - k * 0.33) % 1) + 1) % 1;
+        m.scale.setScalar(0.5 + q * 5);
+        (m.material as THREE.MeshBasicMaterial).opacity = lit && bt * 0.6 > k * 0.33 ? (1 - q) * 0.9 : 0;
+      });
     });
     door = damp(door, doorT, 5, dt);
     hut.door.rotation.y = -door * 1.9;
@@ -974,9 +1021,28 @@ export async function createEngine(
     hold = damp(hold, holdT, 1.8, dt);
     fallU.uHold.value = hold;
     falls.scale.y = Math.max(0.001, rise);
+    sluice.g.position.y = 8.55 * rise;
+    // the wheel lets the boards down one after the other, and each one stops its strand
+    sluice.wheel.rotation.z = -hold * 7;
+    for (let i = 0; i < 50; i++) {
+      const a = (i + 0.5) / 50,
+        shut = clamp((hold * 1.8 - a * 0.8) * 5);
+      M.makeTranslation(a * 8.4 - 4.2, 1.35 - shut * 1, 0.24);
+      sluice.boards.setMatrixAt(i, M);
+    }
+    sluice.boards.instanceMatrix.needsUpdate = true;
+    const wet = clamp(1.6 - hold * 1.7) * smooth(span(rise, 0.5, 1)) * +(Math.abs(st - 8) < 3.2);
+    for (let i = 0; i < 34; i++) {
+      const q = (t * (0.5 + (i % 5) * 0.09) + i * 0.618) % 1,
+        s = wet * Math.sin(Math.PI * q) * (0.7 + (i % 4) * 0.28) + 1e-4;
+      M.makeScale(s, s * 0.8, s);
+      M.setPosition(54 + (((i * 0.381) % 1) - 0.5) * 9.4, 0.1 + q * 1.5, -28.9 + ((i * 0.77) % 1) * 1.1 + q * 0.7);
+      spray.setMatrixAt(i, M);
+    }
+    spray.instanceMatrix.needsUpdate = true;
     page = damp(page, pageT, 5, dt);
     book.leaf.rotation.z = page * (Math.PI - 0.06) + 0.03;
-    for (const f of [topFlag, ...cities, ...twinFlags, ...flags])
+    for (const f of cloths)
       f.cloth.rotation.y = Math.sin(t * 2.4 + f.g.position.x) * 0.3;
     cities.forEach((f, k) => {
       const q = span(cityT, k * 0.16, k * 0.16 + 0.5);
@@ -998,7 +1064,7 @@ export async function createEngine(
           e = 0.4,
           g0 = H(p.x, p.z);
         b.v.y -= 22 * dt;
-        if (p.y - 0.6 <= g0) {
+        if (p.y - 1 <= g0) {
           const nx = H(p.x - e, p.z) - H(p.x + e, p.z),
             nz = H(p.x, p.z - e) - H(p.x, p.z + e);
           if (b.v.y < -5) {
@@ -1010,12 +1076,12 @@ export async function createEngine(
           const fr = Math.exp(-0.55 * dt);
           b.v.x *= fr;
           b.v.z *= fr;
-          p.y = Math.max(p.y, g0 + 0.6);
+          p.y = Math.max(p.y, g0 + 1);
         }
         p.addScaledVector(b.v, dt);
         W.set(b.v.z, 0, -b.v.x);
         const sp = W.length();
-        if (sp > 0.05) b.g.rotateOnWorldAxis(W.divideScalar(sp), (sp * dt) / 0.7);
+        if (sp > 0.05) b.g.rotateOnWorldAxis(W.divideScalar(sp), (sp * dt) / 1.15);
         if (Math.abs(p.x) > LX || Math.abs(p.z) > LZ || b.life <= 0) {
           b.life = 0;
           p.y = -50;
@@ -1030,13 +1096,18 @@ export async function createEngine(
     const d = setCam(st);
     // the balloon keeps to a corner of the view, on a soft spring, so a flick sends it off and it drifts home
     const ph = w < 820 || w / h < 1,
-      sgn = Math.round(st) % 2 ? -1 : 1,
+      stop = Math.round(st),
       bd = d * 0.72;
-    W.set((ph ? 0.3 : sgn < 0 ? -0.24 : 0.22) * bd * camera.aspect * 0.57, bd * (ph ? 0.19 : 0.17), -bd);
-    if (!ph) W.x += -0;
-    bal.home.copy(W.applyQuaternion(camera.quaternion).add(camera.position));
+    // a free corner of the screen, away from the card, the compass and the peak labels
+    const bx = ph ? (stop > 1 && stop < 5 ? 0.09 : 0.9) : stop % 2 ? 0.07 : stop ? 0.93 : 0.9,
+      by = ph ? (stop > 1 && stop < 5 ? 0.29 : 0.24) * (innerHeight / h) : stop ? 0.42 : 0.3;
+    W.set(bx * 2 - 1, 1 - by * 2, 0.5)
+      .unproject(camera)
+      .sub(camera.position);
+    W.multiplyScalar(bd / Math.max(1e-3, W.dot(V.set(0, 0, -1).applyQuaternion(camera.quaternion))));
+    bal.home.copy(W.add(camera.position));
     bal.home.y += Math.sin(t * 0.8) * 0.25;
-    const bs = bd / 62;
+    const bs = (bd / 62) * (ph ? 0.62 : 1);
     if (!balloon.userData.on || o.reduced) {
       balloon.userData.on = true;
       bal.p.copy(bal.home);
@@ -1060,6 +1131,33 @@ export async function createEngine(
     updatePins();
     renderer.render(scene, camera);
   }
+  /* For the tests: where a point of the map is on screen, and how far the moving parts have gone. */
+  Object.assign(canvas, {
+    atlas: {
+      spot: (x: number, z: number, up = 0) => [...scr(W.set(x, H(x, z) + up, z))].slice(0, 2),
+      hot: () => (HOT[Math.round(step)] ? [...scr(W.set(...HOT[Math.round(step)]))].slice(0, 2) : null),
+      balloon: () => [...scr(bal.p)].slice(0, 2),
+      height: (x: number, z: number) => H(x, z),
+      state: () => ({
+        step,
+        fire: camp.fire.scale.x,
+        beacon: beacons.map((b) => b.fire.scale.x),
+        door,
+        arm,
+        watch: watch.hand.rotation.z,
+        hold,
+        twin: [twin.y, twin.late],
+        shake: shakeT,
+        page,
+        city: cityT,
+        flags: flags.filter((f) => f.t >= 0).length,
+        rocks: rocks.filter((b) => b.life > 0).map((b) => b.g.position.toArray()),
+        serpent: serp.g.position.y,
+        yaw,
+        sun: [sun.x, sun.z],
+      }),
+    },
+  });
   setCam(0);
   await warmUp(renderer, scene, camera);
   return {

@@ -16,8 +16,11 @@ const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
 export function createBand(S: ReturnType<typeof createSound>) {
   let filter: BiquadFilterNode | null = null,
     cut = 0.8,
+    res = 0.35,
+    length = 1,
     hiss: AudioBuffer | null = null;
   const freq = () => 180 * 2 ** (cut * 6.4);
+  const peak = () => 0.7 + res * 12;
   const bus = () => {
     const c = S.ctx,
       out = S.out;
@@ -25,7 +28,7 @@ export function createBand(S: ReturnType<typeof createSound>) {
     if (!filter) {
       filter = c.createBiquadFilter();
       filter.type = "lowpass";
-      filter.Q.value = 5;
+      filter.Q.value = peak();
       filter.frequency.value = freq();
       const comp = c.createDynamicsCompressor();
       filter.connect(comp).connect(out);
@@ -70,6 +73,15 @@ export function createBand(S: ReturnType<typeof createSound>) {
       cut = clamp(v);
       if (filter && S.ctx) filter.frequency.setTargetAtTime(freq(), S.ctx.currentTime, 0.03);
     },
+    /** How much the filter whistles at its edge. */
+    setRes(v: number) {
+      res = clamp(v);
+      if (filter && S.ctx) filter.Q.setTargetAtTime(peak(), S.ctx.currentTime, 0.03);
+    },
+    /** How long the notes ring. */
+    setLength(v: number) {
+      length = 0.4 + clamp(v);
+    },
     play(layer: number, n: number, t: number, g: number) {
       const st = n % 16,
         bar = Math.floor(n / 16) % 4;
@@ -80,14 +92,14 @@ export function createBand(S: ReturnType<typeof createSound>) {
       if (layer === 1) noise(t, 7500, (st % 4 === 2 ? 0.2 : 0.12) * g, st % 4 === 2 ? 0.13 : 0.045);
       if (layer === 2) {
         const f = hz(ROOTS[bar] + (st % 8 === 6 ? 12 : st % 8 === 3 ? 7 : 0));
-        osc(t, f, "sawtooth", 0.22 * g, 0.26);
-        osc(t, f, "sine", 0.3 * g, 0.26);
+        osc(t, f, "sawtooth", 0.22 * g, 0.26 * length);
+        osc(t, f, "sine", 0.3 * g, 0.26 * length);
       }
       if (layer === 3)
-        CHORDS[bar].forEach((c, i) => osc(t, hz(c) * (1 + i * 0.0015), "triangle", 0.12 * g, 0.42));
+        CHORDS[bar].forEach((c, i) => osc(t, hz(c) * (1 + i * 0.0015), "triangle", 0.12 * g, 0.42 * length));
       if (layer === 4) {
-        osc(t, hz(LEAD[(st + bar * 3) % 16]), "square", 0.06 * g, 0.24);
-        osc(t, hz(LEAD[(st + bar * 3) % 16] + 12), "sine", 0.05 * g, 0.4);
+        osc(t, hz(LEAD[(st + bar * 3) % 16]), "square", 0.06 * g, 0.24 * length);
+        osc(t, hz(LEAD[(st + bar * 3) % 16] + 12), "sine", 0.05 * g, 0.4 * length);
       }
     },
     pad(i: number) {
