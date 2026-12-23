@@ -120,7 +120,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     renderer.render(scene, camera);
   };
   rooms.forEach((r) => (r.group.visible = true)); await warmUp(renderer, scene, camera);
-  return { frame, punch: (i: number) => { if (i === 10) pouch(0); else punch(i); }, pouch, collect, throwIt: (i: number) => { fly[i].v.set(9, 9, 0); fly[i].spin = 1; o.sound.noise({ dur: 0.25, freq: 500, to: 2400, gain: 0.18 }); },
+  return { frame, punch: (i: number) => { if (i === 10) { const ps = rooms[10].pouches ?? [], open = ps.findIndex((p) => p.up); pouch((open + 1) % Math.max(1, ps.length)); } else punch(i); }, pouch, collect, throwIt: (i: number) => { fly[i].v.set(9, 9, 0); fly[i].spin = 1; o.sound.noise({ dur: 0.25, freq: 500, to: 2400, gain: 0.18 }); },
     spot: (i: number, kind: string) => { const p = rooms[i].picks.find((x) => x.kind === kind); if (!p) return null; new THREE.Box3().setFromObject(p.obj).getCenter(v).project(camera); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]; },
     dispose() { removeEventListener("resize", place); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); k.dispose(); renderer.dispose(); } };
 }

@@ -70,7 +70,7 @@ export default function Comic({ fonts }: { fonts: string }) {
   return (
     <div ref={root} data-variant="13" className={`${s.root} ${fonts}`} data-flat={flat || undefined}>
       <div className={s.track} aria-hidden="true" />
-      <canvas ref={canvas} className={s.canvas} aria-hidden="true" data-ready={ready || undefined} />
+      <canvas ref={canvas} className={s.canvas} aria-hidden="true" onMouseDown={(e) => e.preventDefault()} data-ready={ready || undefined} />
       <main className={s.stage}>
         {PANELS.map((p, i) => {
           const ref = (el: HTMLElement | null) => { cards.current[i] = el; };

@@ -11,8 +11,8 @@ const LAST = NAMES.length - 1, KINDS = ["Linear", "Tactile", "Clicky"];
 export default function Keys({ font }: { font: string }) {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), secs = useRef<(HTMLElement | null)[]>([]), menuBtn = useRef<HTMLButtonElement>(null);
   const engine = useRef<Engine | null>(null), tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null), openAt = useRef(-1), timer = useRef(0), typedT = useRef(0);
-  const [now, setNow] = useState(0), [ready, setReady] = useState(false), [flat, setFlat] = useState(false), [sound, setSound] = useState(false), [menu, setMenu] = useState(false), [sheet, setSheet] = useState(-1), [toast, setToast] = useState(""), [typed, setTyped] = useState(""), [kind, setKind] = useState<SwitchKind>(1), [copied, setCopied] = useState(false);
-  const say = useCallback((m: string) => { setToast(m); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(""), 1900); }, []);
+  const [now, setNow] = useState(0), [ready, setReady] = useState(false), [flat, setFlat] = useState(false), [sound, setSound] = useState(false), [menu, setMenu] = useState(false), [sheet, setSheet] = useState(-1), [toast, setToast] = useState(""), [typed, setTyped] = useState(""), [kind, setKind] = useState<SwitchKind>(1), [copied, setCopied] = useState(false), [plugged, setPlugged] = useState(false);
+  const say = useCallback((m: string) => { setToast(m); if (m === "Plugged in") setPlugged(true); if (m === "Unplugged") setPlugged(false); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(""), 1900); }, []);
   const go = useCallback((i: number, focus = true) => { setMenu(false); setSheet(-1); openAt.current = -1; tl.current?.goTo(i / LAST); if (focus) secs.current[i]?.focus({ preventScroll: true }); }, []);
   const close = useCallback((back = true) => { openAt.current = -1; setSheet((i) => { if (i >= 0 && back) secs.current[i]?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true }); return -1; }); }, []);
 
@@ -44,8 +44,8 @@ export default function Keys({ font }: { font: string }) {
     return () => { dead = true; stop(); removeEventListener("keydown", key); removeEventListener("keyup", key); clearTimeout(timer.current); clearTimeout(typedT.current); engine.current?.dispose(); engine.current = null; sd.dispose(); };
   }, [say, close]);
 
-  const copy = <button type="button" className={s.copy} onClick={async () => { if (await copyText(PERSON.email)) { setCopied(true); setTimeout(() => setCopied(false), 1800); } }}>{copied ? "Copied" : "Copy email"}</button>;
-  const swap = () => { const k = ((kind + 1) % 3) as SwitchKind; setKind(k); engine.current?.setKind(k); };
+  const copy = <button type="button" className={s.copy} onClick={async () => { if (await copyText(PERSON.email)) { setCopied(true); setTimeout(() => setCopied(false), 1800); } else say("Copy blocked: select the address"); }}>{copied ? "Copied" : "Copy email"}</button>;
+  const swap = () => { const k = ((kind + 1) % 3) as SwitchKind; setKind(k); engine.current?.setKind(k); say(`${KINDS[k]} switches`); };
   const open = (i: number) => { if (sheet === i) return close(); openAt.current = (tl.current?.target ?? 0) * LAST; setSheet(i); };
 
   return (
@@ -61,7 +61,7 @@ export default function Keys({ font }: { font: string }) {
               <div className={s.card}>
                 <div className={s.body}><div className={s.head}>{c.head}</div>{c.more && <div className={s.more}>{c.more}</div>}</div>
                 {!flat && <div className={s.acts}>
-                  <button type="button" disabled={!ready} onClick={() => engine.current?.poke(i)}>{PLAY[i]}</button>
+                  <button type="button" disabled={!ready} onClick={() => { engine.current?.poke(i); if (i === 5 && !sound) say("Turn sound on to hear the horn"); }}>{i === LAST && plugged ? "Unplug it" : PLAY[i]}</button>
                   {i === 1 && <button type="button" className={s.alt} disabled={!ready} onClick={() => engine.current?.turn()}>Turn the knob</button>}
                   {i === 2 && <button type="button" className={s.alt} disabled={!ready} onClick={swap}>{KINDS[kind]}: swap</button>}
                   {MORE[i] && <button type="button" data-more="" className={`${s.alt} ${s.moreBtn}`} aria-expanded={sheet === i} onClick={() => open(i)}>{sheet === i ? "Close" : MORE[i]}</button>}

@@ -71,7 +71,7 @@ export default function Gallery({ fonts }: { fonts: string }) {
         <div ref={frame} className={s.frame} aria-hidden="true">{!ready && !flat && <span>{PERSON.first}</span>}</div>
         <main>
           {plates(copy).map((p, i) => (
-            <section key={STOPS[i]} ref={(el) => { cards.current[i] = el; }} tabIndex={-1} aria-label={STOPS[i]} className={s.plate} data-sheet={sheet === i || undefined} style={{ "--tint": TINT[i], opacity: i ? 0 : 1, visibility: i ? "hidden" : "visible" } as React.CSSProperties}>
+            <section key={STOPS[i]} ref={(el) => { cards.current[i] = el; }} tabIndex={-1} aria-label={STOPS[i]} className={s.plate} data-sheet={sheet === i || undefined} data-peek={i === 1 || i === LAST - 1 || undefined} style={{ "--tint": TINT[i], opacity: i ? 0 : 1, visibility: i ? "hidden" : "visible" } as React.CSSProperties}>
               <div className={s.body}>{p.head}<div className={s.full}>{p.full}</div></div>
               <button type="button" className={s.more} aria-expanded={sheet === i} onClick={() => { if (sheet === i) close(); else { setMenu(false); openAt.current = (tl.current?.target ?? 0) * LAST; setSheet(i); } }}>{sheet === i ? "Close" : "Read more"}</button>
             </section>
@@ -91,6 +91,7 @@ export default function Gallery({ fonts }: { fonts: string }) {
           <button type="button" className={s.lights} disabled={!ready} aria-pressed={!lights} aria-label="Lights off" onClick={() => { engine.current?.light(!lights); setLights(!lights); }}><i aria-hidden="true" /><span>Lights</span></button>
           <div ref={meter} className={s.meter}>{away ? <button type="button" onClick={() => engine.current?.align()}>Line it up</button> : <span>Aligned</span>}<span ref={pct} aria-hidden="true">0%</span><i aria-hidden="true" /></div>
         </div>
+        <p className={s.cue} data-show={now === 0 || undefined}>Scroll to walk to the next picture. Drag to look round.</p>
         <p className={s.toast} role="status" data-show={toast || undefined}>{toast}</p>
       </div>
     </div>

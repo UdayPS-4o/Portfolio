@@ -94,11 +94,12 @@
   .play button { padding: 0 12px; flex: 1 1 auto; font-size: 15px; }
   .play .read { display: block; background: #4c6b24; box-shadow: 0 3px 0 #334a16; }
   .mail { margin-top: 5px !important; gap: 4px 12px; }
-  .mail a { font-size: 23px; min-height: 44px; display: flex; align-items: center; }
+  .mail a { font-size: clamp(19px, 5.9vw, 23px); min-height: 44px; display: flex; align-items: center; }
   .links { margin-top: 2px !important; grid-template-columns: auto 1fr; gap: 0 14px; white-space: nowrap; }
   .card:last-child { max-height: calc(60svh - 62px); }
   .card:last-child[data-open] { max-height: calc(100svh - 134px); }
   .links a { min-height: 44px; font-size: 15px; }
+  .links li:nth-child(3) { order: 1; }
   .tools { left: 12px; top: calc(100svh - 54px); gap: 6px; max-width: calc(100vw - 170px); }
   .tools button { padding: 0 9px; font-size: 15px; line-height: 1.05; flex: 0 1 auto; }
   .tools button > span { display: none; }

@@ -56,7 +56,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { fonts: [strin
     W = w; H = h; IH = innerHeight; camera.aspect = W / H; renderer.setSize(W, H, false); const phone = W <= 860 || W <= H, tan = Math.tan((camera.fov * Math.PI) / 360);
     const signs = canvas.parentElement!.querySelectorAll<HTMLElement>("main > section");
     stops.forEach((s, i) => {
-      const cw = Math.min(450, W * 0.38), r = phone ? { x: 8, w: W - 16, y: 60, h: Math.max(130, (signs[i]?.offsetTop || IH * 0.45) - 74) } : i === 0 ? { x: 90, w: W - 130, y: 34, h: IH - 350 } : i % 2 ? { x: 164 + cw + 16, w: W - cw - 200, y: 40, h: IH - 100 } : { x: 90, w: W - cw - 48 - 110, y: 40, h: IH - 100 };
+      const cw = Math.min(450, W * 0.38), r = phone ? { x: 8, w: W - 16, y: 60, h: Math.max(130, (signs[i]?.offsetTop || IH * 0.45) - 74) } : i === 0 ? { x: 90, w: W - 130, y: 34, h: IH - 350 } : i % 2 ? { x: 190 + cw + 16, w: W - cw - 226, y: 40, h: IH - 100 } : { x: 116, w: W - cw - 48 - 136, y: 40, h: IH - 100 };
       const sw = phone ? s.pw ?? s.w : s.w, sh = phone ? s.ph ?? s.h : s.h; frames[i] = { d: Math.max((sh * H) / (r.h * 2 * tan), (sw * H) / (r.w * 2 * tan)) + 1, cx: r.x + r.w / 2, cy: r.y + r.h / 2 };
     });
   }; resize(true); const onR = () => resize(); addEventListener("resize", onR);

@@ -130,6 +130,6 @@ export const CAST: { colors: Room["colors"]; word: string; build: Build }[] = [
     const flag = k.group(b, [1.06, 0.2, 0.2]); k.add(flag, "box", C.yel, [0.06, 0.5, 0], [0.1, 1.2, 0.14]); k.add(flag, "box", C.yel, [0.06, 0.95, -0.3], [0.1, 0.42, 0.62]);
     const env = [0, 1, 2, 3].map((i) => { const g = k.group(r.group); k.add(g, "box", C.white, [0, 0, 0], [1.05, 0.7, 0.07]); k.add(g, "box", C.cyan, [-0.22, 0.12, 0.04], [0.6, 0.07, 0.04], [0, 0, -0.6], { line: 0 }); k.add(g, "box", C.cyan, [0.22, 0.12, 0.04], [0.6, 0.07, 0.04], [0, 0, 0.6], { line: 0 }); k.add(g, "ball", C.red, [0, -0.05, 0.05], [0.2, 0.2, 0.06], [0, 0, 0], { line: 0.5 }); return g; });
     r.tick = (t, _d, hit) => { lid.rotation.x = 0.12 + hit * 1.5; flag.rotation.x = Math.sin(t * 2) * 0.08 - hit * 0.6; env.forEach((g, i) => { const a = t * 0.45 + i * 1.57; g.position.set(Math.cos(a) * 2.4, 0.35 + Math.sin(t * 1.3 + i) * 0.35 + hit, -7.2 + Math.sin(a) * 1.3); g.rotation.set(0.1, Math.sin(a) * 0.6, Math.sin(t + i) * 0.3); }); };
-    balloon(k, r, font, "HELLO!", [-1.5, 2.1, -6]);
+    balloon(k, r, font, "HELLO!", [-1.5, 1.65, -6]);
   } },
 ];

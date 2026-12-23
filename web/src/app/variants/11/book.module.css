@@ -64,8 +64,10 @@
   .card:not([data-sheet]):is([data-i="2"], [data-i="3"], [data-i="4"]) .lead { display: none; }
   .nums { gap: 4px 16px; margin: 4px 0 6px; } .nums dd { font-size: 32px; } .nums div { max-width: 150px; } .nums dt { line-height: 1.15; }
   .card:not([data-sheet])[data-i="1"] .lead { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .card[data-i="10"]:not([data-sheet]) .group h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .card[data-i="10"] .tags { gap: 5px; margin-bottom: 4px; } .card[data-i="10"] .tags li { padding: 1px 8px; }
   .group[data-now] { min-height: 0; } .sectors { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 6px; padding: 0 16px; scrollbar-width: none; } .sectors button { flex: none; }
-    .turn { left: 118px; top: calc(100svh - 58px); } .turn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); min-width: 0; }
+  .turn { left: 118px; top: calc(100svh - 58px); } .turn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); min-width: 0; }
   .card[data-i="0"] { max-height: calc(58svh - 72px); } .card h1 { font-size: min(32px, 8.1vw); } .card[data-i="0"] .role { font-size: 15.5px; } .card[data-i="0"] .lead { font-size: 15px; }
   .links { display: grid; grid-template-columns: 1fr 1.25fr; column-gap: 10px; font-size: 15px; } .mail { gap: 6px 12px; } .mail a { font-size: 27px; } .mail button { padding: 0 12px !important; } .card[data-i="11"] .acts { flex-wrap: nowrap; padding-inline: 12px; } .card[data-i="11"] .acts button { padding: 0 10px; flex: 1; }
   .sound { left: 12px; top: calc(100svh - 56px); }

@@ -29,7 +29,7 @@
 .card[data-on] { pointer-events: auto; }
 .card .body { padding: 26px 28px 6px; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #d9b698 transparent; mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
 .card .body::after { content: ""; display: block; height: 16px; }
-.card .body h2 { font-size: 78px; line-height: 0.82; letter-spacing: -0.045em; font-weight: 900; color: var(--cob); margin: -6px 0 18px; }
+.card .body h2 { font-size: 78px; line-height: 0.9; letter-spacing: -0.045em; font-weight: 900; color: var(--cob); margin: -6px 0 18px; }
 .card .body h2.long { font-size: 54px; line-height: 0.8; text-wrap: balance; }
 .card h3 { font-size: 23px; font-weight: 800; line-height: 1; color: var(--cob); letter-spacing: -0.01em; }
 .card .body p + p { margin-top: 10px; }
@@ -113,7 +113,8 @@
   .nav li i { width: 14px; margin: 0; flex: none; }
   .hero, .card { left: 10px !important; right: 10px !important; width: auto; top: auto; translate: none; bottom: auto; }
   .hero, .card { top: calc(100vh - 10px); top: calc(100svh - 10px); translate: 0 -100%; transform-origin: 50% 100%; }
-  .card { max-height: 60vh; max-height: 60svh; border-radius: 22px; }
+  .card { top: calc(100vh - 62px); top: calc(100svh - 62px); }
+  .card { max-height: 54vh; max-height: 54svh; border-radius: 22px; }
   .pads button { min-height: 48px; }
   .pads b { line-height: 1; }
   .hero .body { display: block; }
@@ -123,18 +124,18 @@
   .hero .sum { font-size: 18px; line-height: 1.1; }
   .lead { font-size: 21px; }
   .card .body { padding: 18px 18px 2px; }
-  .card .play { padding: 10px 18px 50px; }
+  .card .play { padding: 10px 18px 16px; }
   .card .body h2 { font-size: 54px; margin-bottom: 12px; }
   .card .body h2.long { font-size: 38px; }
   .card .kick { margin-bottom: 7px; }
   .nums { margin-top: 9px !important; gap: 6px; }
-  .nums li { padding: 7px 10px; }
-  .nums b { font-size: 25px; }
+  .nums li { padding: 5px 10px; display: flex; align-items: center; gap: 9px; }
+  .nums b { font-size: 23px; white-space: nowrap; }
   .card .more { display: inline-block; }
   .full { display: none; }
   .card:not([data-sheet]) .caps p, .card:not([data-sheet]) .skills p { display: none; }
   .card:not([data-sheet]) :is(.caps, .skills) { gap: 9px; }
-  .card[data-sheet] { max-height: 84vh; max-height: 84svh; z-index: 3; }
+  .card[data-sheet] { max-height: calc(100vh - 124px); max-height: calc(100svh - 124px); z-index: 3; }
   .card[data-sheet] .full { display: block; }
   .card[data-sheet] .body { overscroll-behavior: contain; }
   .btn { padding: 0 16px 4px; font-size: 20px !important; }

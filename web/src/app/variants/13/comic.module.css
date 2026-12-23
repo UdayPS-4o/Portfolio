@@ -13,13 +13,14 @@
 .stage { position: fixed; inset: 0 0 auto 0; height: 100vh; height: 100svh; pointer-events: none; }
 .root::before { content: ""; position: fixed; inset: 0; background: radial-gradient(circle at 68% 45%, #fff 0 8%, transparent 30%), repeating-conic-gradient(from 0deg at 68% 45%, #9fe0f6 0 7deg, #00aeef 7deg 14deg); }
 
-.card { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; width: min(42vw, 600px); max-height: calc(100% - 170px); top: calc(50% + 7px); translate: 0 -50%; background: var(--paper); border: 5px solid var(--ink); box-shadow: 9px 9px 0 var(--ink); pointer-events: auto; visibility: hidden; opacity: 0; will-change: transform; }
+.card { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; width: min(42vw, 600px); max-height: calc(100% - 170px); top: calc(50% + 20px); translate: 0 -50%; background: var(--paper); border: 5px solid var(--ink); box-shadow: 9px 9px 0 var(--ink); pointer-events: auto; visibility: hidden; opacity: 0; will-change: transform; }
 .left { left: max(4vw, 28px); }
 .right { right: max(4vw, 28px); }
 .card:not([data-on]) { pointer-events: none; }
 .kicker { align-self: flex-start; margin: -22px 0 0 18px !important; padding: 5px 16px 4px !important; background: var(--yel); border: 4px solid var(--ink); font: 400 21px/1.1 var(--bang); letter-spacing: .04em; rotate: -1.6deg; flex: none; max-width: calc(100% - 36px); }
 .card[data-villain] .kicker { background: var(--mag); color: #fff; }
-.scroll { padding: 12px 26px 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; scrollbar-width: thin; }
+.scroll { padding: 12px 26px 6px; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; background: linear-gradient(var(--paper) 40%, transparent) local 0 0 / 100% 36px, linear-gradient(transparent, var(--paper) 60%) local 0 100% / 100% 36px, linear-gradient(var(--ink), var(--ink)) scroll 0 0 / 100% 3px, linear-gradient(var(--ink), var(--ink)) scroll 0 100% / 100% 3px; background-repeat: no-repeat; }
+.card[data-open] .scroll { overscroll-behavior: contain; }
 .card h2 { font: 400 clamp(38px, 3.9vw, 60px)/.98 var(--bang); letter-spacing: .02em; text-wrap: balance; }
 .sub { font-weight: 700; margin-top: 6px !important; }
 .lead { margin-top: 10px !important; font-size: 19px; font-weight: 700; line-height: 1.3; }
@@ -95,6 +96,7 @@
 .corner[data-pull] { transition: none; cursor: grabbing; }
 .corner span { position: absolute; right: 6px; top: 14px; font: 400 20px/1 var(--bang); rotate: 45deg; letter-spacing: .04em; }
 .corner:focus-visible { outline-offset: -8px !important; }
+.nav, .tools, .corner { user-select: none; -webkit-user-select: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .poster { width: min(560px, 92vw); max-height: 92vh; padding: 0; border: 0; background: none; overflow: visible; color: var(--ink); margin: auto; }
@@ -113,6 +115,9 @@
   .links a:hover, .mail a:hover { color: #b3006a; }
 }
 @media (max-height: 760px) and (min-aspect-ratio: 86/100) { .root { font-size: 15.5px; line-height: 1.3; } .card { max-height: calc(100% - 160px); width: min(45vw, 640px); } .scroll { padding: 8px 22px 4px; } .foot { padding: 8px 22px 14px; } .lead { font-size: 17px; margin-top: 6px !important; } .numbers { margin-top: 7px !important; } .numbers b { font-size: 34px; } .more { margin-top: 8px; } .points { gap: 4px; } .stack { font-size: 15px; margin-top: 8px !important; padding-top: 5px !important; } .powers { margin-top: 9px !important; padding-top: 8px !important; gap: 8px 18px; } .powers h3 { font-size: 18px; } .hit { min-height: 44px; font-size: 19px !important; } .cover { max-height: none; } .kicker { font-size: 18px; } .card h2 { font-size: 35px; } .logo { font-size: min(8vw, 100px); } .blurb { font-size: 16px; } }
+
+/* the panel strip rides along the top, clear of the figures' feet */
+@media (min-width: 880px) and (min-aspect-ratio: 86/100) { .nav { left: max(312px, calc(50% - 236px)); translate: none; bottom: auto; top: calc(18px + env(safe-area-inset-top)); z-index: 5; } .map span { bottom: auto; top: calc(100% + 7px); } }
 
 @media (max-aspect-ratio: 86/100) {
   .root { font-size: 16px; }

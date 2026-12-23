@@ -30,13 +30,13 @@ export default function Groovebox({ fonts }: { fonts: string }) {
         if (!el) return; const d = (reduced ? Math.round(step) : step) - i, k = smooth(span(Math.abs(d), 0.26, 0.46)); // cards slot in like cartridges
         el.style.opacity = String(1 - k); el.style.transform = `translate3d(0,${(d < 0 ? 1 : -1) * k * 90}px,0) rotateX(${(d < 0 ? -1 : 1) * k * 38}deg)`; el.style.visibility = k > 0.99 ? "hidden" : "visible"; el.toggleAttribute("data-on", k < 0.4);
       });
-      const n = Math.round(step); if (n !== cur) { cur = n; setNow(n); }
+      const n = Math.round(step); if (n !== cur) { cur = n; setNow(n); if (eng.current) setRow(eng.current.kicks()); }
       if (sheetRef.current >= 0 && Math.abs(line.target - sheetFrom.current) * N > 0.12) { const c = cards.current[sheetRef.current]; if (c?.contains(document.activeElement)) c.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true }); openSheet(-1); }
     };
     /* where the machine may stand: beside the card, or above it on phones */
     const region = (i: number): Rect => {
       const w = innerWidth, h = innerHeight, c = cards.current[i];
-      if (w / h < 0.85 || w < 700) return { x: 8, y: 58, w: w - 16, h: Math.max(150, Math.min(h * 0.46, c ? h - c.offsetHeight - 14 : h) - 66) };
+      if (w / h < 0.85 || w < 700) return { x: 8, y: 58, w: w - 16, h: Math.max(150, Math.min(h * 0.46, c ? h - c.offsetHeight - (i ? 60 : 46) : h) - 66) };
       if (!i) { const t = h * 0.36; return { x: 24, y: t, w: w - 48, h: h - t - 92 }; }
       const cw = (c?.offsetWidth ?? 430) + 70; return { x: i % 2 ? 20 : cw, y: 74, w: w - cw - 20, h: h - 156 };
     };
@@ -86,7 +86,7 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     <div ref={root} data-variant="20" className={`${s.root} ${fonts}`} data-flat={flat || undefined} data-ready={ready || undefined}>
       <div className={s.track} aria-hidden="true" />
       <div className={s.stage}>
-        <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
+        <canvas ref={canvas} className={s.canvas} aria-hidden="true" onPointerUp={() => eng.current && setRow(eng.current.kicks())} />
         <main>
           {list.map((c, i) => (
             <section key={STOPS[i]} ref={(el) => { cards.current[i] = el; }} className={i ? s.card : s.hero} tabIndex={-1} aria-label={STOPS[i]} data-side={i % 2 ? "right" : "left"} data-sheet={sheet === i ? "" : undefined} style={{ visibility: i ? "hidden" : "visible" }}>
