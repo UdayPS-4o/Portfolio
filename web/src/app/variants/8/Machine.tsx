@@ -12,11 +12,15 @@ import {
   span,
   startLoop,
 } from "../_shared/kit";
+import { useSnap } from "../_shared/snap";
 import { MORE, PLAY, STOPS, panels } from "./Panels";
 import type { Engine } from "./scene/engine";
 import s from "./machine.module.css";
 
+const SNAPS = Array.from({ length: 12 }, (_, i) => i / 11);
+
 export default function Machine({ fonts }: { fonts: string }) {
+  useSnap(SNAPS);
   const root = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     bead = useRef<HTMLSpanElement>(null);
