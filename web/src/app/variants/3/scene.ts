@@ -4,7 +4,7 @@ import { createReflections, warmUp } from "../_shared/three";
 import { CALLOUTS } from "./callouts";
 import { buildParts, SCREW_POS, type Pick } from "./parts";
 import { drawScreen, type ScreenMode } from "./screen";
-import { STOPS, TOTAL, type LayerId } from "./stops";
+import { LOW, STACK, STOPS, TOTAL, type LayerId } from "./stops";
 
 export type Region = { cx: number; cy: number; fw: number; fh: number };
 type Sound = ReturnType<typeof createSound>;
@@ -72,8 +72,10 @@ export function createScene(o: SceneOpts) {
 
   /* ----------------------------------------------------------- state --- */
   let VW = 1, VH = 1; let regions: Region[] = [], regionsTo: Region[] = [];
-  const size = () => { VW = window.innerWidth; VH = window.innerHeight; camera.aspect = VW / VH; renderer.setSize(VW, VH, false); regionsTo = o.regions(); regions = regionsTo.map((q) => ({ ...q })); };
-  const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); renderer.setSize(window.innerWidth, window.innerHeight, false); }, { min: weak ? 0.55 : 0.75, max: weak ? 0.85 : 1.75 });
+  const stackQ2 = window.matchMedia(STACK), lowQ = window.matchMedia(LOW);
+  // the canvas is as tall as the window with the browser bars hidden, so bars that slide away never resize it
+  const size = () => { const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight; if (w === VW && h === VH) { regionsTo = o.regions(); return; } VW = w; VH = h; camera.aspect = VW / VH; renderer.setSize(VW, VH, false); regionsTo = o.regions(); regions = regionsTo.map((q) => ({ ...q })); };
+  const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); renderer.setSize(VW, VH, false); }, { min: weak ? 0.55 : 0.75, max: weak ? 0.85 : 1.75 });
   size();
 
   let userE: number | null = null, userEAt = 0, eNow = reduced ? 0 : 0.5, eShown = eNow;
@@ -165,10 +167,14 @@ export function createScene(o: SceneOpts) {
     const idle = reduced ? 0 : 1; eul.set(rot.x + ptr.py * 0.16 + Math.sin(t * 0.7) * 0.012 * idle, rot.y + ptr.px * 0.26 + Math.sin(t * 0.5) * 0.02 * idle, 0); uq.setFromEuler(eul);
 
     // camera
-    const yaw = lerp(A.yaw, B.yaw, ke), pitch = lerp(A.pitch, B.pitch, ke);
-    const dA = fitD(A.stack[0], A.stack[1], ra) * (A.focus ? 1.25 : 1), dB = fitD(B.stack[0], B.stack[1], rb) * (B.focus ? 1.25 : 1), over = 1 + 0.62 * Math.max(0, eNow - lerp(A.explode, B.explode, ke)) * (1 - (A.focus ? 1 - ke : 0)) * (1 - (B.focus ? ke : 0)), dist = lerp(dA, dB, ke) * over;
+    // between two layers the camera swoops in over the open stack, instead of watching it from far away
+    const swoop = reduced || (A.focus === "board" && B.focus === "board") || Math.min(A.explode, B.explode) < 0.5 ? 0 : Math.sin(ke * Math.PI);
+    // on phones the text leaves the lower half empty on the way, so the stack comes down and takes the whole screen
+    const trip = reduced || !stackQ2.matches ? 0 : Math.sin(span(k, 0.18, 0.66) * Math.PI);
+    const yaw = lerp(A.yaw, B.yaw, ke), pitch = lerp(A.pitch, B.pitch, ke) + swoop * 0.4;
+    const dA = fitD(A.stack[0], A.stack[1], ra) * (A.focus ? 1.25 : 1), dB = fitD(B.stack[0], B.stack[1], rb) * (B.focus ? 1.25 : 1), over = 1 + 0.62 * Math.max(0, eNow - lerp(A.explode, B.explode, ke)) * (1 - (A.focus ? 1 - ke : 0)) * (1 - (B.focus ? ke : 0)), dist = lerp(dA, dB, ke) * over * (1 - swoop * 0.38) * (1 - trip * 0.16);
     eul.set(-pitch, yaw, 0, "YXZ"); camQ.setFromEuler(eul); eul.order = "XYZ"; camera.quaternion.copy(camQ); camera.position.set(0, 0, dist).applyQuaternion(camQ);
-    const cx = lerp(ra.cx, rb.cx, ke), cy = lerp(ra.cy, rb.cy, ke); camera.setViewOffset(VW, VH, (0.5 - cx) * VW, (0.5 - cy) * VH, VW, VH); camera.updateMatrixWorld();
+    const cx = lerp(ra.cx, rb.cx, ke), cy = lerp(lerp(ra.cy, rb.cy, ke), 0.47, trip * 0.85); camera.setViewOffset(VW, VH, (0.5 - cx) * VW, (0.5 - cy) * VH, VW, VH); camera.updateMatrixWorld();
 
     // explode amount
     const eS = lerp(A.explode, B.explode, ke); if (userE !== null && Math.abs(a - userEAt) > 0.3) userE = null; eNow = damp(eNow, userE ?? eS, userE !== null ? 14 : 9, dt); if (reduced) eNow = userE ?? eS; eShown = eNow;
@@ -177,7 +183,7 @@ export function createScene(o: SceneOpts) {
     const ringing = S.id === "ringing" && near < 0.3 ? 1 : 0; buzz += dt; const br = buzz % 2.4; const shake = ringing && !reduced && br < 0.9 ? Math.sin(t * 92) * 0.012 : 0; if (ringing && br < dt * 1.5) { sound.tone(880, { dur: 0.35, type: "triangle", gain: 0.12 }); sound.tone(1175, { dur: 0.35, type: "triangle", gain: 0.12, delay: 0.2 }); sound.tone(70, { dur: 0.8, type: "sawtooth", gain: 0.05 }); }
 
     ringK = damp(ringK, ringing, 3.5, dt);
-    for (let n = 0; n < RN; n++) { const m = waves[n]; m.visible = ringK > 0.02; if (!m.visible) continue; const q = reduced ? (n + 0.6) / RN : (buzz / 2.4 + n / RN) % 1, sz = 2.3 + (1 - Math.pow(1 - q, 1.7)) * (VW < 800 ? 2.1 : 5.4); m.scale.set(sz, sz, 1 + q); m.quaternion.copy(camQ); m.position.set(0, 0, -1.1).applyQuaternion(camQ); (m.material as THREE.MeshBasicMaterial).opacity = ringK * Math.min(1, q * 6) * Math.pow(1 - q, 1.4) * 0.95; }
+    for (let n = 0; n < RN; n++) { const m = waves[n]; m.visible = ringK > 0.02; if (!m.visible) continue; const q = reduced ? (n + 0.6) / RN : (buzz / 2.4 + n / RN) % 1, sz = 2.3 + (1 - Math.pow(1 - q, 1.7)) * (stackQ2.matches ? 2.1 : 5.4); m.scale.set(sz, sz, 1 + q); m.quaternion.copy(camQ); m.position.set(0, 0, -1.1).applyQuaternion(camQ); (m.material as THREE.MeshBasicMaterial).opacity = ringK * Math.min(1, q * 6) * Math.pow(1 - q, 1.4) * 0.95; }
 
     let fw = 0; fpos.set(0, 0, 0); let fsize = 9;
     for (const id of ORDER) {
@@ -187,7 +193,7 @@ export function createScene(o: SceneOpts) {
       homeP.set(0, h.y, z).applyQuaternion(stackQ); homeP.y += bob; hq.copy(stackQ); if (id === "board") hq.multiply(boardHome); if (shake) { q2.setFromAxisAngle(Z, shake); hq.multiply(q2); homeP.x += shake; }
       const inA = A.focus === id, inB = B.focus === id; let w = 0;
       if (inA || inB) {
-        if (inA && inB) { const da = present(i, pa, qa), db = present(i + 1, pb, qb); const arc = Math.sin(ke * Math.PI) * 0.9; pa.lerp(pb, ke); pa.z -= arc; qa.slerp(qb, ke); w = 1; fsize = lerp(Math.max(...A.fit), Math.max(...B.fit), ke); void da; void db; }
+        if (inA && inB) { const da = present(i, pa, qa), db = present(i + 1, pb, qb); const arc = Math.sin(ke * Math.PI) * 3.2; pa.lerp(pb, ke); pa.z -= arc; qa.slerp(qb, ke); w = 1; fsize = lerp(Math.max(...A.fit), Math.max(...B.fit), ke); void da; void db; }
         else { const ix = inA ? i : i + 1; present(ix, pa, qa); w = inA ? 1 - smooth(ke * 1.5) : smooth((ke - 0.3) / 0.7); fsize = Math.max(...STOPS[ix].fit); }
         pa.applyQuaternion(camQ).add(camera.position); qa.premultiply(camQ); homeP.lerp(pa, w); hq.slerp(qa, w); fw = Math.max(fw, w); fpos.copy(homeP);
       }
@@ -260,14 +266,16 @@ export function createScene(o: SceneOpts) {
     renderer.render(scene, camera);
 
     /* ------------------------------------------------------- callouts --- */
-    const list = CALLOUTS[S.id] ?? []; const show = reduced ? 1 : smooth(1 - span(near, 0.12, 0.24)); const mob = VW < 800;
+    const list = CALLOUTS[S.id] ?? []; const show = reduced ? 1 : smooth(1 - span(near, 0.12, 0.24)); const mob = stackQ2.matches, low = lowQ.matches;
     for (let n = 0; n < o.callouts.length; n++) {
-      const el = o.callouts[n], c = list[n]; if (!c || show < 0.01 || (mob && (n > 0 || c.m === false)) || (n > 0 && S.id === "phone" && VH < 690) || (userE !== null && !S.focus && S.id !== "about")) { el.label.style.opacity = "0"; el.g.style.opacity = "0"; el.dot.style.opacity = "0"; continue; }
-      const txt = mob && c.tm ? c.tm : c.t; const obj = c.on === "tray" ? P.bin : c.on === "screw" ? P.screws[c.i ?? 0] : c.on === "conn" ? P.conn : c.on === "land" ? P.land : layers[c.on as L]; v.set(c.p[0], c.p[1], c.p[2]).applyMatrix4(obj.matrixWorld).project(camera);
-      const x = (v.x * 0.5 + 0.5) * VW, y = (-v.y * 0.5 + 0.5) * VH; if (el.label.textContent !== txt) el.label.textContent = txt; const lw = el.label.offsetWidth || 120; const f = mob && !c.m ? 0.55 : 1, off = (mob && c.m) || c.d, G = regions[stopIx], lo = mob ? 12 : S.side > 0 ? (G.cx - G.fw / 2) * VW - 30 : 12, hi = mob ? VW - 10 : S.side < 0 ? (G.cx + G.fw / 2) * VW + 20 : VW - 84; let right = off[0] > 0, ex = x + off[0] * f, ey = y + off[1] * f;
+      const el = o.callouts[n], c = list[n]; if (!c || show < 0.01 || (mob && (c.m === false || (n > 0 && !c.m))) || (low && (n > 0 || S.id === "phone")) || (n > 0 && S.id === "phone" && VH < 690) || (userE !== null && !S.focus && S.id !== "about")) { el.label.style.opacity = "0"; el.g.style.opacity = "0"; el.dot.style.opacity = "0"; continue; }
+      const txt = VW < 1100 && c.tm ? c.tm : c.t; const obj = c.on === "tray" ? P.bin : c.on === "screw" ? P.screws[c.i ?? 0] : c.on === "conn" ? P.conn : c.on === "land" ? P.land : layers[c.on as L]; v.set(c.p[0], c.p[1], c.p[2]).applyMatrix4(obj.matrixWorld).project(camera);
+      const x = (v.x * 0.5 + 0.5) * VW, y = (-v.y * 0.5 + 0.5) * VH; if (el.label.textContent !== txt) el.label.textContent = txt; const lw = el.label.offsetWidth || 120; const f = mob && !c.m ? 0.55 : 1, grow = mob && c.m ? clamp(VW / 390, 1, 2.1) : 1, off = (mob && c.m) || c.d, G = regions[stopIx], lo = mob ? 12 : S.side > 0 ? (G.cx - G.fw / 2) * VW - 30 : 30, hi = mob ? VW - 10 : S.side < 0 ? (G.cx + G.fw / 2) * VW + 4 : VW - 84; let right = off[0] > 0, ex = x + off[0] * f * grow, ey = y + off[1] * f * grow;
       // no room before the text column: put the label on the other side of the part
       if (right && ex + lw > hi + 24 && x - Math.abs(off[0]) * f - lw > lo) { right = false; ex = x - Math.abs(off[0]) * f; }
-      ex = right ? Math.min(ex, hi - lw) : Math.max(ex, lo + lw); ey = clamp(ey, mob ? 74 : 24, VH - 110); const ex0 = ex - (right ? 16 : -16);
+      ex = right ? Math.min(ex, hi - lw) : Math.max(ex, lo + lw); ey = clamp(ey, mob ? 74 : 24, VH - (mob ? 110 : 80));
+      // squeezed back over its own part: no label is better than one that covers the thing it names
+      if ((right ? ex < x + 6 : ex > x - 6) || (x > VW - 170 && y > VH - 60)) { el.label.style.opacity = "0"; el.g.style.opacity = "0"; el.dot.style.opacity = "0"; continue; } const ex0 = ex - (right ? 16 : -16);
       el.g.setAttribute("points", `${x.toFixed(1)},${y.toFixed(1)} ${ex0.toFixed(1)},${ey.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`); const len = Math.hypot(ex0 - x, ey - y) + 18; el.g.style.strokeDasharray = `${len}`; el.g.style.strokeDashoffset = `${len * (1 - show)}`;
       el.g.style.opacity = "1"; el.dot.style.opacity = "1"; el.dot.setAttribute("cx", x.toFixed(1)); el.dot.setAttribute("cy", y.toFixed(1)); el.label.style.opacity = String(smooth((show - 0.6) / 0.4)); el.label.style.transform = `translate(${(right ? ex + 5 : ex - lw - 5).toFixed(1)}px, ${(ey - 14).toFixed(1)}px)`;
     }

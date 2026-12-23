@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { ABOUT, EDUCATION, HEADLINE_METRICS, PERSON, PROJECTS, SKILLS, role, type Role } from "../_shared/content";
 import { clamp, copyText, createScrollTimeline, createSound, hasWebGL, lerp, prefersReducedMotion, smooth, span, startLoop } from "../_shared/kit";
 import type { Region, Scene3 } from "./scene";
-import { NAV, STOPS, TOTAL, stopFrac } from "./stops";
+import { LOW, NAV, STACK, STOPS, TOTAL, stopFrac } from "./stops";
 import s from "./v3.module.css";
 
 const mix = (a: string, b: string, k: number) => {
@@ -23,10 +23,19 @@ function CopyMail({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
   return <button type="button" className={s.btn} onClick={onCopy}><span className={copied ? s.tick : s.copyIcon} aria-hidden="true" />{copied ? "Copied" : "Copy email"}</button>;
 }
 
-/** On phones the long text folds away so the part gets the room. On wide screens it is always open. */
-function Fold({ label, onFold, children }: { label: string; onFold: () => void; children: ReactNode }) {
-  const [open, setOpen] = useState(false); useEffect(onFold, [open, onFold]); const id = useId();
-  return (<><div id={id} className={`${s.fold} ${open ? s.open : ""}`}>{children}</div><button type="button" className={s.more} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><span aria-hidden="true" />{open ? "Show less" : label}</button></>);
+/**
+ * On phones the long text folds away so the part gets the room. Open, the panel becomes a sheet that scrolls inside;
+ * the button, Escape or scrolling on closes it. On wide screens the text is always open and the button is not there.
+ */
+function Fold({ label, onFold, peek, children }: { label: string; onFold: () => void; /** tall phones show the first paragraph */ peek?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false); const id = useId(); const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = box.current?.closest<HTMLElement>("[data-stop]"); if (!panel) return;
+    panel.toggleAttribute("data-open", open); if (!open) panel.scrollTop = 0; onFold(); if (!open) return;
+    const from = scrollY; const go = () => { if (Math.abs(scrollY - from) > innerHeight * 0.12) setOpen(false); }; const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    addEventListener("scroll", go, { passive: true }); addEventListener("keydown", esc); return () => { removeEventListener("scroll", go); removeEventListener("keydown", esc); };
+  }, [open, onFold]);
+  return (<><div ref={box} id={id} className={`${s.fold} ${open ? s.open : ""} ${peek ? s.peek : ""}`}>{children}</div><div className={s.foot}><button type="button" className={s.more} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><span aria-hidden="true" />{open ? "Show less" : label}</button></div></>);
 }
 
 function RoleText({ r, onFold }: { r: Role; onFold: () => void }) {
@@ -56,28 +65,29 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
     const el = root.current!; const reduced = prefersReducedMotion(); const tl = createScrollTimeline({ lambda: 7 }); const sound = createSound("v3-sound"); snd.current = sound;
     const secs = STOPS.map((q) => el.querySelector<HTMLElement>(`[data-stop="${q.id}"]`)!); let regs: Region[] = []; let dead = false;
     const words = Array.from(h1.current!.querySelectorAll<HTMLElement>("span"));
+    const stage = el.querySelector<HTMLElement>("[data-stage]")!, tool = el.querySelector<HTMLElement>("[data-tool]")!; const stackQ = matchMedia(STACK), lowQ = matchMedia(LOW);
     const measure = (): Region[] => {
-      const W = innerWidth, H = innerHeight, mob = W < 800;
+      const W = stage.clientWidth, H = stage.clientHeight, mob = stackQ.matches, low = lowQ.matches; const floor = tool.offsetTop + tool.offsetHeight + 12; // the part of the stage that is in view while the browser bars show
       regs = STOPS.map((q, i) => {
-        const b = secs[i]; const x = b.offsetLeft, y = b.offsetTop, w = b.offsetWidth, h = b.offsetHeight;
-        if (mob) { const top = i === 0 ? h1.current!.offsetTop + h1.current!.offsetHeight + 2 : 70, bot = y - (i === 0 ? 8 : 22); return { cx: i === 0 ? 0.4 : 0.5, cy: (top + bot) / 2 / H, fw: 0.9, fh: Math.max(0.2, (bot - top) / H) }; }
-        if (q.side === 0) return { cx: 0.5, cy: 0.47, fw: 0.3, fh: 0.84 };
-        const l = q.side > 0 ? x + w + 36 : 24, r = q.side > 0 ? W - 84 : x - 36; return { cx: (l + r) / 2 / W, cy: 0.47, fw: (r - l) / W, fh: 0.84 };
+        const b = secs[i]; if (low && b.scrollHeight > b.clientHeight + 4) b.tabIndex = 0; else b.removeAttribute("tabindex"); const x = b.offsetLeft, y = b.offsetTop, w = b.offsetWidth, h = b.offsetHeight;
+        if (mob) { const top = i === 0 ? h1.current!.offsetTop + h1.current!.offsetHeight + 4 : 64, bot = y - (i === 0 ? 10 : 18); return { cx: i === 0 ? 0.4 : 0.5, cy: (top + bot) / 2 / H, fw: 0.9, fh: Math.max(0.2, (bot - top) / H) }; }
+        const cy = low ? (floor - 56) / 2 / H : (0.47 * floor) / H, fh = low ? (floor - 84) / H : (0.84 * floor) / H; if (q.side === 0) return { cx: 0.5, cy, fw: low ? 0.205 : 0.253, fh };
+        const l = q.side > 0 ? x + w + 36 : 24, r = q.side > 0 ? W - 84 : x - 36; return { cx: (l + r) / 2 / W, cy, fw: (r - l) / W, fh };
       });
       return regs;
     };
     measure();
-    let last = -1; let expBusy = 0;
+    let last = -1; let expBusy = 0; let paper = ""; const seen = secs.map(() => true); const page = document.documentElement;
     const sl = slider.current!; const onSl = () => { scene.current?.setExplode(+sl.value / 100); expBusy = 1; }; sl.addEventListener("input", onSl);
     const onRs = () => measure(); if (!hasWebGL()) setGl(false); addEventListener("resize", onRs);
 
     const stop = startLoop((dt, t) => {
       const p = tl.update(dt), a = p * TOTAL; let i = 0; while (i < STOPS.length - 2 && a >= STOPS[i + 1].at) i++;
       const A = STOPS[i], B = STOPS[i + 1], k = clamp((a - A.at) / (B.at - A.at)), ke = reduced ? (k < 0.5 ? 0 : 1) : smooth(span(k, 0.3, 0.7));
-      el.style.setProperty("--paper", mix(A.paper, B.paper, ke)); el.style.setProperty("--ink", ke < 0.5 ? A.ink : B.ink); el.style.setProperty("--inv", ke < 0.5 ? A.paper : B.paper); el.style.setProperty("--glow", lerp(A.ink === "#17191c" ? 0.5 : 0.1, B.ink === "#17191c" ? 0.5 : 0.1, ke).toFixed(3));
+      const pn = mix(A.paper, B.paper, ke); if (pn !== paper) { paper = pn; el.style.setProperty("--paper", pn); page.style.backgroundColor = pn; } el.style.setProperty("--ink", ke < 0.5 ? A.ink : B.ink); el.style.setProperty("--inv", ke < 0.5 ? A.paper : B.paper); el.style.setProperty("--glow", lerp(A.ink === "#17191c" ? 0.5 : 0.1, B.ink === "#17191c" ? 0.5 : 0.1, ke).toFixed(3));
       secs.forEach((b, n) => {
-        const v = n === i ? (reduced ? +(k < 0.5) : 1 - smooth(span(k, 0.3, 0.46))) : n === i + 1 ? (reduced ? +(k >= 0.5) : smooth(span(k, 0.52, 0.7))) : 0;
-        const vis = v > 0.01; b.style.visibility = vis ? "visible" : "hidden"; b.style.opacity = v.toFixed(3); if (!reduced) { const dir = n === i ? -1 : 1; b.style.transform = `perspective(1100px) translate3d(0,0,${((1 - v) * dir * -220).toFixed(1)}px) rotateY(${((1 - v) * dir * (STOPS[n].side >= 0 ? 10 : -10)).toFixed(2)}deg)`; }
+        const v = n === i ? (reduced ? +(k < 0.5) : 1 - smooth(span(k, 0.3, 0.46))) : n === i + 1 ? (reduced ? +(k >= 0.5) : smooth(stackQ.matches ? span(k, 0.58, 0.74) : span(k, 0.52, 0.7))) : 0;
+        const vis = v > 0.01; if (vis !== seen[n]) { seen[n] = vis; if (!vis) b.scrollTop = 0; } b.style.visibility = vis ? "visible" : "hidden"; b.style.opacity = v.toFixed(3); if (!reduced) { const dir = n === i ? -1 : 1; b.style.transform = `perspective(1100px) translate3d(0,0,${((1 - v) * dir * -220).toFixed(1)}px) rotateY(${((1 - v) * dir * (STOPS[n].side >= 0 ? 10 : -10)).toFixed(2)}deg)`; }
       });
       const hv = clamp(a / 0.6); h1.current!.style.visibility = hv < 1 ? "visible" : "hidden"; h1.current!.style.opacity = (1 - smooth(span(hv, 0.45, 1))).toFixed(3);
       if (!reduced) words.forEach((w, n) => { w.style.transform = `translate3d(${((n % 2 ? 1 : -1) * smooth(hv) * 26).toFixed(2)}vw,0,0)`; });
@@ -93,7 +103,7 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
       try { const made = mod.createScene({ canvas: canvas.current!, sans, mono, reduced, sound, regions: measure, goTo: jump, onEgg: () => setEgg(true), onSkill: setSay, onScrews: () => {}, callouts: poly.map((g, n) => ({ g, dot: dots[n], label: labs[n] })) }); await made.ready; if (dead) return made.dispose(); scene.current = made; setReady(true); } catch (e) { console.warn("Teardown: 3D view unavailable", e); setGl(false); }
     })();
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setEgg(false); }; addEventListener("keydown", esc);
-    return () => { dead = true; stop(); sl.removeEventListener("input", onSl); removeEventListener("resize", onRs); removeEventListener("keydown", esc); scene.current?.dispose(); scene.current = null; sound.dispose(); };
+    return () => { dead = true; stop(); page.style.backgroundColor = ""; sl.removeEventListener("input", onSl); removeEventListener("resize", onRs); removeEventListener("keydown", esc); scene.current?.dispose(); scene.current = null; sound.dispose(); };
   }, []);
 
   const toggle = () => { const v = !on; snd.current?.setOn(v); setOn(v); if (v) snd.current?.tone(660, { dur: 0.15, type: "triangle", delay: 0.05 }); };
@@ -112,15 +122,14 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
         <section data-stop="phone" className={`${s.panel} ${s.hero}`} aria-label="Introduction">
           <p className={s.headline}>{PERSON.headline}</p>
           <div>
-            <p className={s.summary}>{PERSON.summary}</p>
+            <Fold label="Read my summary" onFold={refit} peek><p className={s.summary}>{PERSON.summary}</p></Fold>
             <p className={s.cue}><span className={s.driver} aria-hidden="true" />Scroll to take it apart. Drag to turn it.</p>
           </div>
         </section>
 
         <section {...box("about")} aria-labelledby="v3-about">
           <h2 id="v3-about" className={s.h2}>I open things up to see how they work</h2>
-          <p className={s.body}>{ABOUT[0]}</p>
-          <Fold label="Read the rest" onFold={refit}>{ABOUT.slice(1).map((q) => <p key={q} className={s.body}>{q}</p>)}</Fold>
+          <Fold label="Read about me" onFold={refit} peek>{ABOUT.map((q) => <p key={q} className={s.body}>{q}</p>)}</Fold>
           <dl className={s.metrics}>{founding.map((m) => <div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl>
         </section>
 
@@ -133,20 +142,23 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
           <ul className={s.index}>{PROJECTS.map((p) => <li key={p.id}><button type="button" onClick={() => jump(`project-${p.id}`)}><b>{p.title}</b><span>{p.client}</span></button></li>)}</ul>
         </section>
         {PROJECTS.map((p) => (
-          <section key={p.id} data-stop={`project-${p.id}`} className={`${s.panel} ${s.left} ${s.card}`} aria-label={p.title}>
+          <section key={p.id} data-stop={`project-${p.id}`} className={`${box(`project-${p.id}`).className} ${s.card}`} aria-label={p.title}>
             <p className={s.when}>{p.client}{p.year ? `, ${p.year}` : ""}. <span>{p.role}</span></p>
             <h3 className={s.h3}>{p.title}</h3>
             <p className={s.lede}>{p.tagline}</p>
-            <p className={`${s.body} ${s.sum}`}>{p.summary}</p>
-            <ul className={s.points}>{p.points.map((q) => <li key={q}>{q}</li>)}</ul>
             <p className={s.one}><b>{p.metric.value}</b> {p.metric.label}</p>
-            <p className={s.stack}>{p.stack.join(", ")}</p>
+            <Fold label="Read what I built" onFold={refit}>
+              <p className={`${s.body} ${s.sum}`}>{p.summary}</p>
+              <ul className={s.points}>{p.points.map((q) => <li key={q}>{q}</li>)}</ul>
+              <p className={s.stack}>{p.stack.join(", ")}</p>
+            </Fold>
           </section>
         ))}
 
         <section data-stop="skills" className={`${s.panel} ${s.right} ${s.skills}`} aria-labelledby="v3-skills">
           <h2 id="v3-skills" className={s.h2}>Everything on the bench</h2>
-          {SKILLS.map((g) => <div key={g.id} className={s.group}><h3>{g.title}</h3><ul>{g.items.map((q) => <li key={q}><button type="button" onFocus={() => scene.current?.skillPop(q)} onPointerEnter={() => scene.current?.skillPop(q)} onClick={() => { scene.current?.skillPop(q); setSay(q); }}>{q}</button></li>)}</ul></div>)}
+          <p className={s.brief}>{SKILLS.map((g) => g.title).join(", ")}</p>
+          <Fold label="Read every skill" onFold={refit}>{SKILLS.map((g) => <div key={g.id} className={s.group}><h3>{g.title}</h3><ul>{g.items.map((q) => <li key={q}><button type="button" onFocus={() => scene.current?.skillPop(q)} onPointerEnter={() => scene.current?.skillPop(q)} onClick={() => { scene.current?.skillPop(q); setSay(q); }}>{q}</button></li>)}</ul></div>)}</Fold>
           <p className={s.edu}><b>{EDUCATION.degree}</b><br />{EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}</p>
         </section>
 
@@ -178,7 +190,7 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
           ))}
         </nav>
 
-        <div className={s.tool}>
+        <div className={s.tool} data-tool="">
           {gl && <label className={s.caliper}><span>Pull apart</span><input ref={slider} type="range" min={0} max={100} defaultValue={0} aria-label="Pull the layers apart" /><output ref={gap}>0.00 mm</output></label>}
           {!gl && <input ref={slider} type="range" hidden readOnly />}
           <button type="button" className={s.sound} aria-pressed={on} onClick={toggle}>{on ? "Sound on" : "Sound off"}</button>

@@ -6,7 +6,7 @@ export type Callout = { on: string; i?: number; p: [number, number, number]; t: 
 export const CALLOUTS: Record<string, Callout[]> = {
   phone: [
     { on: "screw", i: 1, p: [0, 0, 0.08], t: "Hold a screw to undo it", d: [120, -34], tm: "Hold a screw", m: [26, 46] },
-    { on: "frame", p: [1.62, 1.15, 0], t: "Press to sleep", d: [22, 214] },
+    { on: "frame", p: [1.62, 1.15, 0], t: "Press to sleep", d: [22, 214], tm: "Press", m: [24, 78] },
   ],
   about: [
     { on: "glass", p: [1.2, 2.3, 0.05], t: "Front glass", d: [60, -90] },

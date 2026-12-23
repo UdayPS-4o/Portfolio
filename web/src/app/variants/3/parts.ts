@@ -106,6 +106,8 @@ export function buildParts(sans: string, mono: string) {
     const ins = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 22), M.gold); ins.position.set(x, y, 0.115); frame.add(p, ins);
   });
   const sideB = pick(cap(new THREE.Mesh(new RoundedBoxGeometry(0.09, 0.78, 0.17, 4, 0.04), M.amber)), { kind: "button" }); sideB.position.set(W / 2 + 0.03, 1.15, 0);
+  // a thumb needs more than the button itself
+  const sideHit = pick(new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.5, 0.5).translate(0.42, 0, 0), hitMat), { kind: "button" }); sideB.add(sideHit);
   frame.add(sideB);
   for (const y of [1.5, 0.75]) { const v = cap(new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.56, 0.15, 4, 0.035), M.graphite)); v.position.set(-W / 2 - 0.025, y, 0); frame.add(v); }
 
