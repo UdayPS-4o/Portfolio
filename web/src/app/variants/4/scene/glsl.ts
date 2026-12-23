@@ -139,7 +139,7 @@ export const birdVert = (tw: number) => /* glsl */ `
 precision highp float; precision highp sampler2D;
 attribute float aWing; attribute float aId; attribute vec4 aSeed;
 uniform sampler2D uPos; uniform float uRows, uTime, uT, uBulge, uFA, uFB, uFO, uO, uBall, uSpin, uTilt, uSize, uMirror, uTv, uCalm, uSway;
-uniform vec3 uCA, uCB, uCO, uBallPos, uCam; uniform vec2 uRA, uRB, uRO; uniform vec2 uLoose; uniform float uScA, uScB;
+uniform vec3 uCA, uCB, uCO, uBallPos, uCam; uniform vec2 uRA, uRB, uRO; uniform vec2 uLoose; uniform float uScA, uScB, uTurnA, uTurnB;
 uniform vec3 uRayO, uRayD[3]; uniform float uFear[3];
 varying vec3 vN, vW; varying float vAcc, vSeed;
 vec4 cell(float form){ int id = int(aId); return texelFetch(uPos, ivec2(id % ${tw}, id / ${tw} + int(form * uRows + 0.5)), 0); }
@@ -148,10 +148,10 @@ vec3 flow(vec3 p, float t){
               sin(p.x * 0.16 - t * 0.7 + p.z * 0.11) + 0.6 * sin(p.x * 0.33 + t * 1.1),
               sin(p.x * 0.19 + t * 0.8) + sin(p.y * 0.23 - t * 0.5));
 }
-vec3 seat(vec3 q, vec3 c, vec2 r, float loose, float sc, float t){
+vec3 seat(vec3 q, vec3 c, vec2 r, float loose, float sc, float turn, float t){
   q *= sc; q += flow(q, t * 0.8) * loose * (0.7 + aSeed.x * 0.6);
   q += vec3(sin(t * 2.1 + aSeed.y * 40.0), cos(t * 1.7 + aSeed.z * 40.0), sin(t * 1.3 + aSeed.x * 40.0)) * 0.09 * uCalm;
-  float a = uSpin * (1.0 - min(loose, 1.0) * 0.5), cs = cos(a), sn = sin(a);
+  float a = uSpin * (1.0 - min(loose, 1.0) * 0.5) + turn, cs = cos(a), sn = sin(a);
   q.xz = vec2(cs * q.x + sn * q.z, -sn * q.x + cs * q.z);
   float ct = cos(uTilt), st = sin(uTilt); q.yz = vec2(ct * q.y - st * q.z, st * q.y + ct * q.z);
   q.xy += vec2(-sin(uSway) * q.y, sin(uSway) * q.x);
@@ -159,12 +159,12 @@ vec3 seat(vec3 q, vec3 c, vec2 r, float loose, float sc, float t){
 }
 vec3 where(float t, float tt, vec4 a, vec4 b, vec4 o){
   float dl = aSeed.x * 0.42; float e = smoothstep(dl, dl + 0.58, tt);
-  vec3 p = mix(seat(a.xyz, uCA, uRA, uLoose.x, uScA, t), seat(b.xyz, uCB, uRB, uLoose.y, uScB, t), e);
+  vec3 p = mix(seat(a.xyz, uCA, uRA, uLoose.x, uScA, uTurnA, t), seat(b.xyz, uCB, uRB, uLoose.y, uScB, uTurnB, t), e);
   float k = 4.0 * e * (1.0 - e);
   float an = aSeed.y * 6.283 + t * 0.35 + e * 2.4; float rad = (3.5 + aSeed.z * aSeed.z * 30.0) * uBulge;
   p += (vec3(uRA.x, 0.0, -uRA.y) * cos(an) * rad + vec3(0.0, sin(an) * rad * 0.62, 0.0)) * k;
   p += flow(p * 0.9, t * 1.5) * k * mix(0.9, 3.0, uBulge);
-  if (uO > 0.001) { float q = uBulge < 0.01 ? uO : smoothstep(aSeed.w * 0.35, aSeed.w * 0.35 + 0.65, uO); p = mix(p, seat(o.xyz, uCO, uRO, 0.02, uScB, t), q); p += flow(p, t * 2.0) * 1.6 * 4.0 * q * (1.0 - q) * uBulge; }
+  if (uO > 0.001) { float q = uBulge < 0.01 ? uO : smoothstep(aSeed.w * 0.35, aSeed.w * 0.35 + 0.65, uO); p = mix(p, seat(o.xyz, uCO, uRO, 0.02, uScB, 0.0, t), q); p += flow(p, t * 2.0) * 1.6 * 4.0 * q * (1.0 - q) * uBulge; }
   if (abs(uBall) > 0.002) {
     float a1 = aSeed.y * 6.283 + t * (1.2 + aSeed.x), z = aSeed.z * 2.0 - 1.0, s = sqrt(1.0 - z * z);
     vec3 bp = uBallPos + vec3(cos(a1) * s, z, sin(a1) * s) * (3.2 + 3.4 * pow(aSeed.w, 0.4));

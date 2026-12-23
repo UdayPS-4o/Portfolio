@@ -171,11 +171,9 @@ function sample(px: Uint8ClampedArray, n: number, out: Float32Array, off: number
 }
 
 function queueSlot(s: number): [number, number, number] {
-  // four switchback rows of eleven, one slot to climb each turn, then the gate
-  const row = Math.min(3, Math.floor(s / 12)), f = s - row * 12, L = row % 2 === 1;
-  const x = f <= 11 ? -20 + f * 3.45 : -20 + 11 * 3.45, up = f > 11 ? (f - 11) : 0;
-  const y = -11.4 + (row + up) * 5.7;
-  return [(L ? x : -20 + 11 * 3.45 - (x + 20)) - 1.2, y, (1.5 - row - up) * 3.2];
+  // fifty sessions, five switchback rows of ten; the last row ends at the gate
+  const row = Math.floor(s / 10), f = s - row * 10, x = -21.6 + f * 4.1;
+  return [row % 2 ? -21.6 + 9 * 4.1 - (x + 21.6) : x, -13 + row * 5.05, (2 - row) * 1.6];
 }
 
 export function buildForms(n: number, width: number, font: string): { data: Float32Array<ArrayBuffer>; rows: number } {
@@ -200,22 +198,22 @@ export function buildForms(n: number, width: number, font: string): { data: Floa
         const x = u * 33 + v * 4, tw = u * 2.6 + 0.5;
         data[o] = x; data[o + 1] = Math.sin(u * 3.1) * 7 + Math.cos(tw) * v * wide + w * 1.6;
         data[o + 2] = Math.sin(tw) * v * wide * 1.5 + Math.cos(u * 4) * 5 + w * 3; data[o + 3] = 0;
-        if (f === "roost") { data[o] *= 1.5; data[o + 1] = data[o + 1] * 0.7 + 30; data[o + 2] = data[o + 2] - 95; }
+        if (f === "roost") { data[o] *= 1.5; data[o + 1] *= 0.62; }
       } else if (f === "queue" || f === "queue2") {
         const gate = r() < 0.16;
         if (gate) {
           const a = r(); const leg = r();
-          const gx = 21.2, gy = 6.5;
-          if (leg < 0.5) { data[o] = gx + (r() < 0.5 ? -3 : 3) + (r() - 0.5) * 0.9; data[o + 1] = gy - 3.6 + a * 7.6; }
-          else { const an = a * Math.PI, rad = 3 + (r() - 0.5) * 0.9; data[o] = gx + Math.cos(an) * rad; data[o + 1] = gy + 4 + Math.sin(an) * rad; }
+          const gx = 21.6, gy = 8.4;
+          if (leg < 0.5) { data[o] = gx + (r() < 0.5 ? -3 : 3) + (r() - 0.5) * 0.9; data[o + 1] = gy - 3 + a * 6.2; }
+          else { const an = a * Math.PI, rad = 3 + (r() - 0.5) * 0.9; data[o] = gx + Math.cos(an) * rad; data[o + 1] = gy + 3.2 + Math.sin(an) * rad; }
           data[o + 2] = -5 + (r() - 0.5) * 1.6; data[o + 3] = 1;
         } else {
-          const who = (r() * 48) | 0, s = who + (f === "queue2" ? 1 : 0);
-          const [x, y, z] = s >= 48 ? [21.2, 3.4, -5] : queueSlot(s);
+          const who = (r() * 50) | 0, s = who + (f === "queue2" ? 1 : 0);
+          const [x, y, z] = s >= 50 ? [21.6, 7.2, -5] : queueSlot(s);
           let px: number, py: number;
           if (r() < 0.26) { const a = r() * 6.283, q = Math.sqrt(r()) * 0.62; px = Math.cos(a) * q; py = 1.75 + Math.sin(a) * q; }
           else { py = (r() - 0.5) * 2.6 - 0.55; const wd = 0.8 * Math.sqrt(Math.max(0.1, 1 - Math.pow(Math.max(0, py - 0.1) / 1.1, 2))); px = (r() - 0.5) * 2 * wd; }
-          data[o] = x + px; data[o + 1] = y + py; data[o + 2] = z + (r() - 0.5) * 0.8; data[o + 3] = 0;
+          data[o] = x + px * 0.8; data[o + 1] = y + py * 0.76; data[o + 2] = z + (r() - 0.5) * 0.8; data[o + 3] = 0;
         }
       }
     }

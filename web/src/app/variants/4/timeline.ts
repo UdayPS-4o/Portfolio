@@ -42,7 +42,7 @@ export function locate(p: number, cut = false): Place {
   }
   const [a, b] = holdOf(i);
   const h = t > 0 ? 1 : clamp((p - a) / (b - a));
-  const m = PAIRED[SCENE_IDS[i]] ? (cut ? (h > 0.5 ? 1 : 0) : smooth(span(h, 0.36, 0.58))) : 0;
+  const m = PAIRED[SCENE_IDS[i]] ? (cut ? (h > 0.5 ? 1 : 0) : smooth(span(h, 0.32, 0.74))) : 0;
   return { i, t, h, m };
 }
 
@@ -51,7 +51,7 @@ export function restOf(i: number): number {
   if (i <= 0) return 0;
   if (i >= LAST) return 1;
   const [a, b] = holdOf(i);
-  return a + (b - a) * (PAIRED[SCENE_IDS[i]] ? 0.24 : 0.45);
+  return a + (b - a) * (PAIRED[SCENE_IDS[i]] ? 0.24 : SCENE_IDS[i] === "skills" ? 0.3 : 0.45);
 }
 /** How present a scene's text is, 0..1, and which side of its hold we are on. */
 export function presence(p: number, i: number, cut = false): { v: number; dir: number } {
