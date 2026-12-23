@@ -22,7 +22,7 @@ type Cam = {
   px?: number;
 };
 const CAMS: Cam[] = [
-  { x: 14, y: 0, z: 1, az: -0.36, el: 0.52, w: 152, h: 78, pw: 158, ph: 84, pel: 0.86, px: 1 },
+  { x: 17, y: 0, z: 1, az: -0.36, el: 0.53, w: 155, h: 78, pw: 158, ph: 84, pel: 0.86, px: 1 },
   { x: -54, y: 1.8, z: 25, az: 0.4, el: 0.3, w: 14, h: 9 },
   { x: -38.5, y: 6, z: -15, az: 0.22, el: 0.3, w: 31, h: 20 },
   { x: -18.5, y: 4.1, z: 18, az: -0.2, el: 0.25, w: 18, h: 11.5 },
@@ -33,7 +33,7 @@ const CAMS: Cam[] = [
   { x: 54.4, y: 5.4, z: -29, az: 0.16, el: 0.17, w: 17, h: 12.4, pel: 0.34 },
   { x: 54, y: 5.6, z: 5, az: -0.5, el: 0.25, w: 25, h: 15 },
   { x: 32, y: 2.6, z: 31.5, az: 0.12, el: 0.62, w: 25, h: 17, pw: 24, ph: 17 },
-  { x: 62.6, y: 15.4, z: 30.4, az: 0.72, el: 0.25, w: 10, h: 7.6 },
+  { x: 62.6, y: 15.4, z: 30.4, az: 0.72, el: 0.29, w: 8.8, h: 6.8 },
 ];
 const wait = () => new Promise<void>((r) => setTimeout(r, 0));
 const FOV = 32;
@@ -157,7 +157,7 @@ export async function createEngine(
   });
   const serp = P.serpent();
   scene.add(serp.g);
-  serp.g.position.set(-62, -9, -37);
+  serp.g.position.set(-63, -9, -43.5);
   serp.g.rotation.y = 0.35;
   const balloon = P.balloon();
   scene.add(balloon);
@@ -220,8 +220,8 @@ export async function createEngine(
       ["Skills", 32, 43.6, 3, "#3c5c31", 1.6, true],
       ["About", -54, 31, 1.8, brown, 0.2, true],
       ["Contact", 62, 43.6, 2.4, brown, 0.2, true],
-      ["here be undocumented", -57.5, -41.5, 2.3, "#1f5a78", 0.12, true, -0.06],
-      ["endpoints", -57.5, -38.4, 2.3, "#1f5a78", 0.12, true, -0.06],
+      ["here be undocumented", -57.5, -39.2, 2.3, "#1f5a78", 0.12, true, -0.06],
+      ["endpoints", -57.5, -36.1, 2.3, "#1f5a78", 0.12, true, -0.06],
     ];
   const onWord = (x: number, z: number) =>
     WORDS.some(
@@ -459,7 +459,7 @@ export async function createEngine(
       uFar: { value: 200 },
       uBrush: { value: new THREE.Vector4(0, 0, 3.4, 0) },
     };
-  const geo = new THREE.PlaneGeometry(HX * 2, HZ * 2, small ? 300 : 400, small ? 200 : 264);
+  const geo = new THREE.PlaneGeometry(HX * 2, HZ * 2, small ? 280 : 350, small ? 186 : 232);
   geo.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(
     geo,
@@ -818,8 +818,11 @@ export async function createEngine(
       (phone && c.pw ? c.pw : c.w) / (T * camera.aspect * fw),
     );
   };
+  /** A phone held sideways has its card at the side, like a desktop. */
+  const low = () => h < 500 && w > h,
+    upright = () => w / h < 1 || (w < 820 && !low());
   const setCam = (st: number) => {
-    const phone = w / h < 1 || w < 820,
+    const phone = upright(),
       i = Math.min(10, Math.floor(st)),
       f = smooth(span(st - i, 0.17, 0.83)),
       a = CAMS[i],
@@ -827,8 +830,9 @@ export async function createEngine(
       mid = Math.sin(Math.PI * f),
       local = st - Math.round(st);
     const fw = phone ? 0.94 : 1 - clamp((Math.min(416, w * 0.36) + Math.min(72, w * 0.04) + 24) / w, 0, 0.5),
-      fh = phone ? 0.36 : 0.74;
-    const eg = o.reduced ? (eggT < 6 ? 1 : 0) : smooth(span(eggT, 0, 1.4)) * (1 - smooth(span(eggT, 5.6, 7)));
+      tablet = phone && w >= 600 && h >= 860,
+      fh = phone ? (tablet ? 0.4 : 0.36) : 0.74;
+    const eg = o.reduced ? (eggT < 5.6 ? 1 : 0) : smooth(span(eggT, 0, 1.4)) * (1 - smooth(span(eggT, 5.6, 7)));
     track.getPoint((i + f) / 11, at);
     if (phone) at.x += ((a.px ?? a.x) - a.x) * (1 - f) + ((b.px ?? b.x) - b.x) * f;
     at.lerp(V.set(EGG.x, EGG.y, EGG.z), eg);
@@ -851,7 +855,7 @@ export async function createEngine(
     camera.updateMatrixWorld();
     const side = (k: number) => (k % 2 ? 1 : -1),
       sx = phone ? 0 : (lerp(side(i), side(i + 1), f) * (1 - fw) * w) / 2,
-      sy = phone ? h * 0.5 - innerHeight * 0.265 : -h * 0.005; // where the subject sits beside its card
+      sy = phone ? h * 0.5 - innerHeight * (tablet ? 0.3 : 0.265) : -h * 0.005; // where the subject sits beside its card
     camera.setViewOffset(w, h, sx, sy, w, h);
     U.uFar.value = Math.max(38, d);
     return d;
@@ -880,7 +884,18 @@ export async function createEngine(
         x = clamp(px, hw, w - hw);
       let y = Math.max(
         py - 14,
-        hh + (x + hw > w - (w < 820 ? 102 : 160) ? 100 : w < 820 ? 62 : x - hw < 312 ? 74 : 0),
+        hh +
+          (low()
+            ? Math.abs(x - w / 2) < hw + 40
+              ? 74
+              : 0
+            : x + hw > w - (w < 820 ? 102 : 160)
+              ? 100
+              : w < 820
+                ? 62
+                : x - hw < 312
+                  ? 74
+                  : 0),
       ); // clear of the compass and the tools
       for (let n = 0; n < 8; n++) {
         let hit = false;
@@ -1095,12 +1110,12 @@ export async function createEngine(
     serp.jaw.rotation.z = 0.18 + Math.max(0, Math.sin(t * 5)) * 0.35;
     const d = setCam(st);
     // the balloon keeps to a corner of the view, on a soft spring, so a flick sends it off and it drifts home
-    const ph = w < 820 || w / h < 1,
+    const ph = upright(),
       stop = Math.round(st),
       bd = d * 0.72;
     // a free corner of the screen, away from the card, the compass and the peak labels
     const bx = ph ? (stop > 1 && stop < 5 ? 0.09 : 0.9) : stop % 2 ? 0.07 : stop ? 0.93 : 0.9,
-      by = ph ? (stop > 1 && stop < 5 ? 0.29 : 0.24) * (innerHeight / h) : stop ? 0.42 : 0.3;
+      by = ph ? (stop > 1 && stop < 5 ? 0.29 : 0.24) * (innerHeight / h) : stop % 2 ? 0.42 : 0.29;
     W.set(bx * 2 - 1, 1 - by * 2, 0.5)
       .unproject(camera)
       .sub(camera.position);
@@ -1108,7 +1123,7 @@ export async function createEngine(
     bal.home.copy(W.add(camera.position));
     bal.home.y += Math.sin(t * 0.8) * 0.25;
     const bs = (bd / 62) * (ph ? 0.62 : 1);
-    if (!balloon.userData.on || o.reduced) {
+    if (!balloon.userData.on || (o.reduced && !bal.held)) {
       balloon.userData.on = true;
       bal.p.copy(bal.home);
     }

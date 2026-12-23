@@ -36,7 +36,7 @@ const SHOTS = [
   [0, 0.7, 0, -0.075, 0, -0.03],
   [0, -0.95, 0.2, 0.075, 0, 0.045],
   [0, 0.1, 0, -0.01, 0, -0.05],
-  [0, -0.9, 0.3, 0.11, 0, 0.045],
+  [0, -0.6, 0.05, 0.045, 0, 0.045],
   [0, 1, 0.2, -0.1, 0, -0.045],
   [0, -0.8, 0.2, 0.06, 0, 0.05],
   [0, 0.7, 0, -0.07, 0, 0],
@@ -217,7 +217,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   // size
   let W = 1,
     H = 1,
-    tall = false;
+    tall = false,
+    coverDrop = 0,
+    lift = 1,
+    slim = 1;
   const gov = createDprGovernor(
     (d) => {
       renderer.setPixelRatio(d);
@@ -238,8 +241,15 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     camera.aspect = W / H;
     camera.fov = tall ? 52 : 36;
     k.shared.uAspect.value = W / H;
-    // on the phone cover the hero fills the gap between the title and the text, so he grows with the screen
-    FIT[0].phone[2] = clamp(0.6 + (H / W - 1.7) * 0.43, 0.5, 0.86);
+    // On an upright cover the hero fills the gap between the title and the text: on a taller screen he stands lower
+    // and grows. The numbers are the heights of the title and the text blocks in comic.module.css.
+    const title = 74 + 1.6 * Math.min(0.184 * W, 0.135 * H);
+    coverDrop = Math.max(0, H - 310 - 0.565 * H);
+    FIT[0].phone[2] = clamp((0.565 * H + coverDrop - title) / (0.472 * H), 0.5, 0.8 + Math.max(0, W / H - 0.46));
+    // short screens lift the belt and the mailbox above the card
+    lift = clamp((900 - H) / 236);
+    // a squarish window (a tablet on its side) leaves less room next to the card
+    slim = clamp(W / H / 1.6, 0.8, 1);
   };
 
   // state per room
@@ -361,7 +371,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     t: number;
   } | null = null;
   const down = (e: PointerEvent) => {
-    if (!e.isPrimary || e.button !== 0 || grab || busy) return;
+    // Control and click on a Mac opens the menu, and the release then never arrives
+    if (!e.isPrimary || e.button !== 0 || e.ctrlKey || grab || busy) return;
     const p = cast(e.clientX, e.clientY);
     if (!p) return;
     grab = {
@@ -423,7 +434,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     grab = null;
     fly[g.room].held = false;
     o.onCursor("");
-    if (e.type === "pointercancel") return;
+    if (e.type !== "pointerup") return; // the browser took the pointer away: let go, do nothing
     if (g.p.kind === "throw") {
       if (!g.moved) fly[g.room].v.set(5, 7, 0);
       o.sound.noise({ dur: 0.25, freq: 500, to: 2400, gain: 0.18 });
@@ -438,6 +449,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("lostpointercapture", up);
 
   let lastStep = 0,
     whoosh = -1,
@@ -482,7 +494,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     );
     const sgn = (n: number) => (n % 2 ? -1 : 1),
       sx = lerp(sgn(i), sgn(i + 1), side) * (1 - out);
-    if (tall) camera.setViewOffset(W, H, 0, H * 0.245 * (1 - out), W, H);
+    if (tall)
+      camera.setViewOffset(W, H, 0, (H * 0.245 - (i ? 0 : coverDrop * (1 - side))) * (1 - out), W, H);
     else camera.setViewOffset(W, H, -W * 0.215 * sx, 0, W, H);
     (speed.material as THREE.ShaderMaterial).uniforms.uP.value = o.reduced
       ? 0
@@ -514,11 +527,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
       s.koT -= dt;
       const d = Math.abs(step - n),
         fit = tall ? FIT[n].phone : FIT[n].wide,
-        full = fit[2],
+        full = fit[2] * (tall || !n ? 1 : slim),
         pop = o.reduced ? full : full * (0.72 + 0.28 * smooth(1 - span(d, 0.1, 0.42))),
         idle = o.reduced ? 0 : Math.sin(t * 2.4 + n) * 0.012;
       r.main.rotation.y = s.ry + (o.reduced ? 0 : Math.sin(t * 0.6 + n) * 0.1) + px * 0.12;
-      r.main.position.set(fit[0], FLOOR + fit[1], -7 - s.x);
+      r.main.position.set(fit[0], FLOOR + fit[1] * (tall ? lift : 1), -7 - s.x);
       const sy = pop * (1 + clamp(s.sq, -0.45, 0.45) + idle);
       r.main.scale.set(pop * (1 - clamp(s.sq, -0.45, 0.45) * 0.6 - idle), sy, pop);
       if (r.ko && r.eyes) {
@@ -553,7 +566,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
             home = homes[n][j++];
           if (!fl.held) {
             const ob = p.obj.position;
-            fl.v.x += (home.x + (tall && n === 1 ? 1.7 : 0) - ob.x) * 9 * h;
+            fl.v.x += (home.x + (tall ? (n === 1 ? 1.7 : 0.25) : 0) - ob.x) * 9 * h;
             fl.v.y += (home.y * (tall ? (n === 1 ? 0.78 : 0.68) : 1) - ob.y) * 9 * h;
             fl.v.multiplyScalar(1 - 1.5 * h);
             ob.addScaledVector(fl.v, h);
@@ -682,6 +695,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", up);
+      canvas.removeEventListener("lostpointercapture", up);
       k.dispose();
       renderer.dispose();
     },

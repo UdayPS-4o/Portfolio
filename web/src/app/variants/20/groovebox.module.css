@@ -36,6 +36,9 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
+  touch-action: manipulation; /* fast taps on the pads must not zoom the page */
+  -webkit-user-select: none;
+  user-select: none;
 }
 .root button:disabled {
   cursor: default;
@@ -70,6 +73,8 @@
   height: 100%;
   pointer-events: auto;
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
   opacity: 0;
   transition: opacity 0.7s;
 }
@@ -591,7 +596,7 @@
     filter: brightness(1.08);
   }
 }
-@media (max-height: 820px) and (min-width: 700px) {
+@media (max-height: 820px) and (min-width: 700px), (max-height: 500px) and (min-aspect-ratio: 5/4) {
   .nums li {
     display: flex;
     align-items: center;
@@ -602,7 +607,7 @@
     font-size: 26px;
   }
 }
-@media (max-height: 760px) and (min-width: 700px) {
+@media (max-height: 760px) and (min-width: 700px), (max-height: 500px) and (min-aspect-ratio: 5/4) {
   .card .body h2 {
     font-size: 60px;
   }
@@ -650,7 +655,7 @@
 }
 
 /* Where the whole text does not fit, the card keeps the essentials and "Read more" folds it out to two columns. */
-@media (max-height: 1000px) and (min-width: 700px) and (min-aspect-ratio: 85/100) {
+@media (max-height: 1000px) and (min-width: 700px) and (min-aspect-ratio: 85/100), (max-height: 500px) and (min-aspect-ratio: 5/4) {
   .card[data-full] .more {
     display: inline-block;
   }
@@ -675,7 +680,37 @@
   }
 }
 
-@media (max-width: 699px), (max-aspect-ratio: 85/100) {
+/* very low windows: the pads share a row with "Read more", and where a third point would be cut it waits behind it */
+@media (max-height: 700px) and (min-width: 700px), (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .card[data-full]:not([data-sheet]):has(.strip, .pads) .pts li:nth-child(n + 3) {
+    display: none;
+  }
+  .pads {
+    width: auto;
+    flex: 1;
+    gap: 6px;
+  }
+  .pads button {
+    min-height: 46px;
+    font-size: 16px;
+    padding: 2px 0 5px;
+  }
+  .pads b {
+    font-size: 16px;
+  }
+  .skills {
+    gap: 7px;
+  }
+  .skills li {
+    line-height: 1.05;
+  }
+  .card .body h2 {
+    font-size: 50px;
+    margin-bottom: 9px;
+  }
+}
+
+@media (max-width: 699px) and (min-height: 501px), (max-width: 699px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 85/100) {
   .root {
     font-size: 19px;
   }
@@ -781,6 +816,7 @@
   .hero h1 {
     font-size: min(17.2vw, 11svh);
     line-height: 0.76;
+    padding-bottom: 0.2em; /* room for the tails of g and p */
   }
   .hero .play {
     margin: 14px 0 42px;
@@ -809,8 +845,8 @@
     margin-bottom: 7px;
   }
   .sub {
-    font-size: 18px;
-    letter-spacing: -0.012em;
+    font-size: 17px;
+    letter-spacing: -0.022em;
   }
   .nums {
     margin-top: 9px !important;
@@ -870,6 +906,131 @@
   }
   .toast {
     top: 62px;
+  }
+}
+/* the smallest phones: all number tiles of a card stay in view */
+@media (max-width: 380px) and (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .card:not([data-sheet]) {
+    max-height: 56vh;
+    max-height: 56svh;
+  }
+  .card .body {
+    padding-top: 13px;
+  }
+  .card .body h2 {
+    font-size: 46px;
+    margin-bottom: 8px;
+  }
+  .nums {
+    gap: 5px;
+  }
+  .nums li {
+    padding: 2px 10px 3px;
+  }
+  .card .play {
+    padding: 6px 18px 13px;
+  }
+}
+/* a phone on its side: the stop bar becomes the same fold-out list as on an upright phone */
+@media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+  .root {
+    font-size: 16px;
+  }
+  .nav {
+    left: 40px;
+    right: auto;
+    top: 10px;
+    padding: 0;
+    height: auto;
+    background: none;
+    box-shadow: none;
+    z-index: 4;
+  }
+  .bar {
+    top: 10px;
+  }
+  .menu {
+    display: inline-flex;
+  }
+  .nav ol {
+    display: none;
+  }
+  .nav[data-open] ol {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px 10px;
+    width: calc(100vw - 80px);
+    margin-top: 8px !important;
+    padding: 14px !important;
+    background: var(--cream);
+    border-radius: 16px;
+    box-shadow: 0 6px 0 #e4bfa2;
+  }
+  .hero {
+    top: 66px;
+  }
+  .hero h1 {
+    font-size: 44px;
+  }
+  .hero .head {
+    gap: 20px;
+  }
+  .hero .head > div {
+    width: min(390px, 51vw);
+  }
+  .btn {
+    min-height: 44px;
+    padding: 0 15px 4px;
+    font-size: 18px !important;
+  }
+  .mail {
+    font-size: 28px;
+  }
+  .links {
+    gap: 0 12px;
+    margin-top: 4px !important;
+  }
+  .hero .play {
+    margin-top: 12px;
+  }
+  .lead {
+    font-size: 18px;
+  }
+  .card {
+    top: 64px;
+    translate: none;
+    width: min(400px, 53vw);
+    max-height: calc(100vh - 122px);
+    max-height: calc(100svh - 122px);
+  }
+  .card .body {
+    padding: 14px 20px 0;
+  }
+  .card .body h2,
+  .card .body h2.long {
+    font-size: 34px;
+    margin-bottom: 8px;
+  }
+  .card .play {
+    padding: 6px 20px 14px;
+  }
+  .card .more {
+    display: inline-block;
+  }
+  /* the card holds the headline facts, everything else is one tap away */
+  .card:not([data-sheet]) :is(.strip, .full, .caps p, .skills p) {
+    display: none;
+  }
+  .card:not([data-sheet]) .skills,
+  .card:not([data-sheet]) .caps {
+    gap: 5px;
+  }
+  .card[data-sheet]:not([data-full]) .body {
+    display: block;
+  }
+  .card[data-sheet] :is(.caps, .skills) {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 24px;
   }
 }
 .root[data-flat] .track {

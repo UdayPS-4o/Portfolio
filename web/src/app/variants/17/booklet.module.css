@@ -8,6 +8,8 @@
   --yel: #ffcf00;
   --blu: #0b5fb0;
   --grn: #2a9d4a;
+  min-height: 100vh;
+  background: #cfe3ee;
   color: var(--ink);
   font-family: var(--lex), sans-serif;
   font-size: 16px;
@@ -53,7 +55,7 @@
   width: 100%;
   height: 100vh;
   height: 100lvh;
-  overflow: hidden;
+  overflow: clip; /* not hidden: after a press on the scene, Chrome would send Page Down to this box */
   background: #cfe3ee;
 }
 .canvas {
@@ -62,6 +64,10 @@
   width: 100%;
   height: 100%;
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: grab;
   opacity: 0;
   transition: opacity 0.4s;
@@ -543,7 +549,9 @@
   font-size: 21px;
   font-weight: 700;
   color: var(--blu);
-  padding: 6px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .links {
   display: flex;
@@ -731,6 +739,8 @@
 .toast {
   position: absolute;
   left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
   bottom: 72px;
   transform: translate(-50%, 16px);
   padding: 10px 16px;
@@ -813,6 +823,47 @@
     margin-right: 10px;
   }
 }
+@media (max-width: 1150px) and (min-aspect-ratio: 95/100) {
+  .card {
+    width: 43vw;
+  }
+  .groups {
+    gap: 7px;
+  }
+  .groups button {
+    padding: 0 6px;
+  }
+}
+@media (max-height: 690px) and (min-height: 521px) and (min-aspect-ratio: 95/100) {
+  .card {
+    width: min(580px, 42vw);
+    max-height: calc(100% - 136px);
+    padding: 12px 20px 15px;
+  }
+  .card h2 {
+    font-size: 27px;
+  }
+  .num {
+    font-size: 42px;
+  }
+  .full,
+  .scroll {
+    gap: 6px;
+  }
+  .points {
+    gap: 3px;
+  }
+  .parts {
+    padding: 2px 12px !important;
+  }
+  .groups {
+    gap: 7px;
+  }
+  .groups button {
+    min-height: 27px;
+    padding: 0 7px;
+  }
+}
 @media (max-aspect-ratio: 95/100) {
   .logo i {
     display: none;
@@ -821,7 +872,8 @@
     gap: 6px;
   }
   .scroll .row button {
-    padding: 0 8px;
+    padding: 0 5px;
+    letter-spacing: -0.015em;
   }
   .head {
     padding: 7px 10px;
@@ -927,6 +979,7 @@
     padding: 0 11px;
   }
   .card[data-i="11"],
+  .card[data-i="12"],
   .card[data-i="0"]:not([data-open]) {
     max-height: calc(65% - 54px);
   }
@@ -957,7 +1010,8 @@
     line-height: 1.4;
   }
   .links {
-    gap: 0 11px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
   .card .small {
     line-height: 1.3;
@@ -985,8 +1039,22 @@
   }
 }
 @media (max-width: 379px) {
-  .top > span:last-child:not(:only-child) {
+  .top[aria-expanded] > span {
     display: none;
+  }
+  .mail a {
+    font-size: 17px;
+  }
+  .card .mail {
+    gap: 6px 10px;
+  }
+  .card[data-i="11"] {
+    max-height: calc(67% - 54px);
+  }
+  .row button,
+  .mail button {
+    padding: 0 7px;
+    letter-spacing: -0.015em;
   }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 95/100) {
@@ -1009,7 +1077,7 @@
     left: 16px;
     top: auto;
     bottom: 12px;
-    width: 44vw;
+    width: max(44vw, 330px);
     max-height: calc(100% - 72px);
     padding: 14px 16px;
     transform: translateX(calc(var(--k, 0) * (-100% - 40px))) rotate(calc(var(--t, 0) * -6deg));
@@ -1024,7 +1092,41 @@
   }
   .card h1,
   .card h2 {
-    font-size: 25px;
+    font-size: 23px;
+  }
+  .card p {
+    font-size: 15px;
+  }
+  .card .lede {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .card .cue {
+    padding: 3px 9px;
+  }
+  .scroll {
+    gap: 5px;
+  }
+  .shapes button {
+    width: 44px;
+    height: 44px;
+  }
+  .swatches {
+    padding: 4px;
+  }
+  .scroll .row {
+    gap: 6px;
+  }
+  .row button,
+  .mail button {
+    padding: 0 6px;
+    letter-spacing: -0.015em;
+  }
+  .card .mail {
+    gap: 4px 10px;
+  }
+  .mail a {
+    font-size: 17px;
   }
   .num {
     font-size: 36px;
@@ -1034,7 +1136,12 @@
 .root[data-flat] .rail,
 .root[data-flat] .next,
 .root[data-flat] .bays,
-.root[data-flat] .play {
+.root[data-flat] .play,
+.root[data-flat] [data-3d],
+.root[data-flat] .top[aria-pressed],
+.root[data-flat] .row > .ghost:disabled,
+.root[data-flat] .card[data-i="11"],
+.root[data-flat] .menu li:nth-child(12) {
   display: none;
 }
 .root[data-flat] .over {
@@ -1047,6 +1154,8 @@
   inset: auto;
   opacity: 1 !important;
   visibility: visible !important;
+  pointer-events: auto !important;
+  scroll-margin-top: 20px;
   width: min(680px, 92vw);
   max-height: none;
   margin: 90px auto 30px;

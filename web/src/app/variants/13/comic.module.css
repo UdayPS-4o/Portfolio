@@ -110,6 +110,8 @@
 /* without 3D the cards are the comic: centred, and no buttons that need the scene */
 .root[data-flat] .play .hit,
 .root[data-flat] .secret,
+.root[data-flat] .tools,
+.root[data-flat] .sub:has(+ .tabs),
 .root[data-flat] .tabs {
   display: none;
 }
@@ -396,6 +398,7 @@
   max-width: 480px;
   font-weight: 700;
   font-size: 18px;
+  text-wrap: balance;
   box-shadow: 6px 6px 0 var(--ink);
 }
 .price {
@@ -440,7 +443,8 @@
   font-size: 18px;
   min-height: 2.8em;
 }
-.all {
+.root .all {
+  margin-top: 10px;
   font-size: 16px;
 }
 .all div {
@@ -775,7 +779,7 @@
     color: #b3006a;
   }
 }
-@media (max-height: 760px) and (min-aspect-ratio: 86/100) {
+@media (max-height: 840px) and (min-aspect-ratio: 86/100) {
   .root {
     font-size: 15.5px;
     line-height: 1.3;
@@ -833,7 +837,7 @@
     font-size: 35px;
   }
   .logo {
-    font-size: min(8vw, 100px);
+    font-size: min(8.8vw, 16vh);
   }
   .blurb {
     font-size: 16px;
@@ -860,16 +864,35 @@
     clip-path: inset(50%);
   }
 }
-@media (max-height: 760px) and (min-width: 1000px) {
+@media (min-width: 1000px) and (min-height: 561px) {
   .card[data-wide] {
-    width: min(53vw, 760px);
+    width: min(53vw, 820px);
     max-height: calc(100% - 140px);
   }
+}
+@media (max-height: 840px) and (min-width: 1000px) {
   .card[data-wide] .powers {
     gap: 6px 20px;
   }
   .card[data-wide] .more > p + p {
     margin-top: 5px;
+  }
+}
+/* low and narrow windows (a small laptop, a tablet on its side): the cards grow to keep all of their text in view */
+@media (max-width: 1180px) and (min-height: 561px) and (min-aspect-ratio: 86/100) {
+  .card:not(.cover, [data-wide]) {
+    width: 50vw;
+    max-height: calc(100% - 140px);
+  }
+}
+@media (max-height: 700px) and (min-height: 561px) and (min-width: 1000px) {
+  .card:not(.cover, [data-wide]) {
+    max-height: calc(100% - 145px);
+  }
+  .card[data-wide] {
+    top: calc(50% + 28px);
+    width: min(57vw, 820px);
+    max-height: calc(100% - 112px);
   }
 }
 
@@ -1062,6 +1085,67 @@
   }
 }
 
+/* an upright tablet has room for the whole text, no sheet needed */
+@media (max-aspect-ratio: 86/100) and (min-height: 1000px) and (min-width: 600px) {
+  .root {
+    font-size: 17px;
+  }
+  .card:not([data-wide]) .more {
+    display: block;
+  }
+  .card:not([data-open]) .scroll > div.lead {
+    display: block;
+  }
+  .card:not([data-open]) .numbers li:nth-child(n + 3) {
+    display: flex;
+  }
+  .card:not([data-wide]) .read,
+  .card:has(.all) .found {
+    display: none;
+  }
+  .powers {
+    grid-template-columns: 1fr 1fr;
+  }
+  .blurb {
+    max-width: 560px;
+    font-size: 17px;
+  }
+}
+/* the origin story there: the text in view, the four capabilities behind the button */
+@media (max-aspect-ratio: 86/100) and (min-height: 1000px) and (min-width: 600px) {
+  .card[data-wide] .more {
+    display: block;
+  }
+  .card[data-wide]:not([data-open]) .powers {
+    display: none;
+  }
+}
+
+/* the narrowest phones: the two play buttons share a row, so every contact link and the open pouch fit */
+@media (max-aspect-ratio: 86/100) and (max-width: 379px) {
+  .play {
+    flex-wrap: nowrap;
+  }
+  .hit,
+  .next,
+  .read {
+    font-size: 16px !important;
+    padding: 4px 9px 3px;
+    white-space: nowrap;
+  }
+  .card:has(.tabs) {
+    max-height: calc(55% - 50px);
+  }
+}
+
+@media (min-aspect-ratio: 86/100) and (min-height: 561px) {
+  .root[data-flat] .card {
+    left: 50%;
+    right: auto;
+    translate: -50% -50%;
+  }
+}
+
 /* phones, upright or sideways: one button opens the list of panels */
 @media (max-aspect-ratio: 86/100), (max-height: 560px) {
   .nav {
@@ -1207,6 +1291,27 @@
     border-width: 3px;
     box-shadow: 3px 3px 0 var(--ink);
     white-space: nowrap;
+  }
+  /* the belt has room for one pouch at a time, and its buttons show the others */
+  .all,
+  .sub:has(+ .tabs) {
+    display: none;
+  }
+  .found {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin-top: 8px !important;
+    font-size: 16px;
+  }
+  .tabs {
+    margin-top: 6px;
+  }
+  .tabs button {
+    min-height: 44px;
+    border-width: 3px;
   }
   .links a {
     font-size: 18px;

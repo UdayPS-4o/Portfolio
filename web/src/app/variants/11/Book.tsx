@@ -16,6 +16,7 @@ import {
   createScrollTimeline,
   createSound,
   hasWebGL,
+  isTouch,
   prefersReducedMotion,
   smooth,
   span,
@@ -91,7 +92,8 @@ export default function Book({ fonts }: { fonts: string }) {
     menuRef = useRef(false),
     openAt = useRef(0),
     nowRef = useRef(0),
-    copyTimer = useRef(0);
+    copyTimer = useRef(0),
+    goal = useRef({ page: 0, at: -1e4 });
   const refocus = (i: number) =>
     cards.current[i]?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
   const showSheet = useCallback((i: number) => {
@@ -111,8 +113,18 @@ export default function Book({ fonts }: { fonts: string }) {
     setMenu(v);
   }, []);
   const go = useCallback((i: number) => {
-    tl.current?.goTo(clamp(i, 0, LAST) / LAST);
+    const page = clamp(i, 0, LAST);
+    goal.current = { page, at: performance.now() };
+    tl.current?.goTo(page / LAST);
   }, []);
+  /** One page on or back. While a turn is still running it counts from where that turn ends, so quick presses add up. */
+  const turn = useCallback(
+    (by: number) => {
+      const running = performance.now() - goal.current.at < 900;
+      go((running ? goal.current.page : Math.round((tl.current?.target ?? 0) * LAST)) + by);
+    },
+    [go],
+  );
 
   useEffect(() => {
     if (!hasWebGL()) {
@@ -169,6 +181,11 @@ export default function Book({ fonts }: { fonts: string }) {
           onRibbon: () => {
             showMenu(!menuRef.current);
           },
+          closeMenu: () => {
+            const was = menuRef.current;
+            if (was) showMenu(false);
+            return was;
+          },
           onPulled: (i, v) =>
             setPulled((p) => {
               const q = [...p];
@@ -189,15 +206,19 @@ export default function Book({ fonts }: { fonts: string }) {
         setReady(true);
       } catch (e) {
         console.warn("The 3D book could not open", e);
-        if (!dead) setFlat(true);
+        if (!dead) {
+          release();
+          setFlat(true);
+        }
       }
     })();
     /* A new window size changes the length of the page: stay on the same spread. A folding phone toolbar only
        changes the height a little and is left alone. */
+    const slack = isTouch() ? 120 : 1;
     let w = innerWidth,
       h = innerHeight;
     const resize = () => {
-      if (innerWidth === w && Math.abs(innerHeight - h) < 120) return;
+      if (innerWidth === w && Math.abs(innerHeight - h) < slack) return;
       w = innerWidth;
       h = innerHeight;
       const max = document.documentElement.scrollHeight - h;
@@ -217,24 +238,27 @@ export default function Book({ fonts }: { fonts: string }) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        go(Math.round(line.target * LAST) + (e.key === "ArrowRight" ? 1 : -1));
+        if (!e.repeat) turn(e.key === "ArrowRight" ? 1 : -1);
       }
     };
     addEventListener("keydown", key);
     addEventListener("resize", resize);
     addEventListener("pointerdown", outside);
-    return () => {
-      dead = true;
+    function release() {
       stop();
       removeEventListener("keydown", key);
       removeEventListener("resize", resize);
       removeEventListener("pointerdown", outside);
+    }
+    return () => {
+      dead = true;
+      release();
       clearTimeout(copyTimer.current);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
     };
-  }, [go, showMenu, showSheet]);
+  }, [go, turn, showMenu, showSheet]);
 
   const more = (x: ReactNode) => <div className={s.more}>{x}</div>;
   const bodies: ReactNode[] = [
@@ -492,11 +516,11 @@ export default function Book({ fonts }: { fonts: string }) {
           </ol>
         </nav>
         <div className={s.turn}>
-          <button type="button" aria-label="Previous page" disabled={now === 0} onClick={() => go(now - 1)}>
+          <button type="button" aria-label="Previous page" disabled={now === 0} onClick={() => turn(-1)}>
             ←
           </button>
           <span aria-live="polite">{NAMES[now]}</span>
-          <button type="button" aria-label="Next page" disabled={now === LAST} onClick={() => go(now + 1)}>
+          <button type="button" aria-label="Next page" disabled={now === LAST} onClick={() => turn(1)}>
             →
           </button>
         </div>

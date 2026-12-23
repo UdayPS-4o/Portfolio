@@ -57,6 +57,8 @@
   width: 100%;
   height: 100%;
   touch-action: pan-y;
+  user-select: none; /* a drag that starts here must not mark the text on the cards */
+  -webkit-user-select: none;
   opacity: 0;
   transition: opacity 0.5s;
 }
@@ -354,7 +356,7 @@
 .trick:disabled {
   opacity: 0.55;
 }
-@media (min-width: 861px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 861px) and (min-aspect-ratio: 1/1) and (min-height: 621px) {
   /* everything about the skills already stands on the card */
   .card[data-stop="Skills"] .foot {
     display: none;
@@ -520,7 +522,7 @@
     transform: translateY(-3px) scale(1.04);
   }
 }
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+@media (max-width: 860px), (max-aspect-ratio: 1/1), (max-height: 520px) {
   .card,
   .card[data-side="right"],
   .card[data-side="low"] {
@@ -686,14 +688,42 @@
     transform: translate(-50%, -150px);
   }
 }
-@media (max-width: 860px) and (max-height: 600px) {
+@media (max-width: 380px) {
+  .foot {
+    gap: 8px;
+    padding: 2px 13px 14px;
+  }
+  .foot button {
+    padding: 0 5px;
+  }
+}
+/* a phone on its side: card on the left, toy and buttons on the right */
+@media (max-height: 520px) and (min-aspect-ratio: 13/10) {
+  .card,
+  .card[data-side="right"],
+  .card[data-side="low"],
+  .card[data-open] {
+    left: 14px;
+    right: auto;
+    width: 46vw;
+    margin: 0;
+    top: 66px;
+    bottom: auto;
+    max-height: calc(100svh - 78px);
+  }
+  .tools {
+    left: calc(46vw + 28px);
+    right: 14px;
+  }
+}
+@media (max-height: 600px) {
   .nav[data-open] ol {
     max-height: calc(100svh - 80px);
     overflow-y: auto;
   }
 }
 /* low windows: the points move behind the button again */
-@media (min-width: 861px) and (max-height: 700px) {
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 700px) {
   .full {
     display: none;
   }
@@ -705,6 +735,28 @@
   }
   .card[data-side="low"] .body {
     gap: 6px;
+  }
+  .card[data-stop="Skills"] {
+    max-height: calc(100svh - 104px);
+  }
+  .skills {
+    gap: 5px;
+  }
+  .skills dd {
+    padding-top: 1px;
+    line-height: 1.28;
+  }
+}
+/* very low windows: only the colours fit, the names wait behind the button */
+@media (min-width: 861px) and (min-aspect-ratio: 1/1) and (min-height: 521px) and (max-height: 620px) {
+  .card:not([data-open]) .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 3px;
+  }
+  .card:not([data-open]) .skills dd {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -748,6 +800,7 @@
   display: block;
 }
 .root[data-flat] .nav,
+.root[data-flat] .sound,
 .root[data-flat] .go {
   display: none;
 }

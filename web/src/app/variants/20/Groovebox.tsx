@@ -136,7 +136,9 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       reduced = prefersReducedMotion();
     tl.current = line;
     snd.current = S;
-    const portrait = () => innerWidth < 700 || innerWidth / innerHeight < 0.85; // same test as the style sheet
+    /* the same tests as in the style sheet */
+    const sideways = () => innerHeight <= 500 && innerWidth / innerHeight >= 1.25;
+    const portrait = () => (innerWidth < 700 && !sideways()) || innerWidth / innerHeight < 0.85;
     /* cards slide in and out of the side of the screen like cartridges; on phones they come up from the bottom */
     const shown: number[] = [];
     const place = (step: number) => {
@@ -163,6 +165,7 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       if (n !== cur) {
         cur = n;
         setNow(n);
+        setMenu(false);
       }
       if (sheetRef.current >= 0 && Math.abs(line.target - sheetFrom.current) * N > 0.24) {
         const c = cards.current[sheetRef.current];
@@ -184,8 +187,9 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       }
       const h = innerHeight;
       if (!i) {
-        const t = h * 0.3;
-        return { x: 24, y: t, w: w - 48, h: h - t - 78 };
+        const flat = sideways(),
+          t = h * (flat ? 0.49 : 0.3);
+        return { x: 24, y: t, w: w - 48, h: h - t - (flat ? 12 : 78) };
       }
       const cw = (c && !open ? c.offsetWidth : 440) + 70;
       return { x: i % 2 ? 20 : cw, y: 74, w: w - cw - 20, h: h - 156 };
@@ -227,6 +231,8 @@ export default function Groovebox({ fonts }: { fonts: string }) {
         setFlat(true);
       }
     })();
+    let aimed = 0,
+      aimT = 0;
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (sheetRef.current >= 0) {
@@ -242,10 +248,14 @@ export default function Groovebox({ fonts }: { fonts: string }) {
       }
       const t = e.target as HTMLElement;
       if (t.closest?.("input") || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key >= "1" && e.key <= "4") eng.current?.pad(+e.key - 1);
+      if (e.key >= "1" && e.key <= "4" && !e.repeat) eng.current?.pad(+e.key - 1);
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        go(clamp(Math.round(line.target * N) + (e.key === "ArrowRight" ? 1 : -1), 0, N));
+        // while the page still travels to the last goal, count on from there, so quick presses add up
+        const from = performance.now() < aimT ? aimed : Math.round(line.target * N);
+        aimed = clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, N);
+        aimT = performance.now() + 500;
+        go(aimed);
       }
       if (e.key === "Tab" && !e.shiftKey && document.activeElement === document.body)
         cards.current[cur]?.focus({ preventScroll: true });

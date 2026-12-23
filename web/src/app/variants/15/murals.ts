@@ -102,7 +102,7 @@ export function createMurals(spots: THREE.Vector3[], heads: number[], plane: num
       m.customProgramCacheKey = () => "v15-hall";
       return m;
     },
-    update(st: number, dark: number) {
+    update(st: number, dark: number, bloom: number) {
       const first = clamp(Math.floor(st), 0, spots.length - 2);
       for (let i = first; i <= first + 1; i++) {
         const k = i % 2,
@@ -116,7 +116,7 @@ export function createMurals(spots: THREE.Vector3[], heads: number[], plane: num
           u.uTwo.value[k].set(COLORS[i][1]);
         }
         // the paint runs out from the middle as you arrive and draws back when you leave
-        const g = d < 0 ? smooth(span(d, -0.62, -0.06)) : 1 - smooth(span(d, 0.1, 0.62));
+        const g = smooth(bloom) * (d < 0 ? smooth(span(d, -0.62, -0.06)) : 1 - smooth(span(d, 0.1, 0.62)));
         u.uSpread.value[k] = (5 * g) / (1.002 - g);
       }
       u.uCoat.value = 1 - 0.85 * smooth(dark); // the shadow picture needs a pale wall

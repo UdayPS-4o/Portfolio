@@ -34,8 +34,9 @@ type Shard = {
 };
 type Bay = {
   group: THREE.Group;
+  meshes: THREE.Object3D[];
   shards: Shard[];
-  wire: THREE.LineSegments;
+  wire: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
   flat: { value: number };
   decal: THREE.MeshBasicMaterial | null;
 };
@@ -238,7 +239,7 @@ export function createEngine(
         )
         .replace(
           "#include <map_fragment>",
-          `vec4 pic = texture2D(map, vProj.xy / vProj.z); ${depth ? "" : "pic.rgb /= max(pic.a, 0.02);"} diffuseColor *= pic;${depth ? "" : ` diffuseColor.rgb = mix(diffuseColor.rgb, uPaint, uMix);${back ? "" : " if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.8, 0.79, 0.76);"}`}`,
+          `vec4 pic = texture2D(map, vProj.xy / vProj.z); ${depth ? "" : "pic.rgb /= max(pic.a, 0.02); pic.a = clamp((pic.a - 0.5) / max(fwidth(pic.a), 0.001) + 0.5, 0.0, 1.0);"} diffuseColor *= pic;${depth ? "" : ` diffuseColor.rgb = mix(diffuseColor.rgb, uPaint, uMix);${back ? "" : " if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.8, 0.79, 0.76);"}`}`,
         );
       if (!depth)
         s.fragmentShader = s.fragmentShader.replace(
@@ -349,7 +350,14 @@ export function createEngine(
       const mat = keep(
         new THREE.MeshStandardMaterial({
           map,
-          alphaTest: 0.5,
+          alphaTest: 0.02,
+          // the drawn edges are smoothed like the cut ones, and the canvas itself stays solid
+          alphaToCoverage: true,
+          blending: THREE.CustomBlending,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.ZeroFactor,
+          blendSrcAlpha: THREE.ZeroFactor,
+          blendDstAlpha: THREE.OneFactor,
           roughness: 0.88,
           envMapIntensity: 0.7,
           side: back ? THREE.FrontSide : THREE.DoubleSide,
@@ -412,7 +420,7 @@ export function createEngine(
       keep(
         new THREE.LineBasicMaterial({
           color: "#5a5a60",
-          opacity: 0.2,
+          opacity: 0.17,
           blending: THREE.CustomBlending,
           blendSrcAlpha: THREE.ZeroFactor,
           blendDstAlpha: THREE.OneFactor, // the canvas itself stays solid
@@ -423,7 +431,7 @@ export function createEngine(
     wire.renderOrder = -1;
     wire.frustumCulled = false;
     if (!back) group.add(wire);
-    return { group, shards, wire, flat, decal: null } as Bay;
+    return { group, meshes: shards.map((s) => s.mesh), shards, wire, flat, decal: null } as Bay;
   };
   const bays: Bay[] = [];
   let hi: Bay | null = null;
@@ -475,10 +483,12 @@ export function createEngine(
     snapped = true,
     hiSeen = false,
     meter = -1,
+    told: Aim | null = null,
     tool: Tool = "look",
     intro = !o.reduced,
     dead = false,
     paintIx = 0,
+    bloom = o.reduced ? 1 : 0, // the first shape spreads while the first picture closes
     leanX = 0,
     leanY = 0,
     tLeanX = 0,
@@ -534,18 +544,23 @@ export function createEngine(
       paintIx = (paintIx + 1) % 5;
       shove(s, x * 0.25, z * 0.25 - 0.8, 1);
       o.sound.noise({ freq: 900, dur: 0.16, gain: 0.16 });
-    } else shove(s, x, z, (s.seed - 0.5) * 16);
+    } else {
+      shove(s, x, z, (s.seed - 0.5) * 16);
+      // it takes the air with it: the shards around it swing too
+      for (const near of bays[cur].shards) {
+        const gap = Math.hypot(near.home.x - s.home.x, near.home.y - s.home.y),
+          pull = near === s ? 0 : 0.5 * (1 - span(gap, 0.3, 2.4));
+        near.vx += x * pull * (0.6 + near.seed * 0.8);
+        near.vz += z * pull;
+        near.vs += (near.seed - 0.5) * 9 * pull;
+      }
+    }
   };
   const pick = (px: number, py: number) => {
     const b = canvas.getBoundingClientRect();
     ndc.set(((px - b.left) / W) * 2 - 1, 1 - ((py - b.top) / H) * 2);
     ray.setFromCamera(ndc, camera);
-    const h =
-      bays[cur] &&
-      ray.intersectObjects(
-        bays[cur].shards.map((s) => s.mesh),
-        false,
-      )[0];
+    const h = bays[cur] && ray.intersectObjects(bays[cur].meshes, false)[0];
     return h ? bays[cur].shards[h.object.userData.shard as number] : null;
   };
   let id = -1,
@@ -648,8 +663,8 @@ export function createEngine(
     for (let i = 0; i < b.shards.length; i++) {
       const s = b.shards[i];
       if (s !== grabbed) {
-        s.vx += (-26 * s.x - 1.5 * s.vx) * dt;
-        s.vz += (-26 * s.z - 1.5 * s.vz) * dt;
+        s.vx += (-26 * s.x - 1.1 * s.vx) * dt;
+        s.vz += (-26 * s.z - 1.1 * s.vz) * dt;
         s.x += s.vx * dt;
         s.z += s.vz * dt;
       }
@@ -721,10 +736,13 @@ export function createEngine(
     }
     if (!held && !snapped) {
       if (Math.abs(tYaw) < 0.12) {
+        if (Math.abs(tYaw) > 0.02) {
+          // a finger that only scrolled the page makes no sound
+          o.sound.tone(660, { dur: 0.3, gain: 0.2 });
+          o.sound.tone(990, { dur: 0.5, gain: 0.16, delay: 0.07 });
+        }
         tYaw = tPitch = 0;
         snapped = true;
-        o.sound.tone(660, { dur: 0.3, gain: 0.2 });
-        o.sound.tone(990, { dur: 0.5, gain: 0.16, delay: 0.07 });
       } else if (Math.PI - Math.abs(tYaw) < 0.28 && !cur) {
         tYaw = Math.sign(tYaw) * Math.PI;
         tPitch = 0;
@@ -777,12 +795,14 @@ export function createEngine(
       w.visible = sunk < 0.999;
       w.position.y = -sunk * 11;
     }
-    murals.update(st, dark);
+    bloom = Math.min(1, bloom + dt / 1.5);
+    murals.update(st, dark, bloom);
     for (let i = 0; i < COUNT; i++) {
       const b = bays[i];
       if (!b) continue;
       const d = st - i;
       b.flat.value = Math.abs(d) < 0.5 ? lock * 0.6 * (1 - dark) : 0;
+      b.wire.material.opacity = Math.abs(d) < 0.5 ? 0.17 - 0.08 * lock : 0.17;
       animate(b, d, dt);
     }
     if (hi) {
@@ -797,10 +817,12 @@ export function createEngine(
       o.sound.tone(784, { dur: 0.6, delay: 0.15 });
     }
     if (!hiNow) hiSeen = false;
-    const mt = Math.round((hiNow ? 1 : near) * 100);
-    if (mt !== meter) {
+    const mt = Math.round((hiNow ? 1 : near) * 100),
+      aim: Aim = off > 0.03 ? "walk" : Math.abs(tYaw) > 0.1 ? "away" : "set";
+    if (mt !== meter || aim !== told) {
       meter = mt;
-      o.onMeter(mt, off > 0.03 ? "walk" : Math.abs(tYaw) > 0.1 ? "away" : "set");
+      told = aim;
+      o.onMeter(mt, aim);
     }
     const near1 = Math.min(COUNT - 1, Math.floor(st + 0.45));
     v.set(-3.2, 4.6, 3.5).applyAxisAngle(up, heads[near1]).add(spots[near1]);

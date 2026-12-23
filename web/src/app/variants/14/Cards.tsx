@@ -203,7 +203,7 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
       head: (
         <>
           <h2>Press Enter</h2>
-          <p className={s.lead}>{PERSON.availability}</p>
+          <p>{PERSON.availability}</p>
           <p className={s.mail}>
             <a href={PERSON.emailHref}>{PERSON.email}</a>
             {copy}

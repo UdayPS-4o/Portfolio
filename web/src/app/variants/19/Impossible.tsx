@@ -194,8 +194,9 @@ export default function Impossible({ fonts }: { fonts: string }) {
     let ww = innerWidth,
       wh = innerHeight;
     const resized = () => {
-      if (innerWidth !== ww || Math.abs(innerHeight - wh) > 120) line.goTo(line.target, "instant");
-      else if (matchMedia("(pointer: coarse)").matches) return;
+      const bars = innerWidth === ww && Math.abs(innerHeight - wh) <= 120;
+      if (bars && matchMedia("(pointer: coarse)").matches) return;
+      line.goTo(line.target, "instant");
       ww = innerWidth;
       wh = innerHeight;
       setSheet(-1);
@@ -232,6 +233,20 @@ export default function Impossible({ fonts }: { fonts: string }) {
       layout(step);
       engine.current?.frame(step, dt, t);
     });
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (document.activeElement?.closest("nav ol")) menuBtn.current?.focus({ preventScroll: true });
+        setMenu(false);
+        setSheet(-1);
+        openAt.current = -1;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        go(Math.round(line.target * LAST) + (e.key === "ArrowRight" ? 1 : -1));
+      }
+    };
+    addEventListener("keydown", key);
     void (async () => {
       try {
         const { createEngine } = await import("./scene/engine");
@@ -265,25 +280,13 @@ export default function Impossible({ fonts }: { fonts: string }) {
         if (dead) return;
         // without the scene the cards become a plain page: stop placing them and let go of what the loop set
         stop();
+        removeEventListener("keydown", key);
+        removeEventListener("resize", resized);
         for (const el of cards.current)
           if (el) Object.assign(el.style, { opacity: "1", transform: "", visibility: "", pointerEvents: "" });
         setFlat(true);
       }
     })();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (document.activeElement?.closest("nav ol")) menuBtn.current?.focus({ preventScroll: true });
-        setMenu(false);
-        setSheet(-1);
-        openAt.current = -1;
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        go(Math.round(line.target * LAST) + (e.key === "ArrowRight" ? 1 : -1));
-      }
-    };
-    addEventListener("keydown", key);
     return () => {
       dead = true;
       stop();
@@ -430,9 +433,14 @@ export default function Impossible({ fonts }: { fonts: string }) {
       data-ready={ready || undefined}
     >
       <div className={s.track} aria-hidden="true" />
-      <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
+      <canvas
+        ref={canvas}
+        className={s.canvas}
+        aria-hidden="true"
+        onPointerDown={() => setMenu(false)}
+      />
       <div className={s.stage}>
-        <main>
+        <main onPointerDown={() => setMenu(false)}>
           {list.map((c, i) => (
             <section
               key={c.nav}

@@ -66,7 +66,7 @@ export const STOPS3D: Stop[] = [
     h: 9.8,
     lift: 0.3,
     pull: 1.7,
-    tall: { t: [28.4, 1.5, -8], w: 11.5, h: 9.6 },
+    tall: { t: [28.6, 0.7, -7], w: 11.5, h: 10.8, pull: 2.7 },
   },
 ];
 export const LAST = STOPS3D.length - 1;
@@ -147,7 +147,7 @@ export function createEngine(
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
   const fog = (scene.fog = new THREE.Fog(HAZE, 20, 60));
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.3, 220);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.5, 320);
   const refl = createReflections(
     renderer,
     (p) => {
@@ -318,6 +318,7 @@ export function createEngine(
   mats.push(skyM);
   const sky = new THREE.Mesh(skyG, skyM);
   sky.frustumCulled = false;
+  sky.renderOrder = -1; // painted first, so that it can never cover something farther away than itself
   scene.add(sky);
 
   /* --- desk, case, plate --- */
@@ -587,9 +588,7 @@ export function createEngine(
         Rr = mesh(box(1, 0.7, 1.5, 0.15), M.mint, w, 1, 0.5, 0);
       for (const z of [-0.45, 0, 0.45]) {
         mesh(
-          cyl(0.09, 0.6, 14)
-            .clone()
-            .rotateZ(Math.PI / 2),
+          G(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 14).rotateZ(Math.PI / 2)),
           M.gold,
           L,
           0.7,
@@ -791,7 +790,7 @@ export function createEngine(
   ].map((p) => new THREE.Vector3(...(p as [number, number, number])));
   mesh(G(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 110, 0.34, 14)), M.coral, scene);
   const plug = new THREE.Group(),
-    lying = (r: number, h: number, n: number) => G(cyl(r, h, n).clone().rotateX(Math.PI / 2));
+    lying = (r: number, h: number, n: number) => cyl(r, h, n).rotateX(Math.PI / 2);
   scene.add(plug);
   plugs(mesh(box(1.7, 1.2, 2.2, 0.3), M.violet, plug));
   mesh(box(1.1, 0.6, 1.2, 0.08), M.steel, plug, 0, 0, -1.5);
@@ -898,6 +897,7 @@ export function createEngine(
     free = { x: 0, y: 0, fw: 1, fh: 1 },
     sway = 0,
     lastStep = 0,
+    shift = -1,
     stops = STOPS3D;
   const focus = new THREE.Vector3(),
     look = new THREE.Vector3(),
@@ -935,12 +935,14 @@ export function createEngine(
     cam.aspect = W / H;
     const portrait = W / H < 0.85;
     free = portrait
-      ? { x: 0, y: 0.19, fw: 0.94, fh: 0.36 }
+      ? W < 600
+        ? { x: 0, y: 0.19, fw: 0.94, fh: 0.36 }
+        : { x: 0, y: 0.13, fw: 0.94, fh: 0.52 } // an upright tablet: the card is short, the scene gets the rest
       : H < 520
         ? { x: -0.23, y: -0.03, fw: 0.5, fh: 0.8 }
         : { x: -0.18, y: -0.01, fw: 0.6, fh: 0.8 };
     stops = STOPS3D.map((s) => (portrait && s.tall ? { ...s, ...s.tall } : s));
-    cam.setViewOffset(W, H, free.x * W, free.y * H, W, H); // moves the subject into the part of the window that text leaves free
+    shift = -1;
   };
   const near = (ch: string) => {
     let b = -1,
@@ -1056,6 +1058,7 @@ export function createEngine(
     } | null = null,
     hover = -1;
   const down = (e: PointerEvent) => {
+    if (drag?.id === e.pointerId) up(e); // its end was lost, for example to a context menu
     if (drag || e.button) return;
     aim(e);
     const got = pick();
@@ -1100,14 +1103,17 @@ export function createEngine(
       return;
     }
     if (e.pointerId !== drag.id) return;
+    if (e.pointerType === "mouse" && !e.buttons) return up(e);
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
+    // a finger that goes up or down is scrolling the page, not pulling a cap
+    const scrolls = e.pointerType === "touch" && Math.abs(dy) > Math.abs(dx);
     if (drag.mode === "knob") {
       turn((e.clientX - drag.lx) * 0.012);
       drag.lx = e.clientX;
       return;
     }
-    if (!drag.mode && drag.got && drag.got.i >= 0 && Math.hypot(dx, dy) > 12) {
+    if (!drag.mode && drag.got && drag.got.i >= 0 && Math.hypot(dx, dy) > 12 && !scrolls) {
       drag.mode = "cap";
       grab.i = drag.got.i;
       grab.on = true;
@@ -1216,6 +1222,12 @@ export function createEngine(
     );
     cam.lookAt(look);
     sky.position.copy(cam.position);
+    // The subject sits in the part of the window that the text leaves free. The view of the whole board has no text.
+    const aside = (b.pull ?? 0) > 1 ? 1 - arch : 1;
+    if (aside !== shift) {
+      shift = aside;
+      cam.setViewOffset(W, H, free.x * W * shift, free.y * H * shift, W, H);
+    }
     fog.near = dist + 9;
     fog.far = dist + 60 + arch * 40;
     sun.target.position.copy(focus);

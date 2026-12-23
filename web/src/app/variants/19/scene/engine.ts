@@ -89,6 +89,8 @@ export async function createEngine(
   /* the floors, one at a time so the page stays responsive */
   const st: Station[] = [],
     stems: THREE.Mesh[] = [],
+    solids: THREE.Mesh[][] = [], // everything on a floor that throws a shadow
+    dark = Array<boolean>(N).fill(true),
     fars: [number, THREE.Mesh][] = [],
     fit: { x0: number; x1: number; y0: number; y1: number }[] = [],
     v = new THREE.Vector3();
@@ -136,6 +138,11 @@ export async function createEngine(
     sm.position.y = base - 4.6;
     s.g.add(sm);
     stems.push(sm);
+    const solid: THREE.Mesh[] = [];
+    s.g.traverse((m) => {
+      if (m.castShadow) solid.push(m as THREE.Mesh);
+    });
+    solids.push(solid);
     s.g.rotation.y = (i * Math.PI) / 2;
     world.add(s.g);
     st.push(s);
@@ -284,6 +291,7 @@ export async function createEngine(
     lx = 0,
     ly = 0,
     moved = 0,
+    slop = 5, // a press that travels less is a tap; a finger is never quite still
     from = 0,
     lit = 0;
   const cast = (e: PointerEvent, obj: THREE.Object3D) => {
@@ -316,6 +324,7 @@ export async function createEngine(
     sx = lx = e.clientX;
     sy = ly = e.clientY;
     moved = 0;
+    slop = e.pointerType === "mouse" ? 5 : 9;
     try {
       canvas.setPointerCapture(pid);
     } catch {
@@ -336,7 +345,7 @@ export async function createEngine(
     lx = e.clientX;
     ly = e.clientY;
     moved = Math.max(moved, Math.hypot(lx - sx, ly - sy));
-    if (moved < 5) return;
+    if (moved < slop) return;
     if (part) {
       const k = st[near].turns
         ? (dx - dy * 0.4) * 0.0035
@@ -357,15 +366,18 @@ export async function createEngine(
     pid = -1;
     canvas.style.cursor = "default";
     turning = false;
-    if (part && moved >= 5) {
-      used[near] = true;
+    if (part && moved >= slop) {
       // a fifth of a turn is enough: the part finishes the rest by itself, in the direction it was pushed
       const push = u[near] - from;
       rest[near] = st[near].turns ? Math.round(u[near] + Math.sign(push) * 0.3) : 0;
-      if (near === 3) bong();
-      else chime(near);
+      // a swipe that turned out to scroll the page has not used the part
+      if (ok) {
+        used[near] = true;
+        if (near === 3) bong();
+        else chime(near);
+      }
     }
-    if (ok && moved < 5) {
+    if (ok && moved < slop) {
       if (part) poke(near);
       else {
         const h = cast(e, st[near].g);
@@ -465,8 +477,11 @@ export async function createEngine(
       goal = -1;
       walk = d < 0 ? 0 : 1;
       if (first) walk = 0.5;
-      if (near !== 11) {
-        rounds = -1;
+      if (rounds >= 0) o.onRound((rounds = -1)); // the climb ends when the visitor leaves
+      if (pid >= 0) {
+        // the floor under the finger has changed, so the drag is over
+        pid = -1;
+        turning = false;
       }
     }
     if (!turning) {
@@ -496,7 +511,7 @@ export async function createEngine(
       px = lerp((left + right) / 2, W / 2, open * 0.85),
       py = lerp((top + bottom) / 2, o.height() / 2, open * 0.85),
       scale = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) * (1 + (HT > W ? 0.14 : -0.24) * open),
-      k = first ? 1 : 1 - Math.exp(-9 * dt);
+      k = first || o.reduced ? 1 : 1 - Math.exp(-9 * dt);
     view.s = lerp(view.s, scale, k);
     view.x = lerp(view.x, (x0 + x1) / 2 - (px - W / 2) / view.s, k);
     view.y = lerp(view.y, (y0 + y1) / 2 + (py - HT / 2) / view.s, k);
@@ -518,13 +533,16 @@ export async function createEngine(
     for (let j = 0; j < N; j++) {
       const on = Math.abs(j - turn) < 1.3;
       st[j].g.visible = on;
-      {
-        const q = j - turn;
-        st[j].g.position.y = Math.sign(q) * H * Math.pow(Math.abs(q), 1.45);
+      if (!on) continue;
+      const q = j - turn;
+      st[j].g.position.y = Math.sign(q) * H * Math.pow(Math.abs(q), 1.45); // floors pass each other closely, then spread out
+      // the floor above must not darken the one the visitor is looking at
+      if (dark[j] !== j - turn < 0.6) {
+        dark[j] = !dark[j];
+        for (const m of solids[j]) m.castShadow = dark[j];
       }
-      /* floors pass each other closely, then spread out */ if (!on) continue;
       stems[j].scale.y = 1e-3 + smooth(clamp(1 - (j - turn))); // the stem only grows once the floor is below the one above
-      if (!(pid >= 0 && part && j === near && moved >= 5)) {
+      if (!(pid >= 0 && part && j === near && moved >= slop)) {
         // the bell swings for a while; with reduced motion everything settles without swinging back
         const pull = j === 3 ? 26 : st[j].turns ? 9 : 40,
           drag = o.reduced ? 2 * Math.sqrt(pull) : j === 3 ? 0.9 : st[j].turns ? 4.4 : 3.2;
@@ -562,7 +580,7 @@ export async function createEngine(
             S.tone(290, { dur: 0.24, type: "sawtooth", gain: 0.09, to: 190, delay: 0.3 });
           }
         }
-            want = walk;
+        want = walk;
       }
     }
     if (rounds < 0) {
@@ -588,8 +606,9 @@ export async function createEngine(
     if (s.ride) me.position.applyMatrix4(s.part.matrix);
     s.g.localToWorld(me.position);
     if (near === 0)
+      // nearer to the eye, same place on screen
       me.position.addScalar(10 * (1 - Math.min(1, Math.abs(yaw) * 4 + Math.abs(u[0] - rest[0]) * 8)));
-    /* nearer to the eye, same place on screen */ me.rotation.set(
+    me.rotation.set(
       0,
       face + s.g.rotation.y + world.rotation.y + (s.ride ? s.part.rotation.y : 0),
       Math.sin(t * 9) * 0.06 * mv,
@@ -602,6 +621,7 @@ export async function createEngine(
       twin.scale.setScalar(sc);
     } else twin.scale.setScalar(1e-4);
     // the crow circles the walker, or passes high above
+    crow.visible = crowOn || !o.reduced; // it would hang still in the air
     const ca = t * (crowOn ? 1.7 : 0.35),
       cr = crowOn ? 1.1 : 9;
     crow.position.set(

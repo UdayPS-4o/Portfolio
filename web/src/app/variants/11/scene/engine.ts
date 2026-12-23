@@ -17,6 +17,8 @@ type Opts = {
   sound: ReturnType<typeof createSound>;
   onSector: (i: number) => void;
   onRibbon: () => void;
+  /** closes the page list; true if it was open */
+  closeMenu: () => boolean;
   onPulled: (i: number, on: boolean) => void;
   scrub: (step: number) => void;
   settle: (step: number) => void;
@@ -74,8 +76,29 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
 
   /* ---- card stock ---- */
   const hit: THREE.Object3D[] = [];
+  /** smooth cut edges: the outline fades over exactly one pixel instead of ending in steps */
+  const cleanCut = (sh: { fragmentShader: string }) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        "#include <alphatest_fragment>",
+        `diffuseColor.a = clamp((diffuseColor.a - 0.5) / max(fwidth(diffuseColor.a), 0.0001) + 0.5, 0.0, 1.0);
+         if (diffuseColor.a <= 0.0) discard;`,
+      )
+      .replace("#include <opaque_fragment>", "gl_FragColor = vec4(outgoingLight, diffuseColor.a);");
+  };
   const mat = (map: THREE.Texture | null, color = "#ffffff") =>
-    keep(new THREE.MeshLambertMaterial({ map, color, side: THREE.DoubleSide, alphaTest: map ? 0.5 : 0 }));
+    keep(
+      Object.assign(
+        new THREE.MeshLambertMaterial({
+          map,
+          color,
+          side: THREE.DoubleSide,
+          alphaTest: map ? 0.5 : 0,
+          alphaToCoverage: !!map,
+        }),
+        map ? { onBeforeCompile: cleanCut } : {},
+      ),
+    );
   const plain = (c: string) => keep(new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
   const tex = (w: number, h: number, d: (g: A.G) => void) => keep(A.sheet(w, h, PX, d));
   /** a flat piece with its base on y = 0; part -1 / 1 is the left / right half of the picture */
@@ -1023,7 +1046,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       0.62,
     );
   tb.rotation.x = -PI / 2;
-  tabG.add(tb);
+  /* a larger unseen box around it, so that a thumb finds it */
+  const tabHit = new THREE.Mesh(keep(new THREE.BoxGeometry(1.15, 0.62, 0.95)), board);
+  tabHit.position.z = -0.3;
+  tabHit.visible = false;
+  tabHit.userData.tab = true;
+  hit.push(tabHit);
+  if (small) tabG.scale.setScalar(1.25);
+  tabG.add(tb, tabHit);
   tabG.position.set(2.1, -0.02, D / 2 - 0.1);
   tb.traverse((m) => {
     m.userData.tab = true;
@@ -1218,7 +1248,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     [-0.14, 0.27, 1.1, 0.99, 1],
     [0.2, 0.36, 1, 0.96, 1],
     [-0.24, 0.56, 0.8, 1, 1.02],
-    [0.1, 0.17, 1.3, 0.99, 1.04],
+    [0.1, 0.17, 1.3, 0.99, 1.09],
     [-0.2, 0.4, 0.95, 0.97, 1],
     [0.24, 0.32, 1, 1, 1],
     [-0.08, 0.46, 0.9, 0.96, 1],
@@ -1261,6 +1291,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       A0 = VIEW[i],
       B0 = VIEW[i + 1],
       wide = aspect > 0.95,
+      low = wide && vh < 480, // a phone on its side: the card takes almost half of it
       turn = Math.sin(u * PI);
     ptr.sx = damp(ptr.sx, ptr.x, 4, dt);
     ptr.sy = damp(ptr.sy, ptr.y, 4, dt);
@@ -1286,6 +1317,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     const d =
       dist *
       lerp(A0[wide ? 3 : 4], B0[wide ? 3 : 4], u) *
+      (low ? 1.2 : 1) *
       (1 + (o.reduced ? 0 : turn * 0.1) - (o.reduced ? 0 : 0.03 * Math.cos((st - Math.round(st)) * 2 * PI)));
     look.set(lerp(W / 2, 0, open), lerp(A0[2], B0[2], u), 0);
     camera.position.set(
@@ -1295,8 +1327,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     );
     camera.aspect = aspect;
     camera.fov = 30;
-    if (wide) camera.setViewOffset(vw, vh, vw * 0.175 * lerp(o.sides[i], o.sides[i + 1], u), 0, vw, vh);
-    else camera.setViewOffset(vw, vh, 0, vh * 0.26, vw, vh);
+    if (wide) camera.setViewOffset(vw, vh, vw * (low ? 0.225 : 0.175) * lerp(o.sides[i], o.sides[i + 1], u), 0, vw, vh);
+    else camera.setViewOffset(vw, vh, 0, vh * (vw < 700 ? 0.26 : 0.22), vw, vh); // above the card
     camera.lookAt(look);
     camera.updateProjectionMatrix();
   };
@@ -1452,6 +1484,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     if (grab || !e.isPrimary || e.button) return;
     aim(e);
     const h = find();
+    if (h.kind !== "ribbon" && o.closeMenu()) return; // the first press beside the open list only closes it
     if (h.kind === "none") return;
     grab = {
       h,
@@ -1517,7 +1550,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     o.cursor("");
     if (g.h.kind === "wheel") {
       vol.drag = false;
-      if (gone) vol.v = 0;
+      if (gone || performance.now() - g.t > 120) vol.v = 0; // held still before letting go: no throw
       if (!g.moved && !gone) pull(10);
       else if (Math.abs(vol.v) < 0.6) vol.at = Math.round(vol.a / ((2 * PI) / 5));
       return;

@@ -38,6 +38,8 @@
   height: 100%;
   display: block;
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
   opacity: 0;
   transition: opacity 0.7s;
 }
@@ -156,6 +158,10 @@
 }
 .card[data-sheet] .more {
   display: block;
+}
+/* "What I do" takes the place of the skill groups */
+.card[data-sheet][data-i="10"] :is(.sectors, .group) {
+  display: none;
 }
 .more ul:not(.tags) {
   margin: 0 0 12px;
@@ -446,6 +452,7 @@
     right: 12px;
     width: auto;
     top: auto;
+    bottom: 68px;
     bottom: calc(100lvh - 100svh + 68px);
     max-height: calc(55svh - 68px);
     transform-origin: 50% 100%;
@@ -468,7 +475,7 @@
     display: none;
   }
   .body {
-    padding: 15px 16px 0;
+    padding: 18px 16px 0;
   }
   .card h1,
   .card h2 {
@@ -617,6 +624,209 @@
     max-height: calc(100svh - 96px);
   }
 }
+/* a small phone */
+@media (max-aspect-ratio: 95/100) and (max-width: 379px) {
+  .card,
+  .card[data-i="0"] {
+    max-height: calc(60svh - 68px);
+  }
+  .card[data-i="0"] .meta {
+    line-height: 1.3;
+  }
+  .card:is([data-i="5"], [data-i="6"], [data-i="7"], [data-i="8"], [data-i="9"]) h2 {
+    font-size: 7.2vw;
+  }
+  .card[data-i="11"] .body {
+    padding-inline: 12px;
+  }
+  .mail {
+    gap: 6px 8px;
+  }
+  .mail a {
+    font-size: 24px;
+  }
+  .mail button {
+    padding: 0 8px !important;
+  }
+  .links {
+    grid-template-columns: auto auto;
+    column-gap: 6px;
+  }
+  .card[data-i="11"] .acts {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  .card[data-i="11"] .acts button {
+    padding: 0 4px;
+  }
+  .sound {
+    padding: 0 8px;
+  }
+  .turn {
+    left: 104px;
+  }
+  .turn button {
+    width: 44px;
+  }
+}
+/* an upright tablet has room for the sizes of the wide layout */
+@media (max-aspect-ratio: 95/100) and (min-width: 700px) {
+  .card,
+  .card[data-side="right"] {
+    left: 40px;
+    right: 40px;
+    bottom: calc(100lvh - 100svh + 84px);
+  }
+  .card:not([data-sheet]) .peek,
+  .card:not([data-sheet]):is([data-i="3"], [data-i="4"]) .lead {
+    display: block;
+  }
+  .body {
+    padding: 30px 32px 0;
+  }
+  .card h1,
+  .card h2,
+  .card:is([data-i="5"], [data-i="6"], [data-i="7"], [data-i="8"], [data-i="9"]) h2 {
+    font-size: 54px;
+    margin-bottom: 8px;
+  }
+  .card p {
+    margin-bottom: 10px;
+  }
+  .card .role {
+    font-size: 21px;
+  }
+  .card .lead {
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  .card .meta,
+  .nums dt,
+  .more,
+  .links,
+  .tags li {
+    font-size: 17px;
+  }
+  .card[data-i="1"] .meta:first-of-type {
+    padding-top: 22px;
+  }
+  .nums dd,
+  .nums[data-count="1"] dd {
+    font-size: 50px;
+  }
+  .mail a {
+    font-size: 38px;
+  }
+  .acts,
+  .card[data-i="11"] .acts {
+    padding: 14px 32px 24px;
+  }
+  .card .acts button {
+    flex: none;
+    font-size: 18px;
+    padding: 0 20px;
+    min-height: 50px;
+  }
+  .sound {
+    left: 40px;
+    top: calc(100svh - 68px);
+  }
+  .turn {
+    left: 160px;
+    top: calc(100svh - 71px);
+  }
+}
+/* a phone on its side, or a very low window */
+@media (max-height: 480px) and (min-aspect-ratio: 95/100) {
+  .card {
+    top: calc(50vh - 27px);
+    top: calc(50svh - 27px);
+    width: min(400px, 46vw);
+    max-height: calc(100vh - 74px);
+    max-height: calc(100svh - 74px);
+  }
+  .card[data-sheet] {
+    width: min(520px, 62vw);
+    max-height: calc(100svh - 74px);
+  }
+  .card:not([data-sheet]) .peek {
+    display: none;
+  }
+  .body {
+    padding: 17px 16px 0;
+  }
+  .card h1,
+  .card h2 {
+    font-size: 27px;
+    margin-bottom: 3px;
+  }
+  .card p {
+    margin-bottom: 4px;
+    line-height: 1.35;
+  }
+  /* the Contents ribbon hangs over the corner of a card on the right */
+  .card[data-side="right"] h2 {
+    padding-right: 82px;
+  }
+  main:has(.card[data-sheet][data-side="right"]) + .nav {
+    visibility: hidden;
+  }
+  .role,
+  .lead {
+    font-size: 15px;
+  }
+  .nums {
+    margin: 4px 0 6px;
+  }
+  .nums dd,
+  .nums[data-count="1"] dd {
+    font-size: 30px;
+  }
+  .nums dt {
+    line-height: 1.15;
+  }
+  .acts {
+    padding: 6px 16px 10px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .root button {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .acts .pull,
+  .acts .moreBtn {
+    padding: 0 11px;
+  }
+  .links {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    column-gap: 10px;
+    font-size: 15px;
+  }
+  .mail a {
+    font-size: 24px;
+  }
+  .sectors {
+    gap: 5px;
+  }
+  .sectors button {
+    padding: 0 9px;
+  }
+  .group h3 {
+    display: none;
+  }
+  .group[data-now] {
+    min-height: 0;
+  }
+  .nav .ribbon {
+    padding: 12px 12px 20px;
+  }
+  .nav ol {
+    top: 72px;
+    max-height: calc(100svh - 84px);
+  }
+}
 .root[data-flat] .track,
 .root[data-flat] .canvas,
 .root[data-flat] .turn,
@@ -630,13 +840,21 @@
   height: auto;
   padding: 24px 16px;
 }
+.root[data-flat] .sectors {
+  display: none;
+}
 .root[data-flat] .card {
-  position: static;
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
   width: auto;
   max-width: 640px;
   max-height: none;
   margin: 0 auto 24px;
   opacity: 1 !important;
+  pointer-events: auto !important;
   transform: none;
 }
 .root[data-flat] .more {

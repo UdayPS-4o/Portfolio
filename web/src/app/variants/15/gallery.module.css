@@ -51,6 +51,9 @@
   opacity: 0;
   transition: opacity 0.5s;
   touch-action: pan-y;
+  -webkit-user-select: none; /* a drag that starts here must not select the text of a plate */
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: grab;
 }
 .canvas[data-ready] {
@@ -242,6 +245,9 @@
   font-weight: 600;
   text-underline-offset: 4px;
 }
+.contact li {
+  font-size: 17px;
+}
 .contact li::before {
   top: 18px !important;
 }
@@ -249,7 +255,7 @@
   top: 6px !important;
 }
 /* on a big screen only the skills have a second side */
-@media (min-width: 821px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 821px) and (min-aspect-ratio: 1/1) and (min-height: 561px) {
   .plate[data-flip] .more {
     display: block;
   }
@@ -495,6 +501,18 @@
   }
 }
 
+/* a low laptop window: titles on one line, so the whole plate can be read without scrolling inside it */
+@media (min-width: 1101px) and (min-height: 561px) and (max-height: 700px) {
+  .plate h1 {
+    font-size: 37px;
+  }
+  .plate h2 {
+    font-size: 35px;
+  }
+  .full {
+    line-height: 1.35;
+  }
+}
 @media (max-width: 1100px) and (min-width: 821px) {
   .cue {
     left: auto;
@@ -511,8 +529,32 @@
   .plan span {
     font-size: 15px;
   }
+  .tools > button {
+    padding: 0 11px;
+  }
+  .meter {
+    width: 94px;
+    padding: 0 8px;
+  }
+  .meter > span:last-of-type:not(:first-child) {
+    display: none;
+  }
 }
-@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+@media (max-width: 1040px) and (min-width: 821px) {
+  .plan span {
+    left: 0;
+    right: 0;
+    top: 36px;
+    font-size: 14px;
+    line-height: 1;
+    white-space: normal;
+  }
+  .plan [aria-current] span {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 1px;
+  }
+}
+@media (max-width: 820px), (max-aspect-ratio: 1/1), (max-height: 560px) {
   .top {
     left: 12px;
     right: 12px;
@@ -603,8 +645,14 @@
   .full .nums {
     flex-wrap: wrap;
   }
+  .full .nums {
+    gap: 4px 14px;
+  }
   .full .nums div:not(:only-child) {
     width: 45%;
+  }
+  .plate .links {
+    margin-top: 8px !important;
   }
   .plate .sub {
     margin-bottom: 4px;
@@ -636,11 +684,37 @@
   .plate[data-flip]:not([data-sheet]) .full {
     max-height: calc(55svh - 214px);
   }
+  /* every way to get in touch stays in sight: no button in front of it */
+  .plate[data-all] .full {
+    display: block;
+  }
+  .plate[data-all] .more {
+    display: none;
+  }
+  .plate[data-all] .lead {
+    font-size: 15px;
+  }
+  .plate .contact {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 14px;
+    margin: 4px 0 0;
+  }
+  .plate .contact li {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    font-size: 16px;
+  }
+  .contact li:last-child::before {
+    top: 18px !important;
+  }
   .cue {
     left: 12px;
     top: calc(100svh - 56px);
-    width: 206px;
-    padding: 0 10px;
+    width: auto;
+    padding: 0 9px;
     line-height: 1.25;
   }
   .toast {
@@ -695,15 +769,91 @@
     margin-left: -280px;
   }
 }
-@media (max-height: 560px) and (min-width: 821px) and (min-aspect-ratio: 1/1) {
+/* an upright tablet has room for the whole plate, so only the skills keep a second side */
+@media (min-width: 600px) and (min-height: 1000px) and (max-aspect-ratio: 1/1) {
+  .phone {
+    display: none;
+  }
+  .desk {
+    display: inline;
+  }
   .plate {
-    max-height: calc(100svh - 150px);
+    --wide: min(680px, 100vw - 40px);
+    width: var(--wide);
+    margin-left: calc(var(--wide) / -2);
+  }
+  .plate .full,
+  .plate[data-peek]:not([data-sheet]) .full {
+    display: block;
+    margin-top: 10px;
+    max-height: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .plate .more {
+    display: none;
+  }
+  .plate[data-flip] .more {
+    display: block;
+  }
+  .plate[data-flip][data-sheet] .skills,
+  .plate[data-flip]:not([data-sheet]) .uses {
+    display: none;
+  }
+  .plate[data-flip][data-sheet] {
+    top: calc(45svh + 60px);
+    max-height: calc(55svh - 112px);
+  }
+  .cue {
+    width: 226px;
+  }
+}
+/* a phone held sideways: plate on the left, picture and tools on the right */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .frame {
+    left: calc(46vw + 16px);
+    right: 16px;
+    top: 56px;
+    height: calc(100svh - 176px);
+  }
+  .tools {
+    left: calc(46vw + 8px);
+    top: calc(100svh - 108px);
+  }
+  .plate {
+    left: 12px;
+    right: auto;
+    top: 56px;
+    width: calc(46vw - 16px);
+    max-height: calc(100svh - 68px);
+    margin-left: 0;
+  }
+  .plate[data-sheet] {
+    top: 56px;
+    width: min(640px, 100vw - 180px);
+    max-height: calc(100svh - 68px);
+  }
+  .plate[data-peek]:not([data-sheet]) .full {
+    max-height: calc(100svh - 246px);
+  }
+  .cue {
+    left: calc(46vw + 8px);
+    right: auto;
+  }
+  .toast {
+    left: calc(46vw + 8px);
+    top: calc(100svh - 160px);
+  }
+  .plan ol {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 .root[data-flat] .track {
   display: none;
 }
 .root[data-flat] .stage {
+  display: flex;
+  flex-direction: column;
   position: static;
   height: auto;
   overflow: visible;
@@ -712,6 +862,7 @@
 .root[data-flat] .tools,
 .root[data-flat] .plan,
 .root[data-flat] .cue,
+.root[data-flat] .sound,
 .root[data-flat] .frame,
 .root[data-flat] .more,
 .root[data-flat] .menuBtn {
@@ -727,6 +878,7 @@
   display: block;
 }
 .root[data-flat] .top {
+  order: -1;
   position: static;
   padding: 16px;
 }
@@ -740,8 +892,12 @@
   pointer-events: auto !important;
   visibility: visible !important;
 }
-.root[data-flat] .full {
+.root[data-flat] .plate .full {
   display: block;
+  margin-top: 12px;
+  max-height: none;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .plate {
@@ -752,7 +908,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 820px),
-  (prefers-reduced-motion: reduce) and (max-aspect-ratio: 1/1) {
+  (prefers-reduced-motion: reduce) and (max-aspect-ratio: 1/1),
+  (prefers-reduced-motion: reduce) and (max-height: 560px) {
   .plate {
     transform: none;
   }

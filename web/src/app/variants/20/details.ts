@@ -200,8 +200,9 @@ export function buildMachines({ box, M, std, mesh, rb, tag }: Kit, xs: number[])
   /* Checkout: parcels shoot through the gate */
   const g = xs[2];
   mesh(rb(2.7, 0.1, 0.72, 0.04), M.rubber, g, 0.25, Z);
-  for (const z of [-0.52, 0.52]) mesh(rb(0.2, 1.1, 0.16, 0.05), M.org, g, 0.72, Z + z);
-  mesh(rb(0.3, 0.2, 1.24, 0.07), M.org, g, 1.3, Z);
+  for (const z of [-0.52, 0.52])
+    tag(mesh(rb(0.2, 1.1, 0.16, 0.05), M.org, g, 0.72, Z + z), "machine", 2);
+  tag(mesh(rb(0.3, 0.2, 1.24, 0.07), M.org, g, 1.3, Z), "machine", 2);
   const parcels = many(rb(0.42, 0.4, 0.46, 0.05), 5, (k) => [HOT, PINK, SKY, HOT, "#fff1dc"][k], 2);
 
   /* Ticketing: fifty sessions, one controller */
@@ -274,7 +275,7 @@ export function buildMachines({ box, M, std, mesh, rb, tag }: Kit, xs: number[])
       for (let k = 0; k < 12; k++) {
         const col = k % 6,
           late = k < 6 ? 0 : 1;
-        const hop = bump((beat - late) * 1 - col) * 0.52;
+        const hop = bump(beat - late - col) * 0.52;
         blocks.setMatrixAt(k, m4.makeTranslation(y - 1.13 + col * 0.45, 0.48 + hop, Z + (late ? 0.4 : -0.4)));
       }
       blocks.instanceMatrix.needsUpdate = true;

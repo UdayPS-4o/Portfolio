@@ -24,6 +24,7 @@
 }
 .root button {
   cursor: pointer;
+  touch-action: manipulation;
 }
 .root :focus-visible {
   outline: 3px solid #3a2b56;
@@ -42,7 +43,7 @@
   width: 100%;
   height: 100vh;
   height: 100lvh;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   background: linear-gradient(#f8c4a9, #fdebcf);
 }
 .stage {
@@ -100,7 +101,6 @@
   gap: 12px;
   overflow-y: auto;
   min-height: 0;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 .scroll > *,
@@ -196,6 +196,10 @@
 .card[data-open] .more {
   display: grid;
 }
+/* only an open sheet keeps the scroll to itself; over a closed card the page must go on scrolling */
+.card[data-open] .scroll {
+  overscroll-behavior: contain;
+}
 .points {
   list-style: none;
   display: grid;
@@ -253,6 +257,9 @@
     2px 2px 0 #7a6399,
     4px 4px 0 #7a6399,
     5px 5px 0 #7a6399;
+}
+.copy {
+  min-width: 121px;
 }
 .act:active,
 .copy:active {
@@ -371,6 +378,9 @@
 .nav ol button[aria-current]::after {
   background: #3a2b56;
 }
+.nav ol button[aria-current] {
+  filter: drop-shadow(0 0 1px #fff8ea) drop-shadow(0 0 1px #fff8ea);
+}
 .nav ol span {
   position: absolute;
   right: 56px;
@@ -427,7 +437,8 @@
 }
 
 /* beside the floor: the points stand on the card when the window is high enough, everything when it is higher still */
-@media (min-width: 1000px) and (min-height: 690px) {
+@media (min-width: 1000px) and (min-height: 690px),
+  (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1/1) {
   .main {
     display: grid;
   }
@@ -661,6 +672,49 @@
     padding: 0 10px;
   }
 }
+/* small phones: the words and both buttons still fit on their lines */
+@media (max-width: 389px) and (max-aspect-ratio: 1/1) {
+  .card:not([data-hero]) {
+    padding: 12px 14px;
+  }
+  .card:not([data-open]) {
+    max-height: calc(62% - 62px);
+  }
+  .card h2 {
+    font-size: 29px;
+  }
+  .act,
+  .read,
+  .copy {
+    font-size: 15px !important;
+    padding: 0 10px;
+  }
+  .read {
+    padding: 0 4px;
+  }
+  .copy {
+    min-width: 98px;
+  }
+  .mail a {
+    font-size: 21px;
+  }
+  .acts {
+    gap: 6px 10px;
+  }
+}
+/* a tablet held upright has room for the whole text */
+@media (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1/1) {
+  .card:not([data-open]) .skills {
+    display: grid;
+  }
+  .card:not([data-open]) .skills dd,
+  .card:not([data-hero], [data-open]) .tag {
+    display: block;
+  }
+  .card:not([data-open]) .lead2 ~ .nums {
+    display: grid;
+  }
+}
 /* the tower of cubes needs height; without it the floors are a menu */
 @media (max-width: 860px) and (max-aspect-ratio: 1/1), (max-height: 560px) {
   .nav {
@@ -674,9 +728,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    max-width: 66vw;
+    max-width: min(66vw, 100vw - 134px); /* the longest name takes two lines rather than reach the sound button */
     padding: 0 11px;
-    white-space: nowrap;
+    line-height: 1.15;
+    text-align: left;
   }
   .menu i {
     width: 16px;

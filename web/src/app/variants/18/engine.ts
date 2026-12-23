@@ -362,7 +362,7 @@ export async function createEngine(
         g.add(c);
       }
     }
-    g.position.set(0, (i + 0.5) * SP - 0.4, -1);
+    g.position.set(0, (i + 0.5) * SP - 1.3, -1);
     passing.push(g);
     scene.add(g);
   }
@@ -485,13 +485,16 @@ export async function createEngine(
     IH = innerHeight;
     camera.aspect = W / H;
     renderer.setSize(W, H, false);
-    const phone = W <= 860 || W <= H,
+    const side = IH <= 520 && W > IH * 1.3, // a phone on its side
+      phone = !side && (W <= 860 || W <= H),
       tan = Math.tan((camera.fov * Math.PI) / 360);
     const signs = canvas.parentElement!.querySelectorAll<HTMLElement>("main > section");
     stops.forEach((s, i) => {
       const cw = Math.min(450, W * 0.38),
-        r = phone
-          ? { x: 8, w: W - 16, y: 60, h: Math.max(130, (signs[i]?.offsetTop || IH * 0.45) - 74) }
+        r = side
+          ? { x: W * 0.46 + 28, w: W * 0.54 - 42, y: 58, h: IH - 170 }
+          : phone
+          ? { x: 8, w: W - 16, y: 60, h: Math.max(130, (signs[i]?.dataset.open ? IH * 0.5 : signs[i]?.offsetTop || IH * 0.45) - 74) }
           : i === 0
             ? { x: 90, w: W - 130, y: 30, h: IH - 330 }
             : i % 2
@@ -534,7 +537,9 @@ export async function createEngine(
     stirred = false,
     hover: Toy | null = null,
     downAt = 0,
-    moved = 0,
+    downX = 0,
+    downY = 0,
+    moved = 0, // how far the finger has been from where it went down
     onValve = false,
     inside = false;
   const pick = () => {
@@ -585,6 +590,8 @@ export async function createEngine(
     heldBy = e.pointerId;
     onValve = h.valve;
     downAt = performance.now();
+    downX = e.clientX;
+    downY = e.clientY;
     moved = 0;
     plane.constant = -h.point.z;
     stops[cur].g.worldToLocal(grab.copy(h.point)).sub(held.p);
@@ -599,7 +606,8 @@ export async function createEngine(
     stirred = true;
     at(e);
     inside = true;
-    moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+    // not movementX: some phones leave it at zero, and then a quick flick would count as a click
+    moved = Math.max(moved, Math.hypot(e.clientX - downX, e.clientY - downY));
   };
   const release = (click: boolean) => {
     const t = held;
@@ -1006,7 +1014,12 @@ export async function createEngine(
         was = ptr.clone();
       let found: [number, number] | null = null;
       // feel around the middle of the toy until a pixel really hits it
-      q.copy(t.p).setY(t.p.y + stops[cur].g.position.y).project(camera);
+      q.copy(t.p).setY(t.p.y + stops[cur].g.position.y);
+      if (valve)
+        t.g.traverse((x) => {
+          if (x.userData.valve) x.getWorldPosition(q);
+        });
+      q.project(camera);
       for (let n = 0; n < 1600 && !found; n++) {
         const a = n * 2.39996,
           d = Math.sqrt(n) * (valve ? 0.022 : 0.009),

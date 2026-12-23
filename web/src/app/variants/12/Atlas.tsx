@@ -17,6 +17,7 @@ import {
   createScrollTimeline,
   createSound,
   hasWebGL,
+  isTouch,
   prefersReducedMotion,
   smooth,
   span,
@@ -257,6 +258,11 @@ export default function Atlas({ fonts }: { fonts: string }) {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") open(-1);
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input")) return;
+      // Chrome does not scroll the page with these keys while something in the fixed stage has the focus: let go of it first
+      const space = e.key === " " && !(e.target as HTMLElement).closest?.("button,a");
+      if ((space || /^(Page(Up|Down)|Home|End|Arrow(Up|Down))$/.test(e.key)) && sheetR.current < 0) {
+        (document.activeElement as HTMLElement | null)?.blur();
+      }
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         // several quick presses count from the stop we are flying to
@@ -265,11 +271,12 @@ export default function Atlas({ fonts }: { fonts: string }) {
       }
     };
     addEventListener("keydown", key);
-    // a new window size keeps the visitor at the same stop; the folding toolbar of a phone is left alone
+    // a new window size keeps the visitor at the same stop; the folding toolbar of a phone or tablet is left alone
     let vw = innerWidth,
       vh = innerHeight;
     const keep = () => {
-      if (innerWidth === vw && (Math.abs(innerHeight - vh) < 140 || innerHeight === vh)) return;
+      const dh = Math.abs(innerHeight - vh);
+      if (innerWidth === vw && (!dh || (dh < 140 && isTouch()))) return;
       vw = innerWidth;
       vh = innerHeight;
       T.goTo(T.target, "instant");

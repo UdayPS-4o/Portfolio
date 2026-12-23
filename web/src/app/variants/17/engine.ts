@@ -197,8 +197,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   }
   const digitT = new THREE.CanvasTexture(digits);
   digitT.anisotropy = 8;
-  const digitM = new THREE.MeshBasicMaterial({ map: digitT, transparent: true, depthWrite: false });
-  digitM.color.set("#7fb4d3");
+  const digitM = new THREE.MeshBasicMaterial({
+    map: digitT,
+    color: "#86b9d6",
+    alphaTest: 0.4,
+    alphaToCoverage: true,
+  });
   garbage.push(digitT, digitM);
   for (let i = 0; i < N; i++) {
     const m = MODELS[i],
@@ -261,7 +265,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       num.position
         .copy(POS[i])
         .addScaledVector(d, 0.5)
-        .setY(-0.41);
+        .setY(-0.43);
       num.position.x -= 18; // the side the text card has just left
       scene.add(num);
       garbage.push(num.geometry);
@@ -270,6 +274,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   }
 
   /* clouds of white bricks, so that the page has a sky */
+  const clouds: THREE.Group[] = [];
   {
     const R = rng(29),
       puffs = [
@@ -279,13 +284,21 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         [-0.6, 1, 4, 2],
         [1.2, 2, 2, 2],
       ],
-      n = 2 * N,
-      cb2 = inst(boxG, body, n * puffs.length),
-      cs2 = inst(studG, abs, n * 18, false),
       tint = new THREE.Color("#f4f9fc");
-    let bi = 0,
+    let cb2!: THREE.InstancedMesh,
+      cs2!: THREE.InstancedMesh,
+      bi = 0,
       si = 0;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < 2 * N; i++) {
+      if (i % 2 === 0) {
+        cb2 = inst(boxG, body, 2 * puffs.length);
+        cs2 = inst(studG, abs, 36, false);
+        bi = si = 0;
+        const g = new THREE.Group();
+        g.add(cb2, cs2);
+        scene.add(g);
+        clouds.push(g);
+      }
       // two for each stop, high up and well behind the model as seen from its camera
       const s = i >> 1,
         az = MODELS[s].az,
@@ -305,9 +318,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
           cs2.setColorAt(si++, tint);
         }
       }
+      cs2.count = si;
     }
-    cs2.count = si;
-    scene.add(cb2, cs2);
   }
 
   /* names printed on the inventory wall */
@@ -419,6 +431,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   const own: Own[] = [],
     CAP = 160;
   let dirtyOwn = true,
+    /** size at which the visitor's bricks were last drawn */ ownShow = -1,
     pop = 0;
   const ob = inst(boxG, body, CAP),
     os = inst(studG, abs, CAP * 8);
@@ -569,8 +582,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       const t = act[mi][k.g!].k;
       if (mv.ax) {
         mats.qt.setFromAxisAngle(mats.ax[mv.ax], (mv.a ?? 0) * t);
-        if (mv.self) out.x += 0;
-        else {
+        if (!mv.self) {
           mats.pv.set(mv.p![0], mv.p![1] * UY, mv.p![2]);
           out.sub(mats.pv).applyQuaternion(mats.qt).add(mats.pv);
         }
@@ -597,7 +609,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       tan = Math.tan((camera.fov * Math.PI) / 360),
       fh = portrait ? (view.bottom - 58) / H : (innerHeight - 100) / H,
       fw = portrait ? 0.95 : 1 - view.left - 0.05;
-    const close = portrait && i === 10, // a phone is too narrow for five columns: stand nearer and move along
+    const close = portrait && W < 600 && i === 10, // a phone is too narrow for five columns: stand nearer and move along
       h = (close ? 12.6 : m.h) + Math.sin(m.el) * m.base[1] * 0.45,
       d =
         Math.max(h / (2 * tan * fh), (close ? 12.5 : m.w) / (2 * tan * (W / H) * fw)) + m.base[1] * 0.22;
@@ -650,6 +662,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       const base = yaw + idle;
       return base + clamp(step - i, -1, 1) * 0.9 * (o.reduced ? 0 : 1);
     };
+    clouds.forEach((g, i) => {
+      const gone = step - i; // once their page is over they float up, out of the way of the next model
+      g.visible = gone > -1.7 && gone < 0.55;
+      g.position.y = smooth(span(gone, 0.1, 0.5)) * 45;
+    });
     turn.forEach((g, i) => {
       if (Math.abs(i - step) < 2.5) g.rotation.y = ang(i);
       g.visible = Math.abs(i - step) < 3.2;
@@ -793,9 +810,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     // own bricks
     const show = smooth(span(step, 10.75, 11)) * (1 - smooth(span(step, 11.05, 11.3)));
     pop = Math.max(0, pop - dt * 4);
-    if (dirtyOwn || pop > 0 || (show > 0 && show < 1) || ob.count === 0) {
+    if (dirtyOwn || pop > 0 || show !== ownShow) {
       let sc = 0;
-      dirtyOwn = pop > 0 || show < 1;
+      dirtyOwn = pop > 0;
+      ownShow = show;
       own.forEach((q, i) => {
         const lift = i === own.length - 1 ? pop * pop * 2.2 : 0,
           s = Math.max(0.001, show);
@@ -1066,6 +1084,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   };
   const up = (e: PointerEvent) => end(e, true),
     cancel = (e: PointerEvent) => end(e, false);
+  /** a finger on the loose brick holds the brick, so it can be thrown upwards; anywhere else it still scrolls */
+  const grab = (e: TouchEvent) => {
+    if (dragging === "loose" && e.cancelable) e.preventDefault();
+  };
+  canvas.addEventListener("touchstart", grab, { passive: false });
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
@@ -1169,6 +1192,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     dispose() {
       timers.forEach(clearTimeout);
       removeEventListener("resize", onSize);
+      canvas.removeEventListener("touchstart", grab);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);

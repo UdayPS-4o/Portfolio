@@ -225,7 +225,7 @@ export default function Comic({ fonts }: { fonts: string }) {
     pull.current = null;
     dog.current?.style.removeProperty("--fold");
     dog.current?.removeAttribute("data-pull");
-    if (e.type !== "pointercancel" && p.far > 70) turn(now === LAST ? -LAST : 1);
+    if (e.type === "pointerup" && p.far > 70) turn(now === LAST ? -LAST : 1);
   };
 
   const playButtons = (i: number) => {
@@ -475,7 +475,7 @@ export default function Comic({ fonts }: { fonts: string }) {
         className={s.corner}
         aria-label={now === LAST ? "Back to the cover" : "Turn to the next panel"}
         onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return;
+          if (!e.isPrimary || e.button !== 0 || e.ctrlKey) return;
           e.currentTarget.removeAttribute("data-skip");
           pull.current = { x: e.clientX, y: e.clientY, id: e.pointerId, far: 0, dragged: false };
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -495,6 +495,7 @@ export default function Comic({ fonts }: { fonts: string }) {
           e.currentTarget.toggleAttribute("data-skip", !!d);
         }}
         onPointerCancel={endPull}
+        onLostPointerCapture={endPull}
         onClick={(e) => {
           // the click that ends a drag has done its work already; Enter and Space always count
           if (e.detail && e.currentTarget.hasAttribute("data-skip")) {

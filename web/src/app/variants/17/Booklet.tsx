@@ -197,12 +197,30 @@ export default function Booklet({ font }: { font: string }) {
     clearTimeout(T.current);
     T.current = window.setTimeout(() => setToast(""), 2200);
   }, []);
-  const go = useCallback((i: number, focus = true) => {
-    setMenu(false);
+  const closeSheet = useCallback((refocus = true) => {
+    const i = sheetRef.current;
+    if (i < 0) return;
+    const c = cards.current[i];
+    const sc = c?.querySelector("[data-scroll]");
+    if (sc) sc.scrollTop = 0;
     setSheet(-1);
-    tl.current?.goTo(i / LAST);
-    focusAt.current = focus ? i : -1; // the card is still hidden: focus moves there on arrival
+    if (refocus) c?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
   }, []);
+  const go = useCallback(
+    (i: number, focus = true) => {
+      setMenu(false);
+      closeSheet(false);
+      if (root.current?.hasAttribute("data-flat")) {
+        // without 3D the cards are an ordinary page, one under the other
+        cards.current[i]?.focus({ preventScroll: true });
+        cards.current[i]?.scrollIntoView({ block: "start" });
+        return;
+      }
+      tl.current?.goTo(i / LAST);
+      focusAt.current = focus ? i : -1; // the card is still hidden: focus moves there on arrival
+    },
+    [closeSheet],
+  );
   const openSheet = (i: number) => {
     openAt.current = window.scrollY;
     setSheet(i);
@@ -221,15 +239,6 @@ export default function Booklet({ font }: { font: string }) {
           });
       }, 60);
   };
-  const closeSheet = useCallback((refocus = true) => {
-    const i = sheetRef.current;
-    if (i < 0) return;
-    const c = cards.current[i];
-    const sc = c?.querySelector("[data-scroll]");
-    if (sc) sc.scrollTop = 0;
-    setSheet(-1);
-    if (refocus) c?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
-  }, []);
   useEffect(() => {
     sheetRef.current = sheet;
   }, [sheet]);
@@ -298,14 +307,12 @@ export default function Booklet({ font }: { font: string }) {
       if (sheetRef.current >= 0 && Math.abs(window.scrollY - openAt.current) > 50) closeSheet(false);
     };
     layout(line.progress * LAST);
-    let vw = innerWidth,
-      vh = innerHeight,
+    let tall = document.documentElement.scrollHeight,
       at = line.target;
     const stop = startLoop((dt, t) => {
-      // a new window size keeps the page you were on; a folding phone toolbar is too small a change to act on
-      if (vw !== innerWidth || Math.abs(vh - innerHeight) > 120) {
-        vw = innerWidth;
-        vh = innerHeight;
+      // a new window size keeps the page you were on; a folding phone toolbar leaves the document as tall as it was
+      if (tall !== document.documentElement.scrollHeight) {
+        tall = document.documentElement.scrollHeight;
         line.goTo(at, "auto");
         line.progress = at;
         openAt.current = window.scrollY;
@@ -364,7 +371,9 @@ export default function Booklet({ font }: { font: string }) {
         Object.assign(canvas.current, { bricks: made.test }); // read by the interaction tests
         setReady(true);
       } catch (e) {
+        if (dead) return;
         console.warn("3D scene unavailable", e);
+        stop();
         setFlat(true);
       }
     })();
@@ -376,6 +385,7 @@ export default function Booklet({ font }: { font: string }) {
           return false;
         });
       }
+      if (root.current?.hasAttribute("data-flat")) return;
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.("[data-place]")) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
@@ -411,7 +421,7 @@ export default function Booklet({ font }: { font: string }) {
           <h1>{PERSON.name}</h1>
           <p className={s.lede}>{PERSON.headline}</p>
           <p>{PERSON.summary}</p>
-          <p className={s.cue}>Scroll to build. Drag to turn it.</p>
+          <p className={s.cue} data-3d="">Scroll to build. Drag to turn it.</p>
         </>
       ),
     },
@@ -461,7 +471,7 @@ export default function Booklet({ font }: { font: string }) {
       short: (
         <>
           <h2>Skills</h2>
-          <p>One part for each skill. Press a part and it jumps.</p>
+          <p data-3d="">One part for each skill. Press a part and it jumps.</p>
           <div className={s.bays} role="group" aria-label="Go to a group of skills">
             {SKILLS.map((g, i) => (
               <button key={g.id} type="button" data-c={SKILL_C[i]} onClick={() => eng.current?.bay(i)}>

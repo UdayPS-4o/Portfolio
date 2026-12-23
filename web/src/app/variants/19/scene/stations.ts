@@ -443,12 +443,35 @@ function doors(c: Pal, k: Ctx): Station {
   b.battlement(2.2, 5, -4, 6, 3.6, c.a, 0.3);
   b.arcade(2.2, 0, -2.15, "z", 5.6, 3.4, 0.4, 3, c.b);
   b.door(-2.4, 0, 0.4, "z", 1, 2, c.c).door(-4.3, 0, 0.4, "z", 1, 2, c.c);
-  b.stairs(3.8, 0, 5.4, [0, 0, -1], 3, 2.4, 0.18, 0.5, c.b);
   [
-    [5.2, 0, 4.9, 2.2],
+    [5.4, 0, 0.6, 2.2],
+    [5.2, 0, 1.6, 1.4],
     [-5.2, 0, 5.2, 1.6],
     [4.6, 5, -5.2, 2],
   ].forEach(([x, y, z, h]) => b.tree(x, y, z, h, LEAF));
+  // a chequered square, a fountain, and a line of flags from door to door
+  for (let i = 0; i < 9; i++)
+    for (let j = 0; j < 5; j++)
+      if ((i + j) % 2 && !(i > 6 && j > 3)) b.box(-4.9 + i * 1.2, 0, 1.05 + j * 1.1, 1.2, 0.025, 1.1, "#ee9fae");
+  b.cyl(-0.6, 0, 4.1, 1, 0.42, c.b, 1, 8)
+    .cyl(-0.6, 0.42, 4.1, 0.8, 0.03, WATER, 0.8, 8)
+    .cyl(-0.6, 0.4, 4.1, 0.14, 0.75, c.b)
+    .cyl(-0.6, 1.1, 4.1, 0.14, 0.14, c.b, 0.46, 12)
+    .cyl(-0.6, 1.24, 4.1, 0.38, 0.03, "#a9d8f2", 0.38, 12);
+  const flags = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-2.45, 3.1, 3),
+    new THREE.Vector3(-0.3, 2.45, 2.3),
+    new THREE.Vector3(1.85, 3.1, 1.6),
+  ]);
+  b.add(new THREE.TubeGeometry(flags, 20, 0.025, 5), DARK);
+  for (let i = 0; i < 9; i++) {
+    const p = flags.getPoint((i + 0.7) / 9.4);
+    b.add(
+      new THREE.CylinderGeometry(0.2, 0.01, 0.46, 3).scale(1, 1, 0.12).rotateY(0.31),
+      [...tint, "#d9727a"][i % 5],
+      new THREE.Matrix4().makeTranslation(p.x, p.y - 0.25, p.z),
+    );
+  }
   const g = group(),
     leaves: THREE.Object3D[] = [];
   spots.forEach(([x, y, z], i) => {
@@ -487,7 +510,7 @@ function doors(c: Pal, k: Ctx): Station {
   return {
     g,
     part: all,
-    grip: { on: leaves[1], at: [0.8, 1.3, 0.1] },
+    grip: { on: leaves[0], at: [0.8, 1.3, 0.1] },
     turns: true,
     path: pt,
     move: (u) => {
@@ -692,6 +715,16 @@ function dial(c: Pal, k: Ctx): Station {
     b.box(x, 0, z, 0.8, h, 0.8, i % 2 ? "#e58a9a" : "#f4b8a0");
     b.cyl(x, h, z, 0.6, 0.7, i === 4 ? "#f3c04f" : c.c, 0.02, 4);
   }
+  // the running track: lane marks round the rim and a chequered line where the sprint ends
+  const mark = (a: number, r: number, w: number, d: number, q: string) =>
+    b.add(
+      new THREE.BoxGeometry(w, 0.04, d),
+      q,
+      new THREE.Matrix4().makeRotationY(-a).multiply(new THREE.Matrix4().makeTranslation(r, 0.01, 0)),
+    );
+  for (let i = 0; i < 34; i++) mark(Math.PI * (-0.3 + i * 0.03), 5.55, 0.07, 0.3, "#fff8ea");
+  for (let i = 0; i < 12; i++)
+    mark(Math.PI * 0.08 + (i % 2) * 0.05, 4.98 + i * 0.1, 0.2, 0.28, i % 4 === 0 || i % 4 === 3 ? DARK : "#fff8ea");
   const g = group(b.mesh(k.mat)),
     n = new Build();
   n.add(
@@ -700,6 +733,11 @@ function dial(c: Pal, k: Ctx): Station {
       { depth: 0.5, bevelEnabled: false },
     ).translate(0, 0.3, -0.25),
     "#e58a9a",
+  );
+  // a gold ridge along the edge that throws the shadow
+  n.add(
+    new THREE.BoxGeometry(Math.hypot(4.6, 5.2), 0.2, 0.7).rotateZ(-Math.atan2(5.2, 4.6)).translate(0.12, 2.92, 0),
+    "#f3c04f",
   );
   n.cyl(0, 0.3, 0, 1, 0.3, "#f3c04f");
   n.ball(-2.2, 5.6, 0, 0.42, "#f3c04f");

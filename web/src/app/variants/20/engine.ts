@@ -835,7 +835,6 @@ export function createEngine(
     scopeT = 0,
     last = 0,
     nextCable = 0,
-    tSec = 0,
     disposed = false,
     stepsDirty = true;
   const level = [0.8, 0.8, 0.8, 0.8, 0.8],
@@ -973,24 +972,42 @@ export function createEngine(
     nd = new THREE.Vector2(),
     plane = new THREE.Plane(V(0, 1, 0), -1.4),
     tmp = V();
-  let drag: { kind: string; i: number; x: number; y: number; v: number; moved: number; id: number } | null =
-    null;
+  type Part = { kind: string; i: number };
+  let drag:
+    | (Part & { x: number; y: number; v: number; moved: number; id: number; /** what a tap means */ under: Part })
+    | null = null;
   const aim = (e: { clientX: number; clientY: number }) => {
     const r = canvas.getBoundingClientRect();
     nd.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
     ray.setFromCamera(nd, camera);
     const h = ray.intersectObjects(picks, false);
     const p = h.find((q) => q.object.userData.kind === "plug") ?? h[0];
-    return p
-      ? { kind: p.object.userData.kind as string, i: p.instanceId ?? (p.object.userData.i as number) }
-      : null;
+    if (!p) return null;
+    const { kind, i } = p.object.userData as { kind: string; i: number };
+    return { kind, i: kind === "machine" ? i : (p.instanceId ?? i) }; // a machine is one part, however many bits it has
+  };
+  /** Plugs are small and fingers are not: the plug nearest to the finger, if it is close enough. */
+  const nearPlug = (e: PointerEvent): Part | null => {
+    let best = 24,
+      i = -1;
+    cables.forEach((c, k) => {
+      tmp.copy(c.end).project(camera);
+      const l = Math.hypot(((tmp.x + 1) / 2) * W - e.clientX, ((1 - tmp.y) / 2) * H - e.clientY);
+      if (l < best) {
+        best = l;
+        i = k;
+      }
+    });
+    return i < 0 ? null : { kind: "plug", i };
   };
   const down = (e: PointerEvent) => {
-    if (drag || !e.isPrimary || e.button) return;
-    const h = aim(e);
+    if (!e.isPrimary || e.button) return; // a drag that never got its "up" (an alert, a system gesture) is simply replaced
+    held.c = -1;
+    const under = aim(e),
+      h = (e.pointerType === "touch" && stop === 11 && nearPlug(e)) || under;
     if (!h) return;
     const v = h.kind === "knob" ? kv[h.i] : h.kind === "fader" ? level[h.i] : h.kind === "wheel" ? tempo : 0;
-    drag = { ...h, x: e.clientX, y: e.clientY, v, moved: 0, id: e.pointerId };
+    drag = { ...h, x: e.clientX, y: e.clientY, v, moved: 0, id: e.pointerId, under: under ?? h };
     if (h.kind === "pad") pad(h.i);
     if (h.kind === "plug") {
       held.c = h.i;
@@ -1055,6 +1072,8 @@ export function createEngine(
       if (b >= 0) plug(d.i, b);
     }
     if (!tap) return;
+    d.kind = d.under.kind;
+    d.i = d.under.i;
     if (d.kind === "step") doStep(d.i);
     if (d.kind === "speaker") thump();
     if (d.kind === "switch") o.toggleSound();
@@ -1069,6 +1088,11 @@ export function createEngine(
     }
     if (d.kind === "socket" && plug(nextCable % 5, d.i)) nextCable++;
   };
+  /* Plugs and faders move up and down, so a finger that holds one moves it and not the page. Anywhere else it scrolls. */
+  const grip = (e: TouchEvent) => {
+    if (e.cancelable && (drag?.kind === "plug" || drag?.kind === "fader")) e.preventDefault();
+  };
+  canvas.addEventListener("touchstart", grip, { passive: false });
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", move);
   canvas.addEventListener("pointerup", up);
@@ -1155,7 +1179,7 @@ export function createEngine(
       const r = ROLES.find((x) => x.id === id)!;
       return [
         r.company.toUpperCase(),
-        r.id === "tradyon" ? "May-Jul 2025" : `${r.metrics[0].value} ${r.metrics[0].label}`,
+        r.id === "tradyon" ? `${r.start} - ${r.end}` : `${r.metrics[0].value} ${r.metrics[0].label}`,
       ] as [string, string];
     }),
     ...PROJECTS.map((p) => [p.short.toUpperCase(), p.client] as [string, string]),
@@ -1164,8 +1188,10 @@ export function createEngine(
     ["REC", PERSON.email],
   ];
   MSG[10][1] = "What I do";
+  /** Draws 4000 dots, so it says whether the text runs: a text that stands still is drawn only once. */
   const drawLcd = (t: number) => {
     const m = MSG[stop];
+    let runs = false;
     sg.fillStyle = "#000";
     sg.fillRect(0, 0, 112, 36);
     sg.fillStyle = "#fff";
@@ -1175,7 +1201,10 @@ export function createEngine(
       const w = sg.measureText(s).width,
         x = w <= 112 ? (112 - w) / 2 : o.reduced ? 0 : 6 - ((t * 22) % (w + 50));
       sg.fillText(s, Math.round(x), 1 + i * 17);
-      if (w > 112 && !o.reduced) sg.fillText(s, Math.round(x + w + 50), 1 + i * 17);
+      if (w > 112 && !o.reduced) {
+        runs = true;
+        sg.fillText(s, Math.round(x + w + 50), 1 + i * 17);
+      }
     });
     const px = sg.getImageData(0, 0, 112, 36).data,
       g = lcd.g;
@@ -1193,6 +1222,7 @@ export function createEngine(
         if (px[(y * 112 + x) * 4] > 96) g.roundRect(x * 12 + 1, y * 12 + 1, 10, 10, 4);
     g.fill();
     lcd.t.needsUpdate = true;
+    return runs;
   };
   const bars = Array(16).fill(0.3) as number[];
   const drawScope = (t: number) => {
@@ -1247,7 +1277,6 @@ export function createEngine(
     tick = false;
   const frame = (step: number, dt: number, time: number) => {
     if (disposed) return;
-    tSec = time;
     gov.sample(dt);
     const s = clamp(o.reduced ? Math.round(step) : step, 0, CAMS.length - 1),
       i0 = Math.min(Math.floor(s), CAMS.length - 2),
@@ -1354,9 +1383,8 @@ export function createEngine(
       });
     lcdT -= dt;
     if (lcdT < 0 || lcdMsg !== MSG[stop][0]) {
-      lcdT = o.reduced ? 9 : 0.09;
       lcdMsg = MSG[stop][0];
-      drawLcd(time);
+      lcdT = drawLcd(time) ? 0.09 : Infinity;
     }
     scopeT -= dt;
     if (scopeT < 0 && (Math.abs(step - 3) < 1.2 || step < 1)) {
@@ -1416,6 +1444,7 @@ export function createEngine(
     dispose() {
       disposed = true;
       removeEventListener("resize", resize);
+      canvas.removeEventListener("touchstart", grip);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up);
@@ -1430,7 +1459,6 @@ export function createEngine(
       textures.forEach((t) => t.dispose());
       env.dispose();
       renderer.dispose();
-      void tSec;
     },
   };
 }

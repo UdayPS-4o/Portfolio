@@ -203,12 +203,14 @@ const plates = (copy: ReactNode): Plate[] => [
         </li>
         <li>
           <a href={PERSON.github} target="_blank" rel="noreferrer">
-            {PERSON.githubLabel}
+            <span className={s.phone}>GitHub</span>
+            <span className={s.desk}>{PERSON.githubLabel}</span>
           </a>
         </li>
         <li>
           <a href={PERSON.linkedin} target="_blank" rel="noreferrer">
-            {PERSON.linkedinLabel}
+            <span className={s.phone}>LinkedIn</span>
+            <span className={s.desk}>{PERSON.linkedinLabel}</span>
           </a>
         </li>
         <li>
@@ -435,6 +437,7 @@ export default function Gallery({ fonts }: { fonts: string }) {
               className={s.plate}
               data-sheet={sheet === i || undefined}
               data-flip={i === LAST - 1 || undefined}
+              data-all={i === LAST || undefined}
               data-peek={i === 1 || i === LAST - 1 || undefined}
               style={
                 {
@@ -475,11 +478,12 @@ export default function Gallery({ fonts }: { fonts: string }) {
           ))}
         </main>
         <header className={s.top}>
-          <button type="button" className={s.name} onClick={() => go(0)}>
+          <button type="button" className={s.name} onClick={() => (flat ? scrollTo({ top: 0 }) : go(0))}>
             {PERSON.shortName}
           </button>
           <button
             type="button"
+            className={s.sound}
             aria-pressed={sound}
             onClick={() => {
               snd.current?.setOn(!sound);
@@ -567,8 +571,10 @@ export default function Gallery({ fonts }: { fonts: string }) {
             <i aria-hidden="true" />
           </div>
         </div>
-        <p className={s.cue} data-show={now === 0 || undefined}>
-          Scroll to walk to the next picture. Drag to look round.
+        <p className={s.cue} data-show={(now === 0 && sheet < 0 && !menu) || undefined}>
+          <span className={s.desk}>Scroll to walk to the next picture. Drag to look round.</span>
+          <span className={s.phone}>Scroll to walk on.</span>
+          <span className={s.phone}>Drag to look round.</span>
         </p>
         <p className={s.toast} role="status" data-show={toast || undefined}>
           {toast}

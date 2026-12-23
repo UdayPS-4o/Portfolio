@@ -126,7 +126,7 @@ export const FIGURES: Figure[] = [
         rr(g, 212, 340, 44, 44, 4);
         rr(g, 276, 340, 44, 44, 4);
       });
-      const c = [P.vermilion, P.yellow, P.cobalt, P.pink, P.green, P.vermilion, P.yellow];
+      const c = [P.vermilion, P.yellow, P.cobalt, P.pink, P.green, P.vermilion, P.pink];
       let k = 0;
       for (const [x, y] of [
         [380, 420],

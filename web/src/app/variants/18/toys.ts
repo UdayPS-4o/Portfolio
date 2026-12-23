@@ -110,7 +110,10 @@ export function valveMesh(c: string) {
     a = shade(new THREE.Mesh(nozzle, gloss({ color: C.white }))),
     b = shade(new THREE.Mesh(cap, gloss({ color: c })));
   b.position.y = 0.13;
-  g.add(a, b);
+  const reach = new THREE.Mesh(ball, b.material); // not drawn: makes the little valve easier to hit with a finger
+  reach.visible = false;
+  reach.scale.setScalar(0.36);
+  g.add(a, b, reach);
   g.userData.valve = true;
   return g;
 }
@@ -663,7 +666,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
         if (job < 0) job = 0;
       };
       return stop([lock, key], 7.8, 7.2, {
-        pw: 7,
+        pw: 8.3,
         ph: 6.8,
         cy: 0.15,
         az: -0.22,
@@ -783,18 +786,19 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
       lg.setAttribute("position", new THREE.BufferAttribute(lp, 3));
       const ln = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: "#c4126b" }));
       ln.frustumCulled = false;
-      let wave = 0;
+      let wave = 9; // where the wave is on its way from left (-7) to right (7)
       const s = stop([box], 9.6, 7.6, {
-        pw: 8.4,
+        pw: 9.4,
         ph: 7,
         cy: 0.2,
         az: -0.12,
         el: 0.06,
         poke: () => {
-          wave = 1;
+          wave = -7;
+          box.fv += 5;
         },
         tick: (t, dt, air) => {
-          wave *= Math.exp(-0.8 * dt);
+          wave = Math.min(9, wave + dt * 8);
           for (let i = 0; i < 50; i++) {
             const row = Math.floor(i / 10),
               k = (i % 10) - 4.5,
@@ -805,7 +809,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
                 row * 0.72 -
                 k * k * 0.035 +
                 Math.sin(t * 1.6 + k * 0.6 + row) * 0.09 +
-                Math.sin(t * 9 - i * 0.35) * 0.45 * wave,
+                1.15 * Math.exp(-(k - wave) * (k - wave) * 0.55),
               yy = y * Math.min(1, u) + FLOOR * 0.6 * (1 - Math.min(1, u)),
               z = -0.4 - (row % 2) * 0.45;
             o.position.set(x, yy, z);
@@ -937,7 +941,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           g.fillRect(cx * cw, cy * cw, cw + 1, cw + 1);
           g.font = `900 100px ${N}`;
           const wide = Math.max(...lines.map((l) => g.measureText(l).width)) / 100,
-            fs = Math.min(74, 232 / wide, 178 / lines.length);
+            fs = Math.min(74, 200 / wide, 178 / lines.length);
           g.fillStyle = ink[gi];
           g.font = `900 ${fs}px ${N}`;
           lines.forEach((l, k) => {
@@ -986,7 +990,7 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
       }
       fill.position.y = FLOOR;
       const s = stop(toys, 11.3, 8.5, {
-        pw: 10.2,
+        pw: 11.3,
         ph: 8,
         cy: -0.35,
         el: EL,
