@@ -312,6 +312,9 @@
   gap: 8px 14px;
 }
 .mail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font:
     700 25px/1.2 var(--alegreya),
     serif;

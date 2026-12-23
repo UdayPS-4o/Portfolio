@@ -967,7 +967,8 @@ export function createEngine(
     }
   };
   const hit = (s: Special) => {
-    s.vel = -7;
+    // the number caps rest on the space bar: they cannot go down, so they hop
+    s.vel = s.kind === "metric" ? 9 : -7;
     click(true, s.kind === "space" || s.kind === "enter" ? 0.6 : 1);
     setTimeout(() => click(false), 90);
     if (s.kind === "lid") boost[s.n] = 2.5;
