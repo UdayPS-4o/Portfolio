@@ -78,7 +78,8 @@
   right: -4px;
   height: 13px;
   border-radius: 5px 5px 0 0;
-  background: radial-gradient(circle at 50% 2px, var(--strip) 9.5px, transparent 10.5px) 50% 0 / 20px 13px repeat-x;
+  background: radial-gradient(circle at 50% 2px, var(--strip) 9.5px, transparent 10.5px) 50% 0 / 20px 13px
+    repeat-x;
   filter: drop-shadow(0 2px 1px rgba(28, 52, 66, 0.25));
   pointer-events: none;
 }
@@ -631,7 +632,14 @@
     max-height: calc(60svh - 68px);
   }
   .card[data-i="0"] .meta {
-    line-height: 1.3;
+    line-height: 1.25;
+  }
+  .card .acts {
+    flex-wrap: nowrap;
+  }
+  .card .acts button {
+    padding: 0 9px;
+    white-space: nowrap;
   }
   .card:is([data-i="5"], [data-i="6"], [data-i="7"], [data-i="8"], [data-i="9"]) h2 {
     font-size: 7.2vw;
@@ -693,10 +701,10 @@
   .card p {
     margin-bottom: 10px;
   }
-  .card .role {
+  .card:nth-of-type(n) .role {
     font-size: 21px;
   }
-  .card .lead {
+  .card:nth-of-type(n) .lead {
     font-size: 19px;
     line-height: 1.5;
   }
@@ -709,6 +717,10 @@
   }
   .card[data-i="1"] .meta:first-of-type {
     padding-top: 22px;
+  }
+  .nums {
+    gap: 4px 28px;
+    margin: 12px 0 16px;
   }
   .nums dd,
   .nums[data-count="1"] dd {

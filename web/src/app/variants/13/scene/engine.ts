@@ -245,7 +245,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     // and grows. The numbers are the heights of the title and the text blocks in comic.module.css.
     const title = 74 + 1.6 * Math.min(0.184 * W, 0.135 * H);
     coverDrop = Math.max(0, H - 310 - 0.565 * H);
-    FIT[0].phone[2] = clamp((0.565 * H + coverDrop - title) / (0.472 * H), 0.5, 0.8 + Math.max(0, W / H - 0.46));
+    FIT[0].phone[2] = clamp(
+      (0.565 * H + coverDrop - title) / (0.472 * H),
+      0.5,
+      0.8 + Math.max(0, W / H - 0.46),
+    );
     // short screens lift the belt and the mailbox above the card
     lift = clamp((900 - H) / 236);
     // a squarish window (a tablet on its side) leaves less room next to the card
@@ -260,9 +264,19 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   const stars = rooms.flatMap((r) =>
     r.picks.filter((p) => p.kind === "star").map((p) => ({ o: p.obj, at: p.obj.position.clone() })),
   );
+  /** Where a word balloon hangs when nobody throws it: on a phone nearer the middle, clear of the buttons. */
+  const restX = (n: number, home: THREE.Vector3) => home.x + (tall ? (n === 1 ? 1.7 : 0.25) : 0),
+    restY = (n: number, home: THREE.Vector3) => home.y * (tall ? (n === 1 ? 0.78 : 0.68) : 1);
   const place = () => {
+    const was = tall;
     size();
-    stars.forEach((q) => q.o.position.set(q.at.x * (tall ? 0.8 : 1), q.at.y * (tall ? 0.5 : 1), q.at.z));
+    if (tall !== was)
+      rooms.forEach((r, n) =>
+        r.picks
+          .filter((p) => p.kind === "throw")
+          .forEach((p, j) => p.obj.position.set(restX(n, homes[n][j]), restY(n, homes[n][j]), homes[n][j].z)),
+      );
+    stars.forEach((q) => q.o.position.set(q.at.x * (tall ? 0.8 : slim), q.at.y * (tall ? 0.5 : 1), q.at.z));
   };
   place();
   addEventListener("resize", place);
@@ -494,8 +508,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
     );
     const sgn = (n: number) => (n % 2 ? -1 : 1),
       sx = lerp(sgn(i), sgn(i + 1), side) * (1 - out);
-    if (tall)
-      camera.setViewOffset(W, H, 0, (H * 0.245 - (i ? 0 : coverDrop * (1 - side))) * (1 - out), W, H);
+    if (tall) camera.setViewOffset(W, H, 0, (H * 0.245 - (i ? 0 : coverDrop * (1 - side))) * (1 - out), W, H);
     else camera.setViewOffset(W, H, -W * 0.215 * sx, 0, W, H);
     (speed.material as THREE.ShaderMaterial).uniforms.uP.value = o.reduced
       ? 0
@@ -543,7 +556,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
       r.tick?.(t, dt, s.hit);
       if (r.ring && r.pouches) {
         const open = r.pouches.findIndex((p) => p.up);
-        r.ring.rotation.y = damp(r.ring.rotation.y, open < 0 ? 0 : (2 - open) * 0.36, o.reduced ? 1e3 : 5, dt);
+        r.ring.rotation.y = damp(
+          r.ring.rotation.y,
+          open < 0 ? 0 : (2 - open) * 0.36,
+          o.reduced ? 1e3 : 5,
+          dt,
+        );
       }
       r.pouches?.forEach((p) => {
         p.v += ((p.up - p.toy.userData.y || 0) * 130 - p.v * 9) * h;
@@ -566,8 +584,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
             home = homes[n][j++];
           if (!fl.held) {
             const ob = p.obj.position;
-            fl.v.x += (home.x + (tall ? (n === 1 ? 1.7 : 0.25) : 0) - ob.x) * 9 * h;
-            fl.v.y += (home.y * (tall ? (n === 1 ? 0.78 : 0.68) : 1) - ob.y) * 9 * h;
+            fl.v.x += (restX(n, home) - ob.x) * 9 * h;
+            fl.v.y += (restY(n, home) - ob.y) * 9 * h;
             fl.v.multiplyScalar(1 - 1.5 * h);
             ob.addScaledVector(fl.v, h);
             if (Math.abs(ob.x) > 6.4) {

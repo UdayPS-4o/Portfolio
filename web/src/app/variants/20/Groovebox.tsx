@@ -74,8 +74,8 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     [cut, setCut] = useState(0.8),
     [tempo, setTempo] = useState(104),
     [copied, setCopied] = useState(false),
-    /** the kick pattern, kept in step with the 3D panel by the engine */ [row, setRow] = useState<boolean[]>(() =>
-      Array.from({ length: 16 }, (_, i) => [0, 4, 8, 12, 14].includes(i)),
+    /** the kick pattern, kept in step with the 3D panel by the engine */ [row, setRow] = useState<boolean[]>(
+      () => Array.from({ length: 16 }, (_, i) => [0, 4, 8, 12, 14].includes(i)),
     );
   const toastT = useRef(0),
     copiedT = useRef(0),
@@ -254,7 +254,7 @@ export default function Groovebox({ fonts }: { fonts: string }) {
         // while the page still travels to the last goal, count on from there, so quick presses add up
         const from = performance.now() < aimT ? aimed : Math.round(line.target * N);
         aimed = clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, N);
-        aimT = performance.now() + 500;
+        aimT = performance.now() + 1200;
         go(aimed);
       }
       if (e.key === "Tab" && !e.shiftKey && document.activeElement === document.body)

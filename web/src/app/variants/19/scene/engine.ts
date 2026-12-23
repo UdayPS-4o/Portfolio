@@ -510,7 +510,9 @@ export async function createEngine(
       open = Math.sin(Math.PI * f),
       px = lerp((left + right) / 2, W / 2, open * 0.85),
       py = lerp((top + bottom) / 2, o.height() / 2, open * 0.85),
-      scale = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) * (1 + (HT > W ? 0.14 : -0.24) * open),
+      scale =
+        Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) *
+        (1 + (HT > W ? 0.14 : -0.24) * open),
       k = first || o.reduced ? 1 : 1 - Math.exp(-9 * dt);
     view.s = lerp(view.s, scale, k);
     view.x = lerp(view.x, (x0 + x1) / 2 - (px - W / 2) / view.s, k);
@@ -647,7 +649,17 @@ export async function createEngine(
   };
   // lets a test ask where a part is and whether it moved
   Object.assign(canvas, {
-    world: () => ({ near, u: u.slice(), rest: rest.slice(), yaw, walk, goal, rounds, crowOn, grip: gripAt() }),
+    world: () => ({
+      near,
+      u: u.slice(),
+      rest: rest.slice(),
+      yaw,
+      walk,
+      goal,
+      rounds,
+      crowOn,
+      grip: gripAt(),
+    }),
   });
   return {
     ready: warmUp(renderer, scene, cam),

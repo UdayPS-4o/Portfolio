@@ -258,6 +258,7 @@ export default function Tree({ fonts }: { fonts: string }) {
     [acorns, setAcorns] = useState(0);
   const toastT = useRef(0),
     openAt = useRef(-1),
+    shown = useRef(-1),
     copyT = useRef(0),
     aim = useRef({ i: 0, t: -1e9, focus: false });
   const say = useCallback((m: string) => {
@@ -268,16 +269,14 @@ export default function Tree({ fonts }: { fonts: string }) {
   const close = useCallback(() => {
     openAt.current = -1;
     setMenu(false);
-    setSheet((i) => {
-      if (i >= 0) {
-        const c = cards.current[i];
-        c?.querySelector("[data-body]")?.scrollTo(0, 0);
-        if (c?.contains(document.activeElement))
-          c.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
-      }
-      return -1;
-    });
-    if (document.activeElement?.closest("nav ol") && innerWidth <= 820)
+    setSheet(-1);
+    const card = cards.current[shown.current];
+    shown.current = -1;
+    card?.querySelector("[data-body]")?.scrollTo(0, 0);
+    if (card?.contains(document.activeElement))
+      card.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
+    // offsetParent: the menu button only exists on phones
+    if (document.activeElement?.closest("nav ol") && menuBtn.current?.offsetParent)
       menuBtn.current?.focus({ preventScroll: true });
   }, []);
   const go = useCallback(
@@ -331,6 +330,7 @@ export default function Tree({ fonts }: { fonts: string }) {
     let range = 0,
       wide = innerWidth;
     const holdPlace = () => {
+      if ((visualViewport?.scale ?? 1) > 1.01) return; // zoomed in with two fingers: the page itself has not changed size
       const now = document.documentElement.scrollHeight - innerHeight;
       if (now === range) return;
       if (range && !(coarse && innerWidth === wide && Math.abs(now - range) < 140))
@@ -344,6 +344,17 @@ export default function Tree({ fonts }: { fonts: string }) {
       layout(step);
       engine.current?.frame(step, dt, t);
     });
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close();
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const from =
+          performance.now() - aim.current.t < 1500 ? aim.current.i : Math.round(line.target * LAST);
+        go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, LAST), true);
+      }
+    };
+    addEventListener("keydown", key);
     void (async () => {
       try {
         const [{ createEngine }] = await Promise.all([import("./scene"), document.fonts.ready]);
@@ -369,20 +380,13 @@ export default function Tree({ fonts }: { fonts: string }) {
         setReady(true);
       } catch (e) {
         console.warn("3D scene unavailable", e);
+        if (dead) return;
+        // the page turns into plain cards: nothing left to steer
+        stop();
+        removeEventListener("keydown", key);
         setFlat(true);
       }
     })();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return close();
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        const from =
-          performance.now() - aim.current.t < 1500 ? aim.current.i : Math.round(line.target * LAST);
-        go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, LAST), true);
-      }
-    };
-    addEventListener("keydown", key);
     // A card that cannot show everything gets a button that opens it wide.
     const fits = new ResizeObserver((list) => {
       for (const { target } of list) {
@@ -412,6 +416,7 @@ export default function Tree({ fonts }: { fonts: string }) {
     if (sheet === i) return close();
     openAt.current = (tl.current?.target ?? 0) * LAST;
     setMenu(false);
+    shown.current = i;
     setSheet(i);
   };
   const toggleSound = () => {
@@ -522,7 +527,9 @@ export default function Tree({ fonts }: { fonts: string }) {
               Shake<span> the tree</span>
             </button>
             <button type="button" disabled={!ready} onClick={() => engine.current?.acorn()}>
-              <span>Drop an </span>acorn{acorns > 0 && <b>{Math.min(acorns, 10)}/10</b>}
+              <span>Drop an acorn</span>
+              <em>Acorn</em>
+              {acorns > 0 && <b>{Math.min(acorns, 10)}/10</b>}
             </button>
             <button type="button" aria-pressed={sound} onClick={toggleSound}>
               {sound ? "Sound on" : "Sound off"}

@@ -773,7 +773,12 @@ export const stand50 = (g: G) => {
   for (let i = 0; i < 9; i++) cut(g, C.ink, () => arch(g, -232 + i * 58, 0, 34, 48), 3);
   for (let i = 0; i < 18; i++) {
     const x = -252 + i * 29.6;
-    cut(g, i % 2 ? C.must : C.coral, () => poly(g, x - 11, top(x) - 4, x + 11, top(x) - 4, x, top(x) + 15), 2);
+    cut(
+      g,
+      i % 2 ? C.must : C.coral,
+      () => poly(g, x - 11, top(x) - 4, x + 11, top(x) - 4, x, top(x) + 15),
+      2,
+    );
   }
 };
 /** One of the fifty strips: a little browser window. White, so that each copy can take its own colour. */

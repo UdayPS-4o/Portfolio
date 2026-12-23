@@ -325,6 +325,10 @@
   transform: translateY(3px);
   box-shadow: 0 1px 0 #3b2a4a55;
 }
+.groups button:disabled {
+  cursor: default;
+  transform: none;
+}
 .groups [data-c="0"] {
   --k: #ff9c8b;
 }
@@ -742,6 +746,25 @@
     max-width: 84vw;
     width: max-content;
     font-size: 16px;
+  }
+}
+/* small phones: three numbers in one row, the email beside its button, and nothing hidden below the fold */
+@media (max-width: 379px) {
+  .sec,
+  .card {
+    max-height: calc(60svh - 62px);
+  }
+  .nums {
+    gap: 4px 10px;
+  }
+  .nums div {
+    max-width: 104px;
+  }
+  .mail {
+    gap: 8px 10px;
+  }
+  .mail a {
+    font-size: 18px;
   }
 }
 /* a phone on its side: the same short card as on an upright phone, beside the scene */

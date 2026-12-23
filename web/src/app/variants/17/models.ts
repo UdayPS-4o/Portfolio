@@ -628,7 +628,16 @@ function parts(): Model {
   const { bricks, b } = kit();
   SKILLS.forEach((s, g) =>
     s.items.forEach((_, k) =>
-      b(skillX(g), (s.items.length - 1 - k) * 1.06, SKILL_Z[g] - 1, 5.75, 1.02, 2, SKILL_COLS[g], `s${g}_${k}`),
+      b(
+        skillX(g),
+        (s.items.length - 1 - k) * 1.06,
+        SKILL_Z[g] - 1,
+        5.75,
+        1.02,
+        2,
+        SKILL_COLS[g],
+        `s${g}_${k}`,
+      ),
     ),
   );
   // on top of each column, a small model of what it is for; it hops when a part below it jumps

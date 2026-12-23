@@ -236,11 +236,13 @@ export default function HotAir({ fonts }: { fonts: string }) {
     [open, setOpen] = useState(-1),
     [menu, setMenu] = useState(false),
     [toast, setToast] = useState(""),
+    [told, setTold] = useState(false), // the message is on screen; its words stay while it slides away
     [copied, setCopied] = useState(false);
   const say = useCallback((m: string) => {
     setToast(m);
+    setTold(true);
     clearTimeout(toastT.current);
-    toastT.current = window.setTimeout(() => setToast(""), 2400);
+    toastT.current = window.setTimeout(() => setTold(false), 2400);
   }, []);
   const sheet = useCallback((i: number, refocus = true) => {
     const was = openRef.current;
@@ -403,7 +405,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
     >
       <div className={s.track} aria-hidden="true" />
       <div className={s.stage}>
-        <div className={s.poster} aria-hidden="true">
+        <div className={s.poster} data-off={now > 0 || undefined} aria-hidden="true">
           {PERSON.first.toUpperCase()}
         </div>
         <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
@@ -429,11 +431,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
               <i className={s.valve} aria-hidden="true" />
               <div className={s.body} data-body="">
                 {p.head}
-                {p.full && (
-                  <div className={s.full}>
-                    {p.full}
-                  </div>
-                )}
+                {p.full && <div className={s.full}>{p.full}</div>}
               </div>
               {!flat && (p.more || p.trick) && (
                 <div className={s.foot}>
@@ -534,7 +532,7 @@ export default function HotAir({ fonts }: { fonts: string }) {
             ))}
           </ol>
         </nav>
-        <p className={s.toast} role="status" data-show={toast ? "" : undefined}>
+        <p className={s.toast} role="status" data-show={told || undefined}>
           {toast}
         </p>
       </div>

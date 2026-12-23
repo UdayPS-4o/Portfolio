@@ -206,7 +206,16 @@ export async function createEngine(
   spray.frustumCulled = false;
   scene.add(spray);
   /* the names printed on the map; trees keep off them */
-  type Word = [text: string, x: number, z: number, size: number, c?: string, sp?: number, it?: boolean, rot?: number];
+  type Word = [
+    text: string,
+    x: number,
+    z: number,
+    size: number,
+    c?: string,
+    sp?: number,
+    it?: boolean,
+    rot?: number,
+  ];
   const brown = "#87481d",
     WORDS: Word[] = [
       [role("delivo").company, -39, -4, 3, undefined, 1.6],
@@ -832,13 +841,21 @@ export async function createEngine(
     const fw = phone ? 0.94 : 1 - clamp((Math.min(416, w * 0.36) + Math.min(72, w * 0.04) + 24) / w, 0, 0.5),
       tablet = phone && w >= 600 && h >= 860,
       fh = phone ? (tablet ? 0.4 : 0.36) : 0.74;
-    const eg = o.reduced ? (eggT < 5.6 ? 1 : 0) : smooth(span(eggT, 0, 1.4)) * (1 - smooth(span(eggT, 5.6, 7)));
+    const eg = o.reduced
+      ? eggT < 5.6
+        ? 1
+        : 0
+      : smooth(span(eggT, 0, 1.4)) * (1 - smooth(span(eggT, 5.6, 7)));
     track.getPoint((i + f) / 11, at);
     if (phone) at.x += ((a.px ?? a.x) - a.x) * (1 - f) + ((b.px ?? b.x) - b.x) * f;
     at.lerp(V.set(EGG.x, EGG.y, EGG.z), eg);
     let d = lerp(dist(a, phone, fw, fh), dist(b, phone, fw, fh), f) * (1 - mid * (i ? 0.06 : 0));
     d = lerp(d, dist(EGG, phone, fw, fh), eg);
-    const el = lerp(lerp((phone && a.pel) || a.el, (phone && b.pel) || b.el, f) + mid * (i ? 0.07 : -0.1), 0.34, eg),
+    const el = lerp(
+        lerp((phone && a.pel) || a.el, (phone && b.pel) || b.el, f) + mid * (i ? 0.07 : -0.1),
+        0.34,
+        eg,
+      ),
       az =
         lerp(a.az, b.az, f) +
         (o.reduced ? 0 : local * 0.55 * (1 - mid * 0.6) * (i || st > 0.5 ? 1 : 0.3)) +
@@ -1006,7 +1023,8 @@ export async function createEngine(
     for (const s of stand) {
       s.g.position.set(s.x, H(s.x, s.z) + s.dy, s.z);
       // anything the camera is about to fly through shrinks out of its way
-      const ri = clamp(riseAt(s.x, s.z) * 1.2 - 0.2) * smooth(span(camera.position.distanceTo(s.g.position), 5, 11));
+      const ri =
+        clamp(riseAt(s.x, s.z) * 1.2 - 0.2) * smooth(span(camera.position.distanceTo(s.g.position), 5, 11));
       s.g.scale.setScalar(Math.max(0.001, s.s * ri));
     }
     // props
@@ -1051,14 +1069,17 @@ export async function createEngine(
       const q = (t * (0.5 + (i % 5) * 0.09) + i * 0.618) % 1,
         s = wet * Math.sin(Math.PI * q) * (0.7 + (i % 4) * 0.28) + 1e-4;
       M.makeScale(s, s * 0.8, s);
-      M.setPosition(54 + (((i * 0.381) % 1) - 0.5) * 9.4, 0.1 + q * 1.5, -28.9 + ((i * 0.77) % 1) * 1.1 + q * 0.7);
+      M.setPosition(
+        54 + (((i * 0.381) % 1) - 0.5) * 9.4,
+        0.1 + q * 1.5,
+        -28.9 + ((i * 0.77) % 1) * 1.1 + q * 0.7,
+      );
       spray.setMatrixAt(i, M);
     }
     spray.instanceMatrix.needsUpdate = true;
     page = damp(page, pageT, 5, dt);
     book.leaf.rotation.z = page * (Math.PI - 0.06) + 0.03;
-    for (const f of cloths)
-      f.cloth.rotation.y = Math.sin(t * 2.4 + f.g.position.x) * 0.3;
+    for (const f of cloths) f.cloth.rotation.y = Math.sin(t * 2.4 + f.g.position.x) * 0.3;
     cities.forEach((f, k) => {
       const q = span(cityT, k * 0.16, k * 0.16 + 0.5);
       f.g.position.y += (1 - smooth(q)) * 7 - Math.sin(q * Math.PI * 3) * 0.3 * (1 - q);

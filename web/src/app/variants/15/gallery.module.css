@@ -769,6 +769,12 @@
     margin-left: -280px;
   }
 }
+@media (max-width: 599px) {
+  /* the town is on the first plate and under About; here it would be cut off below the links */
+  .root:not([data-flat]) .contact li:last-child {
+    display: none;
+  }
+}
 /* an upright tablet has room for the whole plate, so only the skills keep a second side */
 @media (min-width: 600px) and (min-height: 1000px) and (max-aspect-ratio: 1/1) {
   .phone {

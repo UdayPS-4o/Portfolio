@@ -101,7 +101,7 @@ function hero(
             ? arm(1, 1.9, -0.3, 0)
             : pose === "wave"
               ? arm(1, 2.55, 0, -0.25)
-            : arm(1, 0.7, 0, -1.1);
+              : arm(1, 0.7, 0, -1.1);
   const head = k.group(body, [0, 1.66, 0.02], 1.14);
   k.add(body, "cyl", C.skin, [0, 1.28, 0], [0.34, 0.3, 0.34]);
   k.add(head, "ball", C.skin, [0, 0, 0], [0.86, 0.98, 0.86]);

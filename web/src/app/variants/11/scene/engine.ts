@@ -272,11 +272,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     const spots = [-4.6, 2.3, 4.5, 2.75, -2.4, 3.35, 1.1, 3.75, -4.9, -1.2, 4.9, -0.6, -3.7, -3.4, 3.6, -3.3],
       num = spots.length / 2,
       g = keep(new THREE.PlaneGeometry(1, 1)),
-      im = new THREE.InstancedMesh(
-        g.rotateX(-PI / 2),
-        mat(tex(1, 0.9, (q) => A.scrap(q, i))),
-        num,
-      ),
+      im = new THREE.InstancedMesh(g.rotateX(-PI / 2), mat(tex(1, 0.9, (q) => A.scrap(q, i))), num),
       o3 = new THREE.Object3D(),
       r = rng(i * 13),
       turns = Array.from({ length: num }, () => (r() - 0.5) * 1.7);
@@ -291,7 +287,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       tick(_d, _t, _p, phi) {
         const u = smooth(span(phi, 0.9, PI));
         for (let k = 0; k < num; k++) {
-          o3.position.set(spots[k * 2] * lerp(0.6, 1, u), -0.36 + k * 0.004, spots[k * 2 + 1] * lerp(0.55, 1, u));
+          o3.position.set(
+            spots[k * 2] * lerp(0.6, 1, u),
+            -0.36 + k * 0.004,
+            spots[k * 2 + 1] * lerp(0.55, 1, u),
+          );
           o3.rotation.y = turns[k] + (1 - u) * 2;
           o3.scale.setScalar(Math.max(0.001, u * 1.15));
           o3.updateMatrix();
@@ -1327,7 +1327,15 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     );
     camera.aspect = aspect;
     camera.fov = 30;
-    if (wide) camera.setViewOffset(vw, vh, vw * (low ? 0.225 : 0.175) * lerp(o.sides[i], o.sides[i + 1], u), 0, vw, vh);
+    if (wide)
+      camera.setViewOffset(
+        vw,
+        vh,
+        vw * (low ? 0.225 : 0.175) * lerp(o.sides[i], o.sides[i + 1], u),
+        0,
+        vw,
+        vh,
+      );
     else camera.setViewOffset(vw, vh, 0, vh * (vw < 700 ? 0.26 : 0.22), vw, vh); // above the card
     camera.lookAt(look);
     camera.updateProjectionMatrix();
@@ -1375,7 +1383,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     });
     const near = Math.round(st),
       sp = spreads[near];
-    tabG.position.z = damp(tabG.position.z, near && !moving ? D / 2 + 0.6 + sp.pull * 0.4 : D / 2 - 0.05, 9, dt);
+    tabG.position.z = damp(
+      tabG.position.z,
+      near && !moving ? D / 2 + 0.6 + sp.pull * 0.4 : D / 2 - 0.05,
+      9,
+      dt,
+    );
     ear.scale.setScalar(damp(ear.scale.x, near && near < LAST && !moving ? 1 : 0.001, 9, dt));
     if (flight >= 0) {
       flight += dt;

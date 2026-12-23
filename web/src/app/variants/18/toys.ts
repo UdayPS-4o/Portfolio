@@ -390,7 +390,11 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           for (let i = 0; i < PUFFS; i++) {
             const k = (puffT + i / PUFFS) % 1,
               size = Math.sin(Math.PI * Math.min(1, k * 1.15)) * (0.3 + k * 0.5) * (0.8 + horn * 0.6);
-            o.position.set(cab.p.x - 0.12 - k * k * 2.1, cab.p.y + 1.3 + k * 2.3, -0.1 + Math.sin(i * 2.4) * 0.25 * k);
+            o.position.set(
+              cab.p.x - 0.12 - k * k * 2.1,
+              cab.p.y + 1.3 + k * 2.3,
+              -0.1 + Math.sin(i * 2.4) * 0.25 * k,
+            );
             o.scale.setScalar(still && horn < 0.05 ? 0 : Math.max(0, size) * Math.min(1, air));
             o.updateMatrix();
             smoke.setMatrixAt(i, o.matrix);
@@ -589,7 +593,10 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           bulge.instanceMatrix.needsUpdate = true;
         },
       });
-      s.g.add(shade(new THREE.Mesh(new THREE.TubeGeometry(c, 44, 0.15, 10), gloss({ color: C.lemon }))), bulge);
+      s.g.add(
+        shade(new THREE.Mesh(new THREE.TubeGeometry(c, 44, 0.15, 10), gloss({ color: C.lemon }))),
+        bulge,
+      );
       return s;
     },
     /* EHR: a padlock and the key that opens it */ () => {
@@ -851,7 +858,10 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
       };
       const face = new THREE.Vector3(0, 0.16, 0), // the words look at the camera, which stands a little to the side
         a = toy(mk(C.pink, "Target"), -2.25, 0.5, 0.2, 4.6, 1.75, { name: "The target", lean: face.clone() }),
-        b = toy(mk("#12a7b6", "Copier"), 2.25, 0.5, 0.2, 4.6, 1.75, { name: "The copier", lean: face.clone() }),
+        b = toy(mk("#12a7b6", "Copier"), 2.25, 0.5, 0.2, 4.6, 1.75, {
+          name: "The copier",
+          lean: face.clone(),
+        }),
         pts = Array.from({ length: 5 }, () => new THREE.Vector3()),
         cv = new THREE.CatmullRomCurve3(pts),
         beads = new THREE.InstancedMesh(
@@ -956,7 +966,11 @@ export function buildStops(F: [string, string]): (() => Stop)[] {
           const geo = new THREE.SphereGeometry(r, 28, 20),
             uv = geo.attributes.uv;
           for (let k = 0; k < uv.count; k++)
-            uv.setXY(k, (cx + 0.012 + uv.getX(k) * 0.976) / G, 1 - (cy + 0.012 + (1 - uv.getY(k)) * 0.976) / G);
+            uv.setXY(
+              k,
+              (cx + 0.012 + uv.getX(k) * 0.976) / G,
+              1 - (cy + 0.012 + (1 - uv.getY(k)) * 0.976) / G,
+            );
           const b = shade(new THREE.Mesh(geo, m));
           b.rotation.y = Math.PI;
           x += r + gap / 2;

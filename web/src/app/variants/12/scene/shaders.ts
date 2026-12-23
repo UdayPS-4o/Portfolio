@@ -26,6 +26,7 @@ void main(){
   // contour lines, straight from the height, with a heavier one every fifth
   float c = h * 2.5, w = fwidth(c) + 1e-4, a = abs(fract(c - .5) - .5) / w, b = abs(fract(c / 5. - .5) - .5) / (w / 5.);
   float ink = max((1. - smoothstep(.5, 1.3, a)) * .5 * (1. - smoothstep(.35, .8, w)), (1. - smoothstep(.9, 1.9, b)) * .8 * (1. - smoothstep(1.2, 3., w)));
+  ink *= 1. - .5 * smoothstep(90., 170., vFog); // from high above, the lines step back behind the names
   col = mix(col, lin(156., 90., 40.), ink * step(.06, h));
   // light, and shadows found by walking towards the sun
   float sh = 1.; vec3 q = vec3(p.x, h * r, p.y); float st = .35;

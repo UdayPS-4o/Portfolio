@@ -44,6 +44,9 @@
   height: 100vh;
   height: 100lvh;
   touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none; /* a long press on an iPhone must not select the words behind */
+  user-select: none;
+  -webkit-touch-callout: none;
   background: linear-gradient(#f8c4a9, #fdebcf);
 }
 .stage {
@@ -728,7 +731,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    max-width: min(66vw, 100vw - 134px); /* the longest name takes two lines rather than reach the sound button */
+    max-width: min(
+      66vw,
+      100vw - 134px
+    ); /* the longest name takes two lines rather than reach the sound button */
     padding: 0 11px;
     line-height: 1.15;
     text-align: left;

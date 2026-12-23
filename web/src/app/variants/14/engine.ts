@@ -222,19 +222,23 @@ export function createEngine(
     const c = cv.getContext("2d")!;
     let rows = lines ?? [text],
       size = d * u * max;
+    c.font = `800 100px ${o.font}`;
+    const wide = (list: string[]) => Math.max(...list.map((r) => c.measureText(r).width)) / 100,
+      fits = (list: string[], s: number) => Math.min(s, (cv.width * 0.96) / wide(list));
     if (!lines && text.length > 11 && text.includes(" ")) {
-      // two lines, broken at the space that keeps them most alike in length
+      // two lines, broken at the space that keeps them most alike in length, if that makes the letters larger
       const ws = text.split(" "),
         cut = (n: number) => [ws.slice(0, n).join(" "), ws.slice(n).join(" ")],
         long = (n: number) => Math.max(...cut(n).map((x) => x.length));
       let best = 1;
       for (let n = 2; n < ws.length; n++) if (long(n) < long(best)) best = n;
-      rows = cut(best);
-      size = ((d * u * 0.9) / rows.length) * 0.86;
+      const two = ((d * u * 0.9) / 2) * 1.05;
+      if (fits(cut(best), two) > fits(rows, size)) {
+        rows = cut(best);
+        size = two;
+      }
     }
-    c.font = `800 100px ${o.font}`;
-    const widest = Math.max(...rows.map((r) => c.measureText(r).width)) / 100;
-    size = Math.min(size, (cv.width * 0.96) / widest);
+    size = fits(rows, size);
     c.font = `800 ${size}px ${o.font}`;
     c.fillStyle = color;
     c.textAlign = "center";
@@ -314,7 +318,12 @@ export function createEngine(
     tint.toArray(skyC, i * 3);
   }
   skyG.setAttribute("color", new THREE.BufferAttribute(skyC, 3));
-  const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  const skyM = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    side: THREE.BackSide,
+    fog: false,
+    depthWrite: false,
+  });
   mats.push(skyM);
   const sky = new THREE.Mesh(skyG, skyM);
   sky.frustumCulled = false;
@@ -457,16 +466,16 @@ export function createEngine(
   };
   // a rooftop sign with a city's name on each of the four towers
   const signs = (ROLES.find((r) => r.id === "akin")?.cities ?? []).slice(0, 4).map((name) => {
-    const g = new THREE.Group();
-    mesh(box(2.3, 0.78, 0.2, 0.1), M.plum, g, 0, 0.72, 0);
-    for (const x of [-0.3, 0.3]) mesh(box(0.1, 0.5, 0.1, 0.03), M.steel, g, x, 0.2, 0);
-    const l = label(name, 2, 0.62, C.cream, 0.82);
-    l.rotation.x = Math.PI / 2;
-    l.position.set(0, 0.72, 0.106);
-    g.add(l);
-    scene.add(g);
-    return g;
-  }),
+      const g = new THREE.Group();
+      mesh(box(2.3, 0.78, 0.2, 0.1), M.plum, g, 0, 0.72, 0);
+      for (const x of [-0.3, 0.3]) mesh(box(0.1, 0.5, 0.1, 0.03), M.steel, g, x, 0.2, 0);
+      const l = label(name, 2, 0.62, C.cream, 0.82);
+      l.rotation.x = Math.PI / 2;
+      l.position.set(0, 0.72, 0.106);
+      g.add(l);
+      scene.add(g);
+      return g;
+    }),
     roofs: number[] = [];
   for (let x = 0; x < 10; x++)
     for (let z = 0; z < 4; z++) {
@@ -522,7 +531,10 @@ export function createEngine(
   const bubble = new THREE.Group();
   scene.add(bubble);
   const talk = new THREE.Shape();
-  talk.moveTo(-4.4, 1.7).lineTo(4.5, 1.7).absarc(4.5, 2.6, 0.9, -Math.PI / 2, 0, false);
+  talk
+    .moveTo(-4.4, 1.7)
+    .lineTo(4.5, 1.7)
+    .absarc(4.5, 2.6, 0.9, -Math.PI / 2, 0, false);
   talk.lineTo(5.4, 6.2).absarc(4.5, 6.2, 0.9, 0, Math.PI / 2, false);
   talk.lineTo(-4.5, 7.1).absarc(-4.5, 6.2, 0.9, Math.PI / 2, Math.PI, false);
   talk.lineTo(-5.4, 1.7).lineTo(-5.9, 0.5).quadraticCurveTo(-5.2, 0.7, -4.4, 1.7);
@@ -537,7 +549,8 @@ export function createEngine(
   const sea = new THREE.InstancedMesh(cap1, vm, 60);
   sea.castShadow = sea.receiveShadow = true;
   sea.frustumCulled = false;
-  for (let i = 0; i < 60; i++) sea.setColorAt(i, col.set((i * 7) % 11 === 0 ? "#e4f6ec" : i % 3 ? C.mint : "#94cfb3"));
+  for (let i = 0; i < 60; i++)
+    sea.setColorAt(i, col.set((i * 7) % 11 === 0 ? "#e4f6ec" : i % 3 ? C.mint : "#94cfb3"));
   scene.add(sea);
   const steam = mat("#ffffff", 1, { emissive: C.lilac, emissiveIntensity: 0.45 });
   const puffs = Array.from({ length: 5 }, () => mesh(G(new THREE.IcosahedronGeometry(0.5, 3)), steam, scene));
@@ -587,14 +600,7 @@ export function createEngine(
       const L = mesh(box(1, 0.7, 1.5, 0.15), M.cream, w, -1, 0.5, 0),
         Rr = mesh(box(1, 0.7, 1.5, 0.15), M.mint, w, 1, 0.5, 0);
       for (const z of [-0.45, 0, 0.45]) {
-        mesh(
-          G(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 14).rotateZ(Math.PI / 2)),
-          M.gold,
-          L,
-          0.7,
-          0,
-          z,
-        );
+        mesh(G(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 14).rotateZ(Math.PI / 2)), M.gold, L, 0.7, 0, z);
       }
       const lm2 = mat("#f1e4c6", 0.4, { emissive: "#ff9a3d", emissiveIntensity: 0 });
       mesh(G(new THREE.SphereGeometry(0.17, 18, 12)), lm2, Rr, 0.1, 0.4, 0);
@@ -673,21 +679,7 @@ export function createEngine(
   const SM = [M.coral, M.cream, M.mint, M.violet, M.sun];
   SKILLS.forEach((g, c) =>
     g.items.forEach((it, r) =>
-      key(
-        "skill",
-        it,
-        5.5 + c * 3,
-        -12 + r,
-        3,
-        1,
-        SM[c],
-        C.plum,
-        11,
-        c * 10 + r,
-        KEYH,
-        true,
-        0.62,
-      ),
+      key("skill", it, 5.5 + c * 3, -12 + r, 3, 1, SM[c], C.plum, 11, c * 10 + r, KEYH, true, 0.62),
     ),
   );
   const enter = key("enter", "", 21, -8.5, 4, 3, M.coral, C.plum, 12, 0, 0.95);
@@ -1381,7 +1373,11 @@ export function createEngine(
       if (q === 0) for (const g of signs) g.visible = want > 0.002;
       if (q === 1) {
         bubble.visible = want > 0.002;
-        bubble.position.set(v.x, lerp(-8, 0, v.r) + Math.sin(v.kick * 9) * Math.exp(-v.kick * 2.4) * 0.3, -2.95);
+        bubble.position.set(
+          v.x,
+          lerp(-8, 0, v.r) + Math.sin(v.kick * 9) * Math.exp(-v.kick * 2.4) * 0.3,
+          -2.95,
+        );
         for (let i = 0; i < 3; i++)
           dots[i].position.y = 6.2 + Math.max(0, Math.sin(t * 5 - i * 0.7)) * 0.24 * calm;
       }

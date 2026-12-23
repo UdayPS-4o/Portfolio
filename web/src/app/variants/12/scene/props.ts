@@ -124,7 +124,11 @@ export function createProps(serif: string) {
           tiles.push(
             box(0.47, 0.07, 0.46)
               .rotateX(-s * 0.05)
-              .translate((i - 4) * 0.51 + (row % 2) * 0.1 - 0.05, 0.1 + (row % 2) * 0.01, -s * 0.94 + s * row * 0.45)
+              .translate(
+                (i - 4) * 0.51 + (row % 2) * 0.1 - 0.05,
+                0.1 + (row % 2) * 0.01,
+                -s * 0.94 + s * row * 0.45,
+              )
               .rotateX(s * 0.72)
               .translate(0, 3.02, s * 0.83),
           );
@@ -141,7 +145,10 @@ export function createProps(serif: string) {
     const pales: THREE.BufferGeometry[] = [];
     for (let i = 0; i < 9; i++)
       pales.push(box(0.1, 0.8, 0.06).translate(-5.6 + i * 0.36, 0.3 + (i % 3) * 0.03, 2.5));
-    pales.push(box(3.1, 0.08, 0.05).translate(-4.16, 0.2, 2.46), box(3.1, 0.08, 0.05).translate(-4.16, 0.5, 2.46));
+    pales.push(
+      box(3.1, 0.08, 0.05).translate(-4.16, 0.2, 2.46),
+      box(3.1, 0.08, 0.05).translate(-4.16, 0.5, 2.46),
+    );
     many(g, cream, pales);
     const win = lamp("#ffd97a");
     for (const x of [-1.25, 1.25]) {
@@ -308,7 +315,10 @@ export function createProps(serif: string) {
       box(0.3, 1.9, 0.3).rotateX(-0.6).translate(-4.7, 0.2, -0.7),
       box(0.3, 1.9, 0.3).rotateX(-0.6).translate(4.7, 0.2, -0.7),
     ]);
-    many(g, dark, [box(0.56, 0.16, 0.56).translate(-4.7, 1.66, 0), box(0.56, 0.16, 0.56).translate(4.7, 1.66, 0)]);
+    many(g, dark, [
+      box(0.56, 0.16, 0.56).translate(-4.7, 1.66, 0),
+      box(0.56, 0.16, 0.56).translate(4.7, 1.66, 0),
+    ]);
     const wheel = new THREE.Group();
     wheel.position.set(4.7, 1.15, 0.5);
     g.add(wheel);
@@ -389,7 +399,9 @@ export function createProps(serif: string) {
     lg.translate(0.85, 0, 0);
     put(leaf, lg, front);
     const bg = new THREE.PlaneGeometry(1.66, 2.28, 8, 1);
-    bg.rotateX(-Math.PI / 2).rotateZ(Math.PI).translate(0.85, 0, 0);
+    bg.rotateX(-Math.PI / 2)
+      .rotateZ(Math.PI)
+      .translate(0.85, 0, 0);
     put(leaf, bg, back);
     put(b, box(0.09, 0.02, 2.7), red, 0.02, 0.27, 0.2);
     put(g, cyl(0.05, 0.02, 1.3, 6), brass, 1.55, 2.9, -0.2, 0.3, 0, -0.5);

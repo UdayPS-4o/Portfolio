@@ -262,10 +262,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       for (let v = 0; v < 4; v++)
         uv.setXY(v, (((i + 1) % 4) + uv.getX(v)) / 4, 1 - (Math.floor((i + 1) / 4) + 1 - uv.getY(v)) / 4);
       num.rotation.x = -Math.PI / 2;
-      num.position
-        .copy(POS[i])
-        .addScaledVector(d, 0.5)
-        .setY(-0.43);
+      num.position.copy(POS[i]).addScaledVector(d, 0.5).setY(-0.43);
       num.position.x -= 18; // the side the text card has just left
       scene.add(num);
       garbage.push(num.geometry);
@@ -309,12 +306,18 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         y = 13 + R() * 5,
         k = 0.8 + R() * 0.4;
       for (const [px, py, w, d] of puffs) {
-        cb2.setMatrixAt(bi, M.compose(P.set(x + px * k, y + (py + 0.5) * UY * k, z), Q.identity(), S.set(w * k, UY * k, d * k)));
+        cb2.setMatrixAt(
+          bi,
+          M.compose(P.set(x + px * k, y + (py + 0.5) * UY * k, z), Q.identity(), S.set(w * k, UY * k, d * k)),
+        );
         cb2.setColorAt(bi++, tint);
         if (py < 0.2) continue;
         for (let a = 0; a < w; a++) {
           if (py === 1 && a > 0 && a < 3) continue;
-          cs2.setMatrixAt(si, M.compose(P.set(x + (px - w / 2 + a + 0.5) * k, y + (py + 1) * UY * k, z), Q, S.setScalar(k)));
+          cs2.setMatrixAt(
+            si,
+            M.compose(P.set(x + (px - w / 2 + a + 0.5) * k, y + (py + 1) * UY * k, z), Q, S.setScalar(k)),
+          );
           cs2.setColorAt(si++, tint);
         }
       }
@@ -611,8 +614,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       fw = portrait ? 0.95 : 1 - view.left - 0.05;
     const close = portrait && W < 600 && i === 10, // a phone is too narrow for five columns: stand nearer and move along
       h = (close ? 12.6 : m.h) + Math.sin(m.el) * m.base[1] * 0.45,
-      d =
-        Math.max(h / (2 * tan * fh), (close ? 12.5 : m.w) / (2 * tan * (W / H) * fw)) + m.base[1] * 0.22;
+      d = Math.max(h / (2 * tan * fh), (close ? 12.5 : m.w) / (2 * tan * (W / H) * fw)) + m.base[1] * 0.22;
     out.t.copy(POS[i]);
     if (close) out.t.x += bayX;
     out.t.y = m.y * UY * 0.9;
@@ -839,7 +841,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       ghost.position.set(pick.x + pick.w / 2, (heightAt() + 0.5) * UY, pick.z + pick.d / 2);
       ghost.scale.set(pick.w, UY, pick.d);
       (ghost.material as THREE.MeshBasicMaterial).color.copy(colors[pick.c]);
-      (ghost.material as THREE.MeshBasicMaterial).opacity = 0.62 + (o.reduced ? 0 : Math.sin(time * 4) * 0.12);
+      (ghost.material as THREE.MeshBasicMaterial).opacity =
+        0.62 + (o.reduced ? 0 : Math.sin(time * 4) * 0.12);
     } else ghost.scale.setScalar(0.001);
     // loose brick
     if (!held) {
@@ -1130,7 +1133,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
             y = ((1 - q.y) / 2) * H;
           aim({ clientX: x, clientY: y });
           const h = ray.intersectObjects([bodies, lb])[0];
-          if (h?.object === bodies && prep[cur].bricks[h.instanceId!]?.g === g && document.elementFromPoint(x, y) === canvas)
+          if (
+            h?.object === bodies &&
+            prep[cur].bricks[h.instanceId!]?.g === g &&
+            document.elementFromPoint(x, y) === canvas
+          )
             return [x, y];
         }
         return null;

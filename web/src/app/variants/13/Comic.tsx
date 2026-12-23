@@ -84,7 +84,8 @@ export default function Comic({ fonts }: { fonts: string }) {
           k = smooth(span(Math.abs(d), 0.2, 0.36)),
           on = k < 0.98;
         // whoever was in the card that leaves (keyboard or screen reader) lands in the one that arrives
-        if (!on && el.style.visibility !== "hidden" && el.contains(document.activeElement)) carry.current = true;
+        if (!on && el.style.visibility !== "hidden" && el.contains(document.activeElement))
+          carry.current = true;
         el.style.opacity = on ? "1" : "0";
         el.style.visibility = on ? "visible" : "hidden";
         el.style.transform =

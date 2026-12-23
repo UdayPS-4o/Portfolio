@@ -655,7 +655,8 @@
 }
 
 /* Where the whole text does not fit, the card keeps the essentials and "Read more" folds it out to two columns. */
-@media (max-height: 1000px) and (min-width: 700px) and (min-aspect-ratio: 85/100), (max-height: 500px) and (min-aspect-ratio: 5/4) {
+@media (max-height: 1000px) and (min-width: 700px) and (min-aspect-ratio: 85/100),
+  (max-height: 500px) and (min-aspect-ratio: 5/4) {
   .card[data-full] .more {
     display: inline-block;
   }
@@ -698,11 +699,13 @@
   .pads b {
     font-size: 16px;
   }
-  .skills {
-    gap: 7px;
+  .skills,
+  .caps {
+    gap: 6px;
   }
-  .skills li {
-    line-height: 1.05;
+  .skills li,
+  .caps li {
+    line-height: 1.06;
   }
   .card .body h2 {
     font-size: 50px;
@@ -710,7 +713,9 @@
   }
 }
 
-@media (max-width: 699px) and (min-height: 501px), (max-width: 699px) and (max-aspect-ratio: 5/4), (max-aspect-ratio: 85/100) {
+@media (max-width: 699px) and (min-height: 501px),
+  (max-width: 699px) and (max-aspect-ratio: 5/4),
+  (max-aspect-ratio: 85/100) {
   .root {
     font-size: 19px;
   }
@@ -908,6 +913,12 @@
     top: 62px;
   }
 }
+/* tablets: the name is big, so its tails need more air */
+@media (min-width: 700px) and (max-aspect-ratio: 85/100) {
+  .hero .head > div {
+    margin-top: 40px;
+  }
+}
 /* the smallest phones: all number tiles of a card stay in view */
 @media (max-width: 380px) and (max-height: 700px) and (max-aspect-ratio: 1/1) {
   .card:not([data-sheet]) {
@@ -987,8 +998,15 @@
     font-size: 28px;
   }
   .links {
-    gap: 0 12px;
+    gap: 0 10px;
     margin-top: 4px !important;
+  }
+  .nums li {
+    padding: 4px 9px;
+    font-size: 14px;
+  }
+  .nums b {
+    font-size: 22px;
   }
   .hero .play {
     margin-top: 12px;
@@ -999,7 +1017,7 @@
   .card {
     top: 64px;
     translate: none;
-    width: min(400px, 53vw);
+    width: min(400px, 57vw);
     max-height: calc(100vh - 122px);
     max-height: calc(100svh - 122px);
   }
@@ -1050,8 +1068,7 @@
   opacity: 1 !important;
   transform: none !important;
   max-height: none;
-  width: auto;
-  max-width: 640px;
+  width: min(640px, 100% - 32px);
   margin: 0 auto 34px;
   pointer-events: auto;
 }

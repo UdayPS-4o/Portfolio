@@ -266,7 +266,7 @@ export default function Atlas({ fonts }: { fonts: string }) {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         // several quick presses count from the stop we are flying to
-        const from = performance.now() - aim.current.t < 1200 ? aim.current.i : Math.round(T.target * 11);
+        const from = performance.now() - aim.current.t < 2500 ? aim.current.i : Math.round(T.target * 11);
         go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, 11));
       }
     };
@@ -417,7 +417,7 @@ export default function Atlas({ fonts }: { fonts: string }) {
                 setCopied(true);
                 clearTimeout(copyT.current);
                 copyT.current = window.setTimeout(() => setCopied(false), 1800);
-              }
+              } else say("Copying is blocked here: hold the address to copy it");
             }}
           >
             {copied ? "Copied" : "Copy email"}

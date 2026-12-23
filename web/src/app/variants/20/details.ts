@@ -177,7 +177,9 @@ export function buildMachines({ box, M, std, mesh, rb, tag }: Kit, xs: number[])
     tag(e, "machine", i);
     return e;
   };
-  xs.forEach((x, i) => tag(mesh(rb(2.95, 0.26, 1.72, 0.12), i % 2 ? M.cream : M.navy, x, 0.08, Z), "machine", i));
+  xs.forEach((x, i) =>
+    tag(mesh(rb(2.95, 0.26, 1.72, 0.12), i % 2 ? M.cream : M.navy, x, 0.08, Z), "machine", i),
+  );
 
   /* Field Ops: the old desktop computer stays as it is, a phone talks to it */
   const f = xs[0];
@@ -200,13 +202,17 @@ export function buildMachines({ box, M, std, mesh, rb, tag }: Kit, xs: number[])
   /* Checkout: parcels shoot through the gate */
   const g = xs[2];
   mesh(rb(2.7, 0.1, 0.72, 0.04), M.rubber, g, 0.25, Z);
-  for (const z of [-0.52, 0.52])
-    tag(mesh(rb(0.2, 1.1, 0.16, 0.05), M.org, g, 0.72, Z + z), "machine", 2);
+  for (const z of [-0.52, 0.52]) tag(mesh(rb(0.2, 1.1, 0.16, 0.05), M.org, g, 0.72, Z + z), "machine", 2);
   tag(mesh(rb(0.3, 0.2, 1.24, 0.07), M.org, g, 1.3, Z), "machine", 2);
   const parcels = many(rb(0.42, 0.4, 0.46, 0.05), 5, (k) => [HOT, PINK, SKY, HOT, "#fff1dc"][k], 2);
 
   /* Ticketing: fifty sessions, one controller */
-  const pins = many(new THREE.CylinderGeometry(0.085, 0.1, 0.36, 12), 50, (k) => (k % 10 < 5 ? SKY : "#fff1dc"), 3);
+  const pins = many(
+    new THREE.CylinderGeometry(0.085, 0.1, 0.36, 12),
+    50,
+    (k) => (k % 10 < 5 ? SKY : "#fff1dc"),
+    3,
+  );
   const boss = mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.3, 28), M.org, xs[3] + 1.12, 0.32, Z);
   tag(boss, "machine", 3);
 
@@ -247,7 +253,11 @@ export function buildMachines({ box, M, std, mesh, rb, tag }: Kit, xs: number[])
         const order = (k * 7) % 18,
           full = order < day % 19,
           press = order === (day % 19) - 1 ? bump(inDay) : 0;
-        m4.makeTranslation(xs[1] - 1.1 + (k % 6) * 0.44, 0.33 - press * 0.12 + burst[1] * 0.12, Z - 0.5 + Math.floor(k / 6) * 0.5);
+        m4.makeTranslation(
+          xs[1] - 1.1 + (k % 6) * 0.44,
+          0.33 - press * 0.12 + burst[1] * 0.12,
+          Z - 0.5 + Math.floor(k / 6) * 0.5,
+        );
         days.setMatrixAt(k, m4);
         days.setColorAt(k, c.copy(full ? booked : free));
       }
@@ -265,7 +275,11 @@ export function buildMachines({ box, M, std, mesh, rb, tag }: Kit, xs: number[])
         const cx = k % 10,
           cz = Math.floor(k / 10),
           w = Math.sin(clock[3] * 3.4 - (9 - cx) * 0.55 - Math.abs(cz - 2) * 0.35);
-        m4.makeTranslation(xs[3] - 1.32 + cx * 0.225, 0.32 + Math.max(0, w) * 0.26 * awake[3] + burst[3] * 0.25, Z - 0.6 + cz * 0.3);
+        m4.makeTranslation(
+          xs[3] - 1.32 + cx * 0.225,
+          0.32 + Math.max(0, w) * 0.26 * awake[3] + burst[3] * 0.25,
+          Z - 0.6 + cz * 0.3,
+        );
         pins.setMatrixAt(k, m4);
       }
       pins.instanceMatrix.needsUpdate = true;

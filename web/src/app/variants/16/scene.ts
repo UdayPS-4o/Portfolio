@@ -168,7 +168,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   const [goudy, karla] = o.fonts;
 
   /* ---------------------------------------------------------------- sky --- */
-  const skyU = { top: { value: C("#c98f98") }, low: { value: C("#f3d3c6") }, t: { value: 0 }, sunD: { value: new THREE.Vector3(0, 0, 1) }, sunK: { value: 0 } };
+  const skyU = {
+    top: { value: C("#c98f98") },
+    low: { value: C("#f3d3c6") },
+    t: { value: 0 },
+    sunD: { value: new THREE.Vector3(0, 0, 1) },
+    sunK: { value: 0 },
+  };
   {
     // the low sun stands behind the nest, seen from the last stop
     const a = 11 * TURN;
@@ -727,7 +733,18 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   const worm = new THREE.Group();
   worm.position.set(5.75, -1.95, FACE + 0.1);
   under.add(worm);
-  put(worm, tube([V(0, 0, -0.5), V(-0.1, 0.05, 0.25), V(-0.42, 0.3, 0.55), V(-0.75, 0.68, 0.62)], 0.21, 0.19, 24, 12, 0.03), "#e99a8c");
+  put(
+    worm,
+    tube(
+      [V(0, 0, -0.5), V(-0.1, 0.05, 0.25), V(-0.42, 0.3, 0.55), V(-0.75, 0.68, 0.62)],
+      0.21,
+      0.19,
+      24,
+      12,
+      0.03,
+    ),
+    "#e99a8c",
+  );
   put(worm, ball, "#e99a8c", -0.75, 0.7, 0.62, 0.23);
   for (const x of [-0.86, -0.66]) put(worm, ball, "#2c1a0c", x, 0.78, 0.82, 0.045);
   put(worm, new THREE.TorusGeometry(0.3, 0.12, 8, 18), "#3a2716", 0, 0, -0.02);
@@ -1011,7 +1028,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   limb(3, -1.5, 2.5);
   foliage(stops[3], [V(6.6, -1.6, 0.8), V(-4.2, -1.3, 1.2)], 60, 40, 1.1, 0.85);
   const stalk = new THREE.CylinderGeometry(0.88, 1, 1, 16),
-    sproutMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: "#8db255", emissiveIntensity: 0.35 });
+    sproutMat = new THREE.MeshLambertMaterial({
+      side: THREE.DoubleSide,
+      emissive: "#8db255",
+      emissiveIntensity: 0.35,
+    });
   const shoots = [1.3, 2.1, 1.7, 3.1, 4.2].map((h, i) => {
     const g = new THREE.Group();
     g.position.set(0.45 + i * 0.84, -1.3 + Math.max(0, i - 2) * 0.08, 2.5);
@@ -1220,7 +1241,17 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         [-1.2, -3.35, 1.3],
         [2.55, 2.6, 0.8],
       ] as const) {
-        put(g, new THREE.SphereGeometry(1, 26, 8, 0, 6.3, 0, 1.57), "#e6836b", x, y, z(Math.abs(x)) + 0.2, w, w * 0.32, w * 0.85);
+        put(
+          g,
+          new THREE.SphereGeometry(1, 26, 8, 0, 6.3, 0, 1.57),
+          "#e6836b",
+          x,
+          y,
+          z(Math.abs(x)) + 0.2,
+          w,
+          w * 0.32,
+          w * 0.85,
+        );
         put(g, cyl, "#fbe3cb", x, y - 0.04, z(Math.abs(x)) + 0.2, w * 0.97, 0.09, w * 0.82);
       }
       many(g, box, "#ffffff", 3, (d, k) => {
@@ -1591,9 +1622,16 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   // rows of five and four that interlock like shingles, and part around the owl at the foot
   const wideRow = [-3.4, -1.7, 0, 1.7, 3.4],
     gapRow = [-2.55, -0.85, 0.85, 2.55],
-    spots = [wideRow, gapRow, wideRow, gapRow, wideRow, gapRow, [-3.4, -1.7, 1.85, 3.5], [-2.7, 2.0, 3.6]].flatMap(
-      (row, q) => row.map((x) => [x, 3.75 - q * 0.77 - x * x * 0.032]),
-    );
+    spots = [
+      wideRow,
+      gapRow,
+      wideRow,
+      gapRow,
+      wideRow,
+      gapRow,
+      [-3.4, -1.7, 1.85, 3.5],
+      [-2.7, 2.0, 3.6],
+    ].flatMap((row, q) => row.map((x) => [x, 3.75 - q * 0.77 - x * x * 0.032]));
   names.forEach((_, i) => {
     const [sx, sy] = spots[i],
       g = new THREE.PlaneGeometry(1.9, 0.86, 6, 1),
@@ -1605,14 +1643,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     const p = g.attributes.position as THREE.BufferAttribute;
     for (let k = 0; k < p.count; k++) p.setZ(k, -Math.pow(p.getX(k), 2) * 0.12);
     g.computeVertexNormals();
-    const m = put(
-      stops[10],
-      g,
-      tagMat,
-      sx,
-      sy + Math.sin(i * 2.1) * 0.05,
-      2.5 + Math.sin(i * 1.7) * 0.3,
-    );
+    const m = put(stops[10], g, tagMat, sx, sy + Math.sin(i * 2.1) * 0.05, 2.5 + Math.sin(i * 1.7) * 0.3);
     m.scale.setScalar(0.9);
     m.rotation.set(0.05, Math.sin(i) * 0.18, -sx * 0.035 + Math.sin(i * 2.7) * 0.07);
     const q = { m, r: m.rotation.z, v: 0 };
@@ -1977,6 +2008,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       id: number;
       hit: THREE.Intersection;
       last: number;
+      lastX: number;
     } | null = null,
     hover: { x: number; y: number } | null = null,
     looked = 0;
@@ -1998,7 +2030,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     return [r.left + ((w.x + 1) / 2) * r.width, r.top + ((1 - w.y) / 2) * r.height];
   };
   const down = (e: PointerEvent) => {
-    if (drag || !e.isPrimary || e.button) return; // one finger or the left button, and one thing at a time
+    // one finger or the left button, and one thing at a time
+    if ((drag && drag.id !== e.pointerId) || !e.isPrimary || e.button) return;
+    drag = null;
     const p = pick(e.clientX, e.clientY);
     if (!p) return;
     const [cx, cy] = centre();
@@ -2011,8 +2045,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       id: e.pointerId,
       hit: p.i,
       last: performance.now(),
+      lastX: e.clientX,
     };
-    if (p.h.drag) canvas.setPointerCapture(e.pointerId);
+    canvas.setPointerCapture(e.pointerId); // so that letting go over a card still counts as letting go
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType === "mouse") hover = { x: e.clientX, y: e.clientY };
@@ -2025,7 +2060,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
         a = Math.atan2(e.clientY - cy, e.clientX - cx);
       let k = a - d.a;
       k = Math.atan2(Math.sin(k), Math.cos(k));
+      // near the middle an angle means little, so there the slice simply follows the hand sideways
+      if (Math.hypot(e.clientX - cx, e.clientY - cy) < 50) k = (e.clientX - d.lastX) / 90;
       d.a = a;
+      d.lastX = e.clientX;
       spin -= k;
       const n = performance.now();
       spinV = clamp(lerp(spinV, -k / Math.max(0.008, (n - d.last) / 1000), 0.4), -14, 14);
@@ -2125,15 +2163,17 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     const y = at(Y, s),
       a = s * TURN,
       mid = Math.sin((s - Math.floor(s)) * Math.PI);
-    par.x = damp(par.x, hover && !portrait ? hover.x / W - 0.5 : 0, 4, dt);
-    par.y = damp(par.y, hover && !portrait ? hover.y / H - 0.5 : 0, 4, dt);
+    par.x = damp(par.x, hover && !portrait && !o.reduced ? hover.x / W - 0.5 : 0, 4, dt);
+    par.y = damp(par.y, hover && !portrait && !o.reduced ? hover.y / H - 0.5 : 0, 4, dt);
     const r = s < 1 ? lerp(FACE, rough(Y[1]), s) : s > 10 ? lerp(rough(Y[10]), 0, s - 10) : rough(y),
       rd =
         r +
         dist +
         mid * 5 +
         (s < 1 ? (1 - s) * 2.6 : 0) -
-        (portrait ? at(NEARER, s) * 0.5 : at(NEARER, s) + 1.7 * smooth(span(s, 4, 5)) * (1 - smooth(span(s, 9, 10)))),
+        (portrait
+          ? at(NEARER, s) * 0.5
+          : at(NEARER, s) + 1.7 * smooth(span(s, 4, 5)) * (1 - smooth(span(s, 9, 10)))),
       lift = s < 1 ? 0.3 : lerp(0.9, 2.4, span(s, 10, 11)),
       ca = a + at(YAW, s) + par.x * 0.12 + Math.sin(tt * 0.25) * 0.012;
     look.set(Math.sin(a) * r, y + (portrait ? at(TIP, s) : 0), Math.cos(a) * r);

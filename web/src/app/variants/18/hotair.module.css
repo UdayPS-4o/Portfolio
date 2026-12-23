@@ -76,6 +76,7 @@
   -webkit-text-stroke: 4px #fff;
   transition: opacity 0.4s;
 }
+.poster[data-off],
 .root[data-ready] .poster {
   opacity: 0;
 }
@@ -494,6 +495,7 @@
   padding: 10px 22px;
   border-radius: 99px;
   transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+  width: max-content;
   max-width: 86vw;
   text-align: center;
   font-weight: 800;

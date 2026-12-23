@@ -396,14 +396,14 @@
   font-size: 15px;
   font-weight: 600;
 }
-.stack li + li::before {
+.stack li:not(:last-child)::after {
   content: "";
   display: inline-block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--blu);
-  margin-right: 14px;
+  margin-left: 14px;
   vertical-align: middle;
 }
 .caps {
@@ -584,7 +584,16 @@
   display: flex;
   gap: 3px;
   padding: 0 9px;
-  background: linear-gradient(transparent 31px, var(--ink) 31px, var(--ink) 33px, #b4bec5 33px, #b4bec5 40px, var(--ink) 40px, var(--ink) 42px, transparent 42px);
+  background: linear-gradient(
+    transparent 31px,
+    var(--ink) 31px,
+    var(--ink) 33px,
+    #b4bec5 33px,
+    #b4bec5 40px,
+    var(--ink) 40px,
+    var(--ink) 42px,
+    transparent 42px
+  );
 }
 .rail button {
   position: relative;
@@ -819,8 +828,8 @@
   .stack {
     gap: 1px 10px;
   }
-  .stack li + li::before {
-    margin-right: 10px;
+  .stack li:not(:last-child)::after {
+    margin-left: 10px;
   }
 }
 @media (max-width: 1150px) and (min-aspect-ratio: 95/100) {

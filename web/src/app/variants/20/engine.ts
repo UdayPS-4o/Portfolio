@@ -554,7 +554,10 @@ export function createEngine(
           mesh(rb(1.7, 0.1, 0.1, 0.04), M.navy, 0, 3.12 + k * 0.17 - 0.02, 0.36, g).castShadow = false;
         g.rotation.x = -0.2;
       });
-      machines = buildMachines(kit, PROJECTS.map((_, i) => CX(i)));
+      machines = buildMachines(
+        kit,
+        PROJECTS.map((_, i) => CX(i)),
+      );
     },
     () => {
       // display, faders, record, jack
@@ -766,7 +769,10 @@ export function createEngine(
     for (let i = 0; i <= RINGS; i++) {
       c.way.getPoint(i / RINGS, p0);
       c.way.getPoint(Math.min(1, (i + 0.5) / RINGS), p1);
-      along.copy(p1).sub(c.way.getPoint(Math.max(0, (i - 0.5) / RINGS), out)).normalize();
+      along
+        .copy(p1)
+        .sub(c.way.getPoint(Math.max(0, (i - 0.5) / RINGS), out))
+        .normalize();
       side.addScaledVector(along, -side.dot(along)).normalize();
       top.crossVectors(along, side);
       for (let k = 0; k < SIDES; k++) {
@@ -904,7 +910,8 @@ export function createEngine(
   };
   const plug = (ci: number, si: number) => {
     const c = cables[ci];
-    if (si === c.a || cables.some((q, k) => k !== ci && (q.a === si || q.b === si))) return false;
+    if (si === c.a || si === c.b || cables.some((q, k) => k !== ci && (q.a === si || q.b === si)))
+      return false;
     c.b = si;
     c.live = 1.6;
     c.vel.set(0, 5, 3);
@@ -974,7 +981,14 @@ export function createEngine(
     tmp = V();
   type Part = { kind: string; i: number };
   let drag:
-    | (Part & { x: number; y: number; v: number; moved: number; id: number; /** what a tap means */ under: Part })
+    | (Part & {
+        x: number;
+        y: number;
+        v: number;
+        moved: number;
+        id: number;
+        /** what a tap means */ under: Part;
+      })
     | null = null;
   const aim = (e: { clientX: number; clientY: number }) => {
     const r = canvas.getBoundingClientRect();

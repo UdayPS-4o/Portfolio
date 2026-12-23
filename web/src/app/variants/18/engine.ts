@@ -65,7 +65,11 @@ export type Engine = {
     k: number,
     valve?: boolean,
   ): [number, number] | null;
-  state(): { stop: number; lift: number; toys: { name: string; x: number; y: number; fill: number; fly: number }[] };
+  state(): {
+    stop: number;
+    lift: number;
+    toys: { name: string; x: number; y: number; fill: number; fly: number }[];
+  };
   dispose(): void;
 };
 
@@ -494,12 +498,17 @@ export async function createEngine(
         r = side
           ? { x: W * 0.46 + 28, w: W * 0.54 - 42, y: 58, h: IH - 170 }
           : phone
-          ? { x: 8, w: W - 16, y: 60, h: Math.max(130, (signs[i]?.dataset.open ? IH * 0.5 : signs[i]?.offsetTop || IH * 0.45) - 74) }
-          : i === 0
-            ? { x: 90, w: W - 130, y: 30, h: IH - 330 }
-            : i % 2
-              ? { x: 190 + cw + 16, w: W - cw - 226, y: 34, h: IH - 92 }
-              : { x: 116, w: W - cw - 48 - 136, y: 34, h: IH - 92 };
+            ? {
+                x: 8,
+                w: W - 16,
+                y: 60,
+                h: Math.max(130, (signs[i]?.dataset.open ? IH * 0.5 : signs[i]?.offsetTop || IH * 0.45) - 74),
+              }
+            : i === 0
+              ? { x: 90, w: W - 130, y: 30, h: IH - 330 }
+              : i % 2
+                ? { x: 190 + cw + 16, w: W - cw - 226, y: 34, h: IH - 92 }
+                : { x: 116, w: W - cw - 48 - 136, y: 34, h: IH - 92 };
       const sw = phone ? (s.pw ?? s.w) : s.w,
         sh = phone ? (s.ph ?? s.h) : s.h;
       frames[i] = {
@@ -749,11 +758,7 @@ export async function createEngine(
     const u = t.fill,
       uu = Math.min(1, u);
     t.g.position.copy(t.p);
-    t.g.rotation.set(
-      t.lean.x + t.rot.x,
-      t.lean.y + t.rot.y + (t.pit ? 0 : tilt),
-      t.lean.z + t.rot.z,
-    );
+    t.g.rotation.set(t.lean.x + t.rot.x, t.lean.y + t.rot.y + (t.pit ? 0 : tilt), t.lean.z + t.rot.z);
     if (t.air) {
       t.air.uAir.value = u * (u > 1 ? 1.12 : 1);
       const a = t.fly > 0 || t.loose > 0 ? 0 : 1.32 * Math.pow(1 - uu, 0.8),
@@ -789,7 +794,8 @@ export async function createEngine(
         [262, 330, 392, 523, 659].forEach((f, i) =>
           o.sound.tone(f, { delay: 0.3 + i * 0.12, dur: 0.6, gain: 0.18 }),
         );
-      } else if (lifted <= 0) o.say(blows === 1 ? "Pop. It can take two more." : "Pop again. One more and something gives.");
+      } else if (lifted <= 0)
+        o.say(blows === 1 ? "Pop. It can take two more." : "Pop again. One more and something gives.");
     } else o.say("Too much air. Give it a second to refill.");
   }
 

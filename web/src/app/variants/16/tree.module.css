@@ -57,6 +57,9 @@
   opacity: 0;
   transition: opacity 0.7s;
   touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .root[data-ready] .canvas {
   opacity: 1;
@@ -98,10 +101,12 @@
   overflow-y: auto;
   -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent);
   mask: linear-gradient(#000 calc(100% - 18px), transparent);
-  overscroll-behavior: contain;
   min-height: 0;
   scrollbar-width: thin;
   scrollbar-color: #b59a80 transparent;
+}
+.card[data-open] .body {
+  overscroll-behavior: contain;
 }
 .card h1,
 .card h2 {
@@ -363,8 +368,9 @@
     0 3px 0 #b3a078,
     0 8px 18px -6px rgba(44, 33, 23, 0.5);
 }
-.tools button::first-letter {
-  text-transform: uppercase;
+.tools em {
+  display: none;
+  font-style: normal;
 }
 .tools b {
   margin-left: 8px;
@@ -494,7 +500,11 @@
     transform: none;
   }
 }
-@media (min-width: 821px) {
+@media (min-width: 821px) and (min-height: 481px) and (min-aspect-ratio: 17/20) {
+  /* closed, a card never scrolls inside: the wheel climbs the tree wherever the pointer is, and Read opens the rest */
+  .card:not([data-open]) .body {
+    overflow: hidden;
+  }
   /* opened wide: the headline on the left, everything else beside it, no scrolling */
   .card[data-open] {
     width: min(960px, calc(100vw - 150px));
@@ -522,12 +532,27 @@
     margin-top: 0 !important;
   }
 }
+@media (min-width: 821px) and (max-width: 1180px) and (min-aspect-ratio: 17/20) {
+  .play button {
+    padding: 0 11px;
+  }
+  .play {
+    padding-inline: 22px;
+    gap: 8px 6px;
+  }
+  .links {
+    grid-template-columns: auto;
+  }
+  .links a {
+    min-height: 30px;
+  }
+}
 @media (min-width: 821px) and (max-width: 1080px) {
   .hint {
     display: none;
   }
 }
-@media (max-height: 640px) and (min-width: 821px) {
+@media (max-height: 640px) and (min-height: 481px) and (min-width: 821px) {
   .stem li button {
     height: 34px;
   }
@@ -537,7 +562,8 @@
   }
 }
 
-@media (max-width: 820px) {
+/* phones, also held sideways, and tablets held upright */
+@media (max-width: 820px), (max-height: 480px), (max-aspect-ratio: 17/20) {
   .card {
     left: 12px;
     right: 12px;
@@ -663,6 +689,9 @@
   .tools button > span {
     display: none;
   }
+  .tools em {
+    display: inline;
+  }
   .stem {
     right: 12px;
     top: 12px;
@@ -728,10 +757,26 @@
     max-width: none;
   }
 }
-@media (max-width: 820px) and (orientation: landscape) {
-  .card {
+@media (max-width: 820px) and (orientation: landscape), (max-height: 480px) and (orientation: landscape) {
+  .card,
+  .card:last-child {
     max-height: calc(100svh - 76px);
     right: 48%;
+  }
+  .card[data-open],
+  .card[data-open]:last-child {
+    max-height: calc(100svh - 76px);
+    right: 170px;
+  }
+  .hint[data-first] {
+    left: auto;
+    right: 150px;
+  }
+}
+@media (min-width: 600px) and (min-height: 800px) and (max-aspect-ratio: 17/20) {
+  .card {
+    width: 600px;
+    margin: 0 auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -775,5 +820,12 @@
   .tools button {
     padding: 0 5px;
     font-size: 14px;
+  }
+  .play {
+    padding: 6px 14px 13px;
+    gap: 7px;
+  }
+  .play button {
+    padding: 0 6px;
   }
 }

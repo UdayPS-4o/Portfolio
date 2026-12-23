@@ -254,9 +254,10 @@ export default function Impossible({ fonts }: { fonts: string }) {
         const css = getComputedStyle(root.current),
           font = css.getPropertyValue("--forum"),
           text = css.getPropertyValue("--mulish");
-        await Promise.all([document.fonts.load(`40px ${font}`), document.fonts.load(`800 40px ${text}`)]).catch(
-          () => null,
-        );
+        await Promise.all([
+          document.fonts.load(`40px ${font}`),
+          document.fonts.load(`800 40px ${text}`),
+        ]).catch(() => null);
         if (dead) return;
         measure(); // the cards have their final height now that the fonts are here
         const e = await createEngine(canvas.current, {
@@ -433,12 +434,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
       data-ready={ready || undefined}
     >
       <div className={s.track} aria-hidden="true" />
-      <canvas
-        ref={canvas}
-        className={s.canvas}
-        aria-hidden="true"
-        onPointerDown={() => setMenu(false)}
-      />
+      <canvas ref={canvas} className={s.canvas} aria-hidden="true" onPointerDown={() => setMenu(false)} />
       <div className={s.stage}>
         <main onPointerDown={() => setMenu(false)}>
           {list.map((c, i) => (

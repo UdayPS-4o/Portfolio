@@ -122,7 +122,9 @@ const rolePage = (id: Role["id"], tone: number): Page => {
         <h2>{r.company}</h2>
         <p className={s.meta}>
           <b>{r.title}</b>
-          <span>{r.start} – {r.end} · {r.place} · {r.mode}</span>
+          <span>
+            {r.start} – {r.end} · {r.place} · {r.mode}
+          </span>
         </p>
         <Parts items={r.metrics} tone={tone} />
       </>
@@ -421,7 +423,9 @@ export default function Booklet({ font }: { font: string }) {
           <h1>{PERSON.name}</h1>
           <p className={s.lede}>{PERSON.headline}</p>
           <p>{PERSON.summary}</p>
-          <p className={s.cue} data-3d="">Scroll to build. Drag to turn it.</p>
+          <p className={s.cue} data-3d="">
+            Scroll to build. Drag to turn it.
+          </p>
         </>
       ),
     },

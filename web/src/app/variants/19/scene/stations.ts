@@ -202,7 +202,11 @@ function boat(k: Ctx, hull: string, sail: string) {
   const b = new Build(),
     v = (x: number, y: number) => new THREE.Vector2(x, y),
     cut = (p: THREE.Vector2[], depth: number) =>
-      new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth, bevelEnabled: false }).translate(0, 0, -depth / 2);
+      new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth, bevelEnabled: false }).translate(
+        0,
+        0,
+        -depth / 2,
+      );
   b.add(cut([v(-0.95, 0.42), v(-0.7, 0), v(0.65, 0), v(1.15, 0.42)], 0.8), hull);
   b.box(0, 0.42, 0, 1.5, 0.05, 0.6, "#fff4dd").cyl(0.1, 0.42, 0, 0.05, 2.3, DARK);
   b.add(cut([v(0.2, 0.7), v(1, 0.7), v(0.2, 2.4)], 0.05), sail);
@@ -253,7 +257,11 @@ function harbour(c: Pal, k: Ctx): Station {
   const vault = new THREE.Shape();
   vault.absarc(0, 0, 1.45, 0, Math.PI, false);
   b.at(
-    new THREE.ExtrudeGeometry(vault, { depth: 3.3, bevelEnabled: false, curveSegments: 18 }).translate(0, 0, -1.65),
+    new THREE.ExtrudeGeometry(vault, { depth: 3.3, bevelEnabled: false, curveSegments: 18 }).translate(
+      0,
+      0,
+      -1.65,
+    ),
     -0.4,
     3.95,
     -3,
@@ -301,13 +309,13 @@ function harbour(c: Pal, k: Ctx): Station {
   b2.rotation.y = Math.PI / 2;
   g.add(b1, b2, load, rope);
   const put = (wd: number, l: number, x: number, y: number, z: number, ry: number) => {
-      const m = water(w, wd, l);
-      m.geometry.rotateX(-Math.PI / 2);
-      m.rotation.y = ry;
-      m.position.set(x, y, z);
-      g.add(m);
-      return m;
-    };
+    const m = water(w, wd, l);
+    m.geometry.rotateX(-Math.PI / 2);
+    m.rotation.y = ry;
+    m.position.set(x, y, z);
+    g.add(m);
+    return m;
+  };
   put(s * 0.66, n + 0.2, X - n / 2, Y + h + 0.02, Z, Math.PI / 2);
   put(s * 0.66, n - 0.4, X - n, Y + h + 0.03, Z - n / 2 + 0.2, 0);
   put(s * 0.66, s, X, T + h + 0.02, Z, 0);
@@ -452,7 +460,8 @@ function doors(c: Pal, k: Ctx): Station {
   // a chequered square, a fountain, and a line of flags from door to door
   for (let i = 0; i < 9; i++)
     for (let j = 0; j < 5; j++)
-      if ((i + j) % 2 && !(i > 6 && j > 3)) b.box(-4.9 + i * 1.2, 0, 1.05 + j * 1.1, 1.2, 0.025, 1.1, "#ee9fae");
+      if ((i + j) % 2 && !(i > 6 && j > 3))
+        b.box(-4.9 + i * 1.2, 0, 1.05 + j * 1.1, 1.2, 0.025, 1.1, "#ee9fae");
   b.cyl(-0.6, 0, 4.1, 1, 0.42, c.b, 1, 8)
     .cyl(-0.6, 0.42, 4.1, 0.8, 0.03, WATER, 0.8, 8)
     .cyl(-0.6, 0.4, 4.1, 0.14, 0.75, c.b)
@@ -724,7 +733,13 @@ function dial(c: Pal, k: Ctx): Station {
     );
   for (let i = 0; i < 34; i++) mark(Math.PI * (-0.3 + i * 0.03), 5.55, 0.07, 0.3, "#fff8ea");
   for (let i = 0; i < 12; i++)
-    mark(Math.PI * 0.08 + (i % 2) * 0.05, 4.98 + i * 0.1, 0.2, 0.28, i % 4 === 0 || i % 4 === 3 ? DARK : "#fff8ea");
+    mark(
+      Math.PI * 0.08 + (i % 2) * 0.05,
+      4.98 + i * 0.1,
+      0.2,
+      0.28,
+      i % 4 === 0 || i % 4 === 3 ? DARK : "#fff8ea",
+    );
   const g = group(b.mesh(k.mat)),
     n = new Build();
   n.add(
@@ -736,7 +751,9 @@ function dial(c: Pal, k: Ctx): Station {
   );
   // a gold ridge along the edge that throws the shadow
   n.add(
-    new THREE.BoxGeometry(Math.hypot(4.6, 5.2), 0.2, 0.7).rotateZ(-Math.atan2(5.2, 4.6)).translate(0.12, 2.92, 0),
+    new THREE.BoxGeometry(Math.hypot(4.6, 5.2), 0.2, 0.7)
+      .rotateZ(-Math.atan2(5.2, 4.6))
+      .translate(0.12, 2.92, 0),
     "#f3c04f",
   );
   n.cyl(0, 0.3, 0, 1, 0.3, "#f3c04f");
@@ -913,7 +930,15 @@ function windowShape(w: number, h: number, arch: number) {
 }
 const LEAD = "#3b2b56";
 /** Rings of wedge-shaped glass around (x, y), like a rose window. */
-function rose(q: CanvasRenderingContext2D, x: number, y: number, r0: number, r1: number, rings: number, cols: string[]) {
+function rose(
+  q: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r0: number,
+  r1: number,
+  rings: number,
+  cols: string[],
+) {
   const step = (r1 - r0) / rings;
   q.lineWidth = 4;
   q.strokeStyle = LEAD;
@@ -991,7 +1016,9 @@ function glass(k: Ctx, title: string, items: string[], w: number, h: number, arc
         }
       q.fillStyle = "#2c1f44";
       const size = Math.min(unit * 0.62, small);
-      r.forEach((t, j) => line(t, y + (rh - 5) / 2 + (j - (r.length - 1) / 2) * size * 1.12, size, `800 # ${k.text}`));
+      r.forEach((t, j) =>
+        line(t, y + (rh - 5) / 2 + (j - (r.length - 1) / 2) * size * 1.12, size, `800 # ${k.text}`),
+      );
       y += rh;
     });
   });
@@ -1225,7 +1252,12 @@ function summit(c: Pal, k: Ctx): Station {
   const cone = (d: number) => {
     const m = new THREE.Mesh(
       new THREE.CylinderGeometry(2, 0.35, 13, 28, 1, true).rotateZ(-Math.PI / 2).translate(6.9, 0, 0),
-      new THREE.MeshBasicMaterial({ map: fade, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({
+        map: fade,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
     );
     m.rotation.y = d;
     return m;

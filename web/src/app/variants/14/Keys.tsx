@@ -96,7 +96,8 @@ export default function Keys({ font }: { font: string }) {
       }
       if (openAt.current >= 0 && Math.abs(line.target * LAST - openAt.current) > 0.2) {
         const a = document.activeElement;
-        close(!!a?.closest("[data-open]"));
+        // after a long jump the card is already gone, and giving it the focus would scroll back to it
+        close(!!a?.closest("[data-open][data-on]"));
         setMenu(false);
       }
       engine.current?.frame(step, dt, t);
@@ -228,7 +229,7 @@ export default function Keys({ font }: { font: string }) {
           </div>
         )}
         <main>
-          {cards(copy, (n) => engine.current?.pressSkill(n)).map((c, i) => (
+          {cards(copy, flat ? undefined : (n) => engine.current?.pressSkill(n)).map((c, i) => (
             <section
               key={NAMES[i]}
               ref={(el) => {

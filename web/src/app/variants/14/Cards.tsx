@@ -73,7 +73,8 @@ const Pts = ({ p }: { p: string[] }) => (
 );
 
 type Card = { head: ReactNode; more?: ReactNode };
-export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
+/** `press` is missing on the page without 3D, where there is no key to press. */
+export function cards(copy: ReactNode, press?: (name: string) => void): Card[] {
   return [
     {
       head: (
@@ -188,7 +189,7 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
               <ul>
                 {g.items.map((x) => (
                   <li key={x}>
-                    <button type="button" onClick={() => press(x)}>
+                    <button type="button" disabled={!press} onClick={() => press?.(x)}>
                       {x}
                     </button>
                   </li>
@@ -202,7 +203,7 @@ export function cards(copy: ReactNode, press: (name: string) => void): Card[] {
     {
       head: (
         <>
-          <h2>Press Enter</h2>
+          <h2>{press ? "Press Enter" : "Contact"}</h2>
           <p>{PERSON.availability}</p>
           <p className={s.mail}>
             <a href={PERSON.emailHref}>{PERSON.email}</a>
