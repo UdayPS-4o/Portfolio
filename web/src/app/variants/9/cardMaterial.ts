@@ -1,8 +1,12 @@
 import * as THREE from "three";
 
-export const CW = 1, CH = 1.72;
+export const CW = 1,
+  CH = 1.72;
 export const shared = {
-  uTime: { value: 0 }, uKey: { value: new THREE.Vector3(2, 5, 3) }, uFill: { value: new THREE.Vector3() }, uFlick: { value: 1 },
+  uTime: { value: 0 },
+  uKey: { value: new THREE.Vector3(2, 5, 3) },
+  uFill: { value: new THREE.Vector3() },
+  uFlick: { value: 1 },
 };
 const VERT = /* glsl */ `
 uniform float uBend; uniform vec2 uLift; varying vec2 vUv; varying vec3 vN, vT, vB, vW;
@@ -56,8 +60,27 @@ void main(){
   gl_FragColor = vec4(pow(max(col,0.), vec3(1./2.2)), 1.);
 }`;
 export function cardMaterial(front: THREE.Texture, back: THREE.Texture) {
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...shared, uFront: { value: front }, uBack: { value: back }, uBend: { value: 0.12 }, uLift: { value: new THREE.Vector2() }, uGlow: { value: 0 } } });
+  return new THREE.ShaderMaterial({
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    side: THREE.DoubleSide,
+    uniforms: {
+      ...shared,
+      uFront: { value: front },
+      uBack: { value: back },
+      uBend: { value: 0.12 },
+      uLift: { value: new THREE.Vector2() },
+      uGlow: { value: 0 },
+    },
+  });
 }
 export function plateTexture(p: { data: Uint8Array<ArrayBuffer>; w: number; h: number }, aniso: number) {
-  const t = new THREE.DataTexture(p.data, p.w, p.h, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; t.unpackAlignment = 4; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(p.data, p.w, p.h, THREE.RGBAFormat);
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = aniso;
+  t.unpackAlignment = 4;
+  t.needsUpdate = true;
+  return t;
 }

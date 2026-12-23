@@ -1,6 +1,17 @@
 export type ChapterId =
-  | "deck" | "magician" | "chariot" | "oracle" | "lovers" | "emperor" | "hermit" | "wheel" | "tower" | "moon"
-  | "minor" | "spread" | "world";
+  | "deck"
+  | "magician"
+  | "chariot"
+  | "oracle"
+  | "lovers"
+  | "emperor"
+  | "hermit"
+  | "wheel"
+  | "tower"
+  | "moon"
+  | "minor"
+  | "spread"
+  | "world";
 
 export type Chapter = { id: ChapterId; num: string; card: string; about: string; w: number };
 
@@ -24,7 +35,11 @@ export const CHAPTERS: Chapter[] = [
 export const STARTS: number[] = CHAPTERS.map((_, i) => CHAPTERS.slice(0, i).reduce((s, c) => s + c.w, 0));
 export const TOTAL = CHAPTERS.reduce((s, c) => s + c.w, 0);
 /** Index of the first and last chapter dealt as a single reading card. */
-export const FIRST = 1, LAST = 9, MINOR = 10, SPREAD = 11, WORLD = 12;
+export const FIRST = 1,
+  LAST = 9,
+  MINOR = 10,
+  SPREAD = 11,
+  WORLD = 12;
 
 /** On wide screens every other reading is dealt to the right, so the table never repeats a composition. */
 export const mirrored = (i: number) => i >= 3 && i <= LAST && i % 2 === 1;
@@ -41,4 +56,6 @@ export const chapterAt = (p: number) => {
   return 0;
 };
 /** Every resting view in order: one per chapter, plus the second page of The Magician. */
-export const STOPS: number[] = [...CHAPTERS.map((_, i) => restAt(i)), (STARTS[1] + 1.04) / TOTAL].sort((a, b) => a - b);
+export const STOPS: number[] = [...CHAPTERS.map((_, i) => restAt(i)), (STARTS[1] + 1.04) / TOTAL].sort(
+  (a, b) => a - b,
+);

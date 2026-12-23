@@ -12,15 +12,22 @@ export function createReflections(
   draw: (pmrem: THREE.PMREMGenerator) => THREE.WebGLRenderTarget,
   scenes: () => THREE.Scene[],
 ) {
-  const make = () => { const p = new THREE.PMREMGenerator(renderer), t = draw(p); p.dispose(); return t; };
+  const make = () => {
+    const p = new THREE.PMREMGenerator(renderer),
+      t = draw(p);
+    p.dispose();
+    return t;
+  };
   let target = make();
   const redraw = () => {
-    const old = target.texture; target = make();
+    const old = target.texture;
+    target = make();
     for (const scene of scenes()) {
       if (scene.environment === old) scene.environment = target.texture;
       scene.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-        for (const x of (Array.isArray(m) ? m : m ? [m] : []) as THREE.MeshStandardMaterial[]) if (x.envMap === old) x.envMap = target.texture;
+        for (const x of (Array.isArray(m) ? m : m ? [m] : []) as THREE.MeshStandardMaterial[])
+          if (x.envMap === old) x.envMap = target.texture;
         const light = o as THREE.DirectionalLight;
         if (light.isLight && light.shadow) light.shadow.needsUpdate = true;
       });
@@ -29,8 +36,13 @@ export function createReflections(
   };
   renderer.domElement.addEventListener("webglcontextrestored", redraw);
   return {
-    get texture() { return target.texture; },
-    dispose() { renderer.domElement.removeEventListener("webglcontextrestored", redraw); target.dispose(); },
+    get texture() {
+      return target.texture;
+    },
+    dispose() {
+      renderer.domElement.removeEventListener("webglcontextrestored", redraw);
+      target.dispose();
+    },
   };
 }
 
@@ -39,10 +51,21 @@ export function createReflections(
  * nothing stutters when they do. Await it before the first frame. Resolves when all are ready, or after `limit` ms,
  * so a slow driver can never keep the scene hidden.
  */
-export function warmUp(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, limit = 6000): Promise<void> {
+export function warmUp(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  limit = 6000,
+): Promise<void> {
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // each check waits for the graphics card
   return new Promise((done) => {
     const t = setTimeout(done, limit);
-    renderer.compileAsync(scene, camera).catch(() => {}).then(() => { clearTimeout(t); done(); });
+    renderer
+      .compileAsync(scene, camera)
+      .catch(() => {})
+      .then(() => {
+        clearTimeout(t);
+        done();
+      });
   });
 }

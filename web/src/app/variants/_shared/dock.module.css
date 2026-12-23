@@ -10,14 +10,26 @@
   overflow: hidden;
   background: rgba(16, 16, 18, 0.86);
   color: #fff;
-  font: 500 13px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font:
+    500 13px/1 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   font-variant-numeric: tabular-nums;
   cursor: auto;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 6px 20px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 6px 20px rgba(0, 0, 0, 0.22);
   transition: opacity 0.5s;
 }
-.dock[data-idle] { opacity: 0.42; }
-.dock:hover, .dock:focus-within { opacity: 1; }
+.dock[data-idle] {
+  opacity: 0.42;
+}
+.dock:hover,
+.dock:focus-within {
+  opacity: 1;
+}
 .dock a {
   display: grid;
   place-items: center;
@@ -27,9 +39,36 @@
   cursor: pointer;
   transition: background 0.2s;
 }
-.dock a:hover { background: rgba(255, 255, 255, 0.16); }
-.dock a:focus-visible { outline: 2px solid #fff; outline-offset: -3px; border-radius: 16px; }
-.dock .count { display: flex; align-items: center; min-width: 58px; justify-content: center; }
-.dock i { font-style: normal; opacity: 0.5; margin: 0 4px; }
-.dock svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-@media print { .dock { display: none; } }
+.dock a:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.dock a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+.dock .count {
+  display: flex;
+  align-items: center;
+  min-width: 58px;
+  justify-content: center;
+}
+.dock i {
+  font-style: normal;
+  opacity: 0.5;
+  margin: 0 4px;
+}
+.dock svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media print {
+  .dock {
+    display: none;
+  }
+}

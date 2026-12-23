@@ -29,7 +29,17 @@ export const WINDOWS: Record<string, [number, number, number, number]> = {
   contact: [0.9, 0.928, 2, 3],
 };
 /** -1 sheet sits left, 1 sheet sits right */
-export const SIDE: Record<string, number> = { pad: -1, about: -1, poll: 1, delivo: -1, tradyon: 1, akin: -1, projects: -1, skills: 1, contact: -1 };
+export const SIDE: Record<string, number> = {
+  pad: -1,
+  about: -1,
+  poll: 1,
+  delivo: -1,
+  tradyon: 1,
+  akin: -1,
+  projects: -1,
+  skills: 1,
+  contact: -1,
+};
 
 /** Altitude in scene units: only ever goes up. */
 export function altitude(p: number) {

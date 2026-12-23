@@ -52,13 +52,23 @@ export default function VariantDock() {
   return (
     <nav className={s.dock} data-idle={idle || undefined} aria-label="Portfolio variants">
       <a href={`/variants/${prev.n}`} aria-label={`Previous variant: ${prev.name}`}>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M10 3 5 8l5 5" />
+        </svg>
       </a>
-      <a href="/variants" className={s.count} aria-label={`All variants. You are on ${here + 1} of ${VARIANTS.length}`}>
-        {here + 1}<i>/</i>{VARIANTS.length}
+      <a
+        href="/variants"
+        className={s.count}
+        aria-label={`All variants. You are on ${here + 1} of ${VARIANTS.length}`}
+      >
+        {here + 1}
+        <i>/</i>
+        {VARIANTS.length}
       </a>
       <a href={`/variants/${next.n}`} aria-label={`Next variant: ${next.name}`}>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m6 3 5 5-5 5" />
+        </svg>
       </a>
     </nav>
   );

@@ -48,16 +48,24 @@ export default function Gallery() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
       if (Array.isArray(saved)) setPicks(saved.filter((n) => VARIANTS.some((v) => v.n === n)));
-    } catch { /* storage blocked: the shortlist just starts empty */ }
+    } catch {
+      /* storage blocked: the shortlist just starts empty */
+    }
     setFlat(prefersReducedMotion());
     // A picture that failed before this script ran has already sent its error event.
-    root.current?.querySelectorAll("img").forEach((img) => { if (img.complete && img.currentSrc && !img.naturalWidth) missing(img); });
+    root.current?.querySelectorAll("img").forEach((img) => {
+      if (img.complete && img.currentSrc && !img.naturalWidth) missing(img);
+    });
   }, []);
 
   const toggle = useCallback((n: number) => {
     setPicks((list) => {
       const next = list.includes(n) ? list.filter((x) => x !== n) : [...list, n].sort((a, b) => a - b);
-      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {
+        /* storage blocked */
+      }
       return next;
     });
   }, []);
@@ -73,14 +81,21 @@ export default function Gallery() {
     if (!el || flat || prefersReducedMotion()) return;
     let at = -1.4; // starts one step back, so the ring turns into place on load
     let shown = -1;
-    let px = 0, py = 0, tx = 0, ty = 0;
+    let px = 0,
+      py = 0,
+      tx = 0,
+      ty = 0;
     const move = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       tx = (e.clientX / window.innerWidth) * 2 - 1;
       ty = (e.clientY / window.innerHeight) * 2 - 1;
     };
-    let cardWidth = 0, tall = false;
-    const measure = () => { cardWidth = cards.current[0]?.offsetWidth ?? 0; tall = window.matchMedia(TALL).matches; };
+    let cardWidth = 0,
+      tall = false;
+    const measure = () => {
+      cardWidth = cards.current[0]?.offsetWidth ?? 0;
+      tall = window.matchMedia(TALL).matches;
+    };
     measure();
     window.addEventListener("resize", measure);
     window.addEventListener("pointermove", move, { passive: true });
@@ -108,7 +123,10 @@ export default function Gallery() {
         if (!c) continue;
         const d = i - at;
         const far = Math.abs(d);
-        if (far > 3.2) { c.style.visibility = "hidden"; continue; }
+        if (far > 3.2) {
+          c.style.visibility = "hidden";
+          continue;
+        }
         c.style.visibility = "visible";
         const lean = Math.max(0, 1 - far);
         c.style.transform =
@@ -119,13 +137,19 @@ export default function Gallery() {
       }
       const near = clamp(Math.round(at), 0, COUNT - 1);
       if (near !== shown) {
-        shown = near; setActive(near);
+        shown = near;
+        setActive(near);
         // Safari paints its bars and the area past the page's end in these colours.
         document.body.style.backgroundColor = VARIANTS[near].ground;
         document.querySelector('meta[name="theme-color"]')?.setAttribute("content", VARIANTS[near].ground);
       }
     });
-    return () => { stop(); document.body.style.backgroundColor = ""; window.removeEventListener("pointermove", move); window.removeEventListener("resize", measure); };
+    return () => {
+      stop();
+      document.body.style.backgroundColor = "";
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("resize", measure);
+    };
   }, [flat]);
 
   useEffect(() => {
@@ -165,19 +189,31 @@ export default function Gallery() {
       ref={root}
       className={s.root}
       data-flat={flat || undefined}
-      style={{ "--count": COUNT, "--ground": VARIANTS[0].ground, "--ink": VARIANTS[0].ink, "--text": "#fff" } as CSSProperties}
+      style={
+        {
+          "--count": COUNT,
+          "--ground": VARIANTS[0].ground,
+          "--ink": VARIANTS[0].ink,
+          "--text": "#fff",
+        } as CSSProperties
+      }
     >
       <div className={s.stage}>
         <header className={s.head}>
           <h1>{PERSON.shortName}</h1>
-          <p>{COUNT} versions of one portfolio. {flat ? "Open the one you like." : "Scroll to turn the ring, open the one you like."}</p>
+          <p>
+            {COUNT} versions of one portfolio.{" "}
+            {flat ? "Open the one you like." : "Scroll to turn the ring, open the one you like."}
+          </p>
         </header>
 
         <ol className={s.ring}>
           {VARIANTS.map((x, i) => (
             <li
               key={x.n}
-              ref={(el) => { cards.current[i] = el; }}
+              ref={(el) => {
+                cards.current[i] = el;
+              }}
               className={s.card}
               data-active={i === active || undefined}
               style={{ "--card": x.ground, "--card-ink": x.ink } as CSSProperties}
@@ -194,10 +230,19 @@ export default function Gallery() {
               >
                 {/* Upright phones and tablets get a tall picture of the phone version, everything else the desktop frame. */}
                 <picture>
-                  <source media={TALL} srcSet={`/variants/previews/${x.n}-phone.webp`} width={585} height={1140} />
+                  <source
+                    media={TALL}
+                    srcSet={`/variants/previews/${x.n}-phone.webp`}
+                    width={585}
+                    height={1140}
+                  />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={`/variants/previews/${x.n}.webp`} alt="" width={1440} height={810} draggable={false}
+                    src={`/variants/previews/${x.n}.webp`}
+                    alt=""
+                    width={1440}
+                    height={810}
+                    draggable={false}
                     loading={i < 3 ? "eager" : "lazy"}
                     onError={(e) => missing(e.currentTarget)}
                   />
@@ -208,7 +253,10 @@ export default function Gallery() {
                 <p>{x.line}</p>
                 <p>Try this: {x.play}.</p>
                 <button
-                  type="button" className={s.pick} aria-pressed={picks.includes(x.n)} onClick={() => toggle(x.n)}
+                  type="button"
+                  className={s.pick}
+                  aria-pressed={picks.includes(x.n)}
+                  onClick={() => toggle(x.n)}
                   aria-label={`${picks.includes(x.n) ? ON_LIST : ADD}: ${x.name}`}
                 >
                   {picks.includes(x.n) ? ON_LIST : ADD}
@@ -227,7 +275,9 @@ export default function Gallery() {
             </div>
           </div>
           <div className={s.actions}>
-            <a className={s.open} href={`/variants/${v.n}`}>Open it</a>
+            <a className={s.open} href={`/variants/${v.n}`}>
+              Open it
+            </a>
             <button type="button" className={s.pick} aria-pressed={picked} onClick={() => toggle(v.n)}>
               {picked ? ON_LIST : ADD}
             </button>
@@ -237,8 +287,11 @@ export default function Gallery() {
         <nav className={s.index} aria-label="Variants">
           {VARIANTS.map((x, i) => (
             <button
-              key={x.n} type="button" onClick={() => goTo(i)}
-              aria-current={i === active || undefined} aria-label={`Show ${x.name}`}
+              key={x.n}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-current={i === active || undefined}
+              aria-label={`Show ${x.name}`}
               data-pick={picks.includes(x.n) || undefined}
             >
               <span>{x.name}</span>

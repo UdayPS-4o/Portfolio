@@ -139,7 +139,14 @@ export const ROLES: Role[] = [
       { value: "9,000+", label: "users" },
       { value: "100k+", label: "shipments" },
     ],
-    stack: ["Architecture", "REST APIs", "Database design", "Role-based access", "Carrier integrations", "Dashboards"],
+    stack: [
+      "Architecture",
+      "REST APIs",
+      "Database design",
+      "Role-based access",
+      "Carrier integrations",
+      "Dashboards",
+    ],
   },
 ];
 
@@ -150,7 +157,8 @@ export const PROJECTS: Project[] = [
     short: "Field Ops",
     client: "FMCG distribution",
     role: "Freelance, full stack",
-    tagline: "A legacy FoxPro ERP gets a web app, a mobile app and an AI agent, without changing the desktop software.",
+    tagline:
+      "A legacy FoxPro ERP gets a web app, a mobile app and an AI agent, without changing the desktop software.",
     summary:
       "Gave a legacy FoxPro/DBF ERP a web and Android/iOS app through a custom DBF ORM that reads and writes the original data files, so the desktop software keeps running unchanged.",
     points: [
@@ -278,7 +286,15 @@ export const SKILLS: SkillGroup[] = [
   {
     id: "ai",
     title: "AI & Integrations",
-    items: ["Gemini", "Dify", "Webhooks", "API reverse engineering", "Android reverse engineering", "Burp", "Frida"],
+    items: [
+      "Gemini",
+      "Dify",
+      "Webhooks",
+      "API reverse engineering",
+      "Android reverse engineering",
+      "Burp",
+      "Frida",
+    ],
   },
 ];
 
