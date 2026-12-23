@@ -115,7 +115,8 @@
 .index button {
   position: relative;
   width: 44px;
-  height: 26px;
+  /* as tall as fits, however many variants there are */
+  height: clamp(12px, calc((100svh - 180px) / var(--count)), 26px);
   padding: 0;
   border: 0;
   background: none;
@@ -126,7 +127,7 @@
   content: "";
   position: absolute;
   right: 8px;
-  top: 12px;
+  top: calc(50% - 1px);
   width: 12px;
   height: 3px;
   background: currentColor;
@@ -142,7 +143,7 @@
 }
 .open:active, .pick:active { transform: translateY(1px) scale(0.98); }
 .index button[aria-current]::before { width: 30px; opacity: 1; }
-.index button[data-pick]::before { background: var(--ink); opacity: 1; height: 7px; top: 10px; }
+.index button[data-pick]::before { background: var(--ink); opacity: 1; height: 7px; top: calc(50% - 3px); }
 .index span {
   position: absolute;
   right: 48px;
@@ -167,8 +168,8 @@
   .card { --free: calc(100svh - 342px); width: auto; height: var(--free); top: calc(122px + var(--free) / 2); aspect-ratio: 39 / 76; }
   .foot { flex-direction: column; align-items: flex-start; gap: 18px; }
   .index { right: 2px; }
-  .index button { height: 32px; }
-  .index button::before { top: 15px; }
+  .index { transform: translateY(-50%); }
+  .index button { height: clamp(12px, calc((100svh - 180px) / var(--count)), 32px); }
 }
 
 /* A phone on its side: keep the words clear of the ticks. */
