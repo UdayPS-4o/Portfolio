@@ -56,7 +56,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
   const suits = SKILLS.map((_, i) => card(10.5 + i * 7)), blank = card(30.5);
 
   /* ---- art is cut one plate per idle slice so the first frame is never blocked ---- */
-  let dead = false, P0 = 0; host.dataset.soft = String(soft);
+  let dead = false, P0 = 0, cutting = true; host.dataset.soft = String(soft);
   const breathe = () => new Promise<void>((r) => setTimeout(r, soft ? 90 : 24));
   void (async () => {
     // nearest card to the reader first, then outwards
@@ -65,7 +65,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
     suits.forEach((c, i) => jobs.push({ at: MINOR + i * 0.01, run: () => { c.m.material.uniforms.uFront.value = T(suitPlate(SKILLS[i].id, SKILLS[i].title, SKILLS[i].items, fonts)); } }));
     for (let i = FIRST; i <= LAST; i++) jobs.push({ at: i + 0.4, run: () => { majors[i].num = T(numberPlate(METRIC[i].value, METRIC[i].label, fonts)); } });
     jobs.push({ at: 14, run: () => { blank.m.material.uniforms.uFront.value = T(blankPlate(fonts)); } });
-    while (jobs.length) { await breathe(); if (dead) return; const x = chapterAt(P0); jobs.sort((m, n) => Math.abs(m.at - x) - Math.abs(n.at - x)); jobs.shift()!.run(); }
+    try { while (jobs.length) { await breathe(); if (dead) return; const x = chapterAt(P0); jobs.sort((m, n) => Math.abs(m.at - x) - Math.abs(n.at - x)); jobs.shift()!.run(); } } finally { cutting = false; } // drawing the plates makes frames late: that says nothing about the picture size
   })();
 
   /* ---- layout ---- */
@@ -96,6 +96,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
   const say = (s: string) => { if (s !== lastHint) { lastHint = s; o.hint(s || null); } };
   let lastCheck = 0;
   const move = (e: PointerEvent) => {
+    if (!e.isPrimary) return;
     ptr.tx = (e.clientX / innerWidth) * 2 - 1; ptr.ty = (e.clientY / innerHeight) * 2 - 1;
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y, dt = Math.max(8, e.timeStamp - drag.t) / 1000; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp;
@@ -109,10 +110,11 @@ export async function createTable(o: Opts): Promise<TableScene> {
     hover = w?.kind === "laid" ? w.i : -1; const pk = w?.kind === "fan" ? w.i : -1; if (pk !== peek) { peek = pk; if (pk >= 0) flick(0.12); }
     say(!w ? "" : w.kind === "laid" ? `${CHAPTERS[w.i].card}: ${CHAPTERS[w.i].about}` : w.kind === "fan" ? (w.i === active ? "Click for the next suit" : `Bring ${SKILLS[w.i].title} to the front`) : w.kind === "candle" ? (room.candles[w.i].want ? "Snuff the candle" : "Light the candle") : w.kind === "coin" ? "Toss the coin" : w.kind === "box" ? "Shuffle the deck" : "");
   };
-  const down = (e: PointerEvent) => { const w = what(e); drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0, what: w?.kind === "card" ? "card" : w?.kind === "fan" ? "fan" : cur < SPREAD ? "deck" : "none" }; if (drag.what !== "none") renderer.domElement.setPointerCapture(e.pointerId); };
+  const down = (e: PointerEvent) => { if (!e.isPrimary || e.button || e.ctrlKey) return; const w = what(e); drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0, what: w?.kind === "card" ? "card" : w?.kind === "fan" ? "fan" : cur < SPREAD ? "deck" : "none" }; if (drag.what !== "none") renderer.domElement.setPointerCapture(e.pointerId); };
   const flip = () => { goal += Math.PI; spinV += 7; flick(0.5); did("flip"); };
   const shuffle = () => { from = to.slice(); for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [to[i], to[j]] = [to[j], to[i]]; } shufT = 0; lidGoal = -2.9; did("shuffle"); for (let i = 0; i < 14; i++) sound.noise({ freq: 2200 + Math.random() * 1800, dur: 0.05, gain: 0.3, delay: i * 0.045 }); };
   const up = (e: PointerEvent) => {
+    if (!e.isPrimary) return;
     const d = drag; drag = null; if (!d) return;
     if (d.what === "card") { if (d.moved < 7) flip(); else { goal = Math.round((spin + spinV * 0.32) / Math.PI) * Math.PI; did("spin"); if (Math.abs(spinV) > 5) flick(0.5); } return; }
     if (d.moved > 9) return; const w = what(e); if (!w) return;
@@ -123,8 +125,9 @@ export async function createTable(o: Opts): Promise<TableScene> {
     if (w.kind === "box") { shuffle(); lidGoal = -2.9; if (++boxHits === 3) { boxHits = 0; threeOn = true; o.three(); } }
   };
   const cancel = () => { if (drag?.what === "card") goal = Math.round(spin / Math.PI) * Math.PI; drag = null; };
-  const tilt = (e: DeviceOrientationEvent) => { if (e.gamma == null || e.beta == null) return; ptr.tx = clamp(e.gamma / 28, -1, 1); ptr.ty = clamp((e.beta - 45) / 28, -1, 1); };
-  const cv = renderer.domElement; cv.style.touchAction = "pan-y"; addEventListener("pointermove", move, { passive: true }); cv.addEventListener("pointerdown", down); addEventListener("pointerup", up); addEventListener("pointercancel", cancel); addEventListener("deviceorientation", tilt);
+  const tilt = (e: DeviceOrientationEvent) => { if (e.gamma == null || e.beta == null) return; const a = screen.orientation?.angle ?? 0, [x, y] = a === 90 ? [e.beta, -e.gamma] : a === 270 ? [-e.beta, e.gamma] : [e.gamma, e.beta]; ptr.tx = clamp(x / 28, -1, 1); ptr.ty = clamp((y - 45) / 28, -1, 1); };
+  const cv = renderer.domElement; cv.style.touchAction = "pan-y"; addEventListener("pointermove", move, { passive: true }); cv.addEventListener("pointerdown", down); addEventListener("pointerup", up); addEventListener("pointercancel", cancel); if (!reduced) addEventListener("deviceorientation", tilt);
+  cv.addEventListener("pointerout", () => { hover = peek = -1; say(""); });
 
   /* ---- poses ---- */
   const A = new Pose(), B = new Pose(), Cc = new Pose(), M = new THREE.Matrix4(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), e1 = new THREE.Euler(), sc = new THREE.Vector3(), UPY = new THREE.Vector3(0, 1, 0), RX = new THREE.Vector3(1, 0, 0);
@@ -169,6 +172,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
   const read = (out: Pose, live: boolean, side = 1, F = 0.5) => {
     const d = 4.3, h = visH(d), w = h * camera.aspect;
     if (portrait) { local(0, h * (0.5 - F * 0.5 + DROP), -d, out); out.s = Math.min((h * F * 0.9) / CH, w * 0.62); }
+    else if (vh <= 500) { const V = clamp((top.ui ?? 1) - 60 / vh, 0.4, 0.9); local(-w * 0.268 * side, h * (0.5 - V * 0.5), -d, out); out.s = Math.min((h * V * 0.92) / CH, w * 0.335); } // a phone held sideways: between the top and the row of buttons, bars or not
     else { local(-w * 0.268 * side, h * 0.035, -d, out); out.s = Math.min((h * 0.78) / CH, w * 0.335); }
     if (live) twist(out, side); return out;
   };
@@ -181,7 +185,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
     if (dead) return;
     let p = pIn; if (reduced) p = restAt(chapterAt(pIn));
     P0 = p; const x = p * TOTAL; for (let i = 0; i < CHAPTERS.length; i++) { const f = top[i === FIRST && x > STARTS[1] + 0.78 ? "magician2" : CHAPTERS[i].id]; if (f !== undefined) room4[i] = begun && !reduced ? damp(room4[i], f, 9, dt) : f; }
-    const F0 = clamp(room4[0], 0.24, 0.7), FS = clamp(room4[SPREAD], 0.2, 0.75), FW = clamp(room4[WORLD], 0.2, 0.75), across = 0.689 * (vw / vh), side = !portrait && vh <= 500; /* a phone held sideways */ const c = chapterAt(p); if (c !== cur) { cur = c; spin = spinV = spinX = goal = 0; hover = peek = -1; if (started) flick(0.4); }
+    const F0 = clamp(room4[0], 0.24, 0.7), FS = clamp(room4[SPREAD], 0.2, 0.75), FW = clamp(room4[WORLD], 0.2, 0.75), across = 0.689 * (vw / vh), side = !portrait && vh <= 500; /* a phone held sideways */ const c = chapterAt(p); if (c !== cur) { cur = c; spin = spinV = spinX = goal = 0; hover = peek = -1; lastHint = ""; if (started) flick(0.4); }
     clock = reduced ? 3 : time; 
 
     /* camera */
@@ -250,7 +254,7 @@ export async function createTable(o: Opts): Promise<TableScene> {
 
     for (const m of room.coins) { const u = m.userData; if (u.v !== 0 || m.position.y > 0.025) { u.v -= 9.8 * sub; m.position.y += u.v * sub; u.turn += u.spin * sub; if (m.position.y <= 0.024) { m.position.y = 0.024; if (Math.abs(u.v) > 1) { u.v = -u.v * 0.3; u.spin *= 0.5; } else { u.v = 0; u.turn = Math.round(u.turn / Math.PI) * Math.PI; } } m.rotation.x = u.turn; } }
     dust.rotation.y = clock * 0.012; dust.position.y = Math.sin(clock * 0.2) * 0.2;
-    gov.sample(dt); tick++; if (!soft || tick % 3 === 1) { renderer.shadowMap.needsUpdate = tick % (soft ? 12 : 2) === 1; renderer.render(scene, camera); }
+    if (!cutting) gov.sample(dt); tick++; if (!soft || tick % 3 === 1) { renderer.shadowMap.needsUpdate = tick % (soft ? 12 : 2) === 1; renderer.render(scene, camera); }
     if (!started) { started = begun = true; o.ready(); }
   };
   const deal = (n: number, out: Pose) => { const d = 5, h = visH(d), w = h * camera.aspect, k = Math.min((h * 0.5) / CH, w * 0.27); const ox = (camera.view?.offsetX ?? 0) / vw * w, oy = (camera.view?.offsetY ?? 0) / vh * h; local(n * k * 1.16 + ox, h * 0.1 - oy, -d + (n === 0 ? 0.12 : 0), out); e1.set(rx, ry - n * 0.12, -n * 0.05); out.q.multiply(q1.setFromEuler(e1)); out.s = k; };

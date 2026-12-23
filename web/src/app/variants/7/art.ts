@@ -1,7 +1,7 @@
 import { clamp, damp, lerp, type createSound } from "../_shared/kit";
 import { LOW, PORTRAIT } from "./stops";
 
-type Opts = { reduced: boolean; touch: boolean; sound: ReturnType<typeof createSound>; dirty: (posterId: string) => void };
+type Opts = { reduced: boolean; touch: boolean; sound: ReturnType<typeof createSound>; /** the poster's text changed: its copies on the slats must be made again */ dirty: (posterId: string) => void };
 type Piece = { poster: string; update: (dt: number, time: number) => void; enter?: () => void };
 const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 
@@ -23,13 +23,18 @@ export function createArt(live: HTMLElement, o: Opts) {
       if (!st.held) return; const dx = e.clientX - lx, dy = e.clientY - ly, now = performance.now(), dt = Math.max(0.008, (now - lt) / 1000); moved += Math.abs(dx) + Math.abs(dy);
       st.ry += dx * 0.5; st.rx = clamp(st.rx - dy * 0.35, -80, 80); st.vy = lerp(st.vy, (dx * 0.5) / dt, 0.5); st.vx = lerp(st.vx, (-dy * 0.35) / dt, 0.5); lx = e.clientX; ly = e.clientY; lt = now;
     }, on);
+    el.addEventListener("mousedown", (e) => e.preventDefault(), on); // the mouse never focuses it, so the arrow keys and Space stay with the page
     // a tap, Enter or Space turns it by about one side; the arrow keys turn it either way
     const nudge = (dir: number, tilt = 0) => { const q = el.dataset.solid === "follow" ? solids.find((x) => x.el.dataset.solid === "lead")! : st, d = q === st ? dir : -dir; if (o.reduced) q.ry += d * (st.snap || 45); else q.vy = d * (st.snap ? st.snap * 2.5 : 260); q.vx = tilt * 90; };
     el.addEventListener("keydown", (e) => {
-      const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], Enter: [1, 0], " ": [1, 0] }[e.key]; if (!d) return;
+      const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], Enter: [1, 0], " ": [1, 0] }[e.key]; if (!d || poster(el) !== current || e.altKey || e.ctrlKey || e.metaKey) return;
       e.preventDefault(); e.stopPropagation(); nudge(d[0], d[1]); o.sound.noise({ dur: 0.05, freq: 700, gain: 0.12 });
     }, on);
-    const end = () => { if (!st.held) return; st.held = false; st.free = 0; if (moved < 6) nudge(1); else if (performance.now() - lt > 90) st.vx = st.vy = 0; o.sound.noise({ dur: 0.05, freq: 700, gain: 0.12 }); o.dirty(poster(el)); };
+    const end = (e: PointerEvent) => {
+      if (!st.held) return; st.held = false; st.free = 0;
+      if (e.type !== "pointerup") { st.vx = st.vy = 0; return; } // the browser took the finger to scroll the page
+      if (moved < 6) nudge(1); else if (performance.now() - lt > 90) st.vx = st.vy = 0; o.sound.noise({ dur: 0.05, freq: 700, gain: 0.12 });
+    };
     el.addEventListener("pointerup", end, on); el.addEventListener("pointercancel", end, on);
     if (el.dataset.solid === "follow") {
       const lead = solids.find((x) => x.el.dataset.solid === "lead")!, hist: { t: number; rx: number; ry: number }[] = [];
@@ -56,11 +61,11 @@ export function createArt(live: HTMLElement, o: Opts) {
 
   /* --- tradyon: bars rise under the hand ------------------------------------ */
   live.querySelectorAll<HTMLElement>("[data-bars]").forEach((el) => {
-    const bars = [...el.querySelectorAll<HTMLElement>("[data-bar]")].map((b) => ({ b, h: 0, v: 0, base: Number(b.dataset.bar), up: 0 }));
+    const bars = [...el.querySelectorAll<HTMLElement>("[data-bar]")].map((b) => ({ b, h: Number(b.dataset.bar), v: 0, base: Number(b.dataset.bar), up: 0 }));
     let mx = -1;
     el.addEventListener("pointermove", (e) => { mx = local(e, el, bars.length, 1)[0]; }, on);
     el.addEventListener("pointerleave", () => { mx = -1; }, on);
-    pieces.push({ poster: poster(el), enter: () => { if (!o.reduced) bars.forEach((x) => { x.h = 0; x.v = 0; }); }, update: (dt, time) => bars.forEach((x, i) => {
+    pieces.push({ poster: poster(el), enter: () => { if (!o.reduced) bars.forEach((x) => { x.v = -5 * x.base; }); }, update: (dt, time) => bars.forEach((x, i) => {
       const lift = mx >= 0 ? Math.max(0, 1 - Math.abs(mx - i - 0.5) / 1.6) * 0.3 : 0, g = x.base + lift + (o.reduced ? 0 : Math.sin(time * 1.3 + i) * 0.02);
       const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; for (let q = 0; q < n; q++) { x.v += ((g - x.h) * (130 - i * 9) - x.v * 10) * h; x.h += x.v * h; }
       if (o.reduced) x.h = g;
@@ -107,13 +112,13 @@ export function createArt(live: HTMLElement, o: Opts) {
   /* --- EHR: pull the line, the circle opens --------------------------------- */
   live.querySelectorAll<SVGSVGElement>('[data-art="ring"]').forEach((svg) => {
     const rings = [...svg.querySelectorAll<SVGElement>("[data-ring]")], lines = [...svg.querySelectorAll<SVGElement>("[data-line]")]; // the shape and what it casts
-    let ang = -45, tAng = -45, gap = 0, tGap = 28, pull = 0, tPull = 0, vg = 0, held = false;
+    let ang = -45, tAng = -45, gap = 28, tGap = 28, pull = 0, tPull = 0, vg = 0, held = false;
     const aim = (e: PointerEvent) => { const [x, y] = local(e, svg, 600, 600, -300, -300); const a = (Math.atan2(y, x) * 180) / Math.PI; tAng = tAng + wrap(a - tAng); return Math.hypot(x, y); };
     svg.addEventListener("pointerdown", (e) => { held = true; svg.setPointerCapture(e.pointerId); aim(e); o.sound.tone(180, { dur: 0.2, to: 340, type: "triangle" }); }, on);
     svg.addEventListener("pointermove", (e) => { const r = aim(e); if (held) { tPull = clamp(r / 2.2, 0, 150); tGap = clamp(28 + tPull * 0.9, 20, 170); } }, on);
-    const end = () => { if (!held) return; held = false; tPull = 0; tGap = 28; o.dirty(poster(svg)); }; svg.addEventListener("pointerup", end, on); svg.addEventListener("pointercancel", end, on);
+    const end = () => { if (!held) return; held = false; tPull = 0; tGap = 28; }; svg.addEventListener("pointerup", end, on); svg.addEventListener("pointercancel", end, on);
     svg.addEventListener("pointerleave", () => { tAng = tAng + wrap(-45 - tAng); }, on);
-    pieces.push({ poster: poster(svg), enter: () => { gap = o.reduced ? 28 : 0; vg = 0; }, update: (dt) => {
+    pieces.push({ poster: poster(svg), enter: () => { if (!o.reduced) vg = 500; }, update: (dt) => {
       ang = damp(ang, tAng, 9, dt); pull = damp(pull, tPull, 12, dt);
       const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; for (let q = 0; q < n; q++) { vg += ((tGap - gap) * 120 - vg * 9) * h; gap += vg * h; } if (o.reduced) gap = tGap;
       const g = clamp(gap, 0, 300); for (const ring of rings) { ring.setAttribute("stroke-dasharray", `${(360 - g).toFixed(1)} ${g.toFixed(1)}`); ring.setAttribute("transform", `rotate(${(ang + g / 2).toFixed(1)})`); }
@@ -126,11 +131,12 @@ export function createArt(live: HTMLElement, o: Opts) {
     const arcs = [...el.querySelectorAll<SVGElement>("[data-arc]")], hands = [...el.querySelectorAll<SVGElement>("[data-hand]")], label = el.querySelector<HTMLElement>("[data-arc-label]")!;
     let run = -1, a = 290, back = 0, tick = 0;
     const fire = () => { if (run >= 0) return; run = 0; tick = 0; label.textContent = "Ordering"; };
-    el.addEventListener("click", fire, on); el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fire(); } }, on);
-    pieces.push({ poster: poster(el), enter: () => { if (!o.reduced && run < 0) a = 0; }, update: (dt) => {
+    el.addEventListener("click", fire, on); el.addEventListener("mousedown", (e) => e.preventDefault(), on);
+    el.addEventListener("keydown", (e) => { if (poster(el) === current && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fire(); } }, on);
+    pieces.push({ poster: poster(el), update: (dt) => {
       if (run >= 0) {
         run += dt; a = Math.min(1, run / 1.9) * 342; const k = Math.floor(run * 10); if (k !== tick) { tick = k; o.sound.tone(900, { dur: 0.03, type: "square", gain: 0.06 }); }
-        if (run > 1.9) { run = -1; back = 1.8; label.textContent = "Order placed"; o.sound.tone(660, { dur: 0.12, type: "triangle" }); o.sound.tone(990, { dur: 0.25, type: "triangle", delay: 0.09 }); }
+        if (run > 1.9) { run = -1; back = 1.8; label.textContent = "Order placed"; const say = document.querySelector("[data-status]"); if (say) say.textContent = "Order placed"; o.sound.tone(660, { dur: 0.12, type: "triangle" }); o.sound.tone(990, { dur: 0.25, type: "triangle", delay: 0.09 }); }
       } else if (back > 0) { back -= dt; if (back <= 0) label.textContent = o.touch ? "Tap to order again" : "Press to order again"; } else a = o.reduced ? 290 : damp(a, 290, 4, dt);
       for (const arc of arcs) arc.setAttribute("stroke-dasharray", `${a.toFixed(1)} 360`); for (const hand of hands) hand.setAttribute("transform", `rotate(${a.toFixed(1)})`);
     } });
@@ -175,7 +181,7 @@ export function createArt(live: HTMLElement, o: Opts) {
       btns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.skill === t)));
     };
     fitBig = dress;
-    btns.forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.skill === words[0])); const f = () => set(b.dataset.skill!); b.addEventListener("pointerenter", f, on); b.addEventListener("focus", f, on); b.addEventListener("click", f, on); });
+    btns.forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.skill === words[0])); const f = () => set(b.dataset.skill!); b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") f(); }, on); b.addEventListener("focus", f, on); b.addEventListener("click", f, on); });
     pieces.push({ poster: "skills", update: (dt) => {
       const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let q = 0; q < n; q++) { v += (-a * 150 - v * 15) * h; a += v * h; }
       if (o.reduced || (Math.abs(a) < 0.0008 && Math.abs(v) < 0.01)) { a = 0; v = 0; } w = o.reduced ? 100 : damp(w, 100, 9, dt);
@@ -190,7 +196,8 @@ export function createArt(live: HTMLElement, o: Opts) {
     const turn = (i: number, by: number, wait = 0) => { const c = cells[i]; if (!c) return; c.goal += by; c.wait = Math.max(c.wait, wait); c.home = 2.6 + wait; };
     let lastAt = -1;
     mail.addEventListener("pointermove", (e) => {
-      const i = cells.findIndex((c) => c.el.contains(e.target as Node)); if (i < 0 || i === lastAt) return;
+      const hit = e.pointerType === "mouse" ? (e.target as Node) : document.elementFromPoint(e.clientX, e.clientY), i = cells.findIndex((c) => !!hit && c.el.contains(hit)); // a touch stays bound to the letter it began on
+      if (i < 0 || i === lastAt) return;
       const from = lastAt < 0 ? i : lastAt, dir = i >= from ? 1 : -1; // a fast hand turns every letter it passed
       for (let k = lastAt < 0 ? i : from + dir; dir > 0 ? k <= i : k >= i; k += dir) turn(k, 1);
       lastAt = i; o.sound.tone(240 + i * 28, { dur: 0.05, type: "square", gain: 0.05 });

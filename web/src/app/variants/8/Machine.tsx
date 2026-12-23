@@ -54,7 +54,7 @@ export default function Machine({ fonts }: { fonts: string }) {
       if ((e.target as HTMLElement)?.closest?.("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const from = !roamed.current && performance.now() - aim.current.t < 2500 ? aim.current.i : Math.round(line.target * 11); go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, 11)); }
       // whoever scrolled here by hand tabs into the sign they are looking at
-      else if (e.key === "Tab" && !e.shiftKey && (roamed.current || document.activeElement === document.body)) { roamed.current = false; signs.current[cur]?.focus({ preventScroll: true }); }
+      else if (e.key === "Tab" && !e.shiftKey && (roamed.current || document.activeElement === document.body) && !signs.current[cur]?.contains(document.activeElement)) { roamed.current = false; signs.current[cur]?.focus({ preventScroll: true }); }
       else if (/^(Page|Home|End|ArrowUp|ArrowDown)/.test(e.key) || (e.key === " " && !(e.target as HTMLElement)?.closest?.("button,summary,a"))) roam();
     };
     addEventListener("keydown", key);
@@ -74,7 +74,7 @@ export default function Machine({ fonts }: { fonts: string }) {
         <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
         <main>
           {panels(copy).map((p, i) => (
-            <section key={STOPS[i]} ref={(el) => { signs.current[i] = el; }} className={s.sign} tabIndex={-1} data-sheet={sheet === i ? "" : undefined} data-side={i % 2 ? "right" : "left"} data-i={i} data-on={i === 0 ? "" : undefined} style={{ opacity: i ? 0 : 1 }} aria-label={STOPS[i]}
+            <section key={STOPS[i]} ref={(el) => { signs.current[i] = el; }} className={s.sign} tabIndex={-1} data-sheet={sheet === i || flat ? "" : undefined} data-side={i % 2 ? "right" : "left"} data-i={i} data-on={i === 0 ? "" : undefined} style={{ opacity: i ? 0 : 1 }} aria-label={STOPS[i]}
               onFocusCapture={(e) => { if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat) go(i, false); }}>
               <span className={s.rods} aria-hidden="true" />
               <div className={s.board} data-board=""><i className={s.screws} aria-hidden="true" />

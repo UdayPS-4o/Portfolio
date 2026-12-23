@@ -32,16 +32,19 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
   const sound = useRef<ReturnType<typeof createSound> | null>(null);
   const [now, setNow] = useState(0), [ready, setReady] = useState(false), [snd, setSnd] = useState(false), [copied, setCopied] = useState(false);
   const [suit, setSuit] = useState(0), [menu, setMenu] = useState(false), [three, setThree] = useState(false), [hint, setHint] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null), [askTilt, setAskTilt] = useState(false);
+  const [open, setOpen] = useState<string | null>(null), [askTilt, setAskTilt] = useState(false), [flat, setFlat] = useState(false);
+  const [said, setSaid] = useState(`${CHAPTERS[0].card}: ${CHAPTERS[0].about}`), aim = useRef(-1);
   const openRef = useRef<string | null>(null), openAt = useRef(0), tall = useRef<Record<string, number>>({});
 
   useEffect(() => {
     const el = root.current!, t = (tl.current = createScrollTimeline({ lambda: 6 })), snd0 = (sound.current = createSound("arcana-sound", 0.55));
     const sheets = [...el.querySelectorAll<HTMLElement>("[data-sheet]")].map((n) => ({ n, w: sheetWindow(n.dataset.sheet!), i: Math.max(0, CHAPTERS.findIndex((c) => c.id === n.dataset.sheet!.replace("2", ""))), o: -1, inn: -1, out: -1 }));
     // the scene frames each card in the space its sheet leaves free, whatever the window or the sheet is doing
+    const ui = sheets[0].n.parentElement!; // as tall as what the browser's bars leave visible
     const measure = () => {
       const h = stage.current?.clientHeight || 1;
       for (const { n } of sheets) scene.current?.free(n.dataset.sheet!, n.offsetTop / h);
+      scene.current?.free("ui", ui.clientHeight / h);
       for (const n of el.querySelectorAll<HTMLElement>("[data-scroll]")) edge(n);
     };
     // a sheet that scrolls inside fades at the edge that has more, and can be focused to scroll with the keys
@@ -50,20 +53,20 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
       n.toggleAttribute("data-more", left - n.scrollTop > 5); if (left > 5) n.tabIndex = 0; else n.removeAttribute("tabindex");
     };
     const onEdge = (e: Event) => { const n = e.target as HTMLElement; if (n.dataset?.scroll !== undefined) edge(n); };
-    const ro = new ResizeObserver(measure); ro.observe(stage.current!); for (const { n } of sheets) ro.observe(n);
+    const ro = new ResizeObserver(measure); ro.observe(stage.current!); ro.observe(ui); for (const { n } of sheets) ro.observe(n);
     el.addEventListener("scroll", onEdge, { capture: true, passive: true });
     // offered in the Cards menu, never asked for out of the blue; not needed where motion already arrives
-    setAskTilt(isTouch() && !!tiltAsk());
+    setAskTilt(isTouch() && !!tiltAsk() && !prefersReducedMotion());
     const moves = (e: DeviceOrientationEvent) => { if (e.gamma === null) return; setAskTilt(false); removeEventListener("deviceorientation", moves); };
     addEventListener("deviceorientation", moves);
     // without a picture (no WebGL, or a phone that threw it away) every stretch of the page shows its sheet, with no travel between
     let lost = false; const onLost = (e: Event) => { lost = e.type === "webglcontextlost"; };
     for (const k of ["webglcontextlost", "webglcontextrestored"]) stage.current!.addEventListener(k, onLost, true);
-    // turning the phone or resizing the window keeps the reader on the same card; bars sliding away change nothing
-    let seen = t.target, locked = 0, w0 = innerWidth, h0 = innerHeight;
+    // turning the phone or zooming, resizing the window or going full screen keeps the reader on the same card; bars sliding away change nothing
+    let seen = t.target, locked = 0, w0 = innerWidth, page = document.documentElement.scrollHeight;
     const keep = () => scrollTo({ top: seen * (document.documentElement.scrollHeight - innerHeight), behavior: "instant" });
     const onSize = () => {
-      const big = innerWidth !== w0 || Math.abs(innerHeight - h0) > 130; w0 = innerWidth; h0 = innerHeight; if (!big) return;
+      const h = document.documentElement.scrollHeight, moved = innerWidth !== w0 || h !== page; w0 = innerWidth; page = h; if (!moved) return;
       locked = performance.now() + 700; keep(); requestAnimationFrame(keep); setTimeout(keep, 320);
     };
     addEventListener("resize", onSize);
@@ -82,10 +85,11 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
       if (openRef.current && Math.abs(scrollY - openAt.current) > 70) setOpen(null);
       scene.current?.frame(dt, time, p);
     });
-    if (hasWebGL()) void import("./scene").then(({ createTable }) => {
+    if (!hasWebGL()) setFlat(true);
+    else void import("./scene").then(({ createTable }) => {
       if (dead) return;
       return createTable({ host: stage.current!, root: el, sound: snd0, goTo: (i) => t.goTo(restAt(i)), hint: setHint, suit: setSuit, three: () => setThree(true), ready: () => setReady(true) }).then((sc) => { if (dead) { sc.dispose(); return; } scene.current = sc; measure(); });
-    }).catch((e) => console.warn("Scene unavailable", e));
+    }).catch((e) => { console.warn("Scene unavailable", e); if (!dead) setFlat(true); });
     return () => { dead = true; stop(); ro.disconnect(); removeEventListener("resize", onSize); removeEventListener("deviceorientation", moves); el.removeEventListener("scroll", onEdge, { capture: true }); scene.current?.dispose(); scene.current = null; snd0.dispose(); };
   }, []);
 
@@ -106,14 +110,23 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
   const fold = { open, toggle };
   const tilt = async () => { const r = await tiltAsk()?.call(window.DeviceOrientationEvent).catch(() => "denied"); if (r) setAskTilt(false); setMenu(false); setHint(r === "granted" ? "Tilt your phone to move the foil" : "Tilt is off. Drag the cards instead."); setTimeout(() => setHint(null), 2600); };
 
-  const go = useCallback((i: number) => { setMenu(false); setThree(false); tl.current?.goTo(restAt(i)); sound.current?.noise({ freq: 2600, dur: 0.07, gain: 0.25 }); }, []);
+  const go = useCallback((i: number) => { aim.current = i; setMenu(false); setThree(false); tl.current?.goTo(restAt(i)); sound.current?.noise({ freq: 2600, dur: 0.07, gain: 0.25 }); }, []);
+  // a new card is announced, and if the pressed button went away with its sheet the focus moves to the new heading
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSaid(`${CHAPTERS[now].card}: ${CHAPTERS[now].about}`);
+      if (aim.current !== now) return; aim.current = -1;
+      const h = root.current?.querySelector<HTMLElement>(`[data-sheet="${CHAPTERS[now].id}"] :is(h1, h2)`);
+      if (h && document.activeElement === document.body) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [now]);
   const pick = useCallback((i: number) => { setSuit(i); scene.current?.pickSuit(i); }, []);
-  const draw = useCallback(() => { setThree(true); scene.current?.drawThree(true); }, []);
   const back = useRef<HTMLElement | null>(null);
+  const draw = useCallback(() => { const a = document.activeElement as HTMLElement | null; if (!a?.closest('[role="dialog"]')) back.current = a; setThree(true); scene.current?.drawThree(true); }, []);
   useEffect(() => {
     if (!three) { scene.current?.drawThree(false); return; }
-    const was = document.activeElement as HTMLElement | null; back.current = was;
-    return () => { requestAnimationFrame(() => { if (back.current?.isConnected && document.activeElement === document.body) back.current.focus({ preventScroll: true }); }); };
+    return () => { requestAnimationFrame(() => { if (back.current?.isConnected && document.activeElement === document.body) back.current.focus({ preventScroll: true }); back.current = null; }); };
   }, [three]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -131,7 +144,7 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
 
   return (
     <main ref={root} data-variant="9" data-now={CHAPTERS[now].id} data-three={three || undefined} className={`${s.root} ${fontClass}`} style={{ height: `${(TOTAL + 1) * 100}vh` }}>
-      <div className={s.stage}>
+      <div className={s.stage} onScroll={(e) => e.currentTarget.scrollTo(0, 0)}>
         <div ref={stage} className={s.gl} data-ready={ready || undefined} aria-hidden="true" />
         <div className={s.vignette} aria-hidden="true" />
 
@@ -142,7 +155,7 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
           <div className={s.heroAct}>
             <button type="button" className={s.wax} onClick={() => go(1)}>Deal the first card</button>
             <button type="button" className={s.sumBtn} aria-expanded={open === "deck"} onClick={() => toggle("deck")}>{open === "deck" ? "Show less" : "What I do"}</button>
-            <span>or keep scrolling. Drag the cards to spin them.</span>
+            <span>or keep scrolling.{!flat && " Drag the cards to spin them."}</span>
           </div>
         </header>
 
@@ -166,10 +179,11 @@ export default function Arcana({ fontClass }: { fontClass: string }) {
         )}
 
         <p className={s.hint} data-on={hint ? "" : undefined} aria-live="polite">{hint}</p>
+        <p className={s.sr} role="status">{said}</p>
 
         <div className={s.tools}>
-          {single && <button type="button" onClick={() => scene.current?.flip()}>Turn over</button>}
-          {!single && <button type="button" onClick={() => scene.current?.shuffle()}>Shuffle</button>}
+          {single && <button type="button" hidden={!ready} onClick={() => scene.current?.flip()}>Turn over</button>}
+          {!single && <button type="button" hidden={!ready} onClick={() => scene.current?.shuffle()}>Shuffle</button>}
           <button type="button" aria-pressed={snd} onClick={() => { sound.current?.setOn(!snd); setSnd(!snd); setTimeout(() => sound.current?.noise({ freq: 1800, dur: 0.12, gain: 0.4 }), 60); }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9Z" />{snd ? <path d="M15 8q3 4 0 8M18 5q5 7 0 14" fill="none" stroke="currentColor" strokeWidth="1.8" /> : <path d="M15.5 9l6 6M21.5 9l-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" />}</svg><span>{snd ? "Sound on" : "Sound off"}</span></button>
         </div>
 

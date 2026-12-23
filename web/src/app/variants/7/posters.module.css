@@ -27,7 +27,7 @@
   white-space: nowrap; line-height: 0.74; font-weight: 900;
 }
 .poster p, .poster li { user-select: text; -webkit-user-select: text; cursor: text; }
-.poster [data-graphic] { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.poster [data-graphic] { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
 .poster [data-graphic]:active { cursor: grabbing; }
 
 .points li { padding-top: 0.5em; margin-top: 0.55em; border-top: 2px solid currentColor; }
@@ -103,6 +103,8 @@
 .bar3 i { position: absolute; inset: 0; display: block; }
 .b3f { background: #ffd500; transform: translateZ(calc(var(--s) / 2)); } .b3k { background: #ffd500; transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
 .b3r { background: #e0a800; transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); } .b3l { background: #e0a800; transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+/* a hair of overlap at the corners, or the floor shows through the seam */
+.bar3 .b3f, .bar3 .b3k, .bar3 .b3r, .bar3 .b3l { inset: 0 -0.5px; }
 .bar3 .b3t { inset: 0 0 auto 0; height: var(--s); background: #fff; transform: translateY(-50%) rotateX(90deg); }
 .floor { position: absolute; width: calc(var(--u) * 27); height: calc(var(--u) * 9); left: calc(var(--u) * -13.5); top: calc(var(--u) * -4.5); background: #00226e; transform: rotateX(90deg); }
 .tradMetrics { margin-top: 1.1em !important; font-weight: 800; font-size: 1.25em; line-height: 1.25; }
@@ -246,7 +248,7 @@
   .poster[data-open] .detail { display: block !important; }
   .more { display: flex; align-items: center; min-height: 48px; width: 100%; position: sticky; bottom: 0; background: var(--field) !important; font-weight: 800 !important; text-decoration: underline !important; text-decoration-thickness: 3px !important; text-underline-offset: 0.25em; z-index: 3; }
   /* the text: a sheet along the bottom edge; opened, it grows over the poster and scrolls inside */
-  .flow, .poster .copy { display: block; position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 100%; overflow-y: auto; scrollbar-width: none; padding: calc(var(--q) * 12) var(--m) 2px !important; background: var(--field); z-index: 2; font-size: 1em; }
+  .flow, .poster .copy { touch-action: pan-y pinch-zoom; display: block; position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 100%; overflow-y: auto; scrollbar-width: none; padding: calc(var(--q) * 12) var(--m) 2px !important; background: var(--field); z-index: 2; font-size: 1em; }
   .poster[data-open] .flow, .poster[data-open] .copy { left: 0; padding-top: calc(var(--q) * 20) !important; }
   .flow[data-cut], .copy[data-cut] { -webkit-mask-image: none; mask-image: none; }
   .flow > *:not(.more), .lead { position: static !important; width: auto !important; }
@@ -325,7 +327,7 @@
   .skillsTitle { font-size: calc(var(--q) * 40) !important; top: calc(var(--q) * 16); left: var(--m); line-height: 0.8 !important; }
   .skillHint { right: var(--m); left: auto; top: calc(var(--q) * 14); width: 9.5em; text-wrap: balance; text-align: right; font-size: 0.94em; line-height: 1.15; }
   .big { top: calc(var(--q) * 60); perspective: 700px; }
-  .table { left: 0; right: 0; bottom: 0; top: calc(var(--q) * 70 + var(--bigh)); padding: 0 var(--m) 6px !important; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; justify-content: space-between; }
+  .table { touch-action: pan-y pinch-zoom; left: 0; right: 0; bottom: 0; top: calc(var(--q) * 70 + var(--bigh)); padding: 0 var(--m) 6px !important; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; justify-content: space-between; }
   .row { display: block; padding: 4px 0 0; border-top-width: 2px; flex: none; }
   .row:first-child { border-top: 0; }
   .row .rowTitle { font-size: 1.13em !important; line-height: 1.2; }
@@ -361,7 +363,7 @@
   .poster { --m: max(16px, 2.2vw); --body: 15px; --left: 44vw; line-height: 1.34; }
   .more { display: none; }
   /* one calm text column, from its heading down */
-  .flow, .poster .copy { display: block; position: absolute; left: calc(var(--left) + 2vw); right: 0; top: 0; bottom: 0; width: auto; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; padding: 14px var(--m) 26px 0 !important; background: none; font-size: 1em; }
+  .flow, .poster .copy { touch-action: pan-y pinch-zoom; display: block; position: absolute; left: calc(var(--left) + 2vw); right: 0; top: 0; bottom: 0; width: auto; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; padding: 14px var(--m) 26px 0 !important; background: none; font-size: 1em; }
   .flow > *, .lead { position: static !important; width: auto !important; }
   .detail { margin-top: 0.8em !important; }
   .title, .ehr .title, .shop .title { font-size: 30px !important; line-height: 0.95; }
@@ -427,7 +429,7 @@
   .skillsTitle { top: 20px; left: var(--m); font-size: calc(var(--h) * 22) !important; }
   .big { right: auto; width: 38vw; top: calc(var(--h) * 32); perspective: 700px; }
   .skillHint { left: var(--m); right: auto; top: calc(var(--h) * 74); width: 30vw; }
-  .table { left: 40vw; right: 0; top: 0; bottom: 0; padding: 10px var(--m) 24px 0 !important; overflow-y: auto; scrollbar-width: thin; }
+  .table { touch-action: pan-y pinch-zoom; left: 40vw; right: 0; top: 0; bottom: 0; padding: 10px var(--m) 24px 0 !important; overflow-y: auto; scrollbar-width: thin; }
   .row { display: block; padding: 6px 0; } .row:first-child { border-top: 0; }
   .row .rowTitle { font-size: 17px !important; } .row .skill { font-size: 16px !important; min-height: 40px; min-width: 40px; } .row ul { gap: 0 14px; }
 
@@ -436,3 +438,5 @@
   .contactRow { bottom: 10px; padding-top: 6px !important; border-top-width: 3px; gap: 0 20px; font-size: 1em; }
   .contactRow .link { min-height: 44px; display: flex; align-items: center; padding: 0; } .poster .copyBtn { min-height: 44px; }
 }
+/* without motion there is nothing to drag, swipe or flip */
+@media (prefers-reduced-motion: reduce) { .poster .cue span { display: none !important; } }

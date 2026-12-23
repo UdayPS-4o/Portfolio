@@ -43,7 +43,7 @@ export default function Liftoff() {
   const expand = useCallback((id: string | null) => { const n = sheets.current[openRef.current ?? ""]; if (n && !id) n.scrollTop = 0; openRef.current = id; openAt.current = window.scrollY; setOpen(id); }, []);
 
   const goTo = useCallback((p: number) => {
-    const tl = tlRef.current; if (!tl) return; pilot.current = null; expand(null);
+    const tl = tlRef.current; if (!tl) return; pilot.current = null; if (waiting.current) { waiting.current = false; setCount(null); } expand(null);
     // the plan closes on a phone and takes its focused button with it: hold focus here until the sheet arrives
     if (planBtn.current?.offsetParent && document.activeElement?.closest("nav")) planBtn.current.focus({ preventScroll: true });
     setPlan(false); arrive.current = STOPS.find((x) => x.p === p && x.id in WINDOWS)?.id ?? null;
@@ -81,16 +81,14 @@ export default function Liftoff() {
     // on upright screens the camera frames each subject in the space its sheet leaves free
     function measure() {
       const A = api.current; if (!A) return;
-      if (lead.current && igniteRow.current) A.setFree("pad", lead.current.offsetTop + lead.current.offsetHeight + 8, window.innerHeight - igniteRow.current.offsetTop - 4);
+      if (lead.current && igniteRow.current) A.setFree("pad", lead.current.offsetTop + lead.current.offsetHeight + 20, window.innerHeight - igniteRow.current.offsetTop - 4);
       for (const id in WINDOWS) { const n = sheets.current[id]; if (n && id !== "pad" && openRef.current !== id) A.setFree(id, 0, n.offsetHeight + 62); }
     }
     const watch = new ResizeObserver(measure); for (const id in WINDOWS) { const n = sheets.current[id]; if (n) watch.observe(n); } if (igniteRow.current) watch.observe(igniteRow.current);
     const upright = window.matchMedia("(max-aspect-ratio: 17/20)");
 
-    const cancelPilot = () => { pilot.current = null; arrive.current = null; };
+    const cancelPilot = () => { pilot.current = null; arrive.current = null; if (waiting.current) { waiting.current = false; setCount(null); } };
     const resize = () => { measure(); api.current?.resize(); };
-    // the frame loop stops in a hidden tab, so the engine has to be silenced here
-    const quiet = () => { if (sn.ctx && sn.on) void (document.hidden ? sn.ctx.suspend() : sn.ctx.resume()); }; document.addEventListener("visibilitychange", quiet);
     const keys = (e: KeyboardEvent) => {
       if (e.key === "Escape") { if (document.activeElement?.closest("nav")) planBtn.current?.focus({ preventScroll: true }); setPlan(false); if (openRef.current) expand(null); }
       if (tl.progress > 0.92 && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { api.current?.nudge(e.key === "ArrowLeft" ? -0.55 : 0.55, 0); sn.noise({ dur: 0.12, freq: 2600, gain: 0.12 }); }
@@ -131,15 +129,17 @@ export default function Liftoff() {
         const th = thrustAt(p); engine.gain.setTargetAtTime(Math.max(th.s1 * 0.9, th.s2 * 0.35, h * 0.5) * (0.4 + thrRef.current), sn.ctx.currentTime, 0.1); engF!.frequency.setTargetAtTime(180 + th.s1 * 500 * thrRef.current, sn.ctx.currentTime, 0.1); }
       A?.render(p, dt);
     });
-    return () => { dead = true; stopLoop(); watch.disconnect(); document.removeEventListener("visibilitychange", quiet); window.removeEventListener("wheel", cancelPilot); window.removeEventListener("touchmove", cancelPilot); window.removeEventListener("resize", resize); window.removeEventListener("keydown", keys); api.current?.dispose(); api.current = null; sn.dispose(); };
+    return () => { dead = true; stopLoop(); watch.disconnect(); window.removeEventListener("wheel", cancelPilot); window.removeEventListener("touchmove", cancelPilot); window.removeEventListener("resize", resize); window.removeEventListener("keydown", keys); api.current?.dispose(); api.current = null; sn.dispose(); };
   }, [expand]);
   const thrRef = useRef(0.75), pin = useRef(-1);
   // docking swaps the controls, so hand keyboard focus to the ones that took their place
   useEffect(() => { if (refocus.current) { refocus.current = false; dockCtl.current?.querySelector("button")?.focus({ preventScroll: true }); } }, [docked]);
 
-  const press = () => { const H = holdSt.current; if (H.aborted || H.on) return; window.clearTimeout(msg.current); waiting.current = false; H.on = true; H.t = 0; H.t0 = performance.now(); H.tick = -1; };
-  const release = () => {
-    const H = holdSt.current; if (!H.on) return; H.on = false; H.t = (performance.now() - H.t0) / 1000; const ok = H.t >= 2.1; H.tick = -1;
+  // the time of the press itself, so a slow frame cannot turn a tap into a long hold
+  const at = (e: { timeStamp: number }) => { const n = performance.now(); return Math.abs(n - e.timeStamp) < 10000 ? e.timeStamp : n; };
+  const press = (e: { timeStamp: number }) => { const H = holdSt.current; if (H.aborted || H.on) return; window.clearTimeout(msg.current); waiting.current = false; H.on = true; H.t = 0; H.t0 = at(e); H.tick = -1; };
+  const release = (e: { timeStamp: number }) => {
+    const H = holdSt.current; if (!H.on) return; H.on = false; H.t = (at(e) - H.t0) / 1000; const ok = H.t >= 2.1; H.tick = -1;
     if (!ok) { setCount("Hold it a little longer"); msg.current = window.setTimeout(() => setCount(null), 2600); return; }
     launch();
   };
@@ -149,7 +149,7 @@ export default function Liftoff() {
   };
   useEffect(() => { launchRef.current = () => { setCount(null); const tl = tlRef.current; if (!tl) return; if (prefersReducedMotion()) { tl.goTo(0.2, "auto"); return; } tl.goTo(0.184, "auto"); tl.progress = 0.184; pilot.current = { t: 0, from: 0.184, to: 0.296, dur: 11 }; }; }, []);
   // screen readers and voice control send a bare click (detail 0) instead of a press
-  const ignite = { onClick: (e: { detail: number }) => { if (e.detail === 0) launch(); }, onPointerDown: (e: RPE<HTMLButtonElement>) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ } press(); }, onPointerUp: release, onPointerCancel: release, onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(), onKeyDown: (e: RKE) => { if ((e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) press(); } }, onKeyUp: (e: RKE) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } }, onBlur: release };
+  const ignite = { onClick: (e: { detail: number }) => { if (e.detail === 0) launch(); }, onPointerDown: (e: RPE<HTMLButtonElement>) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic */ } press(e); }, onPointerUp: release, onPointerCancel: release, onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(), onKeyDown: (e: RKE) => { if ((e.key === " " || e.key === "Enter")) { e.preventDefault(); if (!e.repeat) press(e); } }, onKeyUp: (e: RKE) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(e); } }, onBlur: release };
   const flip = (i: number) => { const n = go.map((g, k) => (k === i ? !g : g)); setGo(n); api.current?.setGo(i, n[i]); snd.current?.noise({ dur: 0.04, freq: 1900, gain: 0.35 }); if (n[i]) snd.current?.tone(560 + i * 110, { dur: 0.14, gain: 0.12, delay: 0.04 }); };
   const choose = (id: ProjectId) => { setProj(id); api.current?.select(id); snd.current?.tone(520, { dur: 0.12, to: 780, gain: 0.12 }); };
   const light = (g: number, item = "") => { setHot(g); setTile(item); api.current?.setHot(g, item); };

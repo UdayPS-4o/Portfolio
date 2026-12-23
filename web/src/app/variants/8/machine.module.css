@@ -153,4 +153,5 @@
 .root[data-flat] main { display: grid; gap: 40px; max-width: 640px; margin: auto; padding: 40px 16px 90px; }
 .root[data-flat] .sign { position: static; width: auto; height: auto; opacity: 1 !important; transform: none; pointer-events: auto; }
 .root[data-flat] .board { max-height: none; pointer-events: auto; }
+.root[data-flat] .more { display: block; } .root[data-flat] .more summary { display: flex; } /* no button opens the rest here, so the plain fold stays */
 @media (prefers-reduced-motion: reduce) { .root *, .root *::before { transition-duration: 0.01s !important; } }

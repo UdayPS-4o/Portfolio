@@ -25,7 +25,7 @@ export default function Scan({ font }: { font: string }) {
   const drag = useRef<{ dx: number; dy: number; x: number; y: number; moved: boolean } | null>(null);
   const click = useCallback(() => { snd.current?.noise({ dur: 0.03, freq: 2600, gain: 0.25 }); snd.current?.tone(190, { dur: 0.05, type: "square", gain: 0.06 }); }, []);
   const follow = useRef(-1);
-  const go = useCallback((i: number) => { follow.current = document.activeElement?.closest('main, ol[data-open="true"]') ? i : -1; speed.current = 0; setDial(0); setMenu(false); tl.current?.goTo(clamp(i, 0, N - 1) / (N - 1)); }, []);
+  const go = useCallback((i: number) => { const el = document.getElementById(STOPS[i].id), inside = follow.current >= 0 || !!document.activeElement?.closest('main, ol[data-open="true"]'); if (inside && el?.dataset.on === "true") { follow.current = -1; el.focus({ preventScroll: true }); } else follow.current = inside ? i : -1; speed.current = 0; setDial(0); setMenu(false); tl.current?.goTo(clamp(i, 0, N - 1) / (N - 1)); }, []);
   const screen = useCallback(() => setScreening((v) => v + 1), []);
 
   useEffect(() => {
@@ -77,12 +77,12 @@ export default function Scan({ font }: { font: string }) {
       if (e) { if (!lens.free) home(near, prefersReducedMotion() ? 1 : 1 - Math.exp(-5 * dt)); lens.r += (lens.tr - lens.r) * (1 - Math.exp(-7 * dt)); e.lens.x = lens.x; e.lens.y = lens.y; e.lens.r = lens.r; L.style.transform = `translate3d(${lens.x}px,${lens.y}px,0)`; L.style.setProperty("--r", `${lens.r}px`); e.frame(dt, time, p); }
     });
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setMenu(false); setDesk(false); setOpen(false); eng.current?.pick(Math.max(1, last), null); eng.current?.peek(Math.max(1, last), null); setPk(null); setHov(null); setScreening(0); return; }
+      if (e.key === "Escape") { if (document.activeElement?.closest('ol[data-open="true"]')) document.querySelector<HTMLElement>(`.${s.manifest}`)?.focus(); setMenu(false); setDesk(false); setOpen(false); eng.current?.pick(Math.max(1, last), null); eng.current?.peek(Math.max(1, last), null); setPk(null); setHov(null); setScreening(0); return; }
       const el = e.target as HTMLElement; if (e.altKey || e.metaKey || e.ctrlKey || el.closest("[data-keys]")) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const now = performance.now(), from = now - goalT < 1200 ? goal : Math.round(t.target * (N - 1)); goal = clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, N - 1); goalT = now; go(goal); }
     };
     const away = (e: PointerEvent) => {
-      const el = e.target as HTMLElement; if (el.closest?.(`.${s.desk}`)) return;
+      follow.current = -1; const el = e.target as HTMLElement; if (el.closest?.(`.${s.desk}`)) return;
       setDesk(false); if (speed.current && (e.pointerType !== "mouse" || el.closest?.("main"))) { speed.current = 0; setDial(0); } // a hand on the page stops the belt
     };
     window.addEventListener("keydown", key); window.addEventListener("pointerdown", away);

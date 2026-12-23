@@ -288,7 +288,7 @@ export function createScene(canvas: HTMLCanvasElement, fonts: Fonts, hooks: Scen
     const si2 = satList.findIndex((x) => x.id === sel); { const want = si2 * SLOT, d = Math.atan2(Math.sin(want - phase), Math.cos(want - phase)); phase = reduced ? want : phase + d * (1 - Math.exp(-3.4 * dt)); }
     // fit the orbit into the space between the sheet and the gauge
     const dist = Math.hypot(cp.x, cp.z), upp = (2 * dist * Math.tan((cam.fov * Math.PI) / 360)) / H, freeW = portrait ? W : strip();
-    const orx = Math.max(1.5, freeW * 0.5 * upp - (portrait ? 1.1 : 1.3)), ory = portrait ? 1.45 : 1.6, orz = portrait ? 4 : 4.6, oyc = portrait ? 17.5 : 17.75;
+    const orx = Math.max(1.5, freeW * 0.5 * upp - (portrait ? 1.45 : 1.3)), ory = portrait ? 1.45 : 1.6, orz = portrait ? 4 : 4.6, oyc = portrait ? 17.5 : 17.75;
     orbitLine.visible = dep > 0.2 && stow < 1; if (orbitLine.visible) { orbitLine.position.set(0, oyc, 0); orbitLine.scale.set(orx, ory, orz); (orbitLine.material as THREE.LineBasicMaterial).opacity = 0.34 * smooth(span(dep, 0.4, 1)) * (1 - stow); }
     satList.forEach((s, i) => { const o = smooth(clamp(dep * 1.7 - i * 0.16)), on = s.id === sel; s.g.visible = dep > 0 && stow < 1; if (!s.g.visible) return; s.sel = damp(s.sel, on ? 1 : 0, 4, dt);
       if (!(drag && drag.what === s.id)) { s.vy = damp(s.vy, (on ? 0.2 : 0.14) * amb, 1.4, dt); s.vx = damp(s.vx, 0, 2, dt); s.ry += s.vy * dt; s.rx += s.vx * dt; s.rx = damp(s.rx, 0.16, 0.7, dt); }

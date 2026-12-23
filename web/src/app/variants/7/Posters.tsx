@@ -171,7 +171,7 @@ export default function Posters() {
       </Poster>
 
       <Poster id="ecommerce" className={p.shop}>
-        <div className={p.arcWrap} data-graphic="" data-art="arc" role="button" tabIndex={0} aria-label="Run a two-second order">
+        <div className={p.arcWrap} data-graphic="" data-art="arc" role="button" tabIndex={0}>
           <svg viewBox="-300 -300 600 600" aria-hidden="true" data-tilt="">
             <g data-cast="" transform="translate(14 18)">
               <circle data-arc="" r="205" fill="none" stroke="#b0030d" strokeWidth="96" pathLength="360" strokeDasharray="290 360" transform="rotate(-90)" />
