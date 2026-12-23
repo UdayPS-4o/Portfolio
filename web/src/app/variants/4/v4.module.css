@@ -812,7 +812,7 @@
     line-height: 1.42;
   }
   .body {
-    max-height: calc(var(--H) - 214px);
+    max-height: calc(var(--H) - 208px);
   }
   .skills h2 {
     left: 20px;

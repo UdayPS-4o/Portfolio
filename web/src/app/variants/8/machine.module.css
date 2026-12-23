@@ -783,9 +783,6 @@
   .more:not([open]) {
     display: none;
   }
-  .body {
-    overscroll-behavior: contain;
-  }
   .play {
     flex-wrap: wrap;
   }

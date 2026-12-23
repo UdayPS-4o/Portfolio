@@ -1774,7 +1774,6 @@
     flex-direction: column;
     overflow-y: auto;
     scrollbar-width: thin;
-    overscroll-behavior: contain;
     padding-bottom: 0;
   }
   .more {
