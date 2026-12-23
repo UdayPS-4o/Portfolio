@@ -153,12 +153,12 @@ export function createFlight(canvas: HTMLCanvasElement, grip: HTMLElement, font:
   const wireMat = mat(G.wireVert, G.wireFrag, { uBody: col("#1d1830") }, { side: THREE.DoubleSide });
   type Wire = { y: number; geo: THREE.BufferGeometry; amp: number; t: number; at: number; f: number };
   let wires: Wire[] = []; let sitters: { id: number; x: number; row: number; fly: number; hop: number; hv: number; seed: number }[] = []; let wireGeos: THREE.BufferGeometry[] = [];
-  const WD = 30, SEG = 72; let halfW = 1, halfH = 1, lastRows: WireRow[] = [];
+  const WD = 30, SEG = 72; let halfW = 1, halfH = 1, lastRows: WireRow[] = []; let floorPx = Infinity;
   const sag = (u: number) => -(1 - u * u) * halfH * 0.018;
   const wireY = (w: Wire, u: number) => w.y + sag(u) + w.amp * Math.sin((u * 0.5 + 0.5) * Math.PI) * Math.cos(w.t * w.f) * Math.exp(-w.t * 1.9) * (1 + 0.35 * Math.sin(u * 9 + w.at));
   let birdPx = 50, panU = 0;
-  function setWires(rows: WireRow[], px = birdPx) {
-    lastRows = rows; birdPx = px; panU = 0; wireGeos.forEach((g) => g.dispose()); wireGeos = []; wireRoot.clear(); wires = []; sitters = [];
+  function setWires(rows: WireRow[], px = birdPx, floor = floorPx) {
+    lastRows = rows; birdPx = px; floorPx = floor; panU = 0; wireGeos.forEach((g) => g.dispose()); wireGeos = []; wireRoot.clear(); wires = []; sitters = [];
     if (!rows.length) return;
     halfH = WD * tanF; halfW = halfH * (W / Ht);
     wireRoot.position.copy(H[iS]); wireRoot.rotation.set(PITCH, -defs[iS].yaw, 0, "YXZ"); wireRoot.updateMatrixWorld();
@@ -218,6 +218,7 @@ export function createFlight(canvas: HTMLCanvasElement, grip: HTMLElement, font:
     const near = Math.hypot((x - sunAt.sx) * (W / Ht), y - sunAt.sy) < 0.2; if (e.target === canvas && near !== sunHover) { sunHover = near; canvas.style.cursor = near ? "grab" : ""; }
   };
   const down = (e: PointerEvent) => {
+    if (e.button > 0 || e.ctrlKey) return;
     const [x, y] = toNdc(e); ptr.x = x; ptr.y = y; if (!ptr.seen || e.pointerType === "touch") { ptr.seen = true; sm.forEach((s) => s.set(x, y)); }
     ptr.down = true; ptr.t = 0; ptr.sx = e.clientX; ptr.sy = e.clientY;
     ptr.mode = e.currentTarget === grip || Math.hypot((x - sunAt.sx) * (W / Ht), y - sunAt.sy) < 0.2 ? "sun" : "wait"; canvas.style.cursor = "grabbing";
@@ -258,7 +259,8 @@ export function createFlight(canvas: HTMLCanvasElement, grip: HTMLElement, font:
       lookKey = lk; mixC(S.uTop, "top", a, b, k); mixC(S.uMid, "mid", a, b, k); mixC(S.uHor, "hor", a, b, k); mixC(S.uGlow, "glow", a, b, k); mixC(S.uCloud, "cloud", a, b, k); mixC(S.uSunCol, "sun", a, b, k); mixC(S.uLand, "land", a, b, k); mixC(S.uWall, "wall", a, b, k); mixC(B.uAccent, "accent", a, b, k);
       S.uNight.value = lerp(a.night, b.night, k); S.uLamps.value = lerp(a.lamps, b.lamps, k); B.uTone.value = smooth(span(lerp(a.tone, b.tone, k), 0.3, 0.7)); S.uField.value = lerp(A.field ?? 0, Z.field ?? 0, smooth(span(t, 0.25, 0.75)));
     }
-    if (!soft && birds.instanceCount > 4600 && dt >= 0.03 && ++slow > 90) { birds.instanceCount = 4600; B.uSize.value = 0.92; }
+    slow = dt >= 0.03 ? slow + 1 : Math.max(0, slow - 0.25);
+    if (!soft && t > 0 && slow > 90 && birds.instanceCount > 4600) { birds.instanceCount = 4600; B.uSize.value = 0.92; }
     if (t > 0) { sunOff.x = damp(sunOff.x, 0, 2, dt); sunOff.y = damp(sunOff.y, 0, 2, dt); }
     sunAt.az = lerp(A.yaw + A.sun[0] * (portrait ? 0.45 : 1), Z.yaw + Z.sun[0] * (portrait ? 0.45 : 1), k) + sunOff.x; sunAt.alt = clamp(lerp(A.sun[1], Z.sun[1], k) + sunOff.y, -0.12, 1.1) - Math.sin(k * Math.PI) * 0.0;
     S.uSunDir.value.set(Math.sin(sunAt.az) * Math.cos(sunAt.alt), Math.sin(sunAt.alt), -Math.cos(sunAt.az) * Math.cos(sunAt.alt));
@@ -318,7 +320,7 @@ export function createFlight(canvas: HTMLCanvasElement, grip: HTMLElement, font:
         const u = s.x / halfW, side = s.seed > 0.5 ? 1 : -1;
         tmp.set(s.x + fly * side * (9 + s.seed * 10), wireY(wires[s.row], u) + 0.02 + s.hop * 0.5 + Math.sin(fly * 1.57) * (8 + s.seed * 7), -WD + fly * 9).applyMatrix4(wireRoot.matrixWorld);
         const dx = ptr.seen ? (sm[1].x - u) * 3.2 : side, shuffle = reduced ? 0 : Math.sin(time * (0.6 + s.seed) + s.seed * 40) * 0.16;
-        const yw = base + (fly > 0.02 ? side * 1.2 : clamp(dx, -1.2, 1.2) + shuffle); const up = (0.5 - (wireY(wires[s.row], u) + panU) / halfH / 2) * Ht, seen = panU ? clamp((up - 84) / 16) : 1; const op = clamp(fly * 9 + (s.hop > 0.12 ? 0.8 : 0));
+        const yw = base + (fly > 0.02 ? side * 1.2 : clamp(dx, -1.2, 1.2) + shuffle); const up = (0.5 - (wireY(wires[s.row], u) + panU) / halfH / 2) * Ht, seen = (panU ? clamp((up - 84) / 16) : 1) * clamp((floorPx - 9 - up) / 14); const op = clamp(fly * 9 + (s.hop > 0.12 ? 0.8 : 0));
         perched.p.setXYZW(n, tmp.x, tmp.y, tmp.z, size * seen); perched.q.setXYZW(n, yw, fly > 0.02 ? -0.2 : Math.sin(time * 1.3 + s.seed * 30) * 0.05, op, s.seed); n++;
       }
       perched.mesh.geometry && ((perched.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = n); perched.p.needsUpdate = perched.q.needsUpdate = true;

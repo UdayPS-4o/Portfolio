@@ -11,6 +11,7 @@ const mix = (a: string, b: string, k: number) => {
   return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], k))).join(",")})`;
 };
 const jump = (id: string) => { const max = document.documentElement.scrollHeight - innerHeight; window.scrollTo({ top: stopFrac(id) * max, behavior: prefersReducedMotion() ? "auto" : "smooth" }); };
+const near0 = (p: number, id: string) => Math.abs(p - stopFrac(id)) * TOTAL < 0.25;
 
 const ICONS: ReactNode[] = [
   <rect key="a" x="7" y="3" width="10" height="18" rx="2.5" />, <path key="b" d="M8 3h9l-1 18H7z" />, <g key="c"><rect x="6" y="4" width="12" height="16" rx="1.5" /><path d="M9 8h6M9 11.500h4" /></g>,
@@ -35,7 +36,7 @@ function Fold({ label, onFold, peek, children }: { label: string; onFold: () => 
     const from = scrollY; const go = () => { if (Math.abs(scrollY - from) > innerHeight * 0.12) setOpen(false); }; const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     addEventListener("scroll", go, { passive: true }); addEventListener("keydown", esc); return () => { removeEventListener("scroll", go); removeEventListener("keydown", esc); };
   }, [open, onFold]);
-  return (<><div ref={box} id={id} className={`${s.fold} ${open ? s.open : ""} ${peek ? s.peek : ""}`}>{children}</div><div className={s.foot}><button type="button" className={s.more} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><span aria-hidden="true" />{open ? "Show less" : label}</button></div></>);
+  return (<><div ref={box} id={id} className={`${s.fold} ${open ? s.open : ""} ${peek ? s.peek : ""}`}>{children}</div><div className={s.foot}><button type="button" className={s.more} aria-expanded={open} aria-controls={id} aria-label={open ? "Show less, the text is above this button" : undefined} onClick={() => setOpen(!open)}><span aria-hidden="true" />{open ? "Show less" : label}</button></div></>);
 }
 
 function RoleText({ r, onFold }: { r: Role; onFold: () => void }) {
@@ -59,15 +60,16 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
   const [on, setOn] = useState(false), [copied, setCopied] = useState(false), [egg, setEgg] = useState(false), [cur, setCur] = useState(0), [ready, setReady] = useState(false), [gl, setGl] = useState(true), [say, setSay] = useState("");
   const copy = useCallback(async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(880, { dur: 0.12, type: "triangle" }); setTimeout(() => setCopied(false), 1800); } }, []);
 
+  /** where the reader asked to go: the heading there takes the focus on arrival */ const arrive = useRef({ id: "", until: 0 });
   const refit = useCallback(() => scene.current?.refit(), []);
 
   useEffect(() => {
     const el = root.current!; const reduced = prefersReducedMotion(); const tl = createScrollTimeline({ lambda: 7 }); const sound = createSound("v3-sound"); snd.current = sound;
     const secs = STOPS.map((q) => el.querySelector<HTMLElement>(`[data-stop="${q.id}"]`)!); let regs: Region[] = []; let dead = false;
     const words = Array.from(h1.current!.querySelectorAll<HTMLElement>("span"));
-    const stage = el.querySelector<HTMLElement>("[data-stage]")!, tool = el.querySelector<HTMLElement>("[data-tool]")!; const stackQ = matchMedia(STACK), lowQ = matchMedia(LOW);
+    const stage = el.querySelector<HTMLElement>("[data-stage]")!, floorEl = el.querySelector<HTMLElement>("[data-floor]")!; const stackQ = matchMedia(STACK), lowQ = matchMedia(LOW);
     const measure = (): Region[] => {
-      const W = stage.clientWidth, H = stage.clientHeight, mob = stackQ.matches, low = lowQ.matches; const floor = tool.offsetTop + tool.offsetHeight + 12; // the part of the stage that is in view while the browser bars show
+      const W = stage.clientWidth, H = stage.clientHeight, mob = stackQ.matches, low = lowQ.matches; const floor = floorEl.offsetTop + floorEl.offsetHeight; // the part of the stage that is in view while the browser bars show
       regs = STOPS.map((q, i) => {
         const b = secs[i]; if (low && b.scrollHeight > b.clientHeight + 4) b.tabIndex = 0; else b.removeAttribute("tabindex"); const x = b.offsetLeft, y = b.offsetTop, w = b.offsetWidth, h = b.offsetHeight;
         if (mob) { const top = i === 0 ? h1.current!.offsetTop + h1.current!.offsetHeight + 4 : 64, bot = y - (i === 0 ? 10 : 18); return { cx: i === 0 ? 0.4 : 0.5, cy: (top + bot) / 2 / H, fw: 0.9, fh: Math.max(0.2, (bot - top) / H) }; }
@@ -78,8 +80,10 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
     };
     measure();
     let last = -1; let expBusy = 0; let paper = ""; const seen = secs.map(() => true); const page = document.documentElement;
-    const sl = slider.current!; const onSl = () => { scene.current?.setExplode(+sl.value / 100); expBusy = 1; }; sl.addEventListener("input", onSl);
-    const onRs = () => measure(); if (!hasWebGL()) setGl(false); addEventListener("resize", onRs);
+    const sl = slider.current!; let want: number | null = null; /* moved before the model was there */ const onSl = () => { const x = +sl.value / 100; if (scene.current) scene.current.setExplode(x); else want = x; expBusy = 1; }; sl.addEventListener("input", onSl);
+    // the page is measured in screens: after turning the phone, go back to the same stop instead of the same pixel
+    let long = page.scrollHeight; const onRs = () => { measure(); if (page.scrollHeight !== long) { long = page.scrollHeight; window.scrollTo({ top: tl.target * (long - innerHeight), behavior: "instant" }); } };
+    if (!hasWebGL()) setGl(false); addEventListener("resize", onRs);
 
     const stop = startLoop((dt, t) => {
       const p = tl.update(dt), a = p * TOTAL; let i = 0; while (i < STOPS.length - 2 && a >= STOPS[i + 1].at) i++;
@@ -89,30 +93,37 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
         const v = n === i ? (reduced ? +(k < 0.5) : 1 - smooth(span(k, 0.3, 0.46))) : n === i + 1 ? (reduced ? +(k >= 0.5) : smooth(stackQ.matches ? span(k, 0.58, 0.74) : span(k, 0.52, 0.7))) : 0;
         const vis = v > 0.01; if (vis !== seen[n]) { seen[n] = vis; if (!vis) b.scrollTop = 0; } b.style.visibility = vis ? "visible" : "hidden"; b.style.opacity = v.toFixed(3); if (!reduced) { const dir = n === i ? -1 : 1; b.style.transform = `perspective(1100px) translate3d(0,0,${((1 - v) * dir * -220).toFixed(1)}px) rotateY(${((1 - v) * dir * (STOPS[n].side >= 0 ? 10 : -10)).toFixed(2)}deg)`; }
       });
+      const go = arrive.current; if (go.id && performance.now() < go.until) {
+        const n = STOPS.findIndex((q) => q.id === go.id), at = document.activeElement;
+        if (near0(p, go.id) && Math.abs(tl.velocity) < 0.02 && secs[n].style.visibility === "visible") { go.id = ""; if (!at || at === document.body || at.closest("[data-stop]")) { const h = secs[n].querySelector<HTMLElement>("h2, h3") ?? h1.current!; h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+      }
       const hv = clamp(a / 0.6); h1.current!.style.visibility = hv < 1 ? "visible" : "hidden"; h1.current!.style.opacity = (1 - smooth(span(hv, 0.45, 1))).toFixed(3);
       if (!reduced) words.forEach((w, n) => { w.style.transform = `translate3d(${((n % 2 ? 1 : -1) * smooth(hv) * 26).toFixed(2)}vw,0,0)`; });
-      const near = k < 0.5 ? i : i + 1; if (near !== last) { last = near; const id = STOPS[near].id; const ni = id.startsWith("project") ? 5 : id === "ringing" ? 7 : NAV.findIndex((q) => q.id === id); setCur(ni); }
-      const sc = scene.current; if (sc) { sc.frame(dt, t, p, tl.velocity); if (document.activeElement !== sl || Math.abs(tl.velocity) > 0.002) expBusy = 0; if (!expBusy) sl.value = String(Math.round(sc.explode * 100)); sl.style.setProperty("--v", String(sc.explode)); if (gap.current) gap.current.textContent = `${(sc.explode * 38.4).toFixed(2)} mm`; }
+      const near = k < 0.5 ? i : i + 1; if (near !== last) { last = near; setEgg(false); const id = STOPS[near].id; const ni = id.startsWith("project") ? 5 : id === "ringing" ? 7 : NAV.findIndex((q) => q.id === id); setCur(ni); }
+      const sc = scene.current; if (sc) { sc.frame(dt, t, p, tl.velocity); if (want !== null) { sc.setExplode(want); want = null; } if (document.activeElement !== sl || Math.abs(tl.velocity) > 0.002) expBusy = 0; if (!expBusy) sl.value = String(Math.round(sc.explode * 100)); sl.style.setProperty("--v", String(sc.explode)); if (gap.current) gap.current.textContent = `${(sc.explode * 38.4).toFixed(2)} mm`; }
     });
 
     (async () => {
       if (!hasWebGL()) return; const cs = getComputedStyle(el); const sans = cs.getPropertyValue("--v3-sans").trim() || "sans-serif", mono = cs.getPropertyValue("--v3-mono").trim() || "monospace";
-      const mod = await import("./scene"); try { await Promise.all([document.fonts.load(`800 40px ${sans}`), document.fonts.load(`500 40px ${mono}`)]); await document.fonts.ready; } catch { /* system font is fine */ }
-      if (dead) return; measure();
+      // the screen and stickers are drawn with the page's fonts; after four seconds the system font is fine
+      const fonts = Promise.all([document.fonts.load(`800 40px ${sans.split(",")[0]}`), document.fonts.load(`500 40px ${mono.split(",")[0]}`)]).then(() => document.fonts.ready).catch(() => {});
       const poly = Array.from(co.current!.querySelectorAll("polyline")), dots = Array.from(co.current!.querySelectorAll("circle")), labs = Array.from(labels.current!.children) as HTMLElement[];
-      try { const made = mod.createScene({ canvas: canvas.current!, sans, mono, reduced, sound, regions: measure, goTo: jump, onEgg: () => setEgg(true), onSkill: setSay, onScrews: () => {}, callouts: poly.map((g, n) => ({ g, dot: dots[n], label: labs[n] })) }); await made.ready; if (dead) return made.dispose(); scene.current = made; setReady(true); } catch (e) { console.warn("Teardown: 3D view unavailable", e); setGl(false); }
+      try {
+        const mod = await import("./scene"); await Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))]); if (dead) return; measure();
+        const made = mod.createScene({ canvas: canvas.current!, sans, mono, reduced, sound, regions: measure, goTo: jump, onEgg: () => setEgg(true), onSkill: setSay, onScrews: () => {}, callouts: poly.map((g, n) => ({ g, dot: dots[n], label: labs[n] })) }); await made.ready; if (dead) return made.dispose(); scene.current = made; setReady(true); } catch (e) { console.warn("Teardown: 3D view unavailable", e); setGl(false); }
     })();
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setEgg(false); }; addEventListener("keydown", esc);
     return () => { dead = true; stop(); page.style.backgroundColor = ""; sl.removeEventListener("input", onSl); removeEventListener("resize", onRs); removeEventListener("keydown", esc); scene.current?.dispose(); scene.current = null; sound.dispose(); };
   }, []);
 
+  const open = (id: string) => { arrive.current = { id, until: performance.now() + 4000 }; jump(id); };
   const toggle = () => { const v = !on; snd.current?.setOn(v); setOn(v); if (v) snd.current?.tone(660, { dur: 0.15, type: "triangle", delay: 0.05 }); };
   const box = (id: string) => ({ "data-stop": id, className: `${s.panel} ${(STOPS.find((q) => q.id === id)?.side ?? 1) >= 0 ? s.left : s.right}` });
   const founding = HEADLINE_METRICS.slice(0, 2);
 
   return (
     <div ref={root} data-variant="3" className={`${s.root} ${fontClass}`} style={{ height: `${TOTAL * 100 + 100}vh` }}>
-      <noscript><style>{`[data-stop]{position:static!important;visibility:visible!important;opacity:1!important;width:auto!important;margin:40px 24px}[data-stage]{position:static!important;height:auto!important;overflow:visible!important}`}</style></noscript>
+      <noscript><style>{`[data-stop]{position:static!important;visibility:visible!important;opacity:1!important;width:auto!important;margin:40px 24px}[data-tool]{display:none!important}[data-stage]{position:static!important;height:auto!important;overflow:visible!important}`}</style></noscript>
       <main className={s.stage} data-stage="">
         <h1 ref={h1} className={s.name}>{PERSON.name.split(" ").map((w, i) => <span key={w}>{w}{i < 3 ? " " : ""}</span>)}</h1>
         <canvas ref={canvas} className={`${s.canvas} ${ready ? s.on : ""}`} aria-hidden="true" />
@@ -123,7 +134,7 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
           <p className={s.headline}>{PERSON.headline}</p>
           <div>
             <Fold label="Read my summary" onFold={refit} peek><p className={s.summary}>{PERSON.summary}</p></Fold>
-            <p className={s.cue}><span className={s.driver} aria-hidden="true" />Scroll to take it apart. Drag to turn it.</p>
+            <p className={s.cue}><span className={s.driver} aria-hidden="true" />Scroll to take it apart.{gl ? " Drag to turn it." : ""}</p>
           </div>
         </section>
 
@@ -139,7 +150,7 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
 
         <section {...box("projects")} aria-labelledby="v3-projects">
           <h2 id="v3-projects" className={s.h2}>Five chips, five projects</h2>
-          <ul className={s.index}>{PROJECTS.map((p) => <li key={p.id}><button type="button" onClick={() => jump(`project-${p.id}`)}><b>{p.title}</b><span>{p.client}</span></button></li>)}</ul>
+          <ul className={s.index}>{PROJECTS.map((p) => <li key={p.id}><button type="button" onClick={() => open(`project-${p.id}`)}><b>{p.title}</b><span>{p.client}</span></button></li>)}</ul>
         </section>
         {PROJECTS.map((p) => (
           <section key={p.id} data-stop={`project-${p.id}`} className={`${box(`project-${p.id}`).className} ${s.card}`} aria-label={p.title}>
@@ -179,22 +190,23 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
           <h2 id="v3-ring" className={s.big}>Back together, and ringing</h2>
           <p className={s.lede}>{PERSON.availability}</p>
           <div className={s.row}><a data-ring-mail="" className={`${s.btn} ${s.solid}`} href={PERSON.emailHref}>Email {PERSON.first}</a><CopyMail copied={copied} onCopy={copy} /></div>
-          <button type="button" className={s.again} onClick={() => jump("phone")}>Take it apart again</button>
+          <button type="button" className={s.again} onClick={() => open("phone")}>Take it apart again</button>
         </section>
 
         <nav className={s.rail} aria-label="Parts of the phone">
           {NAV.map((n, i) => (
-            <button key={n.id} type="button" aria-current={cur === i ? "true" : undefined} onClick={() => jump(n.id)}>
+            <button key={n.id} type="button" aria-label={n.label} aria-current={cur === i ? "true" : undefined} onClick={() => jump(n.id)}>
               <span className={s.tip}>{n.label}</span><svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[i]}</svg>
             </button>
           ))}
         </nav>
 
         <div className={s.tool} data-tool="">
-          {gl && <label className={s.caliper}><span>Pull apart</span><input ref={slider} type="range" min={0} max={100} defaultValue={0} aria-label="Pull the layers apart" /><output ref={gap}>0.00 mm</output></label>}
+          {gl && <label className={s.caliper}><span>Pull apart</span><input ref={slider} type="range" min={0} max={100} defaultValue={0} aria-label="Pull apart the layers" /><output ref={gap} aria-live="off">0.00 mm</output></label>}
           {!gl && <input ref={slider} type="range" hidden readOnly />}
           <button type="button" className={s.sound} aria-pressed={on} onClick={toggle}>{on ? "Sound on" : "Sound off"}</button>
         </div>
+        <div className={s.floor} data-floor="" aria-hidden="true" />
         <p className={s.sr} role="status">{copied ? "Email copied" : say}</p>
         {egg && <div className={s.egg} role="dialog" aria-label="Hidden sticker"><p>You were not supposed to open this.</p><p>Four screws, by hand. The sticker is under the glass.</p><button type="button" onClick={() => setEgg(false)}>Close it back up</button></div>}
       </main>

@@ -33,10 +33,10 @@ export function atom(ctx: Ctx): World {
   return {
     scene, dist: 11, tilt: 0.2, yaw: 0.1, tags,
     update(dt, t, rel) {
-      if (!spin) { vx *= Math.exp(-1.4 * dt); vy *= Math.exp(-1.4 * dt); sx += vx * dt; sy += (vy + 0.06) * dt; } root.rotation.set(sx, sy, 0); root.updateMatrixWorld();
+      if (!spin) { vx *= Math.exp(-1.4 * dt); vy *= Math.exp(-1.4 * dt); sx += vx * dt; sy += (vy + (ctx.reduced ? 0 : 0.06)) * dt; } root.rotation.set(sx, sy, 0); root.updateMatrixWorld();
       for (let i = 0; i < N; i++) { dv[i] += -disp[i] * 120 * dt; dv[i] *= Math.exp(-4 * dt); disp[i] += dv[i] * dt; o.position.copy(dirs[i]).multiplyScalar(1 + disp[i] + Math.sin(t * 5 + i * 1.7) * 0.018); o.scale.setScalar(1); o.updateMatrix(); nuc.setMatrixAt(i, o.matrix); } nuc.instanceMatrix.needsUpdate = true; haze.rotation.y = t * 0.05;
       es.forEach((e, i) => {
-        if (i !== held) { e.a += e.s * dt * (hot === i ? 0.12 : 1); orb(e, e.a, t0).applyMatrix4(root.matrixWorld); if (!ready) e.p.copy(t0); w.copy(t0).sub(e.p).multiplyScalar(70 * dt); e.v.add(w).multiplyScalar(Math.exp(-7 * dt)); e.p.addScaledVector(e.v, dt); if (e.v.lengthSq() < 0.6 && e.p.distanceToSquared(t0) < 0.03) e.p.lerp(t0, Math.min(1, dt * 12)); }
+        if (i !== held) { e.a += ctx.reduced ? 0 : e.s * dt * (hot === i ? 0.12 : 1); orb(e, e.a, t0).applyMatrix4(root.matrixWorld); if (!ready) e.p.copy(t0); w.copy(t0).sub(e.p).multiplyScalar(70 * dt); e.v.add(w).multiplyScalar(Math.exp(-7 * dt)); e.p.addScaledVector(e.v, dt); if (e.v.lengthSq() < 0.6 && e.p.distanceToSquared(t0) < 0.03) e.p.lerp(t0, Math.min(1, dt * 12)); }
         e.kv += ((hot === i || held === i ? 1.5 : 1) - e.k) * 220 * dt; e.kv *= Math.exp(-9 * dt); e.k += e.kv * dt; e.g.position.copy(e.p); e.g.scale.setScalar(clamp(e.k, 0.4, 2)); tags[i].show = Math.abs(rel) < 0.14;
         e.trail.quaternion.copy(e.plane).multiply(turn.setFromAxisAngle(zAxis, e.a - TAIL)); (e.trail.material as THREE.MeshBasicMaterial).opacity = i === held ? 0.1 : 0.38;
       }); ready = true;
@@ -45,6 +45,6 @@ export function atom(ctx: Ctx): World {
     hover(ray) { const h = ray.intersectObjects(hits)[0]?.object.userData.i as number | undefined; if (h !== undefined && h !== hot) ctx.sfx.ping(420 + h * 60); hot = h ?? -1; return h !== undefined ? "grab" : "grab"; },
     down(ray) { const h = ray.intersectObjects(hits)[0]; if (h) { held = h.object.userData.i; hot = held; n.copy(ray.ray.direction).negate(); pl.setFromNormalAndCoplanarPoint(n, es[held].p); return true; } if (ray.intersectObject(nuc).length) { for (let i = 0; i < N; i++) dv[i] += 5 + r() * 6; ctx.sfx.thud(); return true; } spin = true; vx = vy = 0; return true; },
     move(ray, dx, dy) { if (held >= 0) { if (ray.ray.intersectPlane(pl, w)) { es[held].p.copy(w); es[held].v.set(dx * 0.35, -dy * 0.35, 0); } } else if (spin) { sy += dx * 0.005; sx += dy * 0.005; vy = dx * 0.2; vx = dy * 0.2; } },
-    up(m) { if (held >= 0) { if (m < 6) ctx.emit("link", LINKS[held]); else ctx.sfx.whoosh(); } held = -1; spin = false; },
+    up(m) { if (held >= 0) { if (m < 6) ctx.emit("link", LINKS[held]); else ctx.sfx.whoosh(); } held = hot = -1; spin = false; },
   };
 }

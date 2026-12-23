@@ -101,16 +101,16 @@ export function createScene(o: SceneOpts) {
 
   /* ----------------------------------------------------------- input --- */
   const down = (e: PointerEvent) => {
-    if (e.button) return; ptr.x = e.clientX; ptr.y = e.clientY; const m = cast(e.clientX, e.clientY), p = m?.userData.pick as Pick | undefined;
+    if (e.button || !e.isPrimary) return; ptr.x = e.clientX; ptr.y = e.clientY; const m = cast(e.clientX, e.clientY), p = m?.userData.pick as Pick | undefined;
     const kind = !p ? "rot" : p.kind === "screw" ? "screw" : p.kind === "screen" && focusOf() === "display" ? "swipe" : p.kind === "connector" ? "plug" : "tap";
-    grab = { kind, pick: p, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: 0, t: performance.now(), p0: page };
+    grab = { kind, pick: p, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: 0, t: e.timeStamp, p0: page }; rot.vx = rot.vy = 0;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
     if (p?.kind === "cell") { cellS[p.i].to = -0.12; sound.tone(180, { dur: 0.06, type: "square", gain: 0.05 }); }
     if (p?.kind === "skill") chipS[p.i].to = -0.08; if (p?.kind === "button") { btn.to = 1; sound.noise({ dur: 0.03, freq: 2600, gain: 0.2 }); }
     canvas.style.cursor = "grabbing";
   };
   const move = (e: PointerEvent) => {
-    ptr.x = e.clientX; ptr.y = e.clientY; ptr.in = true; ptr.moved = true; if (!grab) return;
+    if (!e.isPrimary) return; ptr.x = e.clientX; ptr.y = e.clientY; ptr.in = true; ptr.moved = true; if (!grab) return; grab.t = e.timeStamp;
     const dx = e.clientX - grab.lx, dy = e.clientY - grab.ly; grab.lx = e.clientX; grab.ly = e.clientY; grab.moved += Math.abs(dx) + Math.abs(dy);
     if (grab.kind === "rot" || (grab.kind === "tap" && grab.moved > 8)) { rot.vy = dx * 0.42; rot.vx = dy * 0.3; rot.y += dx * 0.0072; rot.x = clamp(rot.x + dy * 0.005, -1.1, 1.1); }
     else if (grab.kind === "swipe") { page = clamp(grab.p0 - (e.clientX - grab.x) / Math.min(260, VW * 0.5), -0.25, 2.25); pageTo = page; }
@@ -118,12 +118,13 @@ export function createScene(o: SceneOpts) {
   };
   const up = (e: PointerEvent) => {
     // a cancelled touch is the page scrolling, never a tap
-    canvas.style.cursor = ""; const g = grab; grab = null; if (!g) return; const p = g.pick, gone = e.type === "pointercancel", tap = !gone && g.moved < 8;
+    if (!e.isPrimary) return; canvas.style.cursor = ""; const g = grab; grab = null; if (!g) return; const p = g.pick, gone = e.type === "pointercancel", tap = !gone && g.moved < 8;
+    if (gone || e.timeStamp - g.t > 80) rot.vx = rot.vy = 0; // held still before letting go: no spin
     if (g.kind === "swipe") { pageTo = gone ? Math.round(g.p0) : tap ? (Math.round(page) + 1) % 3 : clamp(Math.round(page + (g.x - g.lx > 40 ? 0.35 : g.lx - g.x > 40 ? -0.35 : 0)), 0, 2); sound.noise({ dur: 0.09, freq: 900, to: 2400, gain: 0.1 }); }
     if (g.kind === "plug") { plug.t = 0.9; plug.x.k = plug.y.k = 170; }
     if (p?.kind === "cell") { cellS[p.i].to = 0; cellS[p.i].v = 7; sound.tone(240 + p.i * 45, { dur: 0.3, type: "triangle", gain: 0.2 }); }
     if (p?.kind === "skill") { chipS[p.i].to = 0; chipS[p.i].v = 9; sound.tone(520 + (p.i % 9) * 60, { dur: 0.12, type: "triangle", gain: 0.16 }); if (tap) o.onSkill(P.chips[p.i].name); }
-    if (p?.kind === "button") { btn.to = 0; if (!gone) awakeTo = awakeTo ? 0 : 1; }
+    if (p?.kind === "button") { btn.to = 0; if (tap) awakeTo = awakeTo ? 0 : 1; }
     if (p?.kind === "screen" && STOPS[stopIx].id === "ringing" && tap) (document.querySelector("[data-ring-mail]") as HTMLAnchorElement | null)?.click();
     if (p?.kind === "can" && tap) { const cur = STOPS[stopIx].id.startsWith("project-") ? stopIx - STOPS.findIndex((s) => s.id === "projects") - 1 : -1; if (cur === p.i) { lidUser[p.i] = (lidUser[p.i] ?? 1) ? 0 : 1; sound.tone(700, { dur: 0.15, to: 300, type: "triangle", gain: 0.14 }); } else o.goTo(STOPS[STOPS.findIndex((s) => s.id === "projects") + 1 + p.i].id); }
   };
@@ -159,7 +160,7 @@ export function createScene(o: SceneOpts) {
     if (disposed) return; gov.sample(dt); for (let n = 0; n < regions.length; n++) { const g = regions[n], to = regionsTo[n]; g.cx = damp(g.cx, to.cx, 7, dt); g.cy = damp(g.cy, to.cy, 7, dt); g.fw = damp(g.fw, to.fw, 7, dt); g.fh = damp(g.fh, to.fh, 7, dt); } const a = p * TOTAL; axis = a;
     let i = 0; while (i < STOPS.length - 2 && a >= STOPS[i + 1].at) i++;
     const A = STOPS[i], B = STOPS[i + 1], k = clamp((a - A.at) / (B.at - A.at)); const ke = reduced ? (k < 0.5 ? 0 : 1) : smooth(span(k, 0.22, 0.82));
-    stopIx = k < 0.5 ? i : i + 1; near = Math.abs(k < 0.5 ? k : 1 - k); const S = STOPS[stopIx]; const ra = regions[i], rb = regions[i + 1]; if (!ra || !rb) return;
+    const was = stopIx; stopIx = k < 0.5 ? i : i + 1; if (stopIx !== was) awakeTo = 1; /* a phone put to sleep wakes at the next stop */ near = Math.abs(k < 0.5 ? k : 1 - k); const S = STOPS[stopIx]; const ra = regions[i], rb = regions[i + 1]; if (!ra || !rb) return;
 
     // user rotation with inertia, easing home as you travel
     if (!grab) { rot.y += rot.vy * dt; rot.x = clamp(rot.x + rot.vx * dt, -1.1, 1.1); const f = Math.exp(-2.6 * dt); rot.vx *= f; rot.vy *= f; const home = Math.abs(vel) * TOTAL > 0.12 ? 3 : 0.22; rot.x = damp(rot.x, 0, home + 0.2, dt); rot.y = damp(rot.y, Math.round(rot.y / (Math.PI * 2)) * Math.PI * 2, home, dt); }

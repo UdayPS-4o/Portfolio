@@ -7,7 +7,7 @@ import { EXP, HOLD, LAST, depthAt } from "../journey";
 import type { Ctx, World } from "./util";
 
 export type Frame = { depth: number; stop: number; progress: number; metres: number };
-export type Engine = { goTo(stop: number): void; select(stop: number, id: string): void; /** the first two worlds are compiled and moving */ ready: Promise<void>; probe(stop: number): { id: string; x: number; y: number; s: number }[]; dispose(): void };
+export type Engine = { goTo(stop: number): void; select(stop: number, id: string): void; /** catch up with the scroll position at once, without travelling */ snap(): void; /** the first two worlds are compiled and moving */ ready: Promise<void>; probe(stop: number): { id: string; x: number; y: number; s: number }[]; dispose(): void };
 /** Where the reticle rests at each stop, in screen halves from the centre: [desktop x, y], phones centre it in the space the card leaves. */
 const OFF: [number, number][] = [[0.4, 0], [-0.32, 0.02], [0.32, 0], [-0.3, 0], [0.4, 0], [-0.32, 0], [0.32, 0], [-0.32, 0.02], [0.4, 0]];
 
@@ -32,13 +32,14 @@ export function createEngine(o: { canvas: HTMLCanvasElement; stage: HTMLElement;
     const w0 = o.stage.clientWidth, h0 = o.stage.clientHeight; if (w0 === W && h0 === H && fitted.length === 9) return; const same = w0 === W && h0 === H; W = w0; H = h0;
     portrait = matchMedia(TOWER).matches; const low = !portrait && matchMedia(LOW).matches; base = clamp(W / H / 1.6, 0.72, 1.02); fitted.length = 0;
     if (portrait || low) cards.forEach((c, i) => {
-      const open = c.hasAttribute("data-open"); if (open) c.removeAttribute("data-open"); const left = c.dataset.side === "l", x0 = low ? (left ? c.offsetLeft + c.offsetWidth + 4 : 70) : 6, x1 = low && !left ? c.offsetLeft - 4 : W - 6, y0 = low ? 6 : 58, y1 = low ? H - (left ? 60 : 6) : c.offsetTop - 6; if (open) c.setAttribute("data-open", "");
+      const floor = low ? (o.stage.querySelector("nav") as HTMLElement).offsetHeight : H; // above a phone's toolbar
+      const open = c.hasAttribute("data-open"); if (open) c.removeAttribute("data-open"); const left = c.dataset.side === "l", x0 = low ? (left ? c.offsetLeft + c.offsetWidth + 4 : 70) : 6, x1 = low && !left ? c.offsetLeft - 4 : W - 6, y0 = low ? 6 : 58, y1 = low ? floor - (left ? 60 : 6) : c.offsetTop - 6; if (open) c.setAttribute("data-open", "");
       fitted.push({ x: (x0 + x1) / W - 1, y: 1 - (y0 + y1) / H, k: Math.min((x1 - x0) / NEED[i][0], (y1 - y0) / NEED[i][1]) * (6.31 / H), x0, x1, y0, y1 });
     }); else cards.forEach(() => fitted.push({ x: 0, y: 0, k: 0, x0: 72, x1: W, y0: 0, y1: H }));
     worlds.forEach((w) => w?.layout?.(portrait || low)); if (!same) renderer.setSize(W, H, false);
   };
   size(); window.addEventListener("resize", size);
-  let depth = depthAt(tl.progress), shown = Math.round(depth), px = 0, py = 0, mx = 0, my = 0, time = 0, tick2 = 0; const seen = new Set<number>();
+  let depth = depthAt(tl.progress), shown = Math.round(depth), px = 0, py = 0, mx = 0, my = 0, warm = 0, time = 0, tick2 = 0; const seen = new Set<number>();
   const fit = (i: number) => fitted[i].k > 0, ox = (i: number) => (fit(i) ? fitted[i].x : OFF[i][0]), oy = (i: number) => (fit(i) ? fitted[i].y : OFF[i][1]);
   /** Screen transform of layer i at the current depth: scale and centre in clip space. */
   const layer = (i: number) => { const b = Math.min(LAST, Math.max(0, Math.floor(depth))), rel = depth - b, s = Math.pow(10, depth - i), e = 1 - smooth(rel / 0.75), cx = ox(b) * e, cy = oy(b) * e; if (i <= b) return { s, cx, cy }; const n = b + 1 <= LAST ? b + 1 : b; const s1 = Math.pow(10, depth - n) * smooth((rel - 0.05) / 0.5); return { s, cx: cx + ox(n) * s1, cy: cy + oy(n) * s1 }; };
@@ -60,10 +61,13 @@ export function createEngine(o: { canvas: HTMLCanvasElement; stage: HTMLElement;
     if (el.dataset.place !== side) el.dataset.place = side; el.style.transform = `translate(${X}px,${Y}px)`;
   };
   const frame = (dt: number) => {
-    time += dt; gov.sample(dt); tl.update(dt); mx = damp(mx, px, 5, dt); my = damp(my, py, 5, dt); let d = depthAt(tl.progress);
+    time += dt; if (warm >= 8) gov.sample(dt); // building the other worlds is not a slow graphics chip
+    tl.update(dt); mx = damp(mx, px, 5, dt); my = damp(my, py, 5, dt); let d = depthAt(tl.progress);
     if (ctx.reduced) { d = Math.round(d); if (d !== shown) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 }); }
     depth = d; const b = Math.min(LAST, Math.floor(depth + 1e-6)), near = Math.round(depth);
     if (near !== shown) { shown = near; ctx.sfx.tick(); if (near % 8 === 0 && near) ctx.sfx.ping(660); }
+    // before anything is drawn, so that a scene that fails never takes the text with it
+    const e0 = EXP[Math.min(LAST, b)], e1 = EXP[Math.min(LAST, b + 1)]; o.onFrame({ depth, stop: near, progress: tl.progress, metres: Math.pow(10, lerp(e0, e1, depth - b)) });
     const spx = px, spy = py; px = mx; py = my;
     renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
     tick2++; let fi = 0, hid = false; const R = Math.max(W, H) * 0.5 * 1.12, halfOf = (i: number, s: number) => R * s * (fit(i) ? 0.76 + 0.24 * smooth((depth - i + 1) / 0.5) : 1) * (1 + 0.6 * smooth((depth - i + 0.35) / 0.35));
@@ -84,25 +88,26 @@ export function createEngine(o: { canvas: HTMLCanvasElement; stage: HTMLElement;
     }
     renderer.setScissorTest(false); for (let k = 0; k < 2; k++) if (!(fi & (1 << k))) o.frames[k].style.opacity = "0";
     px = spx; py = spy;
-    const e0 = EXP[Math.min(LAST, b)], e1 = EXP[Math.min(LAST, b + 1)]; o.onFrame({ depth, stop: near, progress: tl.progress, metres: Math.pow(10, lerp(e0, e1, depth - b)) });
   };
   // pointer
-  const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let down = false, lx = 0, ly = 0, moved = 0, hv = 0;
+  const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let down = false, lx = 0, ly = 0, sx = 0, sy = 0, moved = 0, hv = 0;
   const aim = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); nd.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); const i = Math.round(depth); if (Math.abs(depth - i) > 0.2) return null; const a = px, b = py; px = mx; py = my; setCam(i, layer(i)); px = a; py = b; ray.setFromCamera(nd, cam); return get(i); };
-  const pd = (e: PointerEvent) => { const w = aim(e); if (!w?.down) return; lx = e.clientX; ly = e.clientY; moved = 0; if (w.down(ray)) { down = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* gone */ } canvas.style.cursor = "grabbing"; } };
-  const pmv = (e: PointerEvent) => { px = (e.clientX / W) * 2 - 1; py = (e.clientY / H) * 2 - 1; if (down) { const w = aim(e), dx = e.clientX - lx, dy = e.clientY - ly; moved += Math.abs(dx) + Math.abs(dy); lx = e.clientX; ly = e.clientY; w?.move?.(ray, dx, dy); return; } if (e.pointerType === "touch" || e.target !== canvas || performance.now() - hv < 40) return; hv = performance.now(); canvas.style.cursor = aim(e)?.hover?.(ray) ?? "default"; };
-  const pu = () => { if (!down) return; down = false; canvas.style.cursor = "grab"; worlds.forEach((w) => w?.up?.(moved)); };
-  canvas.addEventListener("pointerdown", pd); window.addEventListener("pointermove", pmv, { passive: true }); window.addEventListener("pointerup", pu); window.addEventListener("pointercancel", pu);
+  const pd = (e: PointerEvent) => { if (!e.isPrimary || e.button || e.ctrlKey) return; const w = aim(e); if (!w?.down) return; lx = sx = e.clientX; ly = sy = e.clientY; moved = 0; if (w.down(ray)) { down = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* gone */ } canvas.style.cursor = "grabbing"; } };
+  const pmv = (e: PointerEvent) => { if (!e.isPrimary) return; px = (e.clientX / W) * 2 - 1; py = (e.clientY / H) * 2 - 1; if (down) { const w = aim(e), dx = e.clientX - lx, dy = e.clientY - ly; moved = Math.max(moved, Math.hypot(e.clientX - sx, e.clientY - sy) * (e.pointerType === "touch" ? 0.5 : 1)); lx = e.clientX; ly = e.clientY; w?.move?.(ray, dx, dy); return; } if (e.pointerType === "touch" || e.target !== canvas || performance.now() - hv < 40) return; hv = performance.now(); canvas.style.cursor = aim(e)?.hover?.(ray) ?? "default"; };
+  const pu = (e: PointerEvent) => { if (!down || !e.isPrimary) return; down = false; canvas.style.cursor = "grab"; worlds.forEach((w) => w?.up?.(moved)); };
+  const pc = (e: PointerEvent) => { if (e.isPrimary) moved = 1e9; pu(e); }; // the browser took the finger over to scroll: never a tap
+  canvas.addEventListener("pointerdown", pd); window.addEventListener("pointermove", pmv, { passive: true }); window.addEventListener("pointerup", pu); window.addEventListener("pointercancel", pc);
   // the world on screen and the next one are compiled before anything moves, the rest while the visitor looks around
-  let stop = () => {}, idle = 0, warm = 0, gone = false; const first = Math.min(LAST, Math.floor(depth + 1e-6));
+  let stop = () => {}, idle = 0, gone = false; const first = Math.min(LAST, Math.floor(depth + 1e-6));
+  const snap = () => { tl.update(10); shown = Math.round(depthAt(tl.progress)); };
   const ready = Promise.all([first, Math.min(LAST, first + 1)].map((i) => warmUp(renderer, get(i).scene, cam))).then(() => {
-    if (gone) return; stop = startLoop(frame);
-    idle = window.setInterval(() => { while (warm < 8 && worlds[warm]) warm++; if (warm >= 8) return clearInterval(idle); const w = get(warm); renderer.compile(w.scene, cam); }, 350);
+    if (gone) return; snap(); stop = startLoop(frame);
+    idle = window.setInterval(() => { while (warm < 8 && worlds[warm]) warm++; if (warm >= 8) return clearInterval(idle); const i = warm++; renderer.compile(get(i).scene, cam); }, 350);
   });
   return {
-    ready, goTo: (s) => tl.goTo(HOLD(s)), select: (s, id) => get(s).select?.(id),
+    ready, snap, goTo: (s) => tl.goTo(HOLD(s)), select: (s, id) => get(s).select?.(id),
     probe: (s) => { const w = setCam(s, layer(s)); return (w.probe?.() ?? []).map((q) => { v.copy(q.p).project(cam); return { id: q.id, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, s: q.s }; }); },
-    dispose() { gone = true; stop(); clearInterval(idle); window.removeEventListener("resize", size); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pmv); window.removeEventListener("pointerup", pu); window.removeEventListener("pointercancel", pu);
+    dispose() { gone = true; stop(); clearInterval(idle); window.removeEventListener("resize", size); canvas.removeEventListener("pointerdown", pd); window.removeEventListener("pointermove", pmv); window.removeEventListener("pointerup", pu); window.removeEventListener("pointercancel", pc);
       for (const w of worlds) w?.scene.traverse((m) => { const q = m as THREE.Mesh; q.geometry?.dispose(); for (const mt of ([] as THREE.Material[]).concat(q.material ?? [])) { for (const x of Object.values(mt)) if (x instanceof THREE.Texture) x.dispose(); mt.dispose(); } }); env.dispose(); renderer.dispose(); },
   };
 }

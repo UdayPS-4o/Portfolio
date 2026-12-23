@@ -47,7 +47,7 @@ export function desk(ctx: Ctx): World {
   return {
     scene, dist: 11.6, tilt: 0.6, yaw: -0.1,
     update(dt, t, rel) {
-      ct += dt * 0.16; if (ct > 1) { ct = 0; kind = (kind + 1) % 3; } const step = Math.floor(ct * 60) + kind * 100; if (step !== last && (ct < 0.68 || last < 0)) { last = step; drawChat(sg, 1000, 620, ctx.font, ctx.reduced ? 0.7 : ct, kind); st.needsUpdate = true; }
+      if (!ctx.reduced) ct += dt * 0.16; if (ct > 1) { ct = 0; kind = (kind + 1) % 3; } const step = Math.floor(ct * 60) + kind * 100; if (step !== last && (ct < 0.68 || last < 0)) { last = step; drawChat(sg, 1000, 620, ctx.font, ctx.reduced ? 0.7 : ct, kind); st.needsUpdate = true; }
       const home = Math.abs(rel) > 0.13;
       for (const a of items) {
         const p = a.g.position; a.lift += ((a === held ? 0.22 : 0) - a.lift) * Math.min(1, dt * 14);

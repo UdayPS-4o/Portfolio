@@ -37,7 +37,7 @@ export function chip(ctx: Ctx): World {
     scene.add(mesh(new THREE.TubeGeometry(cv, 24, 0.022, 6), gold));
   }
   const PN = 60, pulses = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: "#fff1b8" }), PN); scene.add(pulses); const v = new THREE.Vector3();
-  let sel = "fieldops", hot = ""; const hits = blocks.map((b) => b.hit), pick = (ray: THREE.Raycaster) => (ray.intersectObjects(hits)[0]?.object.userData.id as string) ?? "";
+  let sel = "fieldops", hot = "", press = ""; const hits = blocks.map((b) => b.hit), pick = (ray: THREE.Raycaster) => (ray.intersectObjects(hits)[0]?.object.userData.id as string) ?? "";
   const W: World = {
     scene, dist: 11.6, tilt: 0.66, yaw: 0.2,
     update(dt, t) {
@@ -57,7 +57,9 @@ export function chip(ctx: Ctx): World {
     },
     probe: () => blocks.map((b) => ({ id: b.id, p: b.g.position.clone().setZ(b.g.position.z + 0.34), s: b.z })),
     hover(ray) { const h = pick(ray); if (h && h !== hot) ctx.sfx.tick(); hot = h; return h ? "pointer" : null; },
-    down(ray) { const h = pick(ray); if (!h) return false; W.select!(h); return true; },
+    // chosen on release, so that a swipe over the chip only scrolls
+    down(ray) { press = pick(ray); return !!press; },
+    up(m) { if (press && m < 6) W.select!(press); press = ""; },
     select(id) { const b = blocks.find((x) => x.id === id); if (!b) return; sel = id; b.v += 4; ctx.sfx.pop(); ctx.sfx.ping(330 + blocks.indexOf(b) * 70); ctx.emit("project", id); },
   };
   return W;

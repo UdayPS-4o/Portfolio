@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointer, type ReactNode } from "react";
 import { ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, PROJECTS, SKILLS, role, type Role } from "../_shared/content";
-import { clamp, copyText, createSound, hasWebGL, isTouch, prefersReducedMotion, smooth } from "../_shared/kit";
-import { HEIGHT_VH, HOLD, LAST, depthAt, holdAt, metres } from "./journey";
+import { clamp, copyText, createSound, hasWebGL, isTouch, lerp, prefersReducedMotion, smooth } from "../_shared/kit";
+import { EXP, HEIGHT_VH, HOLD, LAST, depthAt, holdAt, metres } from "./journey";
 import type { Engine } from "./scene/engine";
 import s from "./v1.module.css";
 
@@ -34,7 +34,7 @@ function RoleCard({ r }: { r: Role }) {
 /** A surface that belongs to its world. On phones it shows the headline facts and opens into a sheet; wherever it is taller than its window it scrolls inside. */
 function Card({ i, side, cls, label, more, open, toggle, children }: { i: number; side: "l" | "r"; cls: string; label: string; more?: [string, string]; open?: boolean; toggle?: (i: number) => void; children: ReactNode }) {
   return (
-    <section data-card={i} data-side={side} data-open={open ? "" : undefined} className={`${s.card} ${cls}`} aria-label={label}>
+    <section tabIndex={-1} data-card={i} data-side={side} data-open={open ? "" : undefined} className={`${s.card} ${cls}`} aria-label={label}>
       {more ? <button type="button" className={s.toggle} aria-expanded={!!open} aria-controls={`v1-body-${i}`} aria-label={open ? `Close ${label}` : `${more[0]}${more[1]}`} onClick={() => toggle?.(i)}>{open ? "Close" : more[0]}</button> : null}
       <div id={`v1-body-${i}`} data-body="" className={s.body}>{children}</div>
     </section>
@@ -57,27 +57,30 @@ export default function Zoom({ fonts }: { fonts: string }) {
   }, [open, proj, group, tab, toggleCard]);
 
   const copy = useCallback(async () => { if (await copyText(PERSON.email)) { setCopied(true); snd.current?.tone(740, { dur: 0.12 }); snd.current?.tone(990, { dur: 0.2, delay: 0.09 }); window.setTimeout(() => setCopied(false), 2200); } }, []);
-  const goTo = useCallback((i: number, instant = false) => { const max = document.documentElement.scrollHeight - window.innerHeight; window.scrollTo({ top: HOLD(i) * max, behavior: instant || prefersReducedMotion() ? "instant" : "smooth" }); }, []);
+  // after a jump the keyboard focus lands on the card that was asked for
+  const want = useRef({ i: -1, until: 0 });
+  const goTo = useCallback((i: number, instant = false) => { want.current = { i, until: performance.now() + 4000 }; const max = document.documentElement.scrollHeight - window.innerHeight; window.scrollTo({ top: HOLD(i) * max, behavior: instant || prefersReducedMotion() ? "instant" : "smooth" }); if (instant) engine.current?.snap(); }, []);
 
   useEffect(() => {
     let dead = false, raf = 0; const el = root.current!, st = stage.current!, sound = createSound("v1-sound", 0.45); snd.current = sound;
     const cards = Array.from(el.querySelectorAll<HTMLElement>("[data-card]"));
-    let cur = -1, loops = 0, prog = 0, wide = window.innerWidth; const reduced = prefersReducedMotion();
-    // turning the phone keeps the visitor at the same place in the zoom
-    const turned = () => { if (window.innerWidth === wide) return; wide = window.innerWidth; window.scrollTo({ top: prog * (document.documentElement.scrollHeight - window.innerHeight), behavior: "instant" }); }; window.addEventListener("resize", turned);
+    let cur = -1, loops = 0, prog = 0, page = document.documentElement.scrollHeight; const reduced = prefersReducedMotion();
+    // turning the phone or resizing the window keeps the visitor at the same place in the zoom
+    const turned = () => { const h = document.documentElement.scrollHeight; if (h === page) return; page = h; window.scrollTo({ top: prog * (h - window.innerHeight), behavior: "instant" }); }; window.addEventListener("resize", turned);
     const onFrame = (f: { depth: number; stop: number; progress: number; metres: number }) => {
       prog = f.progress; const sh = sheet.current; if (sh.i >= 0 && (Math.abs(f.depth - sh.i) > 0.13 || Math.abs(window.scrollY - sh.y) > window.innerHeight * 0.3)) toggleCard(sh.i);
       if (f.stop !== cur) { cur = f.stop; el.dataset.stop = String(cur); setStop(cur); if (cur === LAST && ++loops) setFalls(loops); }
       cards.forEach((c, i) => {
         const r = f.depth - i, inn = clamp((r + 0.2) / 0.13), out = clamp((0.2 - r) / 0.11), a = Math.min(inn, out), on = a > 0.01;
-        c.style.visibility = on ? "visible" : "hidden"; if (!on) { c.style.opacity = "0"; return; } c.style.opacity = String(a); c.style.pointerEvents = a > 0.6 ? "auto" : "none";
+        if (!on) { if (c.style.visibility !== "hidden") c.querySelector("[data-body]")?.scrollTo(0, 0); c.style.visibility = "hidden"; c.style.opacity = "0"; return; } c.style.visibility = "visible"; c.style.opacity = String(a); c.style.pointerEvents = a > 0.6 ? "auto" : "none";
         const z = reduced ? 1 : Math.pow(10, (Math.abs(r) < 0.075 ? 0 : (Math.abs(r) - 0.075) * Math.sign(r)) * 0.9); c.style.setProperty("--z", z.toFixed(4));
+        if (want.current.i === i && a > 0.6) { if (performance.now() < want.current.until) c.focus({ preventScroll: true }); want.current.i = -1; }
       });
       if (readout.current) readout.current.textContent = metres(f.metres); if (place.current) place.current.textContent = STOPS[f.stop % 8].scale;
       if (cursor.current) cursor.current.style.setProperty("--at", (f.depth <= 7 ? f.depth / 7 : 1 - smooth((f.depth - 7) / 0.9)).toFixed(4));
     };
     // the cards follow the scroll by themselves until the scene takes over, or for good without WebGL
-    const run = () => { raf = requestAnimationFrame(run); const max = document.documentElement.scrollHeight - window.innerHeight, p = clamp(window.scrollY / max), d = depthAt(p); onFrame({ depth: d, stop: Math.round(d), progress: p, metres: Math.pow(10, 7 - d) }); }; run();
+    const run = () => { raf = requestAnimationFrame(run); const max = document.documentElement.scrollHeight - window.innerHeight, p = clamp(window.scrollY / max), d = depthAt(p), b = Math.min(LAST, Math.floor(d + 1e-6)); onFrame({ depth: d, stop: Math.round(d), progress: p, metres: Math.pow(10, lerp(EXP[b], EXP[Math.min(LAST, b + 1)], d - b)) }); }; run();
     const plain = () => setGl("off");
     const fail = (e: unknown) => { console.warn("scene unavailable", e); if (!dead) plain(); };
     if (!hasWebGL()) plain();
@@ -94,8 +97,8 @@ export default function Zoom({ fonts }: { fonts: string }) {
     return () => { dead = true; window.removeEventListener("resize", turned); cancelAnimationFrame(raf); engine.current?.dispose(); engine.current = null; sound.dispose(); };
   }, [copy, toggleCard]);
 
-  // ruler: drag anywhere on it to zoom
-  const dragging = useRef(false);
+  // ruler: drag anywhere on it to zoom; a press on a name counts as a drag only once it has really moved
+  const drag = useRef<{ x: number; y: number; on: boolean } | null>(null);
   const rule = (e: RPointer) => { const r = track.current!.getBoundingClientRect(), wide = r.width > r.height, u = clamp(wide ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height), d = clamp(u * 8 - 0.5, 0, 7), i = Math.min(6, Math.floor(d)), k = d - i, p = HOLD(i) + (HOLD(i + 1) - HOLD(i)) * k; window.scrollTo({ top: p * (document.documentElement.scrollHeight - window.innerHeight), behavior: "instant" }); };
   const toggle = () => { const v = !sound; snd.current?.setOn(v); setSound(v); if (v) snd.current?.tone(520, { dur: 0.3, to: 780 }); };
   const pick = (id: string) => { setProj(id); engine.current?.select(5, id); };
@@ -145,7 +148,7 @@ export default function Zoom({ fonts }: { fonts: string }) {
           </Card>
           <Card i={6} side="l" cls={s.spool} label="Skills" more={["See all skills", ""]} open={open === 6} toggle={toggleCard}>
             <h2>Skills</h2>
-            <div className={s.groups} data-any={group ? "" : undefined}>{SKILLS.map((g) => <div key={g.id} data-dim={group && group !== g.id ? "" : undefined} data-pick={group === g.id ? "" : undefined} data-g={g.id}><h3><button type="button" aria-pressed={group === g.id} onClick={() => engine.current?.select(6, g.id)}><i aria-hidden="true" />{g.title}</button></h3><ul>{g.items.map((t) => <li key={t}>{t}</li>)}</ul></div>)}</div>
+            <div className={s.groups} data-any={group ? "" : undefined}>{SKILLS.map((g) => <div key={g.id} data-dim={group && group !== g.id ? "" : undefined} data-pick={group === g.id ? "" : undefined} data-g={g.id}><h3><button type="button" aria-pressed={group === g.id} onClick={() => { if (engine.current) engine.current.select(6, g.id); else setGroup((v) => (v === g.id ? "" : g.id)); }}><i aria-hidden="true" />{g.title}</button></h3><ul>{g.items.map((t) => <li key={t}>{t}</li>)}</ul></div>)}</div>
             <p className={s.hint}>Flick the packets. Press a heading to pick out its signals.</p>
           </Card>
           <Card i={7} side="r" cls={s.field} label="Contact">
@@ -161,8 +164,15 @@ export default function Zoom({ fonts }: { fonts: string }) {
         </main>
 
         <nav className={s.ruler} aria-label="Scales">
-          <div ref={track} className={s.track} onPointerDown={(e) => { dragging.current = true; if (!(e.target as HTMLElement).closest("button")) { e.currentTarget.setPointerCapture(e.pointerId); rule(e); } }} onPointerMove={(e) => { if (dragging.current && (e.buttons || e.pointerType === "touch") && Math.abs(e.movementX) + Math.abs(e.movementY) > 0) { e.currentTarget.setPointerCapture(e.pointerId); rule(e); } }} onPointerUp={() => { dragging.current = false; }} onPointerCancel={() => { dragging.current = false; }}>
-            {STOPS.map((x, i) => <button key={x.short} type="button" aria-current={stop % 8 === i ? "step" : undefined} aria-label={`${x.about}: ${x.scale.toLowerCase()}`} onClick={() => goTo(i)}><span>{x.short}</span></button>)}
+          <div ref={track} className={s.track} onPointerDown={(e) => {
+            if (!e.isPrimary || e.button) return; const on = !(e.target as HTMLElement).closest("button"); drag.current = { x: e.clientX, y: e.clientY, on };
+            if (on) { e.currentTarget.setPointerCapture(e.pointerId); rule(e); }
+          }} onPointerMove={(e) => {
+            const g = drag.current; if (!g || !e.isPrimary || !e.buttons) return;
+            if (!g.on) { if (Math.hypot(e.clientX - g.x, e.clientY - g.y) <= (e.pointerType === "touch" ? 9 : 4)) return; g.on = true; e.currentTarget.setPointerCapture(e.pointerId); }
+            rule(e);
+          }} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+            {STOPS.map((x, i) => <button key={x.short} type="button" aria-current={stop % 8 === i ? "step" : undefined} aria-label={`${x.about}: ${x.scale.toLowerCase()}${x.scale.toLowerCase().includes(x.short.toLowerCase()) ? "" : `, ${x.short.toLowerCase()}`}`} onClick={() => goTo(i)}><span>{x.short}</span></button>)}
             <div ref={cursor} className={s.cursor}><div className={s.read} data-read=""><span ref={readout}>10,000 km</span><span ref={place}>The whole Earth</span></div></div>
           </div>
         </nav>

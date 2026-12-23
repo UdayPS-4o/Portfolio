@@ -34,8 +34,8 @@
 .when span { white-space: nowrap; }
 .lede { margin: 0 0 16px; font-size: clamp(18px, 1.45vw, 23px); line-height: 1.34; font-weight: 600; letter-spacing: -0.012em; text-wrap: pretty; }
 .body { margin: 0 0 12px; max-width: 58ch; text-wrap: pretty; }
-.metrics { display: flex; flex-wrap: wrap; gap: 8px 30px; margin: 4px 0 16px; }
-.metrics div { display: flex; flex-direction: column-reverse; max-width: 210px; }
+.metrics { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 30px; margin: 4px 0 16px; }
+.metrics div { display: flex; flex-direction: column-reverse; justify-content: flex-end; max-width: 210px; }
 .metrics dt { font-size: 15px; line-height: 1.3; }
 .metrics dd { margin: 0; font-size: clamp(32px, 3vw, 48px); line-height: 1.05; font-weight: 800; letter-spacing: -0.04em; }
 .points { margin: 0 0 14px; padding: 0; list-style: none; font-size: 16px; line-height: 1.45; }
@@ -48,7 +48,7 @@
 .index button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: 58px; padding: 9px 4px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-top: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); transition: padding 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); }
 .index b { font-size: clamp(19px, 1.6vw, 25px); letter-spacing: -0.02em; line-height: 1.15; }
 .index span { text-align: right; }
-.index button:hover { padding-left: 16px; }
+@media (hover: hover) { .index button:hover { padding-left: 16px; } }
 .group { margin-bottom: 12px; }
 .group h3 { margin: 0 0 1px; font-size: 17px; font-weight: 800; }
 .group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
@@ -80,11 +80,13 @@
 .rail { position: absolute; right: 12px; top: calc((100% - var(--b)) * 0.47); transform: translateY(-50%); display: flex; flex-direction: column; }
 .rail button { all: unset; cursor: pointer; position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
 .rail svg { width: 27px; height: 27px; fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; transition: transform 0.35s cubic-bezier(0.3, 1.9, 0.5, 1); }
-.rail button:hover svg { transform: translateX(-5px) scale(1.12); }
+@media (hover: hover) { .rail button:hover svg { transform: translateX(-5px) scale(1.12); } }
 .rail button[aria-current] svg { transform: translateX(-7px) scale(1.28); fill: #dd9a00; stroke: #17191c; }
 .tip { position: absolute; right: 56px; padding: 5px 11px; white-space: nowrap; font-weight: 700; font-size: 15px; background: var(--ink); color: var(--inv); border-radius: 4px; opacity: 0; transform: translateX(8px); transition: 0.18s; pointer-events: none; }
-.rail button:hover .tip, .rail button:focus-visible .tip { opacity: 1; transform: none; }
-.tool { position: absolute; left: clamp(16px, calc(5.5vw - 12px), 88px); bottom: calc(var(--b) + 14px); padding: 0 12px; display: flex; gap: 18px; align-items: center; }
+.rail button:focus-visible .tip { opacity: 1; transform: none; }
+@media (hover: hover) { .rail button:hover .tip { opacity: 1; transform: none; } }
+/* fixed: follows the bottom of the visible page when the browser bars fold away, like the switcher beside it */
+.tool { position: fixed; left: clamp(16px, calc(5.5vw - 12px), 88px); bottom: max(14px, env(safe-area-inset-bottom)); padding: 0 12px; display: flex; gap: 18px; align-items: center; }
 .caliper { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; }
 .caliper output { font: 500 15px/1 var(--v3-mono), monospace; width: 82px; }
 .caliper input { appearance: none; width: clamp(150px, 20vw, 300px); height: 44px; margin: 0; background: linear-gradient(var(--ink), var(--ink)) 0 50% / 100% 2px no-repeat, repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10%) 0 50% / 100% 14px no-repeat; cursor: ew-resize; touch-action: pan-y; }
@@ -93,6 +95,9 @@
 .caliper input:active::-webkit-slider-thumb { scale: 1.14; }
 .sound { all: unset; cursor: pointer; font-weight: 700; font-size: 15px; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
 .root :is(a, button, input, section):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.panel :is(h2, h3):focus, .name:focus { outline: none; }
+/* marks the bottom of what is in view while the browser bars show */
+.floor { position: absolute; bottom: var(--b); width: 1px; height: 1px; pointer-events: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .egg { position: absolute; right: 9vw; top: 50%; width: 300px; padding: 22px 24px; background: #e9a51c; color: #17191c; rotate: 3deg; border-radius: 10px; box-shadow: inset 0 0 0 4px #e9a51c, inset 0 0 0 7px #17191c, 0 18px 40px rgba(0, 0, 0, 0.3); animation: slap 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); }
 .egg p { margin: 0 0 10px; }
@@ -179,9 +184,10 @@
   .rail { left: 3px; right: 3px; top: 8px; transform: none; flex-direction: row; justify-content: space-between; background: none; }
   .rail::before { content: ""; position: absolute; inset: -8px -3px -14px; background: linear-gradient(var(--paper) 45%, transparent); opacity: 0.86; pointer-events: none; }
   .rail button { width: 46px; }
-  .rail button[aria-current] svg, .rail button:hover svg { transform: scale(1.25); }
+  .rail button[aria-current] svg { transform: scale(1.25); }
+  @media (hover: hover) { .rail button:hover svg { transform: scale(1.25); } }
   .tip { display: none; }
-  .tool { left: 14px; right: 164px; bottom: calc(var(--b) + 12px); gap: 10px; }
+  .tool { left: 14px; right: 164px; bottom: max(12px, env(safe-area-inset-bottom)); gap: 10px; }
   .caliper { flex: 1; min-width: 0; }
   .caliper span, .caliper output { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
   .caliper input { width: 100%; }
@@ -260,7 +266,7 @@
   .rail { top: 6px; transform: none; right: 6px; }
   .rail button { height: calc((100vh - 66px) / 8); height: calc((100svh - 66px) / 8); max-height: 48px; }
   .rail svg { width: 24px; height: 24px; }
-  .tool { bottom: calc(var(--b) + 8px); left: max(8px, calc(3vw - 12px)); gap: 14px; }
+  .tool { bottom: max(8px, env(safe-area-inset-bottom)); left: max(8px, calc(3vw - 12px)); gap: 14px; }
   .caliper input { width: clamp(110px, 20vw, 220px); }
 }
 @media (prefers-reduced-motion: reduce) { .driver, .egg { animation: none; } .panel, .canvas { transition: none; } }

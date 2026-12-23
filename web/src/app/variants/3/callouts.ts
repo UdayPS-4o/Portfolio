@@ -22,7 +22,7 @@ export const CALLOUTS: Record<string, Callout[]> = {
     { on: "battery", p: [1.1, -1.9, 0], t: "Nine cells, 9,000+ users", d: [40, 90] },
   ],
   tradyon: [
-    { on: "conn", p: [0.4, 0, 0.1], t: "Pull the connector", d: [70, -50], m: [-70, 6] },
+    { on: "conn", p: [0.4, 0, 0.1], t: "Pull the connector", tm: "Pull it sideways", d: [70, -50], m: [-70, 6] },
     { on: "flex", p: [0.86, -0.55, 0.22], t: "Question in", d: [110, 90] },
     { on: "flex", p: [-1.2, 0.3, 0.12], t: "Chart out", d: [-70, -120] },
   ],

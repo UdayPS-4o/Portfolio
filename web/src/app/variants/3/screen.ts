@@ -4,7 +4,7 @@ export const SW = 512, SH = 1016;
 export type ScreenMode = "lock" | "akin" | "ring";
 
 const CITIES = [
-  { n: "New York", x: 92, y: 300, d: "Dinner" },
+  { n: "New York", x: 142, y: 306, d: "Dinner" },
   { n: "Dubai", x: 296, y: 372, d: "Rooftop" },
   { n: "Delhi", x: 384, y: 330, d: "Supper" },
   { n: "Mumbai", x: 366, y: 420, d: "Walk" },
@@ -90,5 +90,5 @@ export function drawScreen(c: CanvasRenderingContext2D, sans: string, mode: Scre
 }
 
 export function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath(); c.roundRect(x, y, w, h, r);
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); // roundRect needs Safari 16
 }

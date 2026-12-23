@@ -14,7 +14,12 @@ type C = CanvasRenderingContext2D;
 const poly = (c: C, pts: number[][], close = true) => {
   c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (close) c.closePath();
 };
-const rr = (c: C, x: number, y: number, w: number, h: number, r: number) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+const rr = (c: C, x: number, y: number, w: number, h: number, r: number) => { 
+  c.beginPath();
+  if (typeof c.roundRect === "function") c.roundRect(x, y, w, h, r);
+  else { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); } // Safari 15
+  c.fill();
+};
 const disc = (c: C, x: number, y: number, r: number) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
 function pin(c: C, x: number, tip: number, r: number) {

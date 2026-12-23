@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PERSON, PROJECTS, SKILLS } from "../_shared/content";
-import { rng } from "../_shared/kit";
+import { isTouch, rng } from "../_shared/kit";
 import { CHIPS } from "./stops";
 import { SH, SW, rr } from "./screen";
 
@@ -64,7 +64,8 @@ export function buildParts(sans: string, mono: string) {
   const black = new THREE.MeshBasicMaterial({ color: "#0b0b0c" });
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const screws = SCREW_POS.map((_, i) => {
-    const hit = pick(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 10).rotateX(Math.PI / 2).translate(0, 0, -0.2), hitMat), { kind: "screw", i });
+    const hitR = isTouch() ? 0.55 : 0.3; // a thumb needs more than the screw itself
+    const hit = pick(new THREE.Mesh(new THREE.CylinderGeometry(hitR, hitR, 0.8, 10).rotateX(Math.PI / 2).translate(0, 0, -0.2), hitMat), { kind: "screw", i });
     return G(cap(new THREE.Mesh(screwG, M.steel)), new THREE.Mesh(starG, black), new THREE.Mesh(ringG, M.graphite), hit);
   });
 

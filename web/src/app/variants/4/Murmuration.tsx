@@ -25,12 +25,14 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
   const [active, setActive] = useState<SceneId>("hero"), [flipped, setFlipped] = useState<string | null>(null), [sound, setSound] = useState(false), [copied, setCopied] = useState(false), [ready, setReady] = useState(false);
   const flipRef = useRef<string | null>(null); flipRef.current = flipped;
 
+  // a hidden page cannot take the focus, so it is handed over when the flight arrives
+  const goal = useRef<{ id: SceneId; from: Element | null; until: number } | null>(null);
   const go = useCallback((id: SceneId) => {
     const i = SCENE_IDS.indexOf(id), p = restOf(i), here = line.current?.progress ?? 0;
     // long hops cut to just before the stop and fly the last stretch
     if (Math.abs(p - here) > 0.2 && !prefersReducedMotion()) line.current?.goTo(p + (p > here ? -0.075 : 0.075), "auto");
     requestAnimationFrame(() => line.current?.goTo(p));
-    root.current?.querySelector<HTMLElement>(`[data-scene="${id}"]`)?.focus({ preventScroll: true });
+    goal.current = { id, from: document.activeElement, until: performance.now() + 4000 };
   }, []);
   /** The word itself. From the first screen the flock scatters and writes it again. */
   const spell = useCallback(() => { const f = flight.current; if (!f) return; f.burst(); f.borrow("uday", 5); snd.current?.noise({ dur: 1.2, freq: 500, to: 1400, gain: 0.2, q: 0.5 }); }, []);
@@ -69,7 +71,7 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
     };
 
     let hit = 76, below = 40, pan = 0, floorY = 0, panNow = -1; // a perch button never reaches up into the row above
-    const headAt = heads.map(() => ({ x: 0, y: 0 })), tagAt = tags.map(() => 1);
+    const headAt = heads.map(() => ({ x: 0, y: 0 })), tagAt = tags.map(() => 1), tagTf: string[] = [];
     const layWires = () => {
       const f = flight.current; if (!f) return; const W = size.w, H = size.h, upright = W / H < 0.8, low = !upright && H <= 480, small = upright || low, tablet = upright && W >= 600, runOn = small || W < 1180;
       const pad = tablet ? 44 : small ? 14 : runOn ? 48 : W * 0.075, gap = small ? 6 : 14, rows: WireRow[] = []; type Item = { el: HTMLElement; id: number; w: number }; const lines: Item[][] = [];
@@ -92,7 +94,7 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
         rows.push(out);
       });
       hit = Math.max(44, Math.min(small ? 64 : 76, step)); perches.current?.style.setProperty("--hit", `${hit}px`); below = small ? 28 : 40;
-      f.setWires(rows, Math.min(tablet ? 70 : small ? 44 : 55, (step - 28) * 1.3));
+      f.setWires(rows, Math.min(tablet ? 70 : small ? 44 : 55, (step - 28) * 1.3), pan ? floorY : Infinity);
     };
     /** names that have gone up past the title or down past the edge fade away */
     const clear = (y: number) => (pan ? clamp((y - 84) / 18) * clamp((floorY - y) / 14) : 1);
@@ -105,10 +107,10 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
       flight.current?.resize(W, H, C, portrait ? 0 : one.offsetLeft + one.offsetWidth, tops); layWires(); bodies.forEach(more);
     };
     const resize = () => { const at = tl.target, h = size.h, w = size.w; if (!measure()) return; if (h !== size.h || w !== size.w) tl.goTo(at, "auto"); /* a turned phone stays at its stop */ relayout(); };
-    measure(); bodies.forEach(more);
+    measure(); bodies.forEach(more); el.toggleAttribute("data-start", true);
 
     void (async () => {
-      if (!hasWebGL()) return;
+      if (!hasWebGL()) { el.dataset.flat = "1"; return; }
       try {
         await Promise.race([Promise.allSettled([document.fonts.load(`700 80px ${family}`), document.fonts.ready]), new Promise((r) => setTimeout(r, 2500))]); const { createFlight } = await import("./scene/flight"); if (dead) return;
         const made = createFlight(cv, grip.current!, family, {
@@ -118,35 +120,40 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
         });
         await made.ready; if (dead) return made.dispose();
         flight.current = made; el.dataset.ready = "1"; measure(); relayout(); setReady(true);
-      } catch (err) { console.warn("Flock could not start; showing the still sky.", err); flight.current = null; }
+      } catch (err) { console.warn("Flock could not start; showing the still sky.", err); flight.current = null; el.dataset.flat = "1"; }
     })();
     window.addEventListener("resize", resize);
 
     /* pages swing when dragged */
     const offs = sheets.map((q) => {
       const h = q.swing; if (!h) return () => undefined; let x0 = 0;
-      const dn = (e: PointerEvent) => { if ((e.target as HTMLElement).closest("a,button")) return; q.held = true; x0 = e.clientX; h.style.cursor = "grabbing"; };
+      const dn = (e: PointerEvent) => { if (e.button > 0 || e.ctrlKey || (e.target as HTMLElement).closest("a,button")) return; q.held = true; x0 = e.clientX; h.style.cursor = "grabbing"; };
       const mv = (e: PointerEvent) => { if (q.held) q.drag = clamp((e.clientX - x0) / 9, -26, 26); }; const upq = () => { q.held = false; q.drag = 0; h.style.cursor = ""; };
       h.addEventListener("pointerdown", dn); window.addEventListener("pointermove", mv, { passive: true }); window.addEventListener("pointerup", upq); window.addEventListener("pointercancel", upq);
       return () => { h.removeEventListener("pointerdown", dn); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", upq); window.removeEventListener("pointercancel", upq); };
     });
 
-    let typed = "";
+    let typed = "", aim = 0, aimAt = -1e9;
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "Escape") setFlipped(null);
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const i = clamp(SCENE_IDS.indexOf(now) + (e.key === "ArrowRight" ? 1 : -1), 0, SCENE_IDS.length - 1); go(SCENE_IDS[i]); }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { // quick presses count on from the stop already asked for
+        const from = !e.repeat && performance.now() - aimAt < 1200 ? aim : SCENE_IDS.indexOf(now);
+        aim = clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, SCENE_IDS.length - 1); aimAt = performance.now(); go(SCENE_IDS[aim]);
+      }
       typed = (typed + e.key.toLowerCase()).slice(-4); if (typed === "uday") { typed = ""; spell(); }
     };
     window.addEventListener("keydown", key);
 
     const stop = startLoop((dt0, time) => {
       const dt = Math.min(dt0, 0.045);
-      const p = tl.update(dt0), pl = locate(p, reduced); const slid = pl.i !== SK ? 0 : pl.t > 0 ? pan : pan * smooth(span(pl.h, 0.42, 0.82)); flight.current?.frame(dt0, pl, slid);
+      const p = tl.update(dt0), pl = locate(p, reduced); const slid = pl.i !== SK ? 0 : pl.t > 0 ? pan : pan * smooth(span(pl.h, 0.34, 0.6)); flight.current?.frame(dt0, pl, slid);
       const cur = SCENE_IDS[pl.t > 0.5 ? Math.min(pl.i + 1, SCENE_IDS.length - 1) : pl.i];
-      if (cur !== now) { now = cur; setActive(cur); setFlipped(null); el.dataset.lit = LIT[cur] ? "1" : ""; if (Math.abs(tl.velocity) > 0.01 && time - lastRush > 0.5) { lastRush = time; audio.noise({ dur: 1.5, freq: 420, to: 1500, gain: 0.2, q: 0.6 }); } }
+      if (cur !== now) { now = cur; setActive(cur); el.toggleAttribute("data-start", cur === "hero"); setFlipped(null); el.dataset.lit = LIT[cur] ? "1" : ""; if (Math.abs(tl.velocity) > 0.01 && time - lastRush > 0.5) { lastRush = time; audio.noise({ dur: 1.5, freq: 420, to: 1500, gain: 0.2, q: 0.6 }); } }
       for (const q of sheets) {
         const { v, dir } = presence(p, q.i, reduced); const show = v > 0.004;
         if (v !== q.v) { q.v = v; q.el.style.visibility = show ? "visible" : "hidden"; q.el.style.opacity = String(v); q.el.toggleAttribute("data-off", v <= 0.8); if (q.id === "hero" && bank.current) bank.current.style.transform = `translateY(${(1 - v) * 105}%)`; }
+        const g = goal.current;
+        if (g && g.id === q.id && v > 0.5) { goal.current = null; const at = document.activeElement; if (performance.now() < g.until && (at === g.from || at === document.body)) q.el.focus({ preventScroll: true }); }
         if (!show || !q.swing) continue;
         const wind = reduced || Math.abs(tl.velocity) < 0.002 ? 0 : clamp(tl.velocity * -22, -4, 4); const aim = q.held ? -q.drag : wind;
         q.av += ((aim - q.a) * 46 - q.av * (q.held ? 11 : 3.4)) * dt; q.a += q.av * dt; if (!q.held && (reduced || (aim === 0 && Math.abs(q.a) < 0.02 && Math.abs(q.av) < 0.06))) q.a = q.av = 0;
@@ -160,7 +167,7 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
       const f = flight.current; if (!f) return;
       if (now === "akin") { const on = pl.i === 2 && pl.m > 0.985 && pl.t === 0; cities.forEach((c, k) => { const q = f.point("akin", (PINS[k][0] - 384) / 16, (240 - PINS[k][1]) / 16 - 1.6); c.style.opacity = on ? "1" : "0"; c.style.transform = `translate(-50%,0) translate(${q.x}px,${q.y}px)`; }); } else if (cities[0]?.style.opacity !== "0") cities.forEach((c) => (c.style.opacity = "0"));
       if (cur === "skills") {
-        tags.forEach((t, k) => { const q = f.perch(k); if (!q) return; t.style.transform = `translate(-50%,0) translate(${q.x}px,${q.y + below - hit}px)`; const c = clear(q.y + 9); if (c !== tagAt[k]) { tagAt[k] = c; t.style.opacity = String(c); t.style.visibility = c < 0.05 ? "hidden" : ""; } });
+        tags.forEach((t, k) => { const q = f.perch(k); if (!q) return; const tf = `translate(-50%,0) translate(${q.x.toFixed(1)}px,${(q.y + below - hit).toFixed(1)}px)`; if (tf !== tagTf[k]) t.style.transform = tagTf[k] = tf; const c = clear(q.y + 9); if (c !== tagAt[k]) { tagAt[k] = c; t.style.opacity = String(c); t.style.visibility = c < 0.05 ? "hidden" : ""; } });
         if (slid !== panNow) { panNow = slid; heads.forEach((e, k) => { const y = headAt[k].y - slid; e.style.transform = `translate(${headAt[k].x}px, ${y}px)`; e.style.opacity = String(clear(y)); }); if (title.current) { title.current.style.transform = `translateY(${-slid}px)`; title.current.style.opacity = String(clamp(1 - slid / 22)); } }
       }
     });
@@ -200,12 +207,12 @@ export default function Murmuration({ fonts, family }: { fonts: string; family: 
           <AboutSheet {...sheet} />
           <RoleSheet role={ROLES[0]} side="right" {...sheet} /><RoleSheet role={ROLES[1]} side="left" {...sheet} /><RoleSheet role={ROLES[2]} side="right" {...sheet} />
           {PROJECTS.map((p, i) => <ProjectSheet key={p.id} project={p} side={i % 2 ? "right" : "left"} next={nextOf(i)} onNext={() => go(i < PROJECTS.length - 1 ? PROJECTS[i + 1].id : "skills")} {...sheet} />)}
-          <div className={s.cities}>{ROLES[0].cities?.map((c) => <span key={c} data-city="">{c}</span>)}</div>
+          <div className={s.cities} aria-hidden="true">{ROLES[0].cities?.map((c) => <span key={c} data-city="">{c}</span>)}</div>
 
           <section className={s.skills} data-scene="skills" tabIndex={-1} aria-label="Skills">
             <h2 ref={title}>Skills <small>Run your pointer across a wire, or tap a bird.</small></h2>
             <div ref={perches} className={s.perches}>
-              {SKILLS.map((g) => <div key={g.id} className={s.group}><h3 data-group="">{g.title}</h3><ul>{g.items.map((it) => { const id = ++sk; return <li key={it} data-skill=""><button type="button" onClick={() => { flight.current?.flyOff(id); snd.current?.tone(1800 + id * 40, { dur: 0.12, to: 2600, gain: 0.07 }); snd.current?.noise({ dur: 0.35, freq: 1400, to: 500, gain: 0.14 }); }}><span>{it}</span></button></li>; })}</ul></div>)}
+              {SKILLS.map((g) => <div key={g.id} className={s.group}><h3 data-group="">{g.title}<span className={s.sr}>: {g.items.join(", ")}</span></h3><ul>{g.items.map((it) => { const id = ++sk; return <li key={it} data-skill=""><button type="button" onClick={() => { flight.current?.flyOff(id); snd.current?.tone(1800 + id * 40, { dur: 0.12, to: 2600, gain: 0.07 }); snd.current?.noise({ dur: 0.35, freq: 1400, to: 500, gain: 0.14 }); }}><span>{it}</span></button></li>; })}</ul></div>)}
             </div>
           </section>
           <ContactSheet {...sheet} copied={copied} onCopy={copy} />

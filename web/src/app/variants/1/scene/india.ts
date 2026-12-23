@@ -57,7 +57,7 @@ export function india(ctx: Ctx): World {
     scene, dist: 11.5, tilt: 0.62, yaw: 0.12,
     update(dt, t) {
       for (let i = 0; i < PN; i++) {
-        const s = st[i]; if (s.on) s.t += s.s * dt; if (s.t > 1) { s.t = 0; vel[lanes[s.l].b] += 1.4; if (i >= 90) s.on = false; }
+        const s = st[i]; if (s.on && !(ctx.reduced && i < 90)) s.t += s.s * dt; if (s.t > 1) { s.t = 0; vel[lanes[s.l].b] += 1.4; if (i >= 90) s.on = false; }
         lanes[s.l].c.getPoint(s.t, v); o.position.copy(v); o.rotation.set(t + i, t * 0.7 + i, 0); o.scale.setScalar(s.on ? Math.min(1, s.t * 10, (1 - s.t) * 10) : 0); o.updateMatrix(); parcels.setMatrixAt(i, o.matrix);
       }
       parcels.instanceMatrix.needsUpdate = true;
