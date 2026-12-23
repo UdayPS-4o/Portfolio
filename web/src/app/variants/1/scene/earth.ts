@@ -1,406 +1,214 @@
 import * as THREE from "three";
-import { clamp, damp, rng, smooth } from "../../_shared/kit";
-import { CITIES, INDIA, LAND } from "./geo";
-import { canvas, softNoise, std, type Ctx, type World } from "./util";
+import { CITIES, INDORE } from "./geo";
+import { air, globeBall, onGlobe, type Globe } from "./globe";
+import {
+  RED, YELLOW, box, clamp, damp, group, light, mesh, own, paint, rng, seg, sign, smooth, touchable,
+  type Ctx, type World,
+} from "./kit3d";
 
-const R = 2.35;
-const ll = (lon: number, lat: number, r = R) => {
-  const a = (lon * Math.PI) / 180,
-    b = (lat * Math.PI) / 180;
-  return new THREE.Vector3(Math.cos(b) * Math.sin(a) * r, Math.sin(b) * r, Math.cos(b) * Math.cos(a) * r);
-};
-export function earth(ctx: Ctx): World {
+const R = 2;
+const BASE_X = (INDORE[1] * Math.PI) / 180,
+  BASE_Y = (-INDORE[0] * Math.PI) / 180;
+
+/** Intro: the whole Earth. Raised land, clouds that throw shadows, night on the far side, planes between Akin's cities. */
+export function earth(ctx: Ctx, maps: Globe): World {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#0b1030");
-  const noise = softNoise(4),
-    W = 2048,
-    H = 1024;
-  const map = canvas(W, H, (g) => {
-    const sea = g.createLinearGradient(0, 0, 0, H);
-    sea.addColorStop(0, "#8fc3d6");
-    sea.addColorStop(0.25, "#2f7fb0");
-    sea.addColorStop(0.5, "#1d66a6");
-    sea.addColorStop(0.8, "#2a73a4");
-    sea.addColorStop(1, "#cfe6ee");
-    g.fillStyle = sea;
-    g.fillRect(0, 0, W, H);
-    const path = (p: number[]) => {
-      const X = (i: number) => ((p[i] + 180) / 360) * W,
-        Y = (i: number) => ((90 - p[i + 1]) / 180) * H;
-      g.beginPath();
-      const n = p.length;
-      g.moveTo((X(n - 2) + X(0)) / 2, (Y(n - 2) + Y(0)) / 2);
-      for (let i = 0; i < n; i += 2) {
-        const j = (i + 2) % n;
-        g.quadraticCurveTo(X(i), Y(i), (X(i) + X(j)) / 2, (Y(i) + Y(j)) / 2);
-      }
-      g.closePath();
-    };
-    g.lineJoin = "round";
-    for (const [w, c] of [
-      [26, "rgba(120,205,215,.16)"],
-      [14, "rgba(140,220,220,.25)"],
-      [6, "rgba(190,235,225,.45)"],
-    ] as const) {
-      g.lineWidth = w;
-      g.strokeStyle = c;
-      for (const p of LAND) {
-        path(p);
-        g.stroke();
-      }
-    }
-    g.save();
-    g.beginPath();
-    for (const p of LAND) {
-      path(p);
-      g.fillStyle = "#fe01fe";
-      g.fill();
-    }
-    g.restore();
-    const im = g.getImageData(0, 0, W, H),
-      d = im.data;
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4,
-          lat = 90 - (y / H) * 180,
-          lon = (x / W) * 360 - 180,
-          n = noise(x / 34, y / 34, 5);
-        if (d[i] > 200 && d[i + 1] < 90) {
-          const al = Math.abs(lat);
-          const dry =
-            clamp(1 - Math.abs(al - 23) / 13) * (lon > -20 && lon < 75 ? 1 : 0.45) + (n - 0.5) * 1.3;
-          const ice = smooth((al - 60 + (n - 0.5) * 26) / 12),
-            hi = clamp((noise(x / 14 + 40, y / 14, 4) - 0.55) * 3);
-          const him =
-            lon > 68 && lon < 104
-              ? clamp((n - 0.3) * 3.2) *
-                smooth(
-                  (1 - Math.abs(lat - (28.2 + Math.pow(Math.max(0, 90 - lon) / 18, 1.5) * 7.4)) / 4.2) * 1.5,
-                ) *
-                smooth((lon - 69) / 5) *
-                smooth((103 - lon) / 7)
-              : 0;
-          let r = 88,
-            gg = 138,
-            b = 74;
-          const t = clamp(dry);
-          r += (226 - r) * t;
-          gg += (180 - gg) * t;
-          b += (104 - b) * t;
-          r -= hi * 34;
-          gg -= hi * 30;
-          b -= hi * 22;
-          const w = clamp(Math.max(ice, him));
-          r += (244 - r) * w;
-          gg += (247 - gg) * w;
-          b += (246 - b) * w;
-          d[i] = r + n * 14;
-          d[i + 1] = gg + n * 14;
-          d[i + 2] = b + n * 8;
-        } else {
-          const k = (n - 0.5) * 26;
-          d[i] += k;
-          d[i + 1] += k;
-          d[i + 2] += k;
-        }
-      }
-    g.putImageData(im, 0, 0);
-    path(INDIA);
-    g.fillStyle = "rgba(255,186,84,.34)";
-    g.fill();
-    g.lineWidth = 1.6;
-    g.strokeStyle = "rgba(255,244,214,.85)";
-    g.stroke();
-  });
-  const clouds = canvas(1024, 512, (g, w, h) => {
-    const im = g.createImageData(w, h);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        const m = Math.min(x, w - x) / 60,
-          u = x / 46,
-          v = y / 26,
-          n = noise(u + noise(v, u, 3) * 3, v, 5),
-          i = (y * w + x) * 4;
-        im.data[i] = im.data[i + 1] = im.data[i + 2] = 255;
-        im.data[i + 3] = clamp((n - 0.53) * 5) * 225 * clamp(m);
-      }
-    g.putImageData(im, 0, 0);
-  });
-  // backdrop: deep blue with a warm limb, and stars
-  const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 60),
-    new THREE.MeshBasicMaterial({
-      depthWrite: false,
-      map: canvas(512, 512, (g) => {
-        g.fillStyle = "#0b1030";
-        g.fillRect(0, 0, 512, 512);
-        const a = g.createRadialGradient(290, 250, 10, 290, 250, 230);
-        a.addColorStop(0, "#3f6fc4");
-        a.addColorStop(0.35, "#213c86");
-        a.addColorStop(1, "rgba(11,16,48,0)");
-        g.fillStyle = a;
-        g.fillRect(0, 0, 512, 512);
-      }),
-    }),
-  );
-  sky.position.z = -9;
-  sky.renderOrder = -2;
-  scene.add(sky);
-  const r = rng(9),
-    sp: number[] = [];
-  for (let i = 0; i < 700; i++) sp.push((r() - 0.5) * 34, (r() - 0.5) * 30, -8 + r() * 2);
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
-  scene.add(
-    new THREE.Points(
-      sg,
-      new THREE.PointsMaterial({ color: "#e9eefc", size: 0.045, transparent: true, opacity: 0.85 }),
-    ),
-  );
+  scene.background = new THREE.Color("#1d36a0");
+  const sun = light(scene, { sky: "#cfe0ff", ground: "#4a62c8", hemi: 1.0, power: 4.4, pos: [-8, 5.5, 5.2] });
+  const r = rng(12);
 
-  const globe = new THREE.Group();
-  scene.add(globe);
-  const ball = new THREE.Mesh(
-    new THREE.SphereGeometry(R, 96, 64),
-    new THREE.MeshStandardMaterial({ map, roughness: 0.72 }),
-  );
-  ball.rotation.y = -Math.PI / 2;
+  // a sky of small paper stars
+  const spots: number[] = [];
+  for (let i = 0; i < 260; i++) spots.push((r() - 0.5) * 30, (r() - 0.5) * 18, -9 - r() * 3);
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.Float32BufferAttribute(spots, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: "#dfe8ff", size: 0.055 })));
+
+  const globe = group(scene),
+    { ball, aim } = globeBall(maps, R, 0.13, ctx.soft ? 128 : ctx.touch ? 192 : 288);
   globe.add(ball);
-  const cl = new THREE.Mesh(
-    new THREE.SphereGeometry(R * 1.014, 72, 48),
-    new THREE.MeshStandardMaterial({ map: clouds, transparent: true, roughness: 1, depthWrite: false }),
-  );
-  globe.add(cl);
-  const air = (side: THREE.Side, s: number, pow: number, k: number, c: string) => {
-    const m = new THREE.Mesh(
-      new THREE.SphereGeometry(R * s, 64, 48),
-      new THREE.ShaderMaterial({
-        side,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: { c: { value: new THREE.Color(c) } },
-        vertexShader:
-          "varying vec3 n;varying vec3 v;void main(){n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}",
-        fragmentShader:
-          side === THREE.BackSide
-            ? `uniform vec3 c;varying vec3 n;varying vec3 v;void main(){float f=pow(clamp(-dot(n,v),0.,1.)*1.9,${pow.toFixed(1)});float l=.35+.65*clamp(dot(-n,vec3(-.5,.5,.4))*-1.+.5,0.,1.);gl_FragColor=vec4(c,f*l*${k.toFixed(2)});}`
-            : `uniform vec3 c;varying vec3 n;varying vec3 v;void main(){float f=pow(1.-clamp(dot(n,v),0.,1.),${pow.toFixed(1)});gl_FragColor=vec4(c,f*${k.toFixed(2)});}`,
-      }),
-    );
-    scene.add(m);
-  };
-  air(THREE.BackSide, 1.16, 2.6, 0.75, "#6fb4ff");
-  air(THREE.FrontSide, 1.017, 2.4, 0.85, "#a8d8ff");
-  scene.add(new THREE.AmbientLight("#7f9ad8", 0.95));
-  const sun = new THREE.DirectionalLight("#fff3dc", 3.1);
-  sun.position.set(-5, 4, 6);
-  scene.add(sun);
+  scene.add(air(R, "#8fd0ff"));
 
-  // moon, satellite
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.2, 32, 24),
-    std("#ded8cc", {
-      roughness: 1,
-      map: canvas(256, 128, (g, w, h) => {
-        g.fillStyle = "#e6e1d6";
-        g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 60; i++) {
-          g.fillStyle = `rgba(120,115,110,${0.1 + r() * 0.22})`;
-          g.beginPath();
-          g.arc(r() * w, r() * h, 2 + r() * 11, 0, 7);
-          g.fill();
-        }
-      }),
-    }),
-  );
-  scene.add(moon);
-  const sat = new THREE.Group();
-  sat.add(
-    new THREE.Mesh(
-      new THREE.BoxGeometry(0.07, 0.07, 0.1),
-      std("#d9a94a", { metalness: 0.5, roughness: 0.4 }),
-    ),
-  );
-  for (const s of [-1, 1]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.008), std("#3d63c9", { roughness: 0.3 }));
-    p.position.x = s * 0.13;
-    sat.add(p);
+  // clouds: small heaps of cotton, drifting a little faster than the ground
+  const sky = group(globe),
+    heaps = ctx.soft ? 26 : 40,
+    puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), own("#ffffff", { roughness: 0.95 }), heaps * 6),
+    o = new THREE.Object3D(),
+    n = new THREE.Vector3(),
+    side = new THREE.Vector3(),
+    q = new THREE.Quaternion(),
+    Z = new THREE.Vector3(0, 0, 1);
+  puffs.castShadow = true;
+  for (let i = 0; i < heaps; i++) {
+    const belt = [-48, -34, -8, 6, 38, 52][i % 6] + (r() - 0.5) * 14;
+    onGlobeInto(n, r() * 360 - 180, belt);
+    q.setFromUnitVectors(Z, n);
+    const long = 0.7 + r() * 0.8;
+    for (let k = 0; k < 6; k++) {
+      // a few big puffs in the middle, small ones around them
+      const u = (k - 2.5) * 0.07 * long,
+        s = (0.125 - Math.abs(k - 2.5) * 0.026) * (0.75 + r() * 0.5);
+      side.set(u, (r() - 0.5) * 0.12, (r() - 0.3) * 0.04).applyQuaternion(q);
+      o.position.copy(n).multiplyScalar(R + 0.24).add(side);
+      o.quaternion.copy(q);
+      o.scale.set(s * 1.25, s, s * 0.6);
+      o.updateMatrix();
+      puffs.setMatrixAt(i * 6 + k, o.matrix);
+    }
   }
-  scene.add(sat);
+  sky.add(puffs);
 
-  // city pins
-  const tags: NonNullable<World["tags"]> = [],
-    pins: {
-      g: THREE.Group;
-      ring: THREE.Mesh;
-      id: string;
-      hit: THREE.Mesh;
-      k: number;
-      v: number;
-      n: THREE.Vector3;
-    }[] = [];
-  const Z = new THREE.Vector3(0, 0, 1);
-  for (const id of Object.keys(CITIES)) {
-    const n = ll(...CITIES[id], 1),
-      g = new THREE.Group();
-    g.position.copy(n).multiplyScalar(R);
-    g.quaternion.setFromUnitVectors(Z, n);
-    const st = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8).rotateX(Math.PI / 2).translate(0, 0, 0.1),
-      std("#fff6df"),
-    );
-    g.add(st);
-    const hd = new THREE.Mesh(
-      new THREE.SphereGeometry(0.052, 20, 16).translate(0, 0, 0.22),
-      std("#e8452f", { emissive: "#a8200f", emissiveIntensity: 0.5, roughness: 0.35 }),
-    );
-    g.add(hd);
+  // the four cities of Akin's events: a pin, a pulse and a name
+  const pins = Object.keys(CITIES).map((id, i) => {
+    const up = onGlobe(...CITIES[id], 1),
+      g = group(globe);
+    g.position.copy(up).multiplyScalar(R + 0.03);
+    g.quaternion.setFromUnitVectors(Z, up);
+    const pin = touchable(group(g), () => world.act!(0, id), id);
+    pin.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8).rotateX(Math.PI / 2), paint("#fff6e3"), 0, 0, 0.15));
+    pin.add(mesh(new THREE.SphereGeometry(0.062, 20, 16), own(RED, { emissive: "#c02010", emissiveIntensity: 0.55, roughness: 0.3 }), 0, 0, 0.32));
+    const name = sign(ctx, id, { h: 0.2 }),
+      holder = group(pin, 0, 0, 0.34);
+    name.position.y = id === "Mumbai" ? -0.33 : 0.09;
+    name.position.x = id === "Mumbai" ? 0.1 : id === "Dubai" ? -0.3 : 0.2;
+    holder.add(name);
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.075, 0.09, 40).translate(0, 0, 0.02),
-      new THREE.MeshBasicMaterial({
-        color: "#fff1cf",
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      }),
+      new THREE.RingGeometry(0.07, 0.09, 40),
+      new THREE.MeshBasicMaterial({ color: "#fff1cf", transparent: true, depthWrite: false }),
     );
+    ring.position.z = 0.03;
     g.add(ring);
-    const hit = new THREE.Mesh(
-      new THREE.SphereGeometry(0.17, 8, 8).translate(0, 0, 0.15),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    );
-    hit.userData.id = id;
-    g.add(hit);
-    globe.add(g);
-    pins.push({ g, ring, id, hit, k: 1, v: 0, n });
-    tags.push({ id, pos: new THREE.Vector3(), show: false });
-  }
-  const BASE_Y = (-75.86 * Math.PI) / 180,
-    BASE_X = (22.72 * Math.PI) / 180;
-  let ry = -1.35,
-    rx = 0.1,
+    return { id, up, g, pin, holder, ring, i };
+  });
+
+  // flights between those cities
+  const routes = [
+    ["Mumbai", "Dubai"],
+    ["Delhi", "New York"],
+    ["Dubai", "New York"],
+    ["Mumbai", "Delhi"],
+  ].map(([a, b], i) => {
+    const u = onGlobe(...CITIES[a], 1),
+      v = onGlobe(...CITIES[b], 1),
+      pts: THREE.Vector3[] = [],
+      far = u.angleTo(v);
+    for (let k = 0; k <= 30; k++) {
+      const t = k / 30;
+      pts.push(
+        u.clone().lerp(v, t).normalize().multiplyScalar(R + 0.1 + Math.sin(Math.PI * t) * Math.min(0.55, far * 0.4)),
+      );
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    globe.add(mesh(new THREE.TubeGeometry(curve, 48, 0.0085, 6), own(YELLOW, { emissive: "#b87400", emissiveIntensity: 0.5 }), 0, 0, 0, false));
+    const plane = group(globe);
+    plane.add(mesh(new THREE.CapsuleGeometry(0.024, 0.12, 4, 10).rotateX(Math.PI / 2), paint("#ffffff", 0.3)));
+    plane.add(box(0.2, 0.01, 0.045, paint(RED), 0, 0, 0.005, 0.004));
+    plane.add(box(0.08, 0.01, 0.025, paint(RED), 0, 0.012, -0.06, 0.004));
+    return { curve, plane, speed: 0.1 / Math.max(0.35, far), t: i * 0.27 };
+  });
+
+  const moon = mesh(new THREE.SphereGeometry(0.24, 32, 24), own("#f2ead8", { roughness: 0.95 }));
+  scene.add(moon);
+
+  let ry = -0.8, // how far the globe is turned away from India
+    rx = 0,
     vy = 0,
     vx = 0,
-    drag = false,
-    hot = "",
-    goY: number | null = null,
-    goX = 0,
-    first = true;
-  const q = new THREE.Vector3(),
-    camDir = new THREE.Vector3(0, 0, 1);
-  const hits = pins.map((p) => p.hit);
-  const pick = (ray: THREE.Raycaster) => {
-    const a = ray.intersectObjects(hits)[0];
-    const b = ray.intersectObject(ball)[0];
-    return a && (!b || a.distance < b.distance + 0.15) ? (a.object.userData.id as string) : null;
-  };
+    held = false,
+    goal: [number, number] | null = null;
+  const p = new THREE.Vector3(),
+    ahead = new THREE.Vector3(),
+    inv = new THREE.Quaternion();
   const world: World = {
     scene,
-    dist: 11,
-    tilt: 0,
-    yaw: 0,
-    tags,
-    update(dt, t, rel) {
-      if (first) {
-        first = false;
-        if (ctx.reduced || rel < -0.5) ry = -0.12;
-      }
-      const lock = smooth((Math.abs(rel) - 0.1) / 0.32);
-      if (!drag) {
+    sun,
+    shade: 3,
+    poses: [{ at: [0, 0, 0], yaw: 0, pitch: 0, box: [4.75, 4.75] }],
+    exit: [0, 0, R],
+    hits: () => pins.map((x) => x.pin),
+    update(dt, t, local, cam) {
+      const lock = smooth((Math.abs(local) - 0.08) / 0.35);
+      if (!held) {
         ry += vy * dt;
         rx += vx * dt;
-        vy = damp(vy, 0, 1.7, dt);
+        vy = damp(vy, 0, 1.6, dt);
         vx = damp(vx, 0, 2.4, dt);
-        if (goY !== null) {
-          ry = damp(ry, goY, 4, dt);
-          rx = damp(rx, goX, 4, dt);
-          if (Math.abs(ry - goY) < 0.01) goY = null;
-        } else if (Math.abs(vy) < 0.08) {
-          ry = damp(ry, -0.12 + Math.sin(t * 0.22) * 0.13, 1.1, dt);
-        }
-        rx = damp(rx, goY !== null ? goX : clamp(rx, -0.6, 0.6), 3, dt);
+        if (goal) {
+          ry = damp(ry, goal[0], 3.4, dt);
+          rx = damp(rx, goal[1], 3.4, dt);
+        } else if (Math.abs(vy) < 0.12) ry = damp(ry, ctx.reduced ? 0.1 : 0.12 + Math.sin(t * 0.2) * 0.3, 1.3, dt);
+        if (!goal) rx = damp(rx, 0, 0.8, dt);
       }
       if (lock > 0) {
-        ry = damp(ry, Math.round(ry / (Math.PI * 2)) * Math.PI * 2, 14 * lock, dt);
-        rx = damp(rx, 0, 14 * lock, dt);
-        if (lock > 0.95) {
-          ry -= Math.round(ry / (Math.PI * 2)) * Math.PI * 2;
-          goY = null;
-        }
+        goal = null;
+        ry -= Math.round(ry / (Math.PI * 2)) * Math.PI * 2;
+        ry = damp(ry, 0, 12 * lock, dt);
+        rx = damp(rx, 0, 12 * lock, dt);
       }
-      globe.rotation.set(BASE_X + rx, BASE_Y + ry, 0, "XYZ");
-      cl.rotation.y = t * 0.008 + 0.6;
-      (cl.material as THREE.Material).opacity = 1 - lock * 0.75;
-      moon.position.set(-3.5 * Math.cos(t * 0.05 + 2.3), 1.9, -2.2 * Math.sin(t * 0.05 + 2.3) + 0.4);
-      moon.rotation.y = t * 0.1;
-      const a = t * 0.35;
-      sat.position.set(Math.cos(a) * 2.95, Math.sin(a) * 0.9 + 0.3, Math.sin(a) * 2.95);
-      sat.rotation.set(0.5, -a, 0.3);
+      globe.rotation.set(BASE_X + rx - 0.04, BASE_Y + ry, 0, "XYZ");
+      sky.rotation.y = t * 0.012;
       globe.updateMatrixWorld();
-      pins.forEach((p, i) => {
-        const target = hot === p.id ? 1.7 : 1;
-        p.v += (target - p.k) * 180 * dt;
-        p.v *= Math.exp(-9 * dt);
-        p.k += p.v * dt;
-        p.g.scale.setScalar(clamp(p.k, 0.3, 3));
-        const w = (t * 0.7 + i * 0.27) % 1;
-        p.ring.scale.setScalar(1 + w * 2.6);
-        (p.ring.material as THREE.MeshBasicMaterial).opacity = (1 - w) * 0.9;
-        q.copy(p.n).applyQuaternion(globe.quaternion);
-        tags[i].show = q.dot(camDir) > 0.3 && Math.abs(rel) < 0.14;
-        tags[i].pos.set(0, 0, 0.3).applyMatrix4(p.g.matrixWorld);
-      });
-    },
-    hover(ray) {
-      const h = pick(ray);
-      if (h && h !== hot) ctx.sfx.tick();
-      hot = h ?? "";
-      return h ? "pointer" : ray.intersectObject(ball).length ? "grab" : null;
-    },
-    down(ray) {
-      const h = pick(ray);
-      if (h) {
-        world.select!(h);
-        return true;
+      aim(sun.userData.from as THREE.Vector3, cam);
+      const a = t * 0.12 + 2.4;
+      moon.position.set(Math.cos(a) * 2.75, 1.7 + Math.sin(a) * 0.2, Math.sin(a) * 2.4 - 0.4);
+      globe.getWorldQuaternion(inv).invert();
+      for (const x of pins) {
+        const w = (t * 0.6 + x.i * 0.27) % 1;
+        x.ring.scale.setScalar(1 + w * 2.4);
+        (x.ring.material as THREE.Material).opacity = 1 - w;
+        x.g.getWorldQuaternion(q).invert();
+        x.holder.quaternion.copy(q.multiply(cam.quaternion));
+        p.copy(x.up).applyQuaternion(globe.quaternion);
+        x.holder.scale.setScalar(Math.max(0.001, seg(p.z, 0.25, 0.45)));
       }
-      if (!ray.intersectObject(ball).length) return false;
-      drag = true;
+      for (const f of routes) {
+        f.t = (f.t + f.speed * dt) % 2;
+        const u = f.t < 1 ? f.t : 2 - f.t;
+        f.curve.getPointAt(clamp(u, 0.001, 0.999), p);
+        f.curve.getPointAt(clamp(u + (f.t < 1 ? 0.02 : -0.02)), ahead);
+        f.plane.position.copy(p);
+        f.plane.up.copy(p).normalize();
+        ahead.applyMatrix4(globe.matrixWorld);
+        f.plane.up.applyQuaternion(globe.quaternion);
+        f.plane.lookAt(ahead);
+        f.plane.scale.setScalar(1.15 * seg(u, 0, 0.06) * seg(1 - u, 0, 0.06) + 0.001);
+      }
+    },
+    act(_local, id) {
+      const c = CITIES[String(id)];
+      if (!c) return;
+      let y = ((INDORE[0] - c[0]) * Math.PI) / 180;
+      y += Math.round((ry - y) / (Math.PI * 2)) * Math.PI * 2;
+      goal = [y, ((c[1] - INDORE[1]) * Math.PI) / 180];
       vx = vy = 0;
-      goY = null;
-      return true;
+      const pin = pins.find((x) => x.id === id);
+      if (pin) pin.pin.userData.v += 7;
+      setTimeout(() => (goal = null), 3800);
     },
-    move(_r, dx, dy) {
-      if (!drag) return;
-      const k = ctx.touch ? 0.0085 : 0.0042;
-      ry += dx * k;
-      rx = clamp(rx + dy * k, -1, 1);
-      vy = vy * 0.6 + dx * k * 60 * 0.4;
-      vx = vx * 0.6 + dy * k * 60 * 0.4;
-    },
-    up() {
-      drag = false;
-      vy = clamp(vy, -9, 9);
-      vx = clamp(vx, -4, 4);
-    },
-    probe: () => [
-      { id: "globe", p: new THREE.Vector3(0.7, -1.5, 1.2), s: ry },
-      ...tags
-        .filter((a) => a.show)
-        .map((a) => ({ id: `pin:${a.id}`, p: a.pos.clone(), s: hot === a.id ? 1 : 0 })),
-    ],
-    select(id) {
-      const [lon, lat] = CITIES[id];
-      const y = ((75.86 - lon) * Math.PI) / 180;
-      goY = y + Math.round((ry - y) / (Math.PI * 2)) * Math.PI * 2;
-      goX = ((lat - 22.72) * Math.PI) / 180;
-      vy = vx = 0;
-      hot = id;
-      const p = pins.find((x) => x.id === id);
-      if (p) p.v += 9;
-      ctx.sfx.pop();
-      ctx.emit("city", id);
+    grab: {
+      down(_l, ray) {
+        held = ray.intersectObject(ball).length > 0;
+        if (held) {
+          vx = vy = 0;
+          goal = null;
+        }
+        return held;
+      },
+      move(_r, dx, dy) {
+        const k = ctx.touch ? 0.008 : 0.0045;
+        ry += dx * k;
+        rx = clamp(rx + dy * k, -1, 1);
+        vy = clamp(vy * 0.6 + dx * k * 24, -7, 7);
+        vx = clamp(vx * 0.6 + dy * k * 24, -4, 4);
+      },
+      up() {
+        held = false;
+      },
     },
   };
   return world;
+}
+
+function onGlobeInto(v: THREE.Vector3, lon: number, lat: number) {
+  v.copy(onGlobe(lon, lat, 1));
 }

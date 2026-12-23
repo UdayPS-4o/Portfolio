@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { rng } from "../../_shared/kit";
+import { clamp, rng } from "../../_shared/kit";
+import { extrudeGlyph } from "./glyph";
 
 export const C = {
   birch: "#dcb98a",
@@ -12,10 +13,11 @@ export const C = {
   steel: "#23262b",
   brass: "#d9a53c",
   card: "#c79a63",
+  green: "#3f9a78",
 };
 export const PALETTE = [C.tomato, C.cobalt, C.sun, C.cream, "#3f9a78"];
-export const D = 30; // distance between stations
-export const R = 0.55; // main marble radius
+export const D = 40; // distance between stations
+export const R = 0.62; // main marble radius
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 export function woodTexture(base: string, dark: string, seed = 1, planks = 0) {
@@ -137,12 +139,13 @@ export function createKit(display: string, text: string) {
       g.textAlign = "center";
       g.textBaseline = "middle";
       let px = o.px ?? H * 0.7;
-      const f = o.font ?? display;
-      g.font = `${px}px ${f}`;
+      const face = o.font ?? `1px ${display}`,
+        font = () => (g.font = face.replace("1px", `${px}px`));
+      font();
       const mw = g.measureText(str).width;
       if (mw > W * 0.88) {
         px *= (W * 0.88) / mw;
-        g.font = `${px}px ${f}`;
+        font();
       }
       g.fillText(str, W / 2, H * 0.53);
     });
@@ -153,68 +156,51 @@ export function createKit(display: string, text: string) {
     m.receiveShadow = true;
     return m;
   };
-  /** Coil spring along +y, unit height: scale.y sets its length. */
-  const spring = (r: number, turns: number, wire: number, m: THREE.Material) => {
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= turns * 12; i++) {
-      const a = (i / 12) * 6.283;
-      pts.push(V(Math.cos(a) * r, i / (turns * 12), Math.sin(a) * r));
+  const shapes = new Map<string, { geo: THREE.BufferGeometry; w: number }>();
+  /** A solid letter in the display face, standing on its baseline, `size` high, centred on x. */
+  const letter = (ch: string, size: number, depth: number, front: THREE.Material, side: THREE.Material) => {
+    const key = `${ch}|${size}|${depth}`;
+    let it = shapes.get(key);
+    if (!it) {
+      it = extrudeGlyph(ch, display, size, depth);
+      shapes.set(key, it);
     }
-    return mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 14, wire, 6), m);
+    return { mesh: mesh(it.geo, [front, side]), w: it.w };
   };
-  const gear = (
-    teeth: number,
-    radius: number,
-    depth: number,
-    m: THREE.Material,
-    holes: number,
-    hub: THREE.Material,
-  ) => {
-    const s = new THREE.Shape(),
-      th = 0.62;
-    for (let i = 0; i < teeth; i++) {
-      const a = (i / teeth) * 6.2832,
-        st = 6.2832 / teeth;
-      const q: [number, number][] = [
-        [-0.3, -th],
-        [-0.14, th],
-        [0.14, th],
-        [0.3, -th],
-      ];
-      q.forEach(([f, dr], j) => {
-        const an = a + f * st,
-          rr = radius + dr;
-        if (!i && !j) s.moveTo(Math.cos(an) * rr, Math.sin(an) * rr);
-        else s.lineTo(Math.cos(an) * rr, Math.sin(an) * rr);
-      });
-    }
-    s.closePath();
-    for (let i = 0; i < holes; i++) {
-      const a = ((i + 0.5) / holes) * 6.2832,
-        h = new THREE.Path();
-      h.absarc(Math.cos(a) * radius * 0.54, Math.sin(a) * radius * 0.54, radius * 0.19, 0, 6.2832, true);
-      s.holes.push(h);
-    }
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth,
-      bevelEnabled: true,
-      bevelSize: 0.05,
-      bevelThickness: 0.05,
-      bevelSegments: 2,
-      curveSegments: 16,
-    });
-    g.translate(0, 0, -depth / 2);
-    const uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 7, uv.getY(i) / 7);
-    const grp = new THREE.Group();
-    grp.add(mesh(g, m));
-    const ax = cyl(radius * 0.2, radius * 0.2, depth + 0.5, hub);
-    ax.rotation.x = Math.PI / 2;
-    grp.add(ax);
-    return grp;
+  /** A name plate for a part of a machine. It pops and turns yellow while its step is running. */
+  const tag = (str: string, o: { w?: number; h?: number; post?: number; bg?: string; fg?: string } = {}): Tag => {
+    const h = o.h ?? 0.95,
+      w = o.w ?? Math.max(1.6, str.length * h * 0.44 + h * 0.9),
+      g = new THREE.Group(),
+      plate = new THREE.Group();
+    g.add(plate);
+    plate.position.y = o.post ?? 0;
+    add(box(w, h, 0.22, mats.birch, 0.1), plate, 0, h / 2, 0);
+    const face = label(str, w - 0.16, h - 0.16, { bg: o.bg ?? "#fffaf0", fg: o.fg, font: `800 1px ${text}`, px: h * 78 });
+    add(face, plate, 0, h / 2, 0.115);
+    if (o.post) add(cyl(0.08, 0.08, o.post, mats.birch, 10), g, 0, o.post / 2, -0.02);
+    const s = new Spring(1, 1, 210, 11),
+      m = face.material as THREE.MeshStandardMaterial,
+      off = new THREE.Color("#ffffff"),
+      on = new THREE.Color("#ffc21f");
+    let lit = false;
+    return {
+      g,
+      set(v) {
+        if (v !== lit) {
+          lit = v;
+          s.target = v ? 1.16 : 1;
+          m.color.copy(v ? on : off);
+        }
+      },
+      step(dt) {
+        plate.scale.setScalar(s.step(dt));
+      },
+    };
   };
-  return { mats, paint, add, mesh, box, cyl, ball, canvas, label, spring, gear, display, text };
+  return { mats, paint, add, mesh, box, cyl, ball, canvas, label, letter, tag, display, text };
 }
+export type Tag = { g: THREE.Group; set: (on: boolean) => void; step: (dt: number) => void };
 export type Kit = ReturnType<typeof createKit>;
 
 /** Damped spring value: physical feel for everything pressable. */
@@ -237,5 +223,59 @@ export class Spring {
   }
   kick(v: number) {
     this.v += v;
+  }
+}
+
+/** Fast start, small overshoot. */
+export const back = (t: number) => {
+  const x = clamp(t) - 1;
+  return 1 + 2.4 * x * x * x + 1.4 * x * x;
+};
+
+/**
+ * The clock of a machine. A run starts when the visitor arrives or presses the button, rests on its result, and then
+ * starts over. `starts` lists the second at which each step begins; the number of the running step is passed on.
+ */
+export class Cycle {
+  t = 0;
+  /** runs so far: lets every run come out a little different */ n = 0;
+  private was = -1;
+  private seen = false;
+  constructor(
+    readonly len: number,
+    private starts: number[],
+    private onStep: (k: number) => void,
+    private calm: boolean,
+    private hold = 4,
+  ) {}
+  play() {
+    this.t = 0;
+    this.n++;
+    this.was = -1;
+  }
+  tick(dt: number, live: boolean) {
+    if (!live) {
+      this.seen = false;
+      this.was = -1;
+      return this.t;
+    }
+    if (!this.seen) {
+      this.seen = true;
+      this.t = this.calm ? this.len : 0;
+    } else this.t += dt;
+    if (this.t > this.len + this.hold) {
+      if (this.calm) this.t = this.len;
+      else this.play();
+    }
+    let k = 0;
+    while (k + 1 < this.starts.length && this.t >= this.starts[k + 1]) k++;
+    if (k !== this.was) {
+      this.was = k;
+      this.onStep(k);
+    }
+    return Math.min(this.t, this.len);
+  }
+  get step() {
+    return this.was;
   }
 }

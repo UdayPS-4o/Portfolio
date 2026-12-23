@@ -1,704 +1,366 @@
 "use client";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import {
-  ABOUT,
-  EDUCATION,
-  HEADLINE_METRICS,
-  PERSON,
-  PROJECTS,
-  SKILLS,
-  role,
-  type Role,
-} from "../_shared/content";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PERSON } from "../_shared/content";
 import {
   clamp,
   copyText,
   createScrollTimeline,
   createSound,
   hasWebGL,
-  lerp,
   prefersReducedMotion,
   smooth,
   span,
   startLoop,
 } from "../_shared/kit";
+import { useSnap } from "../_shared/snap";
+import { card, details, type CardTools } from "./cards";
+import Menu from "./Menu";
 import type { Region, Scene3 } from "./scene";
-import { LOW, NAV, STACK, STOPS, TOTAL, stopFrac } from "./stops";
+import { FRACTIONS, GAP, indexOf, LAST, STACK, STOPS } from "./stops";
 import s from "./v3.module.css";
 
-const mix = (a: string, b: string, k: number) => {
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const x = p(a),
-    y = p(b);
-  return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], k))).join(",")})`;
-};
-const jump = (id: string) => {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  window.scrollTo({ top: stopFrac(id) * max, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-};
-const near0 = (p: number, id: string) => Math.abs(p - stopFrac(id)) * TOTAL < 0.25;
-
-const ICONS: ReactNode[] = [
-  <rect key="a" x="7" y="3" width="10" height="18" rx="2.5" />,
-  <path key="b" d="M8 3h9l-1 18H7z" />,
-  <g key="c">
-    <rect x="6" y="4" width="12" height="16" rx="1.5" />
-    <path d="M9 8h6M9 11.500h4" />
-  </g>,
-  <g key="d">
-    <rect x="4" y="8" width="15" height="8" rx="1.5" />
-    <path d="M21 10.500v3M8 8v8M12 8v8" />
-  </g>,
-  <path key="e" d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.500v3" />,
-  <g key="f">
-    <rect x="7" y="7" width="10" height="10" rx="1" />
-    <path d="M10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3" />
-  </g>,
-  <g key="g">
-    <rect x="3" y="5" width="18" height="14" rx="1.5" />
-    <path d="M12 5v14M3 12h18" />
-  </g>,
-  <g key="h">
-    <rect x="7" y="3" width="10" height="18" rx="2.500" />
-    <circle cx="14" cy="6.500" r="1.200" />
-  </g>,
-];
-
-function CopyMail({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
-  return (
-    <button type="button" className={s.btn} onClick={onCopy}>
-      <span className={copied ? s.tick : s.copyIcon} aria-hidden="true" />
-      {copied ? "Copied" : "Copy email"}
-    </button>
-  );
-}
-
-/**
- * On phones the long text folds away so the part gets the room. Open, the panel becomes a sheet that scrolls inside;
- * the button, Escape or scrolling on closes it. On wide screens the text is always open and the button is not there.
- */
-function Fold({
-  label,
-  onFold,
-  peek,
-  children,
-}: {
-  label: string;
-  onFold: () => void;
-  /** tall phones show the first paragraph */ peek?: boolean;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const panel = box.current?.closest<HTMLElement>("[data-stop]");
-    if (!panel) return;
-    panel.toggleAttribute("data-open", open);
-    if (!open) panel.scrollTop = 0;
-    onFold();
-    if (!open) return;
-    const from = scrollY;
-    const go = () => {
-      if (Math.abs(scrollY - from) > innerHeight * 0.12) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    addEventListener("scroll", go, { passive: true });
-    addEventListener("keydown", esc);
-    return () => {
-      removeEventListener("scroll", go);
-      removeEventListener("keydown", esc);
-    };
-  }, [open, onFold]);
-  return (
-    <>
-      <div ref={box} id={id} className={`${s.fold} ${open ? s.open : ""} ${peek ? s.peek : ""}`}>
-        {children}
-      </div>
-      <div className={s.foot}>
-        <button
-          type="button"
-          className={s.more}
-          aria-expanded={open}
-          aria-controls={id}
-          aria-label={open ? "Show less, the text is above this button" : undefined}
-          onClick={() => setOpen(!open)}
-        >
-          <span aria-hidden="true" />
-          {open ? "Show less" : label}
-        </button>
-      </div>
-    </>
-  );
-}
-
-function RoleText({ r, onFold }: { r: Role; onFold: () => void }) {
-  return (
-    <>
-      <p className={s.when}>
-        {r.title}, {r.place} ({r.mode.toLowerCase()}).{" "}
-        <span>
-          {r.start} to {r.end}
-        </span>
-      </p>
-      <h2 className={s.h2}>{r.company}</h2>
-      <p className={s.lede}>{r.line}</p>
-      <dl className={s.metrics}>
-        {r.metrics.map((m) => (
-          <div key={m.label}>
-            <dt>{m.label}</dt>
-            <dd>{m.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <Fold label="Read what I built" onFold={onFold}>
-        <ul className={s.points}>
-          {r.points.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-        <p className={s.stack}>{r.stack.join(", ")}</p>
-      </Fold>
-    </>
-  );
-}
+const FLIGHT = 1.35; // seconds of a direct flight from the menu
 
 export default function Teardown({ fontClass }: { fontClass: string }) {
+  useSnap(FRACTIONS);
   const root = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
-    slider = useRef<HTMLInputElement>(null),
-    gap = useRef<HTMLOutputElement>(null);
-  const co = useRef<SVGSVGElement>(null),
     labels = useRef<HTMLDivElement>(null),
-    h1 = useRef<HTMLHeadingElement>(null);
+    sheet = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene3 | null>(null);
-  const snd = useRef<ReturnType<typeof createSound> | null>(null);
-  const [on, setOn] = useState(false),
-    [copied, setCopied] = useState(false),
-    [egg, setEgg] = useState(false),
-    [cur, setCur] = useState(0),
+  const sound = useRef<ReturnType<typeof createSound> | null>(null);
+  const flight = useRef<{ from: number; to: number; t: number } | null>(null);
+  const [current, setCurrent] = useState(0),
+    [shown, setShown] = useState(false),
     [ready, setReady] = useState(false),
-    [gl, setGl] = useState(true),
-    [say, setSay] = useState("");
-  const copy = useCallback(async () => {
-    if (await copyText(PERSON.email)) {
-      setCopied(true);
-      snd.current?.tone(880, { dur: 0.12, type: "triangle" });
-      setTimeout(() => setCopied(false), 1800);
-    }
-  }, []);
+    [live, setLive] = useState(true),
+    [steps, setSteps] = useState<Record<string, number>>({}),
+    [phoneOpen, setPhoneOpen] = useState(false),
+    [soundOn, setSoundOn] = useState(false),
+    [copied, setCopied] = useState(false),
+    [group, setGroup] = useState(0),
+    [reading, setReading] = useState<string | null>(null),
+    [said, setSaid] = useState(""),
+    [photo, setPhoto] = useState<string | null>(null);
+  const at = useRef(0);
 
-  /** where the reader asked to go: the heading there takes the focus on arrival */ const arrive = useRef({
-    id: "",
-    until: 0,
-  });
-  const refit = useCallback(() => scene.current?.refit(), []);
+  /** Straight to a stop: the page jumps there while the camera makes one flight. */
+  const go = useCallback((id: string) => {
+    const to = indexOf(id);
+    if (to < 0) return;
+    setReading(null);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    if (to !== at.current) flight.current = { from: at.current, to, t: 0 };
+    scrollTo({ top: FRACTIONS[to] * max, behavior: "instant" });
+    // the reader asked for this section, so its heading takes the focus once it is there
+    setTimeout(
+      () => {
+        const h = root.current?.querySelector<HTMLElement>(`[data-stop="${id}"] :is(h1, h2)`);
+        if (!h || at.current !== to) return;
+        h.tabIndex = -1;
+        h.focus({ preventScroll: true });
+      },
+      prefersReducedMotion() ? 150 : FLIGHT * 1000 + 150,
+    );
+  }, []);
+  const copy = useCallback(async () => {
+    if (!(await copyText(PERSON.email))) return;
+    setCopied(true);
+    setSaid("Email copied");
+    sound.current?.tone(880, { dur: 0.12, type: "triangle" });
+    setTimeout(() => setCopied(false), 1800);
+  }, []);
+  const tools: CardTools = {
+    live,
+    steps,
+    act: () => scene.current?.act(),
+    go,
+    read: setReading,
+    phoneOpen,
+    copied,
+    copy,
+    group,
+    pickGroup: (n) => {
+      setGroup(n);
+      scene.current?.showGroup(n);
+    },
+    hop: (name) => scene.current?.hopSkill(name),
+  };
 
   useEffect(() => {
-    const el = root.current!;
+    const el = root.current!,
+      page = document.documentElement;
     const reduced = prefersReducedMotion();
-    const tl = createScrollTimeline({ lambda: 7 });
-    const sound = createSound("v3-sound");
-    snd.current = sound;
-    const secs = STOPS.map((q) => el.querySelector<HTMLElement>(`[data-stop="${q.id}"]`)!);
-    let regs: Region[] = [];
-    let dead = false;
-    const words = Array.from(h1.current!.querySelectorAll<HTMLElement>("span"));
+    const timeline = createScrollTimeline({ lambda: 5 });
+    const snd = (sound.current = createSound("v3-sound"));
+    const cards = STOPS.map((q) => el.querySelector<HTMLElement>(`[data-stop="${q.id}"]`)!);
     const stage = el.querySelector<HTMLElement>("[data-stage]")!,
-      floorEl = el.querySelector<HTMLElement>("[data-floor]")!;
-    const stackQ = matchMedia(STACK),
-      lowQ = matchMedia(LOW);
-    const measure = (): Region[] => {
+      drop = el.querySelector<HTMLElement>("[data-drop]")!,
+      visible = el.querySelector<HTMLElement>("[data-visible]")!;
+    const stacked = matchMedia(STACK);
+    let dead = false,
+      last = -1,
+      paper = "";
+
+    /** the part of the screen each card leaves free for its scene */
+    const regions = (): Region[] => {
       const W = stage.clientWidth,
         H = stage.clientHeight,
-        mob = stackQ.matches,
-        low = lowQ.matches;
-      const floor = floorEl.offsetTop + floorEl.offsetHeight; // the part of the stage that is in view while the browser bars show
-      regs = STOPS.map((q, i) => {
-        const b = secs[i];
-        if (low && b.scrollHeight > b.clientHeight + 4) b.tabIndex = 0;
-        else b.removeAttribute("tabindex");
-        const x = b.offsetLeft,
-          y = b.offsetTop,
-          w = b.offsetWidth,
-          h = b.offsetHeight;
-        if (mob) {
-          const top = i === 0 ? h1.current!.offsetTop + h1.current!.offsetHeight + 4 : 64,
-            bot = y - (i === 0 ? 10 : 18);
-          return {
-            cx: i === 0 ? 0.4 : 0.5,
-            cy: (top + bot) / 2 / H,
-            fw: 0.9,
-            fh: Math.max(0.2, (bot - top) / H),
-          };
+        inView = visible.offsetHeight; // without what the browser's bars cover
+      return STOPS.map((q, i) => {
+        const c = cards[i],
+          l = c.offsetLeft,
+          t = c.offsetTop,
+          w = c.offsetWidth,
+          items = q.chapter === "experience" || q.chapter === "projects";
+        const head = stacked.matches ? 58 : items ? 118 : 72;
+        let x0 = 24,
+          x1 = W - 24,
+          y0 = head,
+          y1 = inView - 24;
+        if (stacked.matches || q.card === "bottom") y1 = t - 12;
+        else if (q.card === "left") x0 = l + w + 24;
+        else x1 = l - 24;
+        if (stacked.matches) {
+          x0 = 8;
+          x1 = W - 8;
         }
-        const cy = low ? (floor - 56) / 2 / H : (0.47 * floor) / H,
-          fh = low ? (floor - 84) / H : (0.84 * floor) / H;
-        if (q.side === 0) return { cx: 0.5, cy, fw: low ? 0.205 : 0.253, fh };
-        const l = q.side > 0 ? x + w + 36 : 24,
-          r = q.side > 0 ? W - 84 : x - 36;
-        return { cx: (l + r) / 2 / W, cy, fw: (r - l) / W, fh };
+        return {
+          cx: (x0 + x1) / 2 / W,
+          cy: (y0 + y1) / 2 / H,
+          w: Math.max(0.2, (x1 - x0) / W),
+          h: Math.max(0.12, (y1 - y0) / H),
+        };
       });
-      return regs;
     };
-    measure();
-    let last = -1;
-    let expBusy = 0;
-    let paper = "";
-    const seen = secs.map(() => true);
-    const page = document.documentElement;
-    const sl = slider.current!;
-    let want: number | null = null;
-    /* moved before the model was there */ const onSl = () => {
-      const x = +sl.value / 100;
-      if (scene.current) scene.current.setExplode(x);
-      else want = x;
-      expBusy = 1;
-    };
-    sl.addEventListener("input", onSl);
-    // the page is measured in screens: after turning the phone, go back to the same stop instead of the same pixel
-    let long = page.scrollHeight;
-    const onRs = () => {
-      measure();
-      if (page.scrollHeight !== long) {
-        long = page.scrollHeight;
-        window.scrollTo({ top: tl.target * (long - innerHeight), behavior: "instant" });
-      }
-    };
-    if (!hasWebGL()) setGl(false);
-    addEventListener("resize", onRs);
 
     const stop = startLoop((dt, t) => {
-      const p = tl.update(dt),
-        a = p * TOTAL;
-      let i = 0;
-      while (i < STOPS.length - 2 && a >= STOPS[i + 1].at) i++;
-      const A = STOPS[i],
-        B = STOPS[i + 1],
-        k = clamp((a - A.at) / (B.at - A.at)),
-        ke = reduced ? (k < 0.5 ? 0 : 1) : smooth(span(k, 0.3, 0.7));
-      const pn = mix(A.paper, B.paper, ke);
-      if (pn !== paper) {
-        paper = pn;
-        el.style.setProperty("--paper", pn);
-        page.style.backgroundColor = pn;
+      const a = timeline.update(dt) * LAST;
+      let i = clamp(Math.floor(a), 0, LAST - 1),
+        j = i + 1,
+        k = clamp(a - i);
+      const f = flight.current;
+      if (f) {
+        f.t += reduced ? 1 : dt / FLIGHT;
+        timeline.progress = timeline.target;
+        i = f.from;
+        j = f.to;
+        k = clamp(f.t);
+        if (f.t >= 1) flight.current = null;
       }
-      el.style.setProperty("--ink", ke < 0.5 ? A.ink : B.ink);
-      el.style.setProperty("--inv", ke < 0.5 ? A.paper : B.paper);
-      el.style.setProperty(
-        "--glow",
-        lerp(A.ink === "#17191c" ? 0.5 : 0.1, B.ink === "#17191c" ? 0.5 : 0.1, ke).toFixed(3),
-      );
-      secs.forEach((b, n) => {
-        const v =
-          n === i
-            ? reduced
-              ? +(k < 0.5)
-              : 1 - smooth(span(k, 0.3, 0.46))
-            : n === i + 1
-              ? reduced
-                ? +(k >= 0.5)
-                : smooth(stackQ.matches ? span(k, 0.58, 0.74) : span(k, 0.52, 0.7))
+      const e = reduced ? +(k >= 0.5) : smooth(span(k, 0.06, 0.94));
+      // the next ground spreads out from under the scene as one flat drop of colour
+      const ground = STOPS[e > 0.99 ? j : i].paper;
+      if (ground !== paper) {
+        paper = ground;
+        el.style.setProperty("--paper", ground);
+        page.style.backgroundColor = ground;
+      }
+      const spread = e > 0.99 ? 0 : Math.pow(e, 1.25);
+      drop.style.transform = `scale(${spread.toFixed(4)})`;
+      drop.style.visibility = spread > 0.0005 ? "visible" : "hidden";
+      drop.style.backgroundColor = STOPS[j].paper;
+      el.style.setProperty("--ink", e < 0.5 ? STOPS[i].ink : STOPS[j].ink);
+      cards.forEach((c, n) => {
+        const v = reduced
+          ? n === (k < 0.5 ? i : j)
+            ? 1
+            : 0
+          : n === i
+            ? 1 - smooth(span(k, 0.04, 0.3))
+            : n === j
+              ? smooth(span(k, 0.66, 0.92))
               : 0;
-        const vis = v > 0.01;
-        if (vis !== seen[n]) {
-          seen[n] = vis;
-          if (!vis) b.scrollTop = 0;
-        }
-        b.style.visibility = vis ? "visible" : "hidden";
-        b.style.opacity = v.toFixed(3);
-        if (!reduced) {
-          const dir = n === i ? -1 : 1;
-          b.style.transform = `perspective(1100px) translate3d(0,0,${((1 - v) * dir * -220).toFixed(1)}px) rotateY(${((1 - v) * dir * (STOPS[n].side >= 0 ? 10 : -10)).toFixed(2)}deg)`;
-        }
+        const on = v > 0.01;
+        c.style.visibility = on ? "visible" : "hidden";
+        if (!on) return;
+        c.style.opacity = v.toFixed(3);
+        c.style.pointerEvents = v > 0.6 ? "" : "none";
+        c.style.transform = v > 0.995 || reduced ? "none" : `translate3d(0, ${((1 - v) * (n === i ? -34 : 34)).toFixed(1)}px, 0)`;
       });
-      const go = arrive.current;
-      if (go.id && performance.now() < go.until) {
-        const n = STOPS.findIndex((q) => q.id === go.id),
-          at = document.activeElement;
-        if (near0(p, go.id) && Math.abs(tl.velocity) < 0.02 && secs[n].style.visibility === "visible") {
-          go.id = "";
-          if (!at || at === document.body || at.closest("[data-stop]")) {
-            const h = secs[n].querySelector<HTMLElement>("h2, h3") ?? h1.current!;
-            h.tabIndex = -1;
-            h.focus({ preventScroll: true });
-          }
-        }
-      }
-      const hv = clamp(a / 0.6);
-      h1.current!.style.visibility = hv < 1 ? "visible" : "hidden";
-      h1.current!.style.opacity = (1 - smooth(span(hv, 0.45, 1))).toFixed(3);
-      if (!reduced)
-        words.forEach((w, n) => {
-          w.style.transform = `translate3d(${((n % 2 ? 1 : -1) * smooth(hv) * 26).toFixed(2)}vw,0,0)`;
-        });
-      const near = k < 0.5 ? i : i + 1;
+      const near = k < 0.5 ? i : j;
       if (near !== last) {
-        last = near;
-        setEgg(false);
-        const id = STOPS[near].id;
-        const ni = id.startsWith("project") ? 5 : id === "ringing" ? 7 : NAV.findIndex((q) => q.id === id);
-        setCur(ni);
+        last = at.current = near;
+        setCurrent(near);
+        setPhoto(null);
       }
-      const sc = scene.current;
-      if (sc) {
-        sc.frame(dt, t, p, tl.velocity);
-        if (want !== null) {
-          sc.setExplode(want);
-          want = null;
-        }
-        if (document.activeElement !== sl || Math.abs(tl.velocity) > 0.002) expBusy = 0;
-        if (!expBusy) sl.value = String(Math.round(sc.explode * 100));
-        sl.style.setProperty("--v", String(sc.explode));
-        if (gap.current) gap.current.textContent = `${(sc.explode * 38.4).toFixed(2)} mm`;
-      }
+      scene.current?.frame(dt, t, i, j, k);
     });
 
+    const onResize = () => scene.current?.refit();
+    addEventListener("resize", onResize);
     (async () => {
-      if (!hasWebGL()) return;
-      const cs = getComputedStyle(el);
-      const sans = cs.getPropertyValue("--v3-sans").trim() || "sans-serif",
-        mono = cs.getPropertyValue("--v3-mono").trim() || "monospace";
-      // the screen and stickers are drawn with the page's fonts; after four seconds the system font is fine
-      const fonts = Promise.all([
-        document.fonts.load(`800 40px ${sans.split(",")[0]}`),
-        document.fonts.load(`500 40px ${mono.split(",")[0]}`),
-      ])
+      if (!hasWebGL()) {
+        setLive(false);
+        setReady(true);
+        return;
+      }
+      const sans = getComputedStyle(el).getPropertyValue("--v3-sans").trim() || "sans-serif";
+      const fonts = Promise.all([600, 700, 800].map((q) => document.fonts.load(`${q} 40px ${sans.split(",")[0]}`)))
         .then(() => document.fonts.ready)
         .catch(() => {});
-      const poly = Array.from(co.current!.querySelectorAll("polyline")),
-        dots = Array.from(co.current!.querySelectorAll("circle")),
-        labs = Array.from(labels.current!.children) as HTMLElement[];
       try {
         const mod = await import("./scene");
         await Promise.race([fonts, new Promise((r) => setTimeout(r, 4000))]);
         if (dead) return;
-        measure();
-        const made = mod.createScene({
+        const made = await mod.createScene({
           canvas: canvas.current!,
+          labels: labels.current!,
           sans,
-          mono,
           reduced,
-          sound,
-          regions: measure,
-          goTo: jump,
-          onEgg: () => setEgg(true),
-          onSkill: setSay,
-          onScrews: () => {},
-          callouts: poly.map((g, n) => ({ g, dot: dots[n], label: labs[n] })),
+          sound: snd,
+          isPhone: () => stacked.matches,
+          regions,
+          onStep: (id, step) => setSteps((q) => (q[id] === step ? q : { ...q, [id]: step })),
+          onSkill: setSaid,
+          onOpen: setPhoneOpen,
+          onPhoto: setPhoto,
+          goTo: go,
         });
-        await made.ready;
         if (dead) return made.dispose();
         scene.current = made;
+        setShown(true);
+        await made.rest;
+        if (!dead) setReady(true);
+      } catch (error) {
+        console.warn("Teardown: the 3D view is not available", error);
+        setLive(false);
         setReady(true);
-      } catch (e) {
-        console.warn("Teardown: 3D view unavailable", e);
-        setGl(false);
       }
     })();
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setEgg(false);
-    };
-    addEventListener("keydown", esc);
     return () => {
       dead = true;
       stop();
       page.style.backgroundColor = "";
-      sl.removeEventListener("input", onSl);
-      removeEventListener("resize", onRs);
-      removeEventListener("keydown", esc);
+      removeEventListener("resize", onResize);
       scene.current?.dispose();
       scene.current = null;
-      sound.dispose();
+      snd.dispose();
     };
-  }, []);
+  }, [go]);
 
-  const open = (id: string) => {
-    arrive.current = { id, until: performance.now() + 4000 };
-    jump(id);
+  // the sheet: Escape, the backdrop, the button or scrolling on closes it, and the focus goes back
+  useEffect(() => {
+    if (!reading) return;
+    const opener = root.current?.querySelector<HTMLElement>(`[data-more="${reading}"]`);
+    sheet.current?.focus({ preventScroll: true });
+    const from = scrollY;
+    const close = () => setReading(null);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close();
+      if (e.key !== "Tab") return;
+      const f = sheet.current!.querySelectorAll<HTMLElement>("button, a[href]");
+      if (!f.length) return;
+      e.preventDefault();
+      f[0].focus();
+    };
+    const scroll = () => Math.abs(scrollY - from) > innerHeight * 0.15 && close();
+    addEventListener("keydown", key);
+    addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      removeEventListener("keydown", key);
+      removeEventListener("scroll", scroll);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [reading]);
+  useEffect(() => {
+    if (!photo) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setPhoto(null);
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [photo]);
+
+  const toggleSound = () => {
+    const v = !soundOn;
+    sound.current?.setOn(v);
+    setSoundOn(v);
+    if (v) sound.current?.tone(660, { dur: 0.15, type: "triangle", delay: 0.05 });
   };
-  const toggle = () => {
-    const v = !on;
-    snd.current?.setOn(v);
-    setOn(v);
-    if (v) snd.current?.tone(660, { dur: 0.15, type: "triangle", delay: 0.05 });
-  };
-  const box = (id: string) => ({
-    "data-stop": id,
-    className: `${s.panel} ${(STOPS.find((q) => q.id === id)?.side ?? 1) >= 0 ? s.left : s.right}`,
-  });
-  const founding = HEADLINE_METRICS.slice(0, 2);
+  const sheets = useMemo(
+    () => STOPS.map((q) => ({ id: q.id, place: q.place, d: details(q.id) })).filter((q) => q.d),
+    [],
+  );
 
   return (
     <div
       ref={root}
       data-variant="3"
-      className={`${s.root} ${fontClass}`}
-      style={{ height: `${TOTAL * 100 + 100}vh` }}
+      data-ready={ready ? "" : undefined}
+      className={`${s.root} ${live ? s.live : ""} ${fontClass}`}
+      style={{ height: `${LAST * GAP * 100 + 100}vh` }}
     >
       <noscript>
-        <style>{`[data-stop]{position:static!important;visibility:visible!important;opacity:1!important;width:auto!important;margin:40px 24px}[data-tool]{display:none!important}[data-stage]{position:static!important;height:auto!important;overflow:visible!important}`}</style>
+        <style>{`[data-stop]{position:static!important;visibility:visible!important;opacity:1!important;width:auto!important;margin:24px}[data-stage]{position:static!important;height:auto!important;overflow:visible!important}[data-sheet]{display:block!important;position:static!important}`}</style>
       </noscript>
       <main className={s.stage} data-stage="">
-        <h1 ref={h1} className={s.name}>
-          {PERSON.name.split(" ").map((w, i) => (
-            <span key={w}>
-              {w}
-              {i < 3 ? " " : ""}
-            </span>
-          ))}
-        </h1>
-        <canvas ref={canvas} className={`${s.canvas} ${ready ? s.on : ""}`} aria-hidden="true" />
-        <svg ref={co} className={s.lines} aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <g key={i}>
-              <polyline />
-              <circle r="3.5" />
-            </g>
-          ))}
-        </svg>
-        <div ref={labels} className={s.labels} aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} />
-          ))}
-        </div>
-
-        <section data-stop="phone" className={`${s.panel} ${s.hero}`} aria-label="Introduction">
-          <p className={s.headline}>{PERSON.headline}</p>
-          <div>
-            <Fold label="Read my summary" onFold={refit} peek>
-              <p className={s.summary}>{PERSON.summary}</p>
-            </Fold>
-            <p className={s.cue}>
-              <span className={s.driver} aria-hidden="true" />
-              Scroll to take it apart.{gl ? " Drag to turn it." : ""}
-            </p>
-          </div>
-        </section>
-
-        <section {...box("about")} aria-labelledby="v3-about">
-          <h2 id="v3-about" className={s.h2}>
-            I open things up to see how they work
-          </h2>
-          <Fold label="Read about me" onFold={refit} peek>
-            {ABOUT.map((q) => (
-              <p key={q} className={s.body}>
-                {q}
-              </p>
-            ))}
-          </Fold>
-          <dl className={s.metrics}>
-            {founding.map((m) => (
-              <div key={m.label}>
-                <dt>{m.label}</dt>
-                <dd>{m.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        <section {...box("akin")} aria-label="Akin">
-          <RoleText r={role("akin")} onFold={refit} />
-        </section>
-        <section {...box("delivo")} aria-label="Delivo">
-          <RoleText r={role("delivo")} onFold={refit} />
-        </section>
-        <section {...box("tradyon")} aria-label="Tradyon">
-          <RoleText r={role("tradyon")} onFold={refit} />
-        </section>
-
-        <section {...box("projects")} aria-labelledby="v3-projects">
-          <h2 id="v3-projects" className={s.h2}>
-            Five chips, five projects
-          </h2>
-          <ul className={s.index}>
-            {PROJECTS.map((p) => (
-              <li key={p.id}>
-                <button type="button" onClick={() => open(`project-${p.id}`)}>
-                  <b>{p.title}</b>
-                  <span>{p.client}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-        {PROJECTS.map((p) => (
+        <div className={s.drop} data-drop="" aria-hidden="true" />
+        <canvas ref={canvas} className={`${s.canvas} ${shown ? s.on : ""}`} aria-hidden="true" />
+        <div ref={labels} className={s.labels} aria-hidden="true" />
+        <div className={s.visible} data-visible="" aria-hidden="true" />
+        {STOPS.map((q, i) => (
           <section
-            key={p.id}
-            data-stop={`project-${p.id}`}
-            className={`${box(`project-${p.id}`).className} ${s.card}`}
-            aria-label={p.title}
+            key={q.id}
+            data-stop={q.id}
+            aria-label={q.label}
+            className={`${s.card} ${s[q.card]} ${q.id === "intro" ? s.hero : ""} ${q.id === "skills" ? s.wide : ""}`}
+            style={i ? { visibility: "hidden" } : undefined}
           >
-            <p className={s.when}>
-              {p.client}
-              {p.year ? `, ${p.year}` : ""}. <span>{p.role}</span>
-            </p>
-            <h3 className={s.h3}>{p.title}</h3>
-            <p className={s.lede}>{p.tagline}</p>
-            <p className={s.one}>
-              <b>{p.metric.value}</b> {p.metric.label}
-            </p>
-            <Fold label="Read what I built" onFold={refit}>
-              <p className={`${s.body} ${s.sum}`}>{p.summary}</p>
-              <ul className={s.points}>
-                {p.points.map((q) => (
-                  <li key={q}>{q}</li>
-                ))}
-              </ul>
-              <p className={s.stack}>{p.stack.join(", ")}</p>
-            </Fold>
+            {card(q.id, tools)}
           </section>
         ))}
-
-        <section
-          data-stop="skills"
-          className={`${s.panel} ${s.right} ${s.skills}`}
-          aria-labelledby="v3-skills"
-        >
-          <h2 id="v3-skills" className={s.h2}>
-            Everything on the bench
-          </h2>
-          <p className={s.brief}>{SKILLS.map((g) => g.title).join(", ")}</p>
-          <Fold label="Read every skill" onFold={refit}>
-            {SKILLS.map((g) => (
-              <div key={g.id} className={s.group}>
-                <h3>{g.title}</h3>
-                <ul>
-                  {g.items.map((q) => (
-                    <li key={q}>
-                      <button
-                        type="button"
-                        onFocus={() => scene.current?.skillPop(q)}
-                        onPointerEnter={() => scene.current?.skillPop(q)}
-                        onClick={() => {
-                          scene.current?.skillPop(q);
-                          setSay(q);
-                        }}
-                      >
-                        {q}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </Fold>
-          <p className={s.edu}>
-            <b>{EDUCATION.degree}</b>
-            <br />
-            {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
-          </p>
-        </section>
-
-        <section {...box("contact")} aria-labelledby="v3-contact">
-          <h2 id="v3-contact" className={s.h2}>
-            Engraved on the back
-          </h2>
-          <p className={s.lede}>{PERSON.availability}</p>
-          <a className={s.mail} href={PERSON.emailHref}>
-            {PERSON.email}
-          </a>
-          <div className={s.row}>
-            <CopyMail copied={copied} onCopy={copy} />
-            <a className={s.btn} href={PERSON.resume} target="_blank" rel="noreferrer">
-              Open resume (PDF)
-            </a>
-          </div>
-          <ul className={s.links}>
-            <li>
-              <span>Phone</span>
-              <a href={PERSON.phoneHref}>{PERSON.phone}</a>
-            </li>
-            <li>
-              <span>GitHub</span>
-              <a href={PERSON.github} target="_blank" rel="noreferrer">
-                {PERSON.githubLabel}
-              </a>
-            </li>
-            <li>
-              <span>LinkedIn</span>
-              <a href={PERSON.linkedin} target="_blank" rel="noreferrer">
-                {PERSON.linkedinLabel}
-              </a>
-            </li>
-            <li>
-              <span>Based in</span>
-              {PERSON.location}
-            </li>
-          </ul>
-        </section>
-
-        <section {...box("ringing")} aria-labelledby="v3-ring">
-          <h2 id="v3-ring" className={s.big}>
-            Back together, and ringing
-          </h2>
-          <p className={s.lede}>{PERSON.availability}</p>
-          <div className={s.row}>
-            <a data-ring-mail="" className={`${s.btn} ${s.solid}`} href={PERSON.emailHref}>
-              Email {PERSON.first}
-            </a>
-            <CopyMail copied={copied} onCopy={copy} />
-          </div>
-          <button type="button" className={s.again} onClick={() => open("phone")}>
-            Take it apart again
-          </button>
-        </section>
-
-        <nav className={s.rail} aria-label="Parts of the phone">
-          {NAV.map((n, i) => (
-            <button
-              key={n.id}
-              type="button"
-              aria-label={n.label}
-              aria-current={cur === i ? "true" : undefined}
-              onClick={() => jump(n.id)}
-            >
-              <span className={s.tip}>{n.label}</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                {ICONS[i]}
-              </svg>
-            </button>
-          ))}
-        </nav>
-
-        <div className={s.tool} data-tool="">
-          {gl && (
-            <label className={s.caliper}>
-              <span>Pull apart</span>
-              <input
-                ref={slider}
-                type="range"
-                min={0}
-                max={100}
-                defaultValue={0}
-                aria-label="Pull apart the layers"
-              />
-              <output ref={gap} aria-live="off">
-                0.00 mm
-              </output>
-            </label>
-          )}
-          {!gl && <input ref={slider} type="range" hidden readOnly />}
-          <button type="button" className={s.sound} aria-pressed={on} onClick={toggle}>
-            {on ? "Sound on" : "Sound off"}
-          </button>
-        </div>
-        <div className={s.floor} data-floor="" aria-hidden="true" />
-        <p className={s.sr} role="status">
-          {copied ? "Email copied" : say}
-        </p>
-        {egg && (
-          <div className={s.egg} role="dialog" aria-label="Hidden sticker">
-            <p>You were not supposed to open this.</p>
-            <p>Four screws, by hand. The sticker is under the glass.</p>
-            <button type="button" onClick={() => setEgg(false)}>
-              Close it back up
-            </button>
-          </div>
-        )}
+        <Menu current={current} go={go} soundOn={soundOn} onSound={toggleSound} />
       </main>
+      {sheets.map((q) => (
+        <div
+          key={q.id}
+          className={s.backdrop}
+          data-sheet=""
+          data-snap-pause={reading === q.id ? "" : undefined}
+          hidden={reading !== q.id}
+          onClick={(e) => e.target === e.currentTarget && setReading(null)}
+        >
+          <div
+            ref={reading === q.id ? sheet : undefined}
+            className={s.sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`v3-sheet-${q.id}`}
+            tabIndex={-1}
+          >
+            <div className={s.sheetHead}>
+              <div>
+                {q.place && <p className={s.place}>{q.place}</p>}
+                <h2 id={`v3-sheet-${q.id}`}>{q.d!.title}</h2>
+              </div>
+              <button type="button" className={s.button} onClick={() => setReading(null)}>
+                Close
+              </button>
+            </div>
+            <div className={s.sheetBody}>{q.d!.body}</div>
+          </div>
+        </div>
+      ))}
+      {photo && (
+        <div className={s.photo} role="dialog" aria-label="A photo from the phone">
+          <i aria-hidden="true" />
+          <figure>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo} alt="The scene as the phone's camera saw it" style={{ background: STOPS[0].paper }} />
+            <figcaption>You found the shutter. The camera works.</figcaption>
+          </figure>
+          <div className={s.row}>
+            <a className={`${s.button} ${s.main}`} href={photo} download="teardown.png">
+              Save the photo
+            </a>
+            <button type="button" className={s.button} onClick={() => setPhoto(null)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+      <p className={s.sr} role="status">
+        {said}
+      </p>
     </div>
   );
 }

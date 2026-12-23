@@ -1,16 +1,6 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ABOUT,
-  CAPABILITIES,
-  EDUCATION,
-  HEADLINE_METRICS,
-  PERSON,
-  PROJECTS,
-  SKILLS,
-  role,
-  type Metric,
-} from "../_shared/content";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PERSON } from "../_shared/content";
 import {
   clamp,
   copyText,
@@ -22,100 +12,17 @@ import {
   span,
   startLoop,
 } from "../_shared/kit";
+import { useSnap } from "../_shared/snap";
 import type { Engine, Frame } from "./scene/engine";
+import { createCards } from "./cards";
+import { HUES, LAST, RESTS, STOPS } from "./journey";
+import Menu from "./Menu";
 import s from "./impossible.module.css";
 
 /** The card sits below the floor instead of beside it. Same words as in the style sheet. */
 const UPRIGHT = "(max-width: 860px) and (max-aspect-ratio: 1/1)";
-const LAST = 11,
-  HUES = [
-    "#ee9a8a",
-    "#a8d5c2",
-    "#8fbce2",
-    "#f4b8a0",
-    "#e58a9a",
-    "#b3a0cc",
-    "#7fbfaa",
-    "#e08394",
-    "#a9cbe8",
-    "#a8d5c2",
-    "#f4b8a0",
-    "#e58a9a",
-  ];
-const Nums = ({ m }: { m: Metric[] }) => (
-  <dl className={s.nums}>
-    {m.map((x) => (
-      <div key={x.label}>
-        <dt>{x.label}</dt>
-        <dd>{x.value}</dd>
-      </div>
-    ))}
-  </dl>
-);
-const List = ({ p }: { p: readonly string[] }) => (
-  <ul className={s.points}>
-    {p.map((x) => (
-      <li key={x}>{x}</li>
-    ))}
-  </ul>
-);
-const Stack = ({ p }: { p: string[] }) => <p className={s.stack}>{p.join(", ")}</p>;
-/** head: always on the card. main: the points, on the card where the window has room. more: behind "Read more". */
-type Card = { nav: string; head: ReactNode; main?: ReactNode; more: ReactNode; act: string; hint: string };
-
-const roleCard = (id: "delivo" | "tradyon" | "akin", act: string, hint: string): Card => {
-  const r = role(id);
-  return {
-    nav: r.company,
-    act,
-    hint,
-    head: (
-      <>
-        <h2>{r.company}</h2>
-        <p className={s.sub}>
-          {r.title}, {r.place} ({r.mode.toLowerCase()})
-        </p>
-        <p className={s.dates}>
-          {r.start} to {r.end}
-        </p>
-        <Nums m={r.metrics} />
-      </>
-    ),
-    main: <List p={r.points} />,
-    more: (
-      <>
-        <p>{r.line}</p>
-        <Stack p={r.stack} />
-      </>
-    ),
-  };
-};
-const projectCard = (i: number, act: string, hint: string): Card => {
-  const p = PROJECTS[i];
-  return {
-    nav: p.title,
-    act,
-    hint,
-    head: (
-      <>
-        <h2>{p.title}</h2>
-        <p className={s.sub}>
-          {p.client}
-          {p.year ? `, ${p.year}` : ""}. {p.role}
-        </p>
-        <Nums m={[p.metric]} />
-        <p className={s.tag}>{p.tagline}</p>
-      </>
-    ),
-    main: <List p={p.points} />,
-    more: (
-      <>
-        <p>{p.summary}</p>
-        <Stack p={p.stack} />
-      </>
-    ),
-  };
-};
+const clock = () =>
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: PERSON.timeZone }).format(new Date());
 
 export default function Impossible({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null),
@@ -132,6 +39,8 @@ export default function Impossible({ fonts }: { fonts: string }) {
     [sheet, setSheet] = useState(-1),
     [copied, setCopied] = useState(false),
     [toast, setToast] = useState(""),
+    [running, setRunning] = useState(-1), // the step of the floor's system that is under way
+    [time, setTime] = useState(""),
     [rounds, setRounds] = useState(-1);
   const toastT = useRef(0),
     copyT = useRef(0),
@@ -139,6 +48,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
     menuBtn = useRef<HTMLButtonElement>(null),
     aimed = useRef(-1),
     nowRef = useRef(0);
+  useSnap(RESTS);
   const say = useCallback((m: string) => {
     setToast(m);
     clearTimeout(toastT.current);
@@ -149,8 +59,10 @@ export default function Impossible({ fonts }: { fonts: string }) {
     setSheet(-1);
     setMenu(false);
     openAt.current = -1;
-    tl.current?.goTo(c / LAST);
     aimed.current = c;
+    // a slow phone must not mistake a pause between two frames for the end of the journey
+    if (root.current) root.current.dataset.snapPause = "";
+    tl.current?.goTo(c / LAST);
     const el = cards.current[c];
     if (el) el.style.visibility = "visible";
     if (focus) el?.focus({ preventScroll: true });
@@ -162,9 +74,16 @@ export default function Impossible({ fonts }: { fonts: string }) {
   }, []);
 
   useEffect(() => {
+    const tell = () => setTime(clock());
+    tell();
+    const every = setInterval(tell, 5000);
+    return () => clearInterval(every);
+  }, []);
+
+  useEffect(() => {
     let dead = false;
     const reduced = prefersReducedMotion(),
-      line = createScrollTimeline({ lambda: 6 }),
+      line = createScrollTimeline({ lambda: 4.6 }),
       sd = createSound("v19-sound", 0.5);
     tl.current = line;
     snd.current = sd;
@@ -173,21 +92,35 @@ export default function Impossible({ fonts }: { fonts: string }) {
       setFlat(true);
       return () => sd.dispose();
     }
-    /* The free part of the window for every floor: beside the card, or above it on a phone held upright.
-       Measured only when the window changes, so the frame loop never has to ask the page. */
+    /* The free part of the window for every floor: beside the card, above the strip of a chapter opening, or above
+       the card on a phone held upright. Measured only when the window changes, so no frame has to ask the page. */
     const stage = root.current!.querySelector<HTMLElement>(`.${s.stage}`)!,
-      frames: Frame[] = HUES.map(() => ({ left: 0, right: 1, top: 0, bottom: 1 }));
+      frames: Frame[] = STOPS.map(() => ({ left: 0, right: 1, top: 0, bottom: 1 }));
     let height = innerHeight;
     const measure = () => {
       const w = innerWidth,
         h = (height = stage.clientHeight),
-        upright = matchMedia(UPRIGHT).matches;
+        upright = matchMedia(UPRIGHT).matches,
+        menu = w >= 1024 && h > 560 ? 176 : 20; // the words at the right
       frames.forEach((f, i) => {
-        const card = cards.current[i]!;
-        f.left = upright ? 14 : Math.min(card.offsetLeft + card.offsetWidth + 40, w * 0.5);
-        f.right = w - (upright ? 14 : h < 560 ? 24 : 74);
-        f.top = upright ? 64 : h * 0.07;
-        f.bottom = upright ? clamp(card.offsetTop - 20, h * 0.4, h * 0.56) : h * 0.93;
+        const card = cards.current[i]!,
+          { chapter, item } = STOPS[i],
+          opening = !item && (chapter === "experience" || chapter === "projects"),
+          right = card.offsetLeft + card.offsetWidth;
+        f.top = upright ? 74 : 64;
+        f.bottom = h * 0.955;
+        f.left = 34;
+        f.right = w - menu - 14;
+        if (upright) {
+          f.top = i && !opening ? 100 : 74; // room for the name tags
+          f.left = chapter === "experience" && opening ? -4 : 12;
+          f.right = w - f.left;
+          f.bottom = clamp(card.offsetTop - 16, h * 0.36, h * 0.6);
+        } else if (opening) {
+          f.bottom = card.offsetTop - 58; // the button stands on the strip
+          f.right -= 24;
+        } else if (chapter === "projects") f.right = card.offsetLeft - 26;
+        else f.left = Math.min(right + (i ? 34 : 6), w * 0.52);
       });
     };
     // a new window size keeps the visitor on the same floor; a phone's folding toolbar is not a new size
@@ -205,6 +138,15 @@ export default function Impossible({ fonts }: { fonts: string }) {
     };
     measure();
     addEventListener("resize", resized);
+    /** The journey of a button is over, or the visitor has taken over: stops hold the page again. */
+    const arrived = () => {
+      aimed.current = -1;
+      if (!root.current || root.current.dataset.snapPause === undefined) return;
+      delete root.current.dataset.snapPause;
+      dispatchEvent(new Event("scroll"));
+    };
+    const TAKES_OVER = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const e of TAKES_OVER) addEventListener(e, arrived, { passive: true });
     const layout = (step: number) => {
       const v = reduced ? Math.round(step) : step;
       cards.current.forEach((el, i) => {
@@ -216,11 +158,13 @@ export default function Impossible({ fonts }: { fonts: string }) {
         el.style.visibility = k > 0.99 && aimed.current !== i ? "hidden" : "visible";
         el.style.pointerEvents = k < 0.4 ? "auto" : "none";
       });
+      if (aimed.current >= 0 && Math.abs(line.target * LAST - aimed.current) < 0.01) arrived();
       const n = clamp(Math.round(step), 0, LAST);
       if (n !== cur) {
         cur = n;
         nowRef.current = n;
         setNow(n);
+        setRunning(-1);
       }
       if (openAt.current >= 0 && Math.abs(line.target * LAST - openAt.current) > 0.2) {
         openAt.current = -1;
@@ -235,7 +179,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
     });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (document.activeElement?.closest("nav ol")) menuBtn.current?.focus({ preventScroll: true });
+        if (document.activeElement?.closest("nav ol") && menuBtn.current?.offsetWidth) menuBtn.current.focus({ preventScroll: true });
         setMenu(false);
         setSheet(-1);
         openAt.current = -1;
@@ -269,6 +213,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
           height: () => height,
           say,
           onRound: setRounds,
+          onStep: (_, step) => setRunning(step),
         });
         if (dead) return e.dispose();
         await e.ready;
@@ -293,6 +238,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
       stop();
       removeEventListener("keydown", key);
       removeEventListener("resize", resized);
+      for (const e of TAKES_OVER) removeEventListener(e, arrived);
       engine.current?.dispose();
       engine.current = null;
       sd.dispose();
@@ -301,129 +247,14 @@ export default function Impossible({ fonts }: { fonts: string }) {
     };
   }, [go, say]);
 
-  const list: Card[] = [
-    {
-      nav: "Gate",
-      act: "Turn the triangle",
-      hint: "It only joins up from here.",
-      head: (
-        <>
-          <h1>{PERSON.name}</h1>
-          <p className={s.lead}>{PERSON.headline}</p>
-          <p className={s.tag}>{PERSON.availability}</p>
-        </>
-      ),
-      more: null,
-    },
-    {
-      nav: "About",
-      act: "Lift the tower",
-      hint: "Or drag it.",
-      head: (
-        <>
-          <h2>About</h2>
-          <p className={s.lead2}>{PERSON.summary}</p>
-          <Nums m={HEADLINE_METRICS.slice(0, 2)} />
-        </>
-      ),
-      main: (
-        <>
-          <h3>Education</h3>
-          <p>
-            {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
-          </p>
-        </>
-      ),
-      more: ABOUT.map((a) => <p key={a}>{a}</p>),
-    },
-    roleCard("delivo", "Spin the water wheel", "The canal runs uphill to its own waterfall."),
-    roleCard("tradyon", "Ring the bell", "Or pull it sideways."),
-    roleCard("akin", "Open the doors", "In at one, out of the next."),
-    projectCard(0, "Turn the gears", "The old room drives the new lift."),
-    projectCard(1, "Turn the key", "The bridge is the key."),
-    projectCard(2, "Swing the dial", "Drag the pointer around."),
-    projectCard(3, "Send all fifty", "Fifty flights, one signal."),
-    projectCard(4, "Slide the towers", "Move one and the other follows."),
-    {
-      nav: "Skills",
-      act: "Turn the walls",
-      hint: "Five walls, five groups.",
-      head: (
-        <>
-          <h2>Skills</h2>
-          <dl className={s.skills}>
-            {SKILLS.map((g) => (
-              <div key={g.id}>
-                <dt>{g.title}</dt>
-                <dd>{g.items.join(", ")}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      ),
-      more: (
-        <>
-          {CAPABILITIES.map((c) => (
-            <div key={c.id}>
-              <h3>{c.title}</h3>
-              <p>{c.body}</p>
-            </div>
-          ))}
-        </>
-      ),
-    },
-    {
-      nav: "Contact",
-      act: "Climb the endless stair",
-      hint:
-        rounds >= 0 && rounds < 4
-          ? `Times around: ${rounds}`
-          : "Try four times around. Drag the light to turn it.",
-      head: (
-        <>
-          <h2>Contact</h2>
-          <p className={s.lead2}>{PERSON.availability}</p>
-          <p className={s.mail}>
-            <a href={PERSON.emailHref}>{PERSON.email}</a>
-            <button
-              type="button"
-              className={s.copy}
-              onClick={async () => {
-                if (await copyText(PERSON.email)) {
-                  setCopied(true);
-                  clearTimeout(copyT.current);
-                  copyT.current = window.setTimeout(() => setCopied(false), 1800);
-                }
-              }}
-            >
-              {copied ? "Copied" : "Copy email"}
-            </button>
-          </p>
-          <ul className={s.links}>
-            <li>
-              <a href={PERSON.phoneHref}>{PERSON.phone}</a>
-            </li>
-            <li>
-              <a href={PERSON.github} target="_blank" rel="noreferrer">
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href={PERSON.linkedin} target="_blank" rel="noreferrer">
-                LinkedIn
-              </a>
-            </li>
-            <li>
-              <a href={PERSON.resume} target="_blank" rel="noreferrer">
-                Resume (PDF)
-              </a>
-            </li>
-          </ul>
-        </>
-      ),
-      more: null,
-    },
-  ];
+  const copy = async () => {
+    if (!(await copyText(PERSON.email))) return;
+    engine.current?.poke(LAST); // a letter flies up past the light
+    setCopied(true);
+    clearTimeout(copyT.current);
+    copyT.current = window.setTimeout(() => setCopied(false), 1800);
+  };
+  const list = createCards({ go, ready, copied, onCopy: copy, onSpin: () => engine.current?.spin(), rounds, time });
 
   return (
     <div
@@ -437,90 +268,86 @@ export default function Impossible({ fonts }: { fonts: string }) {
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" onPointerDown={() => setMenu(false)} />
       <div className={s.stage}>
         <main onPointerDown={() => setMenu(false)}>
-          {list.map((c, i) => (
-            <section
-              key={c.nav}
-              ref={(el) => {
-                cards.current[i] = el;
-              }}
-              className={s.card}
-              tabIndex={-1}
-              aria-label={c.nav}
-              data-hero={i === 0 ? "" : undefined}
-              data-open={sheet === i ? "" : undefined}
-              data-wide={c.nav === "About" || c.nav === "Skills" ? "" : undefined}
-              style={{ opacity: i && !flat ? 0 : 1, ["--hue" as string]: HUES[i] }}
-              onFocusCapture={(e) => {
-                if (e.target !== e.currentTarget && nowRef.current !== i && !flat) go(i, false);
-              }}
-            >
-              <div className={s.scroll}>
-                <div className={s.head}>{c.head}</div>
-                {c.main && <div className={s.main}>{c.main}</div>}
-                {c.more && <div className={s.more}>{c.more}</div>}
-              </div>
-              {!flat && (
-                <div className={s.acts}>
-                  <button
-                    type="button"
-                    className={s.act}
-                    disabled={!ready}
-                    onClick={() => {
-                      if (i === LAST) engine.current?.stroll();
-                      else engine.current?.poke(i);
-                    }}
-                  >
-                    {c.act}
-                  </button>
-                  {c.more && (
+          {list.map((c, i) => {
+            const { chapter, item, label } = STOPS[i],
+              opening = !item && (chapter === "experience" || chapter === "projects"),
+              step = now === i && running >= 0 ? c.steps[running] : undefined;
+            return (
+              <section
+                key={label}
+                ref={(el) => {
+                  cards.current[i] = el;
+                }}
+                className={s.card}
+                tabIndex={-1}
+                aria-label={label}
+                data-hero={i === 0 ? "" : undefined}
+                data-opening={opening ? "" : undefined}
+                data-roomy={chapter === "about" || chapter === "education" ? "" : undefined}
+                data-side={chapter === "projects" && item ? "right" : undefined}
+                data-open={sheet === i ? "" : undefined}
+                data-snap-pause={sheet === i ? "" : undefined}
+                style={{ opacity: i && !flat ? 0 : 1, ["--hue" as string]: HUES[i] }}
+                onFocusCapture={(e) => {
+                  if (e.target !== e.currentTarget && nowRef.current !== i && !flat) go(i, false);
+                }}
+              >
+                <div className={s.scroll}>
+                  <div className={s.head}>{c.head}</div>
+                  {c.main && <div className={s.main}>{c.main}</div>}
+                  {c.more && <div className={s.more}>{c.more}</div>}
+                </div>
+                {!flat && c.act && (
+                  <div className={s.acts}>
                     <button
                       type="button"
-                      className={s.read}
-                      aria-expanded={sheet === i}
-                      onClick={() => unfold(sheet === i ? -1 : i)}
+                      className={s.act}
+                      disabled={!ready}
+                      onClick={() => {
+                        if (i === LAST) engine.current?.stroll();
+                        else engine.current?.poke(i);
+                      }}
                     >
-                      {sheet === i ? "Close" : "Read more"}
+                      {c.act}
                     </button>
-                  )}
-                  <span className={s.hint}>
-                    {i === 0 ? "Scroll to turn the world, or drag it sideways." : c.hint}
-                  </span>
-                </div>
-              )}
-            </section>
-          ))}
+                    {(c.more || c.main) && (
+                      <button
+                        type="button"
+                        className={`${s.read} ${c.more ? "" : s.folded}`}
+                        aria-expanded={sheet === i}
+                        onClick={() => unfold(sheet === i ? -1 : i)}
+                      >
+                        {sheet === i ? "Close" : "Read more"}
+                      </button>
+                    )}
+                    {!opening && (
+                      <p className={s.hint} data-live={step ? "" : undefined}>
+                        {step ? (
+                          <>
+                            <b>{step.name}</b> {step.does}
+                          </>
+                        ) : (
+                          c.hint
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </main>
-        <nav className={s.nav} aria-label="Floors" data-open={menu || undefined}>
-          <button
-            ref={menuBtn}
-            type="button"
-            className={s.menu}
-            aria-expanded={menu}
-            aria-label={`Floors, now at ${list[now].nav}`}
-            onClick={() => {
-              setSheet(-1);
-              openAt.current = menu ? -1 : (tl.current?.target ?? 0) * LAST;
-              setMenu(!menu);
-            }}
-          >
-            <i aria-hidden="true" />
-            {list[now].nav}
-          </button>
-          <ol>
-            {list.map((c, i) => (
-              <li key={c.nav}>
-                <button
-                  type="button"
-                  aria-current={now === i ? "step" : undefined}
-                  style={{ ["--hue" as string]: HUES[i] }}
-                  onClick={() => go(i)}
-                >
-                  <span>{c.nav}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <Menu
+          now={now}
+          open={menu}
+          button={menuBtn}
+          onGo={go}
+          onToggle={() => {
+            setSheet(-1);
+            openAt.current = menu ? -1 : (tl.current?.target ?? 0) * LAST;
+            setMenu(!menu);
+          }}
+        />
         <button
           type="button"
           className={s.sound}

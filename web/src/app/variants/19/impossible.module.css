@@ -35,7 +35,7 @@
   outline: none;
 }
 .track {
-  height: 1320vh;
+  height: 1560vh;
 }
 .canvas {
   position: fixed;
@@ -47,7 +47,7 @@
   -webkit-user-select: none; /* a long press on an iPhone must not select the words behind */
   user-select: none;
   -webkit-touch-callout: none;
-  background: linear-gradient(#f8c4a9, #fdebcf);
+  background: linear-gradient(#f9b49b, #fdebcf);
 }
 .stage {
   position: fixed;
@@ -67,24 +67,28 @@
 }
 .stage p,
 .stage ul,
+.stage ol,
 .stage dl,
 .stage dd {
   margin: 0;
   padding: 0;
+  list-style: none;
 }
+
+/* ---------------------------------------------------------------- cards --- */
 .card {
   position: absolute;
-  left: clamp(28px, 5vw, 84px);
+  left: clamp(28px, 4vw, 72px);
   bottom: 0;
   top: 0;
   margin: auto 0;
   height: fit-content;
   max-height: calc(100% - 56px);
-  width: clamp(400px, 36vw, 500px);
+  width: clamp(380px, 31vw, 470px);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: 28px 30px 24px;
+  padding: 26px 28px 24px;
   background: var(--paper);
   color: var(--ink);
   box-shadow:
@@ -94,10 +98,18 @@
     7px 7px 0 var(--hue),
     9px 9px 0 var(--hue),
     11px 11px 0 var(--hue),
-    13px 13px 0 var(--hue),
-    14px 14px 0 var(--hue),
-    34px 40px 50px rgba(58, 43, 86, 0.16);
+    12px 12px 0 var(--hue),
+    30px 36px 50px rgba(58, 43, 86, 0.2);
   will-change: transform, opacity;
+}
+.card[data-side="right"] {
+  left: auto;
+  right: 206px;
+}
+@media (min-width: 1000px) and (min-height: 561px) {
+  .card[data-roomy]:not([data-open]) {
+    width: clamp(420px, 37vw, 540px);
+  }
 }
 .scroll {
   display: grid;
@@ -120,6 +132,14 @@
   font-size: 15px;
   line-height: 1.42;
 }
+.place {
+  font-weight: 800;
+  font-size: 15px;
+  justify-self: start;
+  padding: 0 0 3px !important;
+  border-bottom: 3px solid var(--hue);
+  line-height: 1.3;
+}
 .card h2 {
   font-size: clamp(34px, 3.3vw, 52px);
 }
@@ -127,11 +147,17 @@
   font-size: 22px;
   margin-top: 4px;
 }
+.sub {
+  line-height: 1.42;
+}
 .card[data-hero] {
   background: none;
   box-shadow: none;
   padding: 0;
   width: min(37vw, 560px);
+}
+.card[data-hero] .head {
+  gap: 16px;
 }
 .card h1 {
   font-size: clamp(46px, 5.9vw, 96px);
@@ -142,18 +168,24 @@
   font-size: clamp(18px, 1.5vw, 23px);
   font-weight: 600;
   max-width: 24em;
+  line-height: 1.4;
 }
 .lead2 {
-  font-size: 17.5px;
-}
-.sub {
-  font-weight: 700;
-}
-.dates {
-  margin-top: -8px !important;
+  font-size: 17px;
 }
 .tag {
-  font-size: 17px;
+  font-size: 16px;
+  line-height: 1.42;
+}
+/* a small arrow that points the way on */
+.cue {
+  font-size: 15px;
+}
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding-top: 8px;
 }
 .nums {
   display: grid;
@@ -162,13 +194,13 @@
   align-items: start;
   gap: 8px 22px;
   border-block: 2px solid var(--hue);
-  padding: 10px 0 !important;
+  padding: 9px 0 !important;
 }
 .nums div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  max-width: 210px;
+  max-width: 190px;
 }
 .nums dd {
   font-family: var(--forum), serif;
@@ -195,16 +227,7 @@
   align-content: start;
   font-size: 15px;
 }
-.card[data-open] .main,
-.card[data-open] .more {
-  display: grid;
-}
-/* only an open sheet keeps the scroll to itself; over a closed card the page must go on scrolling */
-.card[data-open] .scroll {
-  overscroll-behavior: contain;
-}
 .points {
-  list-style: none;
   display: grid;
   gap: 8px;
 }
@@ -216,35 +239,81 @@
   content: "";
   position: absolute;
   left: 1px;
-  top: 0.5em;
+  top: 0.45em;
   width: 9px;
   height: 9px;
   background: var(--hue);
   transform: rotate(45deg) skew(8deg, 8deg);
+}
+/* the steps of a system stand like a small stair */
+.flow {
+  display: grid;
+  gap: 5px;
+}
+.flow li {
+  border-left: 5px solid var(--hue);
+  padding-left: 11px;
+}
+.flow li:nth-child(2) {
+  margin-left: 8px;
+}
+.flow li:nth-child(3) {
+  margin-left: 16px;
+}
+.flow li:nth-child(4) {
+  margin-left: 24px;
+}
+.flow li:nth-child(5) {
+  margin-left: 32px;
+}
+.flow li:nth-child(6) {
+  margin-left: 40px;
 }
 .stack {
   font-weight: 700;
 }
 .skills {
   display: grid;
-  gap: 8px;
-  font-size: 15px;
+  gap: 9px;
+  font-size: 15.5px;
+  line-height: 1.42;
 }
-.skills dt {
+.skills dt,
+.does dt {
   font-weight: 800;
+}
+.skills div {
+  border-left: 5px solid var(--hue);
+  padding-left: 12px;
+}
+.does {
+  display: grid;
+  gap: 9px;
+}
+.years {
+  display: grid;
+  gap: 5px;
+}
+.years li {
+  display: grid;
+  grid-template-columns: 11.4em 1fr;
+  gap: 10px;
 }
 .acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  padding-top: 18px;
+  gap: 10px 12px;
+  padding-top: 16px;
   flex: none;
 }
 .act,
 .read,
-.copy {
+.copy,
+.plain,
+.resume {
   min-height: 44px;
+  box-sizing: border-box;
   border: 0;
   padding: 0 18px;
   font-weight: 700 !important;
@@ -253,7 +322,8 @@
     box-shadow 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
 .act,
-.copy {
+.copy,
+.resume {
   background: #3a2b56;
   color: #fff8ea !important;
   box-shadow:
@@ -261,11 +331,31 @@
     4px 4px 0 #7a6399,
     5px 5px 0 #7a6399;
 }
+.plain {
+  background: var(--paper);
+  box-shadow:
+    2px 2px 0 #d98a72,
+    4px 4px 0 #d98a72,
+    5px 5px 0 #d98a72;
+}
+.resume {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  text-decoration: none;
+  background: #b23d55;
+  box-shadow:
+    2px 2px 0 #e58a9a,
+    4px 4px 0 #e58a9a,
+    5px 5px 0 #e58a9a;
+}
 .copy {
   min-width: 121px;
 }
 .act:active,
-.copy:active {
+.copy:active,
+.plain:active,
+.resume:active {
   transform: translate(5px, 5px);
   box-shadow: 0 0 0 #7a6399;
 }
@@ -277,23 +367,31 @@
   background: none;
   text-decoration: underline;
   text-underline-offset: 4px;
+  padding: 0 6px;
 }
+/* the step that is running; room for two lines, so that the card never changes its height */
 .hint {
   font-size: 15px;
-  flex: 1 1 150px;
+  line-height: 1.4;
+  flex: 1 1 100%;
+  min-height: 2.8em;
+}
+.hint b {
+  background: #ffcf4d;
+  padding: 1px 7px;
+  margin-right: 3px;
 }
 .mail {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 18px;
+  gap: 12px 16px;
   align-items: center;
 }
 .mail a {
   font-family: var(--forum), serif;
-  font-size: clamp(26px, 2.3vw, 34px);
+  font-size: clamp(26px, 2.2vw, 33px);
 }
 .links {
-  list-style: none;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 16px;
@@ -308,11 +406,142 @@
   font-weight: 700;
   text-underline-offset: 4px;
 }
+.time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.time time {
+  font-family: var(--forum), serif;
+  font-size: 25px;
+  min-width: 2.4em;
+}
+
+/* the opening of a chapter: the word stands in the scene, its strip lies along the foot */
+.card[data-opening] {
+  top: auto;
+  bottom: 30px;
+  margin: 0;
+  left: clamp(28px, 4vw, 72px);
+  right: 206px;
+  width: auto;
+  max-width: 1180px;
+  padding: 20px 26px 18px;
+}
+.card[data-opening] .head {
+  grid-template-columns: minmax(190px, 1fr) 3.4fr;
+  gap: 26px;
+  align-items: start;
+}
+.card[data-opening] h2 {
+  font-size: 36px;
+  margin-bottom: 7px;
+}
+.card[data-opening] p {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.items {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+}
+.items button {
+  width: 100%;
+  height: 100%;
+  min-height: 74px;
+  text-align: left;
+  border: 0;
+  padding: 9px 12px;
+  background: #f6e3c9;
+  border-left: 6px solid var(--hue);
+  display: grid;
+  align-content: center;
+  line-height: 1.25;
+  transition:
+    transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1),
+    background 0.2s;
+}
+.items b {
+  font-family: var(--forum), serif;
+  font-weight: 400;
+  font-size: 22px;
+}
+.items span {
+  font-size: 14px;
+}
+.card[data-opening] .acts {
+  position: absolute;
+  right: 0;
+  top: -52px;
+  padding: 0;
+}
+
+/* ------------------------------------------------------- the menu of words --- */
+.nav {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  height: fit-content;
+  width: 156px;
+  z-index: 4;
+}
+.menu {
+  display: none;
+}
+.nav > ol,
+.nav ol ol {
+  display: grid;
+  gap: 5px;
+}
+.nav ol ol {
+  display: none;
+  padding: 5px 0 4px 18px !important;
+}
+.nav li[data-inside] ol {
+  display: grid;
+}
+.nav ol button {
+  pointer-events: auto;
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 12px;
+  border: 0;
+  text-align: left;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--paper);
+  color: #3a2b56;
+  box-shadow:
+    1px 1px 0 var(--hue),
+    3px 3px 0 var(--hue),
+    4px 4px 0 var(--hue);
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1),
+    background 0.2s,
+    color 0.2s;
+}
+.nav ol ol button {
+  min-height: 29px;
+  font-size: 15px;
+}
+.nav ol button[aria-current] {
+  background: #3a2b56;
+  color: #fff8ea;
+  transform: translateX(-12px);
+}
+.nav li[data-inside] > button:not([aria-current]) {
+  background: #ffcf4d;
+}
 .sound,
 .menu {
   pointer-events: auto;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 0;
   background: var(--paper);
   font-weight: 700 !important;
@@ -324,102 +553,22 @@
 .sound {
   position: absolute;
   right: 20px;
-  top: 18px;
-}
-.nav {
-  position: absolute;
-  right: 18px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-.menu {
-  display: none;
-}
-.nav ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column-reverse;
-}
-.nav ol button {
-  pointer-events: auto;
-  position: relative;
-  display: block;
-  width: 48px;
-  height: 36px;
-  background: none;
-  border: 0;
-  padding: 0;
-}
-.nav ol button::before {
-  content: "";
-  position: absolute;
-  left: 10px;
-  top: 3px;
-  width: 28px;
-  height: 32px;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: linear-gradient(90deg, rgba(58, 43, 86, 0.14) 50%, rgba(58, 43, 86, 0.42) 50%), var(--hue);
-  transition: transform 0.35s cubic-bezier(0.3, 1.9, 0.5, 1);
-}
-.nav ol button::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  top: 3px;
-  width: 28px;
-  height: 16px;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  background: var(--paper);
-  transition: transform 0.35s cubic-bezier(0.3, 1.9, 0.5, 1);
-}
-.nav ol button[aria-current]::before,
-.nav ol button[aria-current]::after {
-  transform: translateX(-12px);
-}
-.nav ol button[aria-current]::after {
-  background: #3a2b56;
-}
-.nav ol button[aria-current] {
-  filter: drop-shadow(0 0 1px #fff8ea) drop-shadow(0 0 1px #fff8ea);
-}
-.nav ol span {
-  position: absolute;
-  right: 56px;
-  top: 4px;
-  padding: 3px 12px;
-  white-space: nowrap;
-  background: var(--paper);
-  color: #3a2b56;
-  font-weight: 700;
-  opacity: 0;
-  transform: translateX(8px);
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
-  pointer-events: none;
-}
-.nav ol button:focus-visible span {
-  opacity: 1;
-  transform: none;
+  top: 14px;
+  z-index: 4;
 }
 @media (hover: hover) {
-  .nav ol button:hover span {
-    opacity: 1;
-    transform: none;
-  }
-  .nav ol button:hover::before,
-  .nav ol button:hover::after {
-    transform: translateX(-6px);
+  .nav ol button:hover:not([aria-current]) {
+    transform: translateX(-7px);
   }
   .act:hover:not(:disabled),
-  .copy:hover {
+  .copy:hover,
+  .plain:hover,
+  .resume:hover {
     transform: translate(-2px, -2px);
-    box-shadow:
-      2px 2px 0 #7a6399,
-      5px 5px 0 #7a6399,
-      7px 7px 0 #7a6399;
+  }
+  .items button:hover {
+    transform: translateY(-5px);
+    background: #ffcf4d;
   }
 }
 .toast {
@@ -439,24 +588,20 @@
   transform: translate(-50%, 0);
 }
 
-/* beside the floor: the points stand on the card when the window is high enough, everything when it is higher still */
+/* the points stand on the card when the window is high enough */
 @media (min-width: 1000px) and (min-height: 690px),
-  (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 1/1) {
+  (min-width: 700px) and (min-height: 1000px) and (max-aspect-ratio: 1/1) {
   .main {
     display: grid;
   }
-}
-@media (min-width: 1000px) and (min-height: 900px) {
-  .more {
-    display: grid;
-  }
-  .read {
+  /* nothing is folded away then */
+  .folded {
     display: none;
   }
 }
 @media (max-height: 899px) {
   .card {
-    padding: 20px 26px;
+    padding: 20px 24px 18px;
   }
   .scroll,
   .head,
@@ -466,160 +611,215 @@
   .points {
     gap: 6px;
   }
-  .more,
-  .skills {
+  .more {
     line-height: 1.42;
+  }
+  .acts {
+    padding-top: 12px;
+  }
+  .lead2,
+  .tag {
+    font-size: 16px;
   }
 }
 /* "Read more" beside the floor opens the card into two columns, so nothing has to scroll */
+.card[data-open] .main,
+.card[data-open] .more {
+  display: grid;
+}
+.card[data-open] .hint {
+  display: none;
+}
 @media (min-width: 861px), (min-aspect-ratio: 1/1) {
   .card[data-open] {
-    width: min(880px, calc(100% - 180px));
+    width: min(900px, calc(100% - 240px));
     z-index: 3;
   }
   .card[data-open] .scroll {
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
     column-gap: 34px;
     align-items: start;
   }
-  .card[data-open] .main {
+  .card[data-open] .more {
     grid-area: 1 / 2 / 3 / 3;
-    font-size: 16px;
-    line-height: 1.5;
   }
-  .card[data-open] .points {
-    gap: 12px;
-    padding-top: 8px;
-  }
-  .card[data-wide][data-open] .main {
-    grid-area: auto;
-  }
-  .card[data-wide][data-open] .more {
-    grid-area: 1 / 2 / 3 / 3;
+}
+/* between a phone and a wide window the menu is a bar, so the card may use the edge */
+@media (max-width: 1023px), (max-height: 560px) {
+  .card[data-side="right"],
+  .card[data-opening] {
+    right: 34px;
   }
 }
 /* a phone on its side, or a very low window */
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .card {
     left: 18px;
-    width: 46vw;
-    max-height: calc(100% - 36px);
-    padding: 12px 18px;
-  }
-  .card[data-hero] {
     width: 44vw;
+    max-height: calc(100% - 76px);
+    top: 58px;
+    margin: 0;
+    padding: 10px 16px;
+  }
+  .card[data-side="right"] {
+    right: 22px;
   }
   .card h1 {
-    font-size: 44px;
+    font-size: 42px;
   }
-  .card h2 {
+  .card h2,
+  .card[data-opening] h2 {
     font-size: 27px;
   }
   .scroll,
-  .head {
+  .head,
+  .card[data-hero] .head {
     gap: 5px;
   }
   .lead,
   .lead2,
   .tag {
-    font-size: 15.5px;
-    line-height: 1.35;
+    font-size: 15px;
+    line-height: 1.32;
   }
   .nums {
-    padding: 5px 0 !important;
+    padding: 4px 0 !important;
   }
   .nums dd {
-    font-size: 25px;
+    font-size: 24px;
   }
   .acts {
-    padding-top: 9px;
+    padding-top: 6px;
   }
-  .card:not([data-hero]) .hint,
-  .card:not([data-open], [data-hero]) .tag,
-  .card:not([data-open]) .lead2 ~ .nums,
+  .card:not([data-open]) .tag:not(.lead + .tag),
   .card:not([data-open]) .skills dd {
     display: none;
   }
   .card:not([data-open]) .skills {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 20px;
+    gap: 6px 14px;
   }
-  .sound {
-    top: 12px;
-    right: 14px;
+  .hint {
+    min-height: 1.4em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card[data-opening] {
+    width: auto;
+    top: auto;
+    bottom: 12px;
+    right: 176px;
+  }
+  .card[data-opening] p {
+    display: none;
+  }
+  .card[data-opening] .head {
+    grid-template-columns: auto 1fr;
+  }
+  .items button {
+    min-height: 46px;
+    padding: 4px 8px;
+  }
+  .items span,
+  .card[data-opening] .acts {
+    display: none;
   }
 }
+
+/* --------------------------------------------------------- phone, upright --- */
 @media (max-width: 860px) and (max-aspect-ratio: 1/1) {
-  .card {
+  .card,
+  .card[data-side="right"],
+  .card[data-opening] {
     left: 14px;
     right: 24px;
     width: auto;
     top: auto;
-    bottom: 58px;
+    bottom: 60px;
     margin: 0;
-    padding: 14px 18px 13px;
+    padding: 13px 16px 12px;
     max-height: calc(55% - 62px);
   }
   .card[data-hero] {
-    width: auto;
     left: 20px;
+    right: 14px;
+    width: auto;
+    padding: 0;
+    max-height: calc(58% - 62px);
+  }
+  .card[data-hero] .cue {
+    display: none;
+  }
+  .card[data-hero] .head {
+    gap: 9px;
   }
   .card h1 {
-    font-size: clamp(40px, 12.4vw, 60px);
+    font-size: clamp(38px, 11.6vw, 60px);
   }
-  .card h2 {
-    font-size: 32px;
+  .card h2,
+  .card[data-opening] h2 {
+    font-size: 31px;
+    margin: 0;
   }
   .scroll,
   .head {
-    gap: 7px;
+    gap: 6px;
   }
   .lead {
-    font-size: 17px;
+    font-size: 16.5px;
   }
   .lead2,
   .tag {
-    font-size: 15.5px;
-    line-height: 1.4;
+    font-size: 15px;
+    line-height: 1.38;
   }
   .sub,
-  .dates,
   .hint {
     font-size: 15px;
     line-height: 1.35;
   }
-  .dates {
-    margin-top: -5px !important;
+  .start {
+    gap: 8px 10px;
+    padding-top: 2px;
+  }
+  .start .act,
+  .start .plain {
+    padding: 0 14px;
   }
   .nums {
-    padding: 6px 0 !important;
+    padding: 5px 0 !important;
     gap: 4px 18px;
   }
   .nums dd {
-    font-size: 27px;
+    font-size: 26px;
   }
   .nums dt {
-    font-size: 15px;
     line-height: 1.2;
   }
   .nums div {
     max-width: 170px;
   }
-  .card:not([data-hero], [data-open]) .tag,
-  .card:not([data-open]) .lead2 ~ .nums {
+  .card:not([data-open]) .nums dt {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card:not([data-open]) .nums div {
+    min-width: 0;
+  }
+  .card:not([data-hero], [data-open]) .tag {
     display: none;
   }
   .card:not([data-open]) .skills {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 20px;
+    gap: 6px 18px;
   }
   .card:not([data-open]) .skills dd {
     display: none;
-  }
-  .skills dt {
-    font-size: 17px;
   }
   .mail {
     flex-wrap: nowrap;
@@ -627,20 +827,47 @@
     gap: 10px;
   }
   .mail a {
-    font-size: clamp(21px, 6.3vw, 28px);
-  }
-  .read {
-    padding: 0 6px;
+    font-size: clamp(21px, 6.2vw, 28px);
   }
   .copy {
     padding: 0 12px;
     white-space: nowrap;
+    min-width: 104px;
+  }
+  .links a {
+    min-height: 44px;
   }
   .acts {
-    padding-top: 10px;
-    gap: 8px 12px;
+    padding-top: 8px;
+    gap: 6px 10px;
   }
-  .card:not([data-hero]) .hint {
+  .hint {
+    min-height: 2.7em;
+  }
+  .card[data-opening] .head {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .card[data-opening] p {
+    line-height: 1.35;
+    margin-top: 3px;
+  }
+  .items {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .items button {
+    min-height: 46px;
+    padding: 3px 10px;
+  }
+  .items b {
+    font-size: 20px;
+  }
+  .items span {
+    font-size: 13px;
+  }
+  .card[data-opening] .acts {
     display: none;
   }
   .card[data-open] {
@@ -650,13 +877,11 @@
   .card[data-open] .act {
     display: none;
   }
-  .card[data-open] .scroll {
-    padding-bottom: 22px;
-    -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
-    mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
-  }
-  .links a {
-    min-height: 40px;
+  .card[data-open] .read {
+    background: #3a2b56;
+    color: #fff8ea;
+    text-decoration: none;
+    padding: 0 18px;
   }
   .toast {
     top: auto;
@@ -669,40 +894,23 @@
   .toast[data-show] {
     transform: none;
   }
-  .sound {
-    right: 12px;
-    top: 12px;
-    padding: 0 10px;
-  }
 }
-/* small phones: the words and both buttons still fit on their lines */
 @media (max-width: 389px) and (max-aspect-ratio: 1/1) {
   .card:not([data-hero]) {
-    padding: 12px 14px;
+    padding: 11px 13px;
   }
   .card:not([data-open]) {
     max-height: calc(62% - 62px);
   }
-  .card h2 {
-    font-size: 29px;
-  }
   .act,
   .read,
-  .copy {
+  .copy,
+  .plain {
     font-size: 15px !important;
-    padding: 0 10px;
-  }
-  .read {
-    padding: 0 4px;
-  }
-  .copy {
-    min-width: 98px;
+    padding: 0 10px !important;
   }
   .mail a {
-    font-size: 21px;
-  }
-  .acts {
-    gap: 6px 10px;
+    font-size: 20px;
   }
 }
 /* a tablet held upright has room for the whole text */
@@ -714,77 +922,82 @@
   .card:not([data-hero], [data-open]) .tag {
     display: block;
   }
-  .card:not([data-open]) .lead2 ~ .nums {
-    display: grid;
-  }
 }
-/* the tower of cubes needs height; without it the floors are a menu */
-@media (max-width: 860px) and (max-aspect-ratio: 1/1), (max-height: 560px) {
+
+/* the menu as one bar that says where you are and opens the whole list */
+@media (max-width: 1023px), (max-height: 560px) {
   .nav {
     right: auto;
     left: 14px;
-    top: 12px;
-    transform: none;
+    top: 10px;
+    bottom: auto;
+    margin: 0;
+    width: min(300px, 100vw - 146px);
     z-index: 5;
   }
   .menu {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    max-width: min(
-      66vw,
-      100vw - 134px
-    ); /* the longest name takes two lines rather than reach the sound button */
-    padding: 0 11px;
+    width: 100%;
+    padding: 0 12px;
     line-height: 1.15;
     text-align: left;
   }
   .menu i {
-    width: 16px;
-    height: 18px;
-    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-    background: linear-gradient(90deg, #e58a9a 50%, #3a2b56 50%);
+    width: 10px;
+    height: 10px;
+    border: solid #3a2b56;
+    border-width: 0 3px 3px 0;
+    transform: translateY(-3px) rotate(45deg);
     flex: none;
+    transition: transform 0.25s;
   }
-  .nav ol {
+  .nav[data-open] .menu i {
+    transform: translateY(3px) rotate(225deg);
+  }
+  .nav > ol {
     display: none;
-    margin-top: 8px;
+    margin-top: 8px !important;
+    gap: 0;
     background: var(--paper);
     box-shadow:
       2px 2px 0 #d9b7a4,
-      5px 5px 0 #d9b7a4;
-    width: 270px;
+      5px 5px 0 #d9b7a4,
+      14px 20px 40px rgba(58, 43, 86, 0.3);
+    width: min(320px, 100vw - 34px);
   }
-  .nav[data-open] ol {
-    display: flex;
-    flex-direction: column;
-    max-height: calc(100svh - 140px);
+  .nav[data-open] > ol {
+    display: block;
+    max-height: calc(100svh - 130px);
     overflow-y: auto;
     pointer-events: auto;
   }
-  .nav ol button {
-    width: 100%;
-    height: 44px;
-    text-align: left;
+  .nav ol ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    padding: 0 0 4px 14px !important;
   }
-  .nav ol button::before,
-  .nav ol button::after {
-    top: 6px;
+  .nav ol button,
+  .nav ol ol button {
+    min-height: 44px;
+    box-shadow: none;
+    padding: 0 14px;
     transform: none !important;
-  }
-  .nav ol span {
-    position: static;
-    display: block;
-    padding: 0 0 0 52px;
-    opacity: 1;
-    transform: none;
     background: none;
   }
-}
-@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
-  .nav {
-    left: auto;
-    right: 138px;
+  .nav ol ol button {
+    border-left: 5px solid var(--hue);
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .sound {
+    right: 12px;
+    top: 10px;
+    padding: 0 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -792,6 +1005,8 @@
     transition: none !important;
   }
 }
+
+/* without a graphics card the cards become a plain page */
 .root[data-flat] .track,
 .root[data-flat] .nav,
 .root[data-flat] .sound {

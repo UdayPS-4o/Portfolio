@@ -1,33 +1,31 @@
 import * as THREE from "three";
-import { D, R, V } from "./lib";
+import { STOPS, stopIndex } from "../stops";
+import { C, D, R, V, type Kit } from "./lib";
 
 type CP = { p: THREE.Vector3; up: THREE.Vector3; rail: boolean };
-export const Z = [0, -3, 2, -3, 2, -2, 2, -2, 1, -2, 0, 0];
-export const FUNNEL = (r: number) => 6 + 4.4 * Math.pow(Math.max(0, r - 0.8) / 4.2, 0.55) - 1.5; // surface height at radius r
-export const BAR = { n: 8, x: (i: number) => -6.3 + i * 1.8, top: (i: number) => 6.4 - i * 0.6 };
-export const LOOP_R = 3.7;
+const LOOP_R = 3.3;
+export const N = STOPS.length;
 
-/** One continuous path for the marble centre through the whole machine. */
+/** One continuous path for the centre of the big marble, through every machine in the order of STOPS. */
 export function createTrack() {
   const cps: CP[] = [],
-    T: number[] = [],
+    T: number[] = Array(N).fill(0), // height of each floor
     markA: number[] = [],
-    markB: number[] = [];
+    markB: number[] = [],
+    markRest: number[] = [];
   let i = 0,
     rail = true;
   const UP = V(0, 1, 0);
   const at = (x: number, h: number, z: number, up?: THREE.Vector3) =>
-    cps.push({ p: V(i * D + x, T[i] + h, Z[i] + z), up: up ?? UP, rail });
-  const station = (n: number, h0: number, drop: number) => {
-    i = n;
-    T[n] = n ? cps[cps.length - 1].p.y - drop - h0 : 0;
+    cps.push({ p: V(i * D + x, T[i] + h, z), up: up ?? UP, rail });
+  /** The next floor lies so low that the marble arrives `h0` above it. */
+  const station = (id: string, h0: number, drop = 0.4) => {
+    i = stopIndex(id);
+    T[i] = i ? cps[cps.length - 1].p.y - drop - h0 : 0;
   };
-  const A = () => {
-      markA[i] = cps.length - 1;
-    },
-    B = () => {
-      markB[i] = cps.length - 1;
-    };
+  const A = () => (markA[i] = cps.length - 1),
+    REST = () => (markRest[i] = cps.length - 1),
+    B = () => (markB[i] = cps.length - 1);
   const helix = (cx: number, h: number, z: number, r: number, turns: number, drop: number) => {
     for (let k = 0; k <= turns * 12; k++) {
       const a = -Math.PI / 2 + (k / 12) * Math.PI * 2;
@@ -35,133 +33,109 @@ export function createTrack() {
         cx + Math.cos(a) * r,
         h - (drop * k) / (turns * 12),
         z + r + Math.sin(a) * r,
-        V(-Math.cos(a) * 0.35, 1, -Math.sin(a) * 0.35),
+        V(-Math.cos(a) * 0.3, 1, -Math.sin(a) * 0.3),
       );
     }
   };
-  station(0, 2, 0);
-  at(-3.8, 1.9, 5);
+  const loop = (cx: number, y: number, z: number, wide: number) => {
+    for (let k = 0; k <= 24; k++) {
+      const a = -Math.PI / 2 + (k / 24) * Math.PI * 2;
+      at(
+        cx + Math.cos(a) * LOOP_R,
+        y + LOOP_R + Math.sin(a) * LOOP_R,
+        z - (k / 24) * wide,
+        V(-Math.cos(a), -Math.sin(a), 0),
+      );
+    }
+  };
+  /** A gentle run along the front of a machine: arrive, rest, leave. */
+  const front = (hs: [number, number, number], z: number) => {
+    at(-10, hs[0], z - 0.6);
+    A();
+    at(-5, (hs[0] + hs[1]) / 2, z);
+    at(0, hs[1], z + 0.2);
+    REST();
+    at(5, (hs[1] + hs[2]) / 2, z);
+    at(10, hs[2], z - 0.6);
+    B();
+  };
+
+  station("intro", 1.6, 0);
+  at(-7.4, 1.62, 5.2);
   A();
-  at(-1, 1.88, 5);
-  at(3, 1.8, 5);
-  at(8, 1.5, 5);
+  REST();
+  at(-2, 1.55, 5.4);
+  at(4, 1.45, 5.4);
+  at(9.5, 1.3, 4.6);
   B();
-  at(13, 1.1, 2);
-  station(1, 9.4, 0.5);
-  at(-11, 9.5, -4.9);
-  at(-6, 9.35, -4.9);
+  at(14, 1.1, 2);
+
+  station("about", 11.6);
+  at(-12, 11.2, 0.2);
+  at(-8.4, 10.7, 0.2);
   A();
-  rail = false;
-  for (let k = 0; k <= 40; k++) {
-    const f = k / 40,
-      a = -Math.PI / 2 + f * 3.4 * Math.PI * 2,
-      r = 4.75 - 3.9 * Math.pow(f, 0.85);
-    at(Math.cos(a) * r, FUNNEL(r) + R, Math.sin(a) * r);
-  }
-  at(0, 4, 0);
-  at(0, 2.6, 0);
-  rail = true;
-  at(0.9, 1.5, 0);
-  at(4, 1.3, 0.6);
-  at(9, 1.2, 2);
+  at(0, 10.35, 0.2);
+  REST();
+  at(7, 10.05, 0.2);
   B();
-  station(2, 1.7, 0.4);
-  at(-10, 1.7, 4.5);
+  helix(12.6, 9.2, 0, 2.6, 2, 7);
+
+  station("experience", 1.7);
+  front([1.7, 1.5, 1.3], 4);
+  station("akin", 1.7, 0.5);
+  front([1.6, 1.3, 1.1], 5.6);
+  station("tradyon", 1.8, 0.5);
+  at(-10, 2.1, 5.2);
   A();
-  at(-3, 1.6, 4.8);
-  at(3, 1.5, 4.5);
-  at(9, 1.4, 4);
-  B();
-  helix(19.2, 0.9, 0, 2.6, 2, 5);
-  station(3, 7.6, 0.4);
-  at(-8.6, 7.6, 0);
-  A();
-  rail = false;
-  for (let b = 0; b < BAR.n; b++) {
-    const y = BAR.top(b) + R,
-      x = BAR.x(b);
-    at(x, y, 0);
-    if (b < BAR.n - 1)
-      for (const f of [0.18, 0.5, 0.82]) at(x + 1.8 * f, y - 0.6 * f + 1.35 * 4 * f * (1 - f), 0);
-  }
-  at(7.4, BAR.top(7) + 1.2, 0);
-  rail = true;
-  at(8.8, 1.7, 0);
-  at(10.5, 1.4, 0);
-  B();
-  station(4, 1.7, 0.6);
-  at(-10, 1.7, 4.2);
-  A();
-  at(-3, 1.55, 4.6);
-  at(3, 1.45, 4.6);
-  at(9, 1.3, 4.2);
-  B();
-  at(13, 0.9, 3);
-  station(5, 2, 1);
-  at(-10, 2, 5);
-  A();
-  at(-5, 1.2, 5);
-  at(0, 1.9, 5);
-  at(5, 1.1, 5);
-  at(9.5, 1.4, 4);
-  B();
-  helix(19.2, 0.8, -1, 2.6, 2, 4);
-  station(6, 2.6, 0.4);
-  at(-9, 2.6, 0.6);
-  A();
-  at(-5, 2.5, 0.6);
-  at(0, 2.5, 0.6);
-  at(5, 2.5, 0.6);
-  at(9.5, 2.4, 0.6);
-  B();
-  at(14, 2, -2);
-  station(7, 8.1, 0.6);
-  at(-9, 8.3, -6);
-  at(-3.5, 8.1, -6);
-  A();
-  at(-0.8, 7.9, -5.7);
-  rail = false;
-  at(0, 7.5, -4.8);
-  for (let k = 1; k < 7; k++) at(0, 7.5 - k * 0.86, -4.8 + k * 1.6);
-  at(0.3, 1.6, 6.3);
-  rail = true;
-  at(1.8, 1.3, 7.2);
-  at(5, 1.2, 7.2);
+  at(-5, 1.6, 5.8);
+  at(0, 1.1, 6);
+  REST();
+  at(5, 1.5, 5.8);
   at(10, 1.1, 5);
   B();
-  station(8, 1.5, 0.3);
-  at(-9.5, 1.8, 1.4);
+  station("delivo", 1.6, 0.5);
+  front([1.5, 1.25, 1.1], 7.4);
+
+  station("projects", 10.2, 0.3);
+  at(-14, 10, 0);
+  at(-10.6, 9.6, 0);
   A();
-  at(-5, 1.2, 1.3);
-  at(-2, 0.95, 1.1);
-  for (let k = 0; k <= 24; k++) {
-    const a = -Math.PI / 2 + (k / 24) * Math.PI * 2;
-    at(
-      Math.cos(a) * LOOP_R,
-      0.95 + LOOP_R + Math.sin(a) * LOOP_R,
-      0.9 - (k / 24) * 1.8,
-      V(-Math.cos(a), -Math.sin(a), 0),
-    );
-  }
-  at(2, 0.95, -1.1);
-  at(5, 1.05, -1.2);
-  at(10, 0.9, 0);
+  at(0, 9.4, 0);
+  REST();
+  at(10.6, 9.2, 0);
   B();
-  station(9, 1.6, 0.5);
-  at(-10, 1.6, 5);
+  helix(16, 8.6, -1, 2.6, 2, 6.6);
+
+  station("fieldops", 1.8, 0.4);
+  front([1.7, 1.35, 1.1], 6);
+  station("ehr", 1.6, 0.4);
+  front([1.45, 1.2, 1.05], 6);
+  at(13.4, 0.95, 3);
+  loop(17, 0.88, 1.6, 1.9);
+  at(20.4, 0.88, -0.2);
+  station("ecommerce", 0.8, 0);
+  at(-14, 1.5, 2);
+  front([1.5, 1.2, 1.05], 5.4);
+  station("ticketing", 1.4, 0.4);
+  at(-11, 1.4, 6);
   A();
-  at(-3, 1.5, 5.2);
-  at(3, 1.4, 5.2);
-  at(9, 1.3, 4.6);
+  at(-6, 1.2, 9.6);
+  at(0, 1.05, 10.8);
+  REST();
+  at(6, 1, 9.6);
+  at(11, 0.95, 6);
   B();
-  at(13.5, 1, 2.5);
-  station(10, 15.6, 0.5);
-  at(-7, 15.6, 0.95);
-  at(-3.4, 15.1, 0.95);
+  station("copytrading", 1.6, 0.4);
+  front([1.5, 1.2, 1], 5.4);
+
+  station("skills", 16.4, 0.4);
+  at(-9.8, 16, 0.95);
+  at(-3.4, 15.4, 0.95);
   A();
   rail = false;
-  at(-1.2, 14.6, 0.95);
+  at(-1.2, 14.8, 0.95);
   for (let k = 0; k < 9; k++) {
+    if (k === 4) REST();
     at(k % 2 ? 0.95 : -0.75, 13.6 - k * 1.35, 0.95);
     at(0.1, 13.1 - k * 1.35, 1.05);
   }
@@ -170,11 +144,22 @@ export function createTrack() {
   at(2.5, 1.35, 2);
   at(9, 1.2, 2.5);
   B();
-  station(11, 1.5, 0.5);
-  at(-9.5, 1.5, 3);
+
+  station("education", 10.8, 0.5);
+  at(-13, 10.9, 0);
+  at(-9.2, 10.6, 0);
   A();
-  at(-4, 1.35, 3);
-  at(0.6, 1.2, 3);
+  at(0, 10.2, 0);
+  REST();
+  at(9.2, 9.8, 0);
+  B();
+  helix(14, 9.1, 0, 2.6, 2, 7);
+  station("contact", 1.8, 0.4);
+  at(-10, 1.9, 4.6);
+  A();
+  at(-5, 1.6, 5.2);
+  at(-0.6, 1.25, 5.4);
+  REST();
   B();
 
   const curve = new THREE.CatmullRomCurve3(
@@ -203,7 +188,10 @@ export function createTrack() {
     if (k) S.push(S[k - 1] + P[k].distanceTo(P[k - 1]));
   }
   const len = S[M],
-    lenOf = (cp: number) => S[Math.round((cp / (n - 1)) * M)];
+    lenOf = (cp: number) => S[Math.round((cp / (n - 1)) * M)],
+    a = markA.map(lenOf),
+    b = markB.map(lenOf),
+    rest = markRest.map(lenOf);
   const find = (s: number) => {
     let lo = 0,
       hi = M;
@@ -225,12 +213,11 @@ export function createTrack() {
     return out.sub(point(s - w, _b)).normalize();
   };
   const upAt = (s: number, out: THREE.Vector3) => out.copy(U[find(Math.max(0, Math.min(len, s)))]);
-  const a = markA.map(lenOf),
-    b = markB.map(lenOf);
   return {
     T,
     a,
     b,
+    rest,
     len,
     point,
     tangent,
@@ -240,91 +227,122 @@ export function createTrack() {
 }
 export type Track = ReturnType<typeof createTrack>;
 
-/** Two polished steel rails on wooden ties, and turned posts that stand on the terraces. */
-export function buildRails(track: Track, steel: THREE.Material, tie: THREE.Material, wood: THREE.Material) {
-  const g = new THREE.Group(),
-    pos: number[] = [],
-    nor: number[] = [],
-    idx: number[] = [];
+const GROOVE = [C.tomato, C.cobalt, C.sun, C.cobalt, C.tomato, C.sun, C.tomato, C.green, C.tomato, C.sun, C.tomato, C.cobalt, C.sun, C.tomato, C.cobalt];
+/** Machines the marble rolls over the top of: no posts through them. */
+const OVER: Record<string, number> = { about: 8.2, projects: 12, skills: 12, education: 9.8 };
+
+/** A wooden channel with a painted groove, on turned posts. One group for each stop, so far ones can be left out. */
+export function buildChannel(track: Track, kit: Kit) {
+  const groups = Array.from({ length: N }, () => new THREE.Group()),
+    root = new THREE.Group();
+  root.add(...groups);
+  // cross-section: [across, up, across, up] for each flat side of the wood, then the points of the round groove
+  const r = R + 0.05,
+    E = 0.95,
+    TOP = -0.12,
+    LOW = -1,
+    gx = Math.sqrt(r * r - TOP * TOP);
+  const wood: [number, number, number, number][] = [
+    [-E, TOP, -E, LOW],
+    [-E, LOW, E, LOW],
+    [E, LOW, E, TOP],
+    [E, TOP, gx, TOP],
+    [-gx, TOP, -E, TOP],
+  ];
+  const a0 = Math.atan2(TOP, gx),
+    groove = Array.from({ length: 9 }, (_, k) => a0 - ((Math.PI + 2 * a0) * k) / 8);
   const p = V(),
     t = V(),
     u = V(),
-    s = V(),
-    nrm = V(),
-    SEG = 8,
-    r = 0.07,
-    ds = 0.3;
-  const ties: THREE.Matrix4[] = [],
-    posts: THREE.Matrix4[] = [],
-    feet: THREE.Matrix4[] = [];
-  const mtx = new THREE.Matrix4(),
-    q = new THREE.Quaternion(),
-    mb = new THREE.Matrix4();
-  let prev = false,
-    k = 0;
-  for (let d = 0; d <= track.len; d += ds, k++) {
-    if (!track.onRail(d)) {
-      prev = false;
+    s = V();
+  type Buf = { pos: number[]; nor: number[]; uv: number[]; idx: number[]; ring: number };
+  const fresh = (): Buf => ({ pos: [], nor: [], uv: [], idx: [], ring: 0 });
+  let W = fresh(),
+    G = fresh(),
+    cur = -1;
+  const put = (b: Buf, x: number, y: number, nx: number, ny: number, tu: number, tv: number) => {
+    b.pos.push(p.x + s.x * x + u.x * y, p.y + s.y * x + u.y * y, p.z + s.z * x + u.z * y);
+    b.nor.push(s.x * nx + u.x * ny, s.y * nx + u.y * ny, s.z * nx + u.z * ny);
+    b.uv.push(tu, tv);
+  };
+  const flush = (i: number) => {
+    for (const [b, m] of [
+      [W, kit.mats.birch],
+      [G, kit.paint(GROOVE[i % GROOVE.length], 0.35)],
+    ] as const) {
+      if (!b.idx.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(b.nor, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(b.uv, 2));
+      g.setIndex(b.idx);
+      const o = kit.mesh(g, m);
+      groups[i].add(o);
+    }
+    W = fresh();
+    G = fresh();
+  };
+  const ds = 0.34;
+  let open = false,
+    lastPost = -99;
+  for (let d = 0; d <= track.len; d += ds) {
+    track.point(d, p);
+    const i = Math.max(0, Math.min(N - 1, Math.round(p.x / D))),
+      on = track.onRail(d);
+    if (i !== cur) {
+      if (cur >= 0) {
+        flush(cur);
+        if (on && open) {
+          // start the next piece one step back, so that there is no gap
+          track.point(d - ds, p);
+          ring(d - ds, false);
+        }
+      }
+      cur = i;
+      track.point(d, p);
+    }
+    if (!on) {
+      open = false;
       continue;
     }
-    track.point(d, p);
+    ring(d, open && W.ring > 0);
+    open = true;
+    const h = p.y + LOW - track.T[i],
+      lx = Math.abs(p.x - i * D),
+      over = OVER[STOPS[i].id];
+    if (d - lastPost > 6 && u.y > 0.8 && h > 0.15 && !(over && lx < over && h > 5)) {
+      lastPost = d;
+      kit.add(kit.cyl(0.2, 0.24, h, kit.mats.birch, 14), groups[i], p.x, track.T[i] + h / 2, p.z);
+      kit.add(kit.cyl(0.62, 0.7, 0.24, kit.mats.birch, 22), groups[i], p.x, track.T[i] + 0.12, p.z);
+    }
+  }
+  flush(cur);
+  function ring(d: number, join: boolean) {
     track.tangent(d, t);
     track.upAt(d, u);
     s.crossVectors(t, u).normalize();
     u.crossVectors(s, t).normalize();
-    const base = pos.length / 3;
-    for (const side of [-1, 1])
-      for (let j = 0; j < SEG; j++) {
-        const a = (j / SEG) * 6.2832;
-        nrm.copy(s).multiplyScalar(Math.cos(a)).addScaledVector(u, Math.sin(a));
-        pos.push(
-          p.x + s.x * side * 0.36 - u.x * 0.51 + nrm.x * r,
-          p.y + s.y * side * 0.36 - u.y * 0.51 + nrm.y * r,
-          p.z + s.z * side * 0.36 - u.z * 0.51 + nrm.z * r,
-        );
-        nor.push(nrm.x, nrm.y, nrm.z);
-      }
-    if (prev)
-      for (let side = 0; side < 2; side++)
-        for (let j = 0; j < SEG; j++) {
-          const c = base + side * SEG,
-            o = c - SEG * 2,
-            j2 = (j + 1) % SEG;
-          idx.push(o + j, o + j2, c + j, c + j, o + j2, c + j2);
-        }
-    if (k % 4 === 0) {
-      mb.makeBasis(s, u, t);
-      q.setFromRotationMatrix(mb);
-      ties.push(mtx.compose(p.clone().addScaledVector(u, -0.66), q, V(1, 1, 1)).clone());
-    }
-    if (k % 20 === 10 && u.y > 0.75) {
-      const st = Math.max(0, Math.min(11, Math.round(p.x / D))),
-        y0 = track.T[st],
-        h = p.y - 0.66 - y0;
-      if (h > 0.2 && !(st === 10 && h > 9)) {
-        posts.push(new THREE.Matrix4().compose(V(p.x, y0 + h / 2, p.z), new THREE.Quaternion(), V(1, h, 1)));
-        feet.push(new THREE.Matrix4().makeTranslation(p.x, y0 + 0.1, p.z));
+    for (const [x0, y0, x1, y1] of wood) {
+      const l = Math.hypot(x1 - x0, y1 - y0),
+        b = W.pos.length / 3,
+        f = x0 === x1 ? [Math.sign(x0), 0] : [0, y0 === LOW ? -1 : 1];
+      put(W, x0, y0, f[0], f[1], d * 0.14, 0);
+      put(W, x1, y1, f[0], f[1], d * 0.14, l * 0.14);
+      if (join) {
+        const o = b - wood.length * 2;
+        W.idx.push(o, b, o + 1, o + 1, b, b + 1);
       }
     }
-    prev = true;
+    W.ring++;
+    const b0 = G.pos.length / 3;
+    groove.forEach((a, k) => {
+      put(G, Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a), 0, 0);
+      if (join && k) {
+        const c = b0 + k,
+          o = c - groove.length;
+        G.idx.push(o - 1, c - 1, o, o, c - 1, c);
+      }
+    });
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
-  geo.setIndex(idx);
-  const rails = new THREE.Mesh(geo, steel);
-  rails.castShadow = true;
-  g.add(rails);
-  const inst = (geom: THREE.BufferGeometry, m: THREE.Material, list: THREE.Matrix4[]) => {
-    const I = new THREE.InstancedMesh(geom, m, list.length);
-    list.forEach((x, j) => I.setMatrixAt(j, x));
-    I.castShadow = true;
-    I.receiveShadow = true;
-    I.frustumCulled = false;
-    g.add(I);
-  };
-  inst(new THREE.BoxGeometry(1.12, 0.15, 0.3), tie, ties);
-  inst(new THREE.CylinderGeometry(0.12, 0.15, 1, 12), wood, posts);
-  inst(new THREE.CylinderGeometry(0.42, 0.5, 0.2, 20), wood, feet);
-  return g;
+  return { root, groups };
 }

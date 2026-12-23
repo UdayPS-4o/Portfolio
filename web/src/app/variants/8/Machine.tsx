@@ -13,62 +13,85 @@ import {
   startLoop,
 } from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
-import { MORE, PLAY, STOPS, panels } from "./Panels";
-import type { Engine } from "./scene/engine";
+import { Clock } from "./Clock";
+import { Menu } from "./Menu";
+import { Card, Sheet, hasSheet, sheetTitle, type Slots } from "./Panels";
+import type { Engine, Frame } from "./scene/engine";
+import { LAST, SNAPS, STOPS, stopIndex } from "./stops";
 import s from "./machine.module.css";
 
-const SNAPS = Array.from({ length: 12 }, (_, i) => i / 11);
+const upright = () => innerWidth / innerHeight < 0.85;
 
 export default function Machine({ fonts }: { fonts: string }) {
   useSnap(SNAPS);
   const root = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
-    bead = useRef<HTMLSpanElement>(null);
-  const signs = useRef<(HTMLElement | null)[]>([]),
+    cards = useRef<(HTMLElement | null)[]>([]),
     engine = useRef<Engine | null>(null),
-    tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null),
-    snd = useRef<ReturnType<typeof createSound> | null>(null);
+    line = useRef<ReturnType<typeof createScrollTimeline> | null>(null),
+    sound = useRef<ReturnType<typeof createSound> | null>(null);
   const [now, setNow] = useState(0),
-    [sound, setSound] = useState(false),
+    [step, setStep] = useState({ stop: -1, k: 0 }),
+    [soundOn, setSoundOn] = useState(false),
     [copied, setCopied] = useState(false),
     [flat, setFlat] = useState(false),
     [ready, setReady] = useState(false),
     [menu, setMenu] = useState(false),
+    [sheet, setSheet] = useState(-1),
     [toast, setToast] = useState("");
-  const toastT = useRef(0);
+  const toastTimer = useRef(0),
+    waiting = useRef(-1), // a button pressed before the scene was there
+    openedAt = useRef(-1), // scroll position, in stops, at which a sheet or the menu was opened
+    opener = useRef<HTMLElement | null>(null),
+    sheetNow = useRef(-1);
+
   const say = useCallback((m: string) => {
     setToast(m);
-    clearTimeout(toastT.current);
-    toastT.current = window.setTimeout(() => setToast(""), 1900);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), 2200);
   }, []);
-  const [sheet, setSheet] = useState(-1),
-    queued = useRef(-1),
-    openAt = useRef(-1),
-    aim = useRef({ i: 0, t: -1e9 }),
-    roamed = useRef(false);
-  const go = useCallback((i: number, focus = true) => {
-    aim.current = { i, t: performance.now() };
-    roamed.current = false;
-    tl.current?.goTo(i / 11);
+  const closeAll = useCallback(() => {
     setMenu(false);
-    if (focus) signs.current[i]?.focus({ preventScroll: true });
+    if (sheetNow.current >= 0) opener.current?.focus({ preventScroll: true });
+    setSheet(-1);
+    sheetNow.current = -1;
+    openedAt.current = -1;
   }, []);
-  /** On small windows the long text of a sign opens in place: the board grows into a sheet that scrolls inside. */
-  const unfold = useCallback((i: number) => {
-    openAt.current = i < 0 ? -1 : (tl.current?.target ?? 0) * 11;
+  /** Rolls to a stop on its own clock: the browser's own smooth scrolling pauses on a slow machine, and the snap would end it there. */
+  const travel = useRef(0);
+  const halt = useCallback(() => {
+    cancelAnimationFrame(travel.current);
+    travel.current = 0;
+    root.current?.removeAttribute("data-snap-pause");
+  }, []);
+  const go = useCallback((i: number) => {
+    closeAll();
+    halt();
+    cards.current[i]?.focus({ preventScroll: true });
+    if (!line.current || prefersReducedMotion()) return line.current?.goTo(i / LAST, "instant");
+    const max = document.documentElement.scrollHeight - innerHeight,
+      from = scrollY,
+      way = (i / LAST) * max - from,
+      ms = clamp(500 + (Math.abs(way) / innerHeight) * 260, 600, 1900);
+    let t0 = 0;
+    root.current?.setAttribute("data-snap-pause", "");
+    const roll = (t: number) => {
+      t0 ||= t;
+      const k = clamp((t - t0) / ms);
+      if (k >= 1) halt();
+      else travel.current = requestAnimationFrame(roll);
+      scrollTo({ top: from + way * smooth(k), behavior: "instant" });
+    };
+    travel.current = requestAnimationFrame(roll);
+  }, [closeAll, halt]);
+  const visit = useCallback((id: string) => go(stopIndex(id)), [go]);
+  const openSheet = useCallback((i: number, from: HTMLElement | null) => {
+    setMenu(false);
+    opener.current = from;
+    openedAt.current = (line.current?.target ?? 0) * LAST;
+    sheetNow.current = i;
     setSheet(i);
-    signs.current.forEach((el, k) => {
-      const d = el?.querySelector("details"),
-        b = el?.querySelector<HTMLElement>("[data-body]");
-      if (!b) return;
-      if (d) d.open = k === i;
-      if (k !== i) b.scrollTop = 0;
-      else if (d)
-        requestAnimationFrame(() => {
-          if (innerWidth / innerHeight > 0.85)
-            b.scrollTop = (b.querySelector<HTMLElement>("[data-lead]") ?? d).offsetTop - b.offsetTop - 4;
-        });
-    });
+    requestAnimationFrame(() => document.getElementById(`sheet-${STOPS[i].id}`)?.querySelector("button")?.focus({ preventScroll: true }));
   }, []);
 
   useEffect(() => {
@@ -76,170 +99,153 @@ export default function Machine({ fonts }: { fonts: string }) {
       setFlat(true);
       return;
     }
-    let dead = false;
+    let dead = false,
+      cur = 0;
     const reduced = prefersReducedMotion(),
-      line = createScrollTimeline({ lambda: 6 }),
-      sd = createSound("v8-sound", 0.5);
-    tl.current = line;
-    snd.current = sd;
-    let cur = 0;
-    const free = { top: Array<number>(12).fill(0), side: 0 },
-      measure = () =>
-        signs.current.forEach((el, i) => {
-          const b = el?.querySelector<HTMLElement>("[data-board]");
-          if (b && !el!.hasAttribute("data-sheet")) free.top[i] = innerHeight - 76 - b.offsetHeight;
-          if (!i && el) free.side = (el.offsetLeft + el.offsetWidth) / innerWidth;
-        });
-    measure();
-    addEventListener("resize", measure);
-    const layout = (step: number) => {
-      signs.current.forEach((el, i) => {
-        if (!el) return;
-        const d = (reduced ? Math.round(step) : step) - i,
-          a = Math.abs(d),
-          k = smooth(span(a, 0.33, 0.47)),
-          on = k < 0.99;
-        // signs hang on rods: they drop in, overshoot and swing with the scroll
-        const drop = k * k * (1.9 - 0.9 * k),
-          dir = d < 0 ? 1 : -1;
-        el.style.setProperty("--y", `${-drop * 118}%`);
-        el.style.setProperty("--yb", `${drop * 118}%`);
-        el.style.setProperty("--r", `${dir * Math.sin(k * 5) * 5}deg`);
-        el.style.opacity = on ? "1" : "0";
-        el.style.pointerEvents = k < 0.3 ? "auto" : "none";
-        el.toggleAttribute("data-on", k < 0.3);
+      tl = createScrollTimeline({ lambda: 4.6 }),
+      snd = createSound("v8-sound", 0.5);
+    line.current = tl;
+    sound.current = snd;
+    const wanted = stopIndex(location.hash.slice(1));
+    if (wanted > 0) tl.goTo(wanted / LAST, "instant");
+
+    /* the room each card leaves for its machine */
+    const frames: Frame[] = STOPS.map(() => [0, 0, innerWidth, innerHeight]);
+    const measure = () => {
+      const W = innerWidth,
+        H = canvas.current?.clientHeight || innerHeight,
+        tall = upright(),
+        head = tall || W < 1024 ? 64 : 82;
+      cards.current.forEach((el, i) => {
+        const b = el?.querySelector<HTMLElement>("[data-board]");
+        if (!el || !b) return;
+        const kind = STOPS[i].kind,
+          under = kind === "chapter" || tall,
+          deep = kind === "role" || kind === "project" || kind === "chapter" ? head + (tall || W < 1024 ? 0 : 34) : head;
+        if (under) frames[i] = [tall ? 6 : 30, deep, W - (tall ? 6 : 30), el.offsetTop + el.offsetHeight - b.offsetHeight - 14];
+        else if (el.dataset.side === "left") frames[i] = [el.offsetLeft + el.offsetWidth + 18, deep, W - 18, H - 26];
+        else frames[i] = [18, deep, el.offsetLeft - 18, H - 26];
       });
-      if (bead.current) {
-        bead.current.style.setProperty("--p", String(clamp(step / 11)));
-      }
-      const n = Math.round(step);
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    cards.current.forEach((el) => el && seen.observe(el.querySelector("[data-board]")!));
+    addEventListener("resize", measure);
+
+    const layout = (at: number) => {
+      cards.current.forEach((el, i) => {
+        if (!el) return;
+        const d = (reduced ? Math.round(at) : at) - i,
+          k = smooth(span(Math.abs(d), 0.14, 0.4));
+        el.style.setProperty("--k", String(Math.round(k * 1000) / 1000));
+        el.style.setProperty("--dir", d < 0 ? "1" : "-1");
+        el.style.visibility = k > 0.99 ? "hidden" : "visible";
+        el.toggleAttribute("data-on", k < 0.35);
+      });
+      const n = clamp(Math.round(at), 0, LAST);
       if (n !== cur) {
         cur = n;
         setNow(n);
       }
-      if (openAt.current >= 0 && Math.abs(line.target * 11 - openAt.current) > 0.22) {
-        unfold(-1);
-        setMenu(false);
-      } // rolling on closes whatever was open
+      // rolling on closes whatever was open
+      if (openedAt.current >= 0 && Math.abs(tl.target * LAST - openedAt.current) > 0.3) closeAll();
     };
     const stop = startLoop((dt, t) => {
-      const step = line.update(dt) * 11;
-      layout(step);
-      engine.current?.frame(step, dt, t);
+      const at = tl.update(dt) * LAST;
+      layout(at);
+      engine.current?.frame(at, dt, t);
     });
+
     void (async () => {
       try {
         const [{ createEngine }] = await Promise.all([import("./scene/engine"), document.fonts.ready]);
         if (dead || !root.current || !canvas.current) return;
-        const cs = getComputedStyle(root.current),
-          f: [string, string] = [cs.getPropertyValue("--bagel"), cs.getPropertyValue("--fig")];
-        await Promise.all(f.map((x) => document.fonts.load(`700 40px ${x}`).catch(() => null)));
+        const css = getComputedStyle(root.current),
+          faces: [string, string] = [css.getPropertyValue("--bagel"), css.getPropertyValue("--fig")];
+        await Promise.all([`400 40px ${faces[0]}`, `800 40px ${faces[1]}`, `700 40px ${faces[1]}`].map((x) => document.fonts.load(x).catch(() => null)));
         if (dead) return;
         measure();
-        const made = createEngine(canvas.current, {
-          fonts: f,
-          free,
+        const made = await createEngine(canvas.current, {
+          fonts: faces,
+          frames,
           reduced,
-          sound: sd,
-          launch: () =>
-            setTimeout(() => {
-              if (line.target < 0.05) line.goTo(1 / 11);
-            }, 260),
+          sound: snd,
+          visit,
           say,
+          step: (stopAt, k) => setStep({ stop: stopAt, k }),
           onCursor: (c) => {
             if (canvas.current) canvas.current.style.cursor = c;
           },
+          alive: () => !dead,
         });
+        if (!made) return;
         await made.ready;
         if (dead) return made.dispose();
-        made.frame(line.progress * 11, 0, 0);
+        made.frame(tl.progress * LAST, 0, 0);
         engine.current = made;
         setReady(true);
-        if (queued.current >= 0 && queued.current === cur) made.poke(queued.current);
-        queued.current = -1;
+        if (waiting.current === cur) made.poke(cur);
+        waiting.current = -1;
       } catch (e) {
         console.warn("3D scene unavailable", e);
-        setFlat(true);
+        if (!dead) setFlat(true);
       }
     })();
-    const roam = () => {
-      roamed.current = true;
-    };
-    addEventListener("wheel", roam, { passive: true });
-    addEventListener("touchmove", roam, { passive: true });
+
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMenu(false);
-        unfold(-1);
-        const a = document.activeElement;
-        if (a?.closest("nav ol"))
-          a.closest("nav")?.querySelector<HTMLElement>("[aria-expanded]")?.focus({ preventScroll: true });
-      }
-      if ((e.target as HTMLElement)?.closest?.("input,textarea") || e.metaKey || e.ctrlKey || e.altKey)
-        return;
+      if (e.key === "Escape") closeAll();
+      if ((e.target as HTMLElement)?.closest?.("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        const from =
-          !roamed.current && performance.now() - aim.current.t < 2500
-            ? aim.current.i
-            : Math.round(line.target * 11);
-        go(clamp(from + (e.key === "ArrowRight" ? 1 : -1), 0, 11));
+        go(clamp(Math.round(tl.target * LAST) + (e.key === "ArrowRight" ? 1 : -1), 0, LAST));
       }
-      // whoever scrolled here by hand tabs into the sign they are looking at
-      else if (
-        e.key === "Tab" &&
-        !e.shiftKey &&
-        (roamed.current || document.activeElement === document.body) &&
-        !signs.current[cur]?.contains(document.activeElement)
-      ) {
-        roamed.current = false;
-        signs.current[cur]?.focus({ preventScroll: true });
-      } else if (
-        /^(Page|Home|End|ArrowUp|ArrowDown)/.test(e.key) ||
-        (e.key === " " && !(e.target as HTMLElement)?.closest?.("button,summary,a"))
-      )
-        roam();
     };
     addEventListener("keydown", key);
+    addEventListener("wheel", halt, { passive: true });
+    addEventListener("touchstart", halt, { passive: true });
     return () => {
       dead = true;
+      halt();
       stop();
+      removeEventListener("wheel", halt);
+      removeEventListener("touchstart", halt);
+      seen.disconnect();
       removeEventListener("keydown", key);
       removeEventListener("resize", measure);
-      removeEventListener("wheel", roam);
-      removeEventListener("touchmove", roam);
       engine.current?.dispose();
       engine.current = null;
-      sd.dispose();
-      clearTimeout(toastT.current);
+      snd.dispose();
+      clearTimeout(toastTimer.current);
     };
-  }, [say, go, unfold]);
+  }, [say, go, halt, visit, closeAll]);
 
-  const toggleSound = () => {
-    const v = !sound;
-    snd.current?.setOn(v);
-    setSound(v);
-    if (v) snd.current?.tone(784, { dur: 0.4, gain: 0.2 });
-  };
-  const copy = (
-    <button
-      type="button"
-      className={s.copy}
-      onClick={async () => {
-        if (await copyText(PERSON.email)) {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1800);
-        }
-      }}
-    >
-      {copied ? "Copied" : "Copy email"}
-    </button>
-  );
-  // a tap before the scene is there still counts: the plunger rolls on, the others wait for it
   const play = (i: number) => {
     if (engine.current) engine.current.poke(i);
-    else if (!i) go(1);
-    else queued.current = i;
+    else waiting.current = i;
+  };
+  const toggleSound = () => {
+    const v = !soundOn;
+    sound.current?.setOn(v);
+    setSoundOn(v);
+    if (v) sound.current?.tone(784, { dur: 0.4, gain: 0.2 });
+  };
+  const slots: Slots = {
+    go: visit,
+    clock: <Clock />,
+    copy: (
+      <button
+        type="button"
+        className={s.copy}
+        onClick={async () => {
+          if (await copyText(PERSON.email)) {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2400);
+          }
+        }}
+      >
+        {copied ? "Copied" : "Copy email"}
+      </button>
+    ),
   };
 
   return (
@@ -252,88 +258,136 @@ export default function Machine({ fonts }: { fonts: string }) {
     >
       <div className={s.track} aria-hidden="true" />
       <div className={s.stage}>
-        <div className={s.blocks} aria-hidden="true">
-          {[...PERSON.first.toUpperCase()].map((c, i) => (
-            <b key={i}>{c}</b>
-          ))}
-        </div>
         <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
+        <Menu
+          now={now}
+          open={menu}
+          go={go}
+          onOpen={(v) => {
+            openedAt.current = v ? (line.current?.target ?? 0) * LAST : -1;
+            setMenu(v);
+          }}
+        />
         <main>
-          {panels(copy).map((p, i) => (
+          {STOPS.map((stop, i) => (
             <section
-              key={STOPS[i]}
+              key={stop.id}
+              id={`stop-${stop.id}`}
               ref={(el) => {
-                signs.current[i] = el;
+                cards.current[i] = el;
               }}
-              className={s.sign}
+              className={s.spot}
               tabIndex={-1}
-              data-sheet={sheet === i || flat ? "" : undefined}
+              data-kind={stop.kind}
               data-side={i % 2 ? "right" : "left"}
-              data-i={i}
               data-on={i === 0 ? "" : undefined}
-              style={{ opacity: i ? 0 : 1 }}
-              aria-label={STOPS[i]}
-              onFocusCapture={(e) => {
-                if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat)
-                  go(i, false);
-              }}
+              style={i ? { visibility: "hidden" } : undefined}
+              aria-label={stop.place === stop.label ? stop.label : `${stop.place}: ${stop.label}`}
             >
-              <span className={s.rods} aria-hidden="true" />
               <div className={s.board} data-board="">
-                <i className={s.screws} aria-hidden="true" />
-                <div className={s.body} data-body="">
-                  {p}
-                </div>
-                {!flat && (
-                  <div className={s.play}>
-                    <button type="button" onClick={() => play(i)}>
-                      {PLAY[i].do}
-                    </button>
-                    {MORE[i] && (
-                      <button
-                        type="button"
-                        className={s.moreBtn}
-                        aria-expanded={sheet === i}
-                        onClick={() => unfold(sheet === i ? -1 : i)}
-                      >
-                        {sheet === i ? "Close" : MORE[i]}
-                      </button>
+                <Card stop={stop} slots={slots} />
+                {stop.steps.length > 0 && !flat && (
+                  <div className={s.live}>
+                    {stop.kind !== "about" && (
+                      <ol className={s.chips} aria-label="Steps">
+                        {stop.steps.map((x, k) => (
+                          <li key={x.name} data-lit={(step.stop === i && step.k === k) || undefined}>
+                            {x.name}
+                          </li>
+                        ))}
+                      </ol>
                     )}
-                    <span>{PLAY[i].hint}</span>
+                    <p>
+                      {(() => {
+                        const x = stop.steps[step.stop === i ? step.k : 0];
+                        return (
+                          <>
+                            <b>{x.name}.</b> {x.does}
+                          </>
+                        );
+                      })()}
+                    </p>
                   </div>
                 )}
+                <div className={s.actions}>
+                  {stop.kind === "intro" && (
+                    <>
+                      <a
+                        className={s.main}
+                        href="#projects"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          visit("projects");
+                        }}
+                      >
+                        See projects
+                      </a>
+                      <a
+                        className={s.second}
+                        href="#contact"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          visit("contact");
+                        }}
+                      >
+                        Contact
+                      </a>
+                    </>
+                  )}
+                  {stop.kind === "contact" && (
+                    <a className={s.main} href={PERSON.resume} target="_blank" rel="noreferrer">
+                      Résumé (PDF)
+                    </a>
+                  )}
+                  {!flat && (
+                    <button
+                      type="button"
+                      className={stop.kind === "intro" || stop.kind === "contact" ? s.quiet : s.main}
+                      onClick={() => play(i)}
+                    >
+                      {stop.action}
+                    </button>
+                  )}
+                  {hasSheet[i] && !flat && (
+                    <button type="button" className={s.second} aria-haspopup="dialog" onClick={(e) => openSheet(i, e.currentTarget)}>
+                      Read more
+                    </button>
+                  )}
+                </div>
               </div>
             </section>
           ))}
         </main>
-        <nav className={s.rail} aria-label="Stops on the machine" data-open={menu || undefined}>
-          <button
-            type="button"
-            className={s.menuBtn}
-            aria-label={`Stops, now at ${STOPS[now]}`}
-            aria-expanded={menu}
-            onClick={() => {
-              unfold(-1);
-              if (!menu) openAt.current = (tl.current?.target ?? 0) * 11;
-              setMenu(!menu);
-            }}
-          >
-            <i aria-hidden="true" />
-            {STOPS[now]}
-          </button>
-          <ol>
-            {STOPS.map((n, i) => (
-              <li key={n}>
-                <button type="button" aria-current={now === i ? "step" : undefined} onClick={() => go(i)}>
-                  <span>{n}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          <span ref={bead} className={s.bead} aria-hidden="true" />
-        </nav>
-        <button type="button" className={s.sound} aria-pressed={sound} onClick={toggleSound}>
-          {sound ? "Sound on" : "Sound off"}
+        {STOPS.map(
+          (stop, i) =>
+            hasSheet[i] && (
+              <div
+                key={stop.id}
+                id={`sheet-${stop.id}`}
+                className={s.sheet}
+                role="dialog"
+                aria-label={`${sheetTitle(stop)}, in full`}
+                data-open={sheet === i || undefined}
+                data-snap-pause={sheet === i ? "" : undefined}
+                inert={sheet !== i && !flat}
+              >
+                <div className={s.sheetHead}>
+                  <p>
+                    {stop.place !== stop.label && <span>{stop.place}</span>}
+                    <b>{sheetTitle(stop)}</b>
+                  </p>
+                  <button type="button" className={s.second} onClick={closeAll}>
+                    Close
+                  </button>
+                </div>
+                <div className={s.sheetBody}>
+                  <Sheet stop={stop} />
+                </div>
+              </div>
+            ),
+        )}
+        <button type="button" className={s.sound} aria-pressed={soundOn} onClick={toggleSound}>
+          {soundOn ? "Sound on" : "Sound off"}
         </button>
         <p className={s.toast} role="status" data-show={toast ? "" : undefined}>
           {toast}

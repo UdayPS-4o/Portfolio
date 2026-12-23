@@ -1,321 +1,266 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { damp, rng } from "../../_shared/kit";
+import { PROJECTS } from "../../_shared/content";
+import { TIMELINE } from "../../_shared/story";
 import { INDIA, INDORE, LAND } from "./geo";
-import { canvas, lights, mesh, onPlane, softNoise, std, type Ctx, type World } from "./util";
+import {
+  BLUE, CREAM, INK, RED, TEAL, YELLOW, box, canvasTexture, clamp, damp, flow, group, grow, light, mesh, own, paint,
+  pop, rng, sign, tube, touchable, words, type Ctx, type World,
+} from "./kit3d";
 
-const K = 0.255,
-  P = (lon: number, lat: number): [number, number] => [(lon - INDORE[0]) * K * 0.93, (lat - INDORE[1]) * K];
+const K = 0.24;
+/** Degrees to the flat map: x east, z south, Indore in the middle. */
+const at = (lon: number, lat: number): [number, number] => [(lon - INDORE[0]) * K * 0.93, -(lat - INDORE[1]) * K];
+const KIND = { work: RED, project: BLUE, study: TEAL } as const;
+const shortName = (t: (typeof TIMELINE)[number]) => PROJECTS.find((p) => p.id === t.id)?.short ?? t.label;
+
+/** About: India from above, with the years laid over it as a ribbon that ends in Indore. */
 export function india(ctx: Ctx): World {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#8fc0bd");
-  scene.fog = new THREE.Fog("#a9cfc6", 15, 30);
-  lights(scene, {
-    sky: "#fff6e2",
-    ground: "#c98f4a",
-    hemi: 1.7,
-    sun: "#fff0cf",
-    power: 2.6,
-    pos: [-6, 5, 8],
-    shadow: 7,
-  });
-  const noise = softNoise(21),
-    r = rng(5);
-  const shape = (p: number[]) => {
-    const v: THREE.Vector2[] = [];
-    for (let i = 0; i < p.length; i += 2) v.push(new THREE.Vector2(...P(p[i], p[i + 1])));
+  scene.background = new THREE.Color("#ffe0a6");
+  const sun = light(scene, { sky: "#fffaf0", ground: "#e8b878", hemi: 1.75, power: 2.3, pos: [-6, 10, 4] });
+  const r = rng(5);
+  const outline = (p: number[]) => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < p.length; i += 2) {
+      const [x, z] = at(p[i], p[i + 1]);
+      pts.push(new THREE.Vector3(x, -z, 0));
+    }
     const s = new THREE.Shape();
-    const c = new THREE.CatmullRomCurve3(
-      v.map((a) => new THREE.Vector3(a.x, a.y, 0)),
-      true,
-      "catmullrom",
-      0.35,
-    ).getPoints(v.length * 3);
-    c.forEach((a, i) => (i ? s.lineTo(a.x, a.y) : s.moveTo(a.x, a.y)));
+    new THREE.CatmullRomCurve3(pts, true, "catmullrom", 0.4)
+      .getPoints(pts.length * 4)
+      .forEach((a, i) => (i ? s.lineTo(a.x, a.y) : s.moveTo(a.x, a.y)));
     return s;
   };
-  const S = 26,
-    sea = canvas(768, 768, (g, w) => {
-      const im = g.createImageData(w, w);
-      for (let y = 0; y < w; y++)
-        for (let x = 0; x < w; x++) {
-          const n = noise(x / 68, y / 68, 4),
-            b = (n * 13) % 1 < 0.08 ? 14 : 0,
-            i = (y * w + x) * 4;
-          im.data[i] = 118 + n * 40 + b;
-          im.data[i + 1] = 178 + n * 30 + b;
-          im.data[i + 2] = 180 + n * 22 + b;
-          im.data[i + 3] = 255;
-        }
-      g.putImageData(im, 0, 0);
-      g.strokeStyle = "rgba(255,255,255,.2)";
-      g.lineWidth = 1;
-      for (let i = 0; i <= 12; i++) {
-        g.beginPath();
-        g.moveTo(i * 64, 0);
-        g.lineTo(i * 64, w);
-        g.moveTo(0, i * 64);
-        g.lineTo(w, i * 64);
-        g.stroke();
-      }
+  const slab = (p: number[], depth: number, top: THREE.Material, edge: THREE.Material, bevel = 0.04) => {
+    const g = new THREE.ExtrudeGeometry(outline(p), {
+      depth,
+      bevelEnabled: true,
+      bevelSize: bevel,
+      bevelThickness: 0.04,
+      bevelSegments: 3,
     });
-  scene.add(
-    mesh(new THREE.PlaneGeometry(S, S), std("#ffffff", { map: sea, roughness: 0.45 }), 0, 0, 0, false),
-  );
-  const earthy = (a: number[], b: number[], bands: number) =>
-    canvas(768, 768, (g, w) => {
-      const im = g.createImageData(w, w);
-      for (let y = 0; y < w; y++)
-        for (let x = 0; x < w; x++) {
-          const n = noise(x / 45, y / 45, 4),
-            q = Math.floor(n * bands) / bands,
-            e = (n * bands) % 1 < 0.09 ? -20 : 0,
-            i = (y * w + x) * 4;
-          for (let k = 0; k < 3; k++) im.data[i + k] = a[k] + (b[k] - a[k]) * q * 1.15 + e + n * 10;
-          im.data[i + 3] = 255;
-        }
-      g.putImageData(im, 0, 0);
-    });
-  const uv = (g: THREE.BufferGeometry, k = 11) => {
-    const p = g.attributes.position,
-      u = g.attributes.uv;
-    for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / k + 0.5, p.getY(i) / k + 0.5);
-    return g;
+    g.rotateX(-Math.PI / 2);
+    const o = mesh(g, [top, edge]);
+    scene.add(o);
+    return o;
   };
-  const asia = uv(new THREE.ExtrudeGeometry(shape(LAND[2]), { depth: 0.08, bevelEnabled: false }), 14);
-  scene.add(
-    mesh(
-      asia,
-      std("#ffffff", { map: earthy([214, 196, 150], [184, 164, 116], 7), roughness: 0.95 }),
-      0,
-      0,
-      0,
+
+  // the sea is printed paper with depth lines around the coast
+  const S = 60,
+    sea = canvasTexture(1024, 1024, (g, w) => {
+      g.fillStyle = "#ffe0a6";
+      g.fillRect(0, 0, w, w);
+      const line = (p: number[], width: number, col: string) => {
+        g.lineWidth = width;
+        g.strokeStyle = col;
+        g.lineJoin = "round";
+        g.beginPath();
+        for (let i = 0; i < p.length; i += 2) {
+          const [x, z] = at(p[i], p[i + 1]);
+          g.lineTo(w / 2 + (x / S) * w, w / 2 + (z / S) * w);
+        }
+        g.closePath();
+        g.stroke();
+      };
+      for (const [n, c] of [
+        [52, "#ffd994"],
+        [34, "#ffd083"],
+        [18, "#fdc673"],
+      ] as const)
+        for (const p of [INDIA, LAND[2], LAND[6]]) line(p, n, c);
+    });
+  const floor = mesh(new THREE.PlaneGeometry(S, S), own("#ffffff", { map: sea, roughness: 0.95 }), 0, 0, 0, false);
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  slab(LAND[2], 0.03, paint("#f5cf8d", 0.95), paint("#e3b06a", 0.95), 0.02);
+  slab(LAND[6], 0.14, paint("#f59a53", 0.9), paint("#c96a33", 0.9));
+  const TOP = 0.36;
+  slab(INDIA, TOP - 0.08, own("#f47b45", { roughness: 0.85 }), paint("#c4502b", 0.85));
+
+  // a line of folded paper for the Himalaya, and rivers cut into the land
+  const crest = new THREE.CatmullRomCurve3(
+    [
+      [73.6, 35.6],
+      [77.5, 33.4],
+      [79.8, 30.8],
+      [83.5, 29],
+      [88, 28.2],
+      [92.5, 28.4],
+      [96, 28.8],
+    ].map(([a, b]) => {
+      const [x, z] = at(a, b);
+      return new THREE.Vector3(x, 0.1, z);
+    }),
+  );
+  const N = 58,
+    peak = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.62, 4).translate(0, 0.31, 0), own("#fff3df", { flatShading: true, roughness: 0.9 }), N),
+    o = new THREE.Object3D();
+  peak.castShadow = peak.receiveShadow = true;
+  for (let i = 0; i < N; i++) {
+    crest.getPoint((i + 0.5) / N, o.position);
+    o.position.x += (r() - 0.5) * 0.34;
+    o.position.z += (r() - 0.6) * 0.5;
+    o.rotation.y = r() * 1.6;
+    const s = 0.55 + r() * 0.65;
+    o.scale.set(s, s * (0.8 + r() * 0.6), s);
+    o.updateMatrix();
+    peak.setMatrixAt(i, o.matrix);
+  }
+  scene.add(peak);
+  const river = (p: [number, number][]) =>
+    scene.add(
+      tube(
+        p.map(([a, b]) => {
+          const [x, z] = at(a, b);
+          return [x, TOP - 0.018, z] as [number, number, number];
+        }),
+        0.032,
+        paint("#ffd9a0", 0.8),
+        0.5,
+      ),
+    );
+  river([[78.6, 30], [79.5, 27.6], [82, 25.4], [85.2, 25.6], [87.8, 24.6], [88.2, 22.4]]);
+  river([[81.6, 22.8], [78, 22.6], [75, 22.1], [72.9, 21.6]]);
+  river([[74, 19.9], [77.5, 19], [80.6, 17.6], [81.8, 16.6]]);
+
+  // Indore
+  const home = touchable(group(scene, 0, TOP, 0), () => run.start(TIMELINE.length - 1), "Indore");
+  home.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 10), paint(INK), 0, 0.47, 0));
+  home.add(mesh(new THREE.SphereGeometry(0.15, 24, 18), own(RED, { roughness: 0.25 }), 0, 1, 0));
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.2, 0.26, 48),
+    new THREE.MeshBasicMaterial({ color: CREAM, transparent: true, depthWrite: false }),
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+  home.add(ring);
+
+  const here = sign(ctx, "Indore", { h: 0.4, bg: INK, fg: CREAM });
+  here.position.set(0.72, 0.72, 0);
+  here.rotation.x = -0.5;
+  home.add(here);
+
+  // the ribbon of years
+  const path = new THREE.CatmullRomCurve3(
+    [
+      [-5.2, 0.5, 4.1],
+      [-3.6, 0.55, 3.75],
+      [-1.2, 0.95, 3.65],
+      [1.4, 0.95, 3.5],
+      [3.3, 0.6, 3],
+      [4.1, 0.55, 2.3],
+      [3.1, 0.75, 1.55],
+      [1.1, 0.95, 1.55],
+      [-1.2, 0.9, 1.6],
+      [-3.0, 0.6, 1.0],
+      [-3.35, 0.6, -0.6],
+      [-2.2, 0.85, -1.35],
+      [-0.4, 1.0, -1.3],
+    ].map((p) => new THREE.Vector3(...(p as [number, number, number]))),
+    false,
+    "catmullrom",
+    0.5,
+  );
+  const L = 260,
+    HALF = 0.24,
+    pos: number[] = [],
+    col: number[] = [],
+    idx: number[] = [],
+    p = new THREE.Vector3(),
+    d = new THREE.Vector3(),
+    c = new THREE.Color();
+  const SPOT = [0.075, 0.18, 0.285, 0.385, 0.585, 0.68, 0.835, 0.985]; // where each item stands on the ribbon
+  const tint = (u: number) => (u < 0.47 ? RED : u < 0.625 ? YELLOW : TEAL);
+  for (let i = 0; i <= L; i++) {
+    const u = i / L;
+    path.getPointAt(u, p);
+    path.getTangentAt(u, d);
+    c.set(tint(u));
+    for (const s of [-1, 1]) {
+      pos.push(p.x - d.z * HALF * s, p.y, p.z + d.x * HALF * s);
+      col.push(c.r, c.g, c.b);
+    }
+    if (i < L) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  rg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  rg.setIndex(idx);
+  rg.computeVertexNormals();
+  scene.add(mesh(rg, own("#ffffff", { vertexColors: true, side: THREE.DoubleSide, roughness: 0.6 })));
+  for (const [text, u, fg] of [
+    ["2023", 0.02, CREAM],
+    ["2024", 0.5, INK],
+    ["2025", 0.645, CREAM],
+  ] as const) {
+    const w = words(ctx, text, 0.4, fg, true);
+    path.getPointAt(u + 0.012, p);
+    path.getTangentAt(u + 0.012, d);
+    w.position.copy(p).y += 0.02;
+    w.rotation.z = d.x < 0 ? Math.atan2(-d.z, d.x) + Math.PI : Math.atan2(-d.z, d.x);
+    scene.add(w);
+  }
+
+  const flags = TIMELINE.map((t, i) => {
+    path.getPointAt(SPOT[i], p);
+    const g = touchable(group(scene, p.x, p.y, p.z), () => run.start(i), t.label),
+      s = sign(ctx, shortName(t), { h: 0.62, sub: t.to ? `${t.at} – ${t.to}` : t.at, post: 0.34, bg: CREAM });
+    s.rotation.x = -0.5;
+    const cap = box(s.userData.width as number, 0.09, 0.1, paint(KIND[t.kind]), 0, 0.98, 0, 0.03);
+    s.add(cap);
+    g.add(s);
+    return { g, s, k: 0 };
+  });
+
+  // a paper plane reads the ribbon
+  const plane = group(scene),
+    wing = new THREE.BufferGeometry();
+  wing.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(
+      [0, 0, 0.42, -0.3, 0.07, -0.3, -0.03, 0, -0.3, 0, 0, 0.42, 0.03, 0, -0.3, 0.3, 0.07, -0.3, 0, 0, 0.42, -0.03, 0, -0.3, 0, -0.15, -0.26, 0, 0, 0.42, 0, -0.15, -0.26, 0.03, 0, -0.3],
+      3,
     ),
   );
-  const lanka = uv(new THREE.ExtrudeGeometry(shape(LAND[6]), { depth: 0.12, bevelEnabled: false }));
-  scene.add(mesh(lanka, std("#cdb679", { roughness: 0.95 })));
-  const TOP = 0.34,
-    ig = uv(
-      new THREE.ExtrudeGeometry(shape(INDIA), {
-        depth: TOP - 0.05,
-        bevelEnabled: true,
-        bevelSize: 0.03,
-        bevelThickness: 0.05,
-        bevelSegments: 3,
-      }),
-    );
-  const tex = earthy([236, 178, 84], [188, 104, 44], 9);
-  scene.add(mesh(ig, [std("#ffffff", { map: tex, roughness: 0.9 }), std("#a2592a", { roughness: 0.9 })]));
+  wing.computeVertexNormals();
+  plane.add(mesh(wing, own("#ffffff", { side: THREE.DoubleSide, flatShading: true })));
 
-  // mountains along the northern arc
-  const cone = new THREE.ConeGeometry(0.21, 0.4, 6).rotateX(Math.PI / 2).translate(0, 0, 0.2),
-    cap = new THREE.ConeGeometry(0.09, 0.17, 6).rotateX(Math.PI / 2).translate(0, 0, 0.318);
-  const M = 130,
-    rock = new THREE.InstancedMesh(cone, std("#a5774e", { roughness: 1, flatShading: true }), M),
-    snow = new THREE.InstancedMesh(cap, std("#fffdf6", { roughness: 0.8, flatShading: true }), M);
-  const arc = new THREE.CatmullRomCurve3(
-    [
-      [73.5, 36.2],
-      [77.5, 34],
-      [79.5, 31],
-      [83, 29],
-      [87, 28],
-      [91, 28.3],
-      [96, 29],
-    ].map(([a, b]) => new THREE.Vector3(...P(a, b), 0)),
-  );
-  const o = new THREE.Object3D();
-  for (let i = 0; i < M; i++) {
-    const p = arc.getPoint(i / M),
-      s = 0.5 + r() * 1.05;
-    o.position.set(p.x + (r() - 0.5) * 0.5, p.y + (r() - 0.35) * 0.8, 0.1);
-    o.rotation.set(0, 0, r() * 6);
-    o.scale.set(s, s, s * (0.8 + r() * 0.7));
-    o.updateMatrix();
-    rock.setMatrixAt(i, o.matrix);
-    snow.setMatrixAt(i, o.matrix);
-  }
-  rock.castShadow = rock.receiveShadow = true;
-  scene.add(rock, snow);
-
-  // hubs, lanes and parcels
-  const pts = [
-    [72.9, 19.1],
-    [77.2, 28.6],
-    [77.6, 13],
-    [88.3, 22.6],
-    [80.2, 13.1],
-    [78.5, 17.4],
-    [72.6, 23],
-    [85.1, 25.6],
-    [55.3, 25.2],
-    [103.8, 1.4],
-    [91.7, 26.1],
-    [76.3, 10],
-  ].map(([a, b]) => new THREE.Vector3(...P(a, b), TOP));
-  pts[8].z = pts[9].z = 0.1;
-  const heads: THREE.Mesh[] = [],
-    amp = pts.map(() => 0),
-    vel = pts.map(() => 0);
-  pts.forEach((p, i) => {
-    const g = mesh(
-      new RoundedBoxGeometry(0.24, 0.24, 0.16, 3, 0.03),
-      std(i === 0 ? "#d7352b" : "#fff4dc"),
-      p.x,
-      p.y,
-      p.z + 0.08,
-    );
-    g.userData.i = i;
-    const roof = mesh(
-      new THREE.BoxGeometry(0.28, 0.1, 0.03),
-      std(i === 0 ? "#8f1f18" : "#27324a"),
-      0,
-      0,
-      0.09,
-    );
-    g.add(roof);
-    heads.push(g);
-    scene.add(g);
-  });
-  const lanes: { c: THREE.QuadraticBezierCurve3; a: number; b: number }[] = [];
-  for (const [a, b] of [
-    [0, 1],
-    [0, 2],
-    [0, 3],
-    [0, 5],
-    [1, 3],
-    [1, 7],
-    [2, 4],
-    [2, 5],
-    [6, 1],
-    [0, 8],
-    [4, 9],
-    [3, 10],
-    [0, 11],
-    [6, 0],
-    [5, 3],
-    [8, 1],
-  ]) {
-    const m = pts[a].clone().add(pts[b]).multiplyScalar(0.5);
-    m.z += 0.5 + pts[a].distanceTo(pts[b]) * 0.42;
-    const c = new THREE.QuadraticBezierCurve3(pts[a], m, pts[b]);
-    lanes.push({ c, a, b });
-    scene.add(mesh(new THREE.TubeGeometry(c, 36, 0.013, 5), std("#d7352b", { roughness: 0.5 })));
-  }
-  const PN = 150,
-    parcels = new THREE.InstancedMesh(new RoundedBoxGeometry(0.11, 0.11, 0.08, 1, 0.012), std("#ffffff"), PN);
-  parcels.castShadow = true;
-  const st = Array.from({ length: PN }, (_, i) => ({
-      l: i % lanes.length,
-      t: r(),
-      s: 0.1 + r() * 0.12,
-      on: i < 90,
-    })),
-    col = new THREE.Color();
-  for (let i = 0; i < PN; i++)
-    parcels.setColorAt(i, col.set(["#c98d4e", "#fff0cf", "#e8b04b", "#d7352b"][i % 4]));
-  scene.add(parcels);
-  // a few boats
-  const boats: THREE.Group[] = [];
-  for (let i = 0; i < 7; i++) {
-    const g = new THREE.Group();
-    g.add(mesh(new THREE.BoxGeometry(0.3, 0.09, 0.07), std("#27324a"), 0, 0, 0.05));
-    for (let k = 0; k < 4; k++)
-      g.add(
-        mesh(
-          new THREE.BoxGeometry(0.055, 0.07, 0.06),
-          std(["#d7352b", "#e8b04b", "#fff4dc"][(i + k) % 3]),
-          -0.08 + k * 0.06,
-          0,
-          0.11,
-        ),
-      );
-    boats.push(g);
-    scene.add(g);
-  }
-  const v = new THREE.Vector3(),
-    w = new THREE.Vector3();
-  let hot = -1;
-  const pick = (ray: THREE.Raycaster) => {
-    if (!onPlane(ray, TOP + 0.08, w)) return -1;
-    let b = -1,
-      d = ctx.touch ? 0.5 : 0.32;
-    pts.forEach((p, i) => {
-      const q = Math.hypot(p.x - w.x, p.y - w.y);
-      if (q < d) {
-        d = q;
-        b = i;
-      }
-    });
-    return b;
-  };
+  const run = flow(ctx, 1, TIMELINE.map((_, i) => 0.4 + i * 1.05), 0.4 + TIMELINE.length * 1.05, 3.5);
+  let u0 = 0;
   return {
     scene,
-    dist: 11.5,
-    tilt: 0.62,
-    yaw: 0.12,
-    update(dt, t) {
-      for (let i = 0; i < PN; i++) {
-        const s = st[i];
-        if (s.on && !(ctx.reduced && i < 90)) s.t += s.s * dt;
-        if (s.t > 1) {
-          s.t = 0;
-          vel[lanes[s.l].b] += 1.4;
-          if (i >= 90) s.on = false;
-        }
-        lanes[s.l].c.getPoint(s.t, v);
-        o.position.copy(v);
-        o.rotation.set(t + i, t * 0.7 + i, 0);
-        o.scale.setScalar(s.on ? Math.min(1, s.t * 10, (1 - s.t) * 10) : 0);
-        o.updateMatrix();
-        parcels.setMatrixAt(i, o.matrix);
-      }
-      parcels.instanceMatrix.needsUpdate = true;
-      heads.forEach((h, i) => {
-        vel[i] += ((hot === i ? 0.5 : 0) - amp[i]) * 220 * dt;
-        vel[i] *= Math.exp(-8 * dt);
-        amp[i] += vel[i] * dt;
-        h.scale.set(1 + amp[i] * 0.4, 1 + amp[i] * 0.4, Math.max(0.4, 1 + amp[i]));
+    sun,
+    shade: 7.5,
+    poses: [{ at: [-0.45, 0.3, 0.75], yaw: 0.04, pitch: 0.92, box: [11.9, 7.9] }],
+    tall: [{ box: [11.2, 7.4], at: [-0.45, 0.3, 0.9] }],
+    exit: [0, TOP + 0.2, 0],
+    hits: () => [...flags.map((f) => f.g), home],
+    act: (_l, k) => run.start(Number(k ?? 0)),
+    update(dt, t, local, cam) {
+      const u = run.tick(dt, Math.abs(local) < 0.4),
+        k = clamp((u - 0.4) / 1.05, -0.6, TIMELINE.length - 1),
+        i = Math.max(0, Math.floor(k)),
+        f = clamp(k - i),
+        to = SPOT[i] + ((SPOT[i + 1] ?? SPOT[i]) - SPOT[i]) * f * f * (3 - 2 * f);
+      u0 = damp(u0, to, 7, dt);
+      path.getPointAt(clamp(u0), p);
+      path.getPointAt(clamp(u0 + 0.012), d);
+      plane.position.copy(p);
+      plane.position.y += 0.42 + Math.sin(t * 3) * 0.04;
+      d.y += 0.42;
+      if (d.distanceToSquared(plane.position) > 1e-4) plane.lookAt(d);
+      flags.forEach((g, n) => {
+        // all of them stand; the one the plane has reached jumps up
+        const now = Math.round(k) === n && Math.abs(local) < 0.4;
+        g.k = damp(g.k, now ? 1 : 0, 9, dt);
+        g.s.position.y = g.k * 0.16;
+        g.s.scale.setScalar(1 + g.k * 0.16);
+        g.s.rotation.y = Math.atan2(cam.position.x - g.g.position.x, cam.position.z - g.g.position.z) * 0.8;
       });
-      boats.forEach((b, i) => {
-        const a = t * 0.05 + i * 0.9,
-          e = i % 2 ? 1 : -1;
-        b.position.set(
-          e > 0 ? 3.2 + Math.sin(a) * 1 + i * 0.12 : -3 - i * 0.3 + Math.sin(a) * 0.7,
-          -2.2 + Math.cos(a) * 1.3 - i * 0.1,
-          0.01 + Math.sin(t * 1.3 + i) * 0.012,
-        );
-        b.rotation.z = Math.atan2(-Math.sin(a) * 1.3, Math.cos(a));
-      });
-    },
-    hover(ray) {
-      const h = pick(ray);
-      if (h !== hot && h >= 0) ctx.sfx.tick();
-      hot = h;
-      return h >= 0 ? "pointer" : null;
-    },
-    probe: () =>
-      pts.map((p, i) => ({
-        id: `depot:${i}`,
-        p: p.clone().setZ(p.z + 0.08),
-        s: st.filter((a) => a.on).length,
-      })),
-    down(ray) {
-      const h = pick(ray);
-      if (h < 0) return false;
-      vel[h] -= 9;
-      ctx.sfx.thud();
-      let n = 0;
-      const out = lanes.map((l, i) => (l.a === h || l.b === h ? i : -1)).filter((i) => i >= 0);
-      for (let i = 90; i < PN && n < 18; i++)
-        if (!st[i].on) {
-          st[i].on = true;
-          st[i].l = out[n % out.length];
-          st[i].t = 0.001;
-          st[i].s = 0.25 + damp(0, 1, n * 0.03, 1) * 0.5;
-          n++;
-        }
-      return true;
+      const w = (t * 0.5) % 1;
+      ring.scale.setScalar(1 + w * 2.6);
+      (ring.material as THREE.Material).opacity = 1 - w;
+      grow(home, pop(local + 1, 0.3, 0.6) || 0.01);
     },
   };
 }

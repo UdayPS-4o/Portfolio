@@ -1,65 +1,52 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import {
-  clamp,
-  createDprGovernor,
-  createScrollTimeline,
-  damp,
-  lerp,
-  smooth,
-  startLoop,
-} from "../../_shared/kit";
+import { clamp, createDprGovernor, createScrollTimeline, damp, lerp, smooth, startLoop } from "../../_shared/kit";
 import { createReflections, warmUp } from "../../_shared/three";
+import { JOURNEY, LAST, depthAt } from "../journey";
 import { atom } from "./atom";
-import { chip } from "./chip";
-import { city } from "./city";
+import { board } from "./board";
+import { cap } from "./cap";
 import { desk } from "./desk";
 import { earth } from "./earth";
+import { bakeGlobe } from "./globe";
 import { india } from "./india";
+import { clearPaints, stage, type Ctx, type Pose, type World } from "./kit3d";
+import { letters } from "./letters";
 import { phone } from "./phone";
-import { wire } from "./wire";
-import { EXP, HOLD, LAST, depthAt } from "../journey";
-import type { Ctx, World } from "./util";
+import { port } from "./port";
+import { ribbon } from "./ribbon";
 
-export type Frame = { depth: number; stop: number; progress: number; metres: number };
 export type Engine = {
-  goTo(stop: number): void;
-  select(stop: number, id: string): void;
-  /** catch up with the scroll position at once, without travelling */ snap(): void;
-  /** the first two worlds are compiled and moving */ ready: Promise<void>;
-  probe(stop: number): { id: string; x: number; y: number; s: number }[];
+  act(stop: number, step?: number | string): void;
+  /** Catch up with the scroll position at once, without travelling. */ snap(): void;
+  /** Fall through the last world into the first one. */ dive(done: () => void): void;
+  ready: Promise<void>;
+  probe(): { x: number; y: number; hint: string }[];
   dispose(): void;
 };
-/** Where the reticle rests at each stop, in screen halves from the centre: [desktop x, y], phones centre it in the space the card leaves. */
-const OFF: [number, number][] = [
-  [0.4, 0],
-  [-0.32, 0.02],
-  [0.32, 0],
-  [-0.3, 0],
-  [0.4, 0],
-  [-0.32, 0],
-  [0.32, 0],
-  [-0.32, 0.02],
-  [0.4, 0],
-];
 
-/** How much of each world has to be seen whole, in world units [wide, high], when the card decides how much room there is. */
-const NEED: [number, number][] = [
-  [5.2, 5.2],
-  [6.2, 6.6],
-  [6.6, 4.8],
-  [6.8, 4.9],
-  [4.6, 6.3],
-  [6, 5.3],
-  [6.2, 4],
-  [6.9, 6.1],
-  [5.5, 5.6],
+/** The worlds of the zoom and the first stop of each. A world with several stops is crossed by one moving camera. */
+const WORLDS: { first: number; make: (ctx: Ctx, globe: ReturnType<typeof bakeGlobe>) => World }[] = [
+  { first: 0, make: earth },
+  { first: 1, make: india },
+  { first: 2, make: letters },
+  { first: 3, make: port },
+  { first: 4, make: desk },
+  { first: 5, make: phone },
+  { first: 6, make: board },
+  { first: 12, make: ribbon },
+  { first: 13, make: cap },
+  { first: 14, make: atom },
+  { first: 15, make: earth }, // behind the atom: the Earth again
 ];
-/** The same questions the stylesheet asks: cards below the scene, or beside it in a very low window. */
-const TOWER = "(max-aspect-ratio: 85/100), (max-width: 760px) and (min-height: 481px)",
-  LOW = "(max-height: 480px)";
+const worldAt = (stop: number) => {
+  let w = 0;
+  while (w < WORLDS.length - 1 && WORLDS[w + 1].first <= stop) w++;
+  return w;
+};
+const FOV = 26,
+  HALF = Math.tan((FOV * Math.PI) / 360);
 
-/** No GPU: drop antialiasing, live shadows and resolution so the page still moves. */
 function softwareGL() {
   try {
     const g = document.createElement("canvas").getContext("webgl"),
@@ -71,434 +58,466 @@ function softwareGL() {
     return false;
   }
 }
+const breathe = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 
 export function createEngine(o: {
   canvas: HTMLCanvasElement;
   stage: HTMLElement;
-  frames: HTMLElement[];
-  tagEls: Record<string, HTMLElement>;
-  ctx: Ctx;
-  onFrame(f: Frame): void;
+  ctx: Omit<Ctx, "soft">;
+  onFrame(depth: number, progress: number): void;
 }): Engine {
-  const { canvas, ctx } = o,
+  const { canvas } = o,
     soft = softwareGL(),
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: !soft, powerPreference: "high-performance" });
+    ctx: Ctx = { ...o.ctx, soft };
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !soft, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.autoClear = true;
-  const makers = [earth, india, city, desk, phone, chip, wire, atom],
-    worlds: (World | null)[] = makers.map(() => null),
-    suns: (THREE.DirectionalLight | null)[] = makers.map(() => null);
+  const worlds: (World | null)[] = WORLDS.map(() => null);
   const env = createReflections(
     renderer,
     (p) => p.fromScene(new RoomEnvironment(renderer), 0.04),
     () => worlds.flatMap((w) => (w ? [w.scene] : [])),
   );
+  const globe = bakeGlobe(renderer, soft);
   const get = (i: number): World => {
-    const k = i % 8;
-    let w = worlds[k];
-    if (!w) {
-      w = worlds[k] = makers[k](ctx);
-      w.layout?.(fitted[0].k > 0);
-      if (k > 0) {
-        w.scene.traverse((m) => {
-          const mt = (m as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-          if (
-            mt &&
-            !Array.isArray(mt) &&
-            mt.isMeshStandardMaterial &&
-            (mt.metalness > 0.2 || mt.roughness < 0.25)
-          ) {
-            mt.envMap = env.texture;
-            mt.envMapIntensity = mt.metalness > 0.2 ? 0.7 : 0.25;
-          }
-          const l = m as THREE.DirectionalLight;
-          if (l.isDirectionalLight && l.castShadow) {
-            l.shadow.autoUpdate = false;
-            l.shadow.needsUpdate = true;
-            suns[k] = l;
-          }
-        });
-      }
-    }
+    let w = worlds[i];
+    if (w) return w;
+    w = i === WORLDS.length - 1 ? get(0) : WORLDS[i].make(ctx, globe);
+    worlds[i] = w;
+    w.layout?.(portrait);
+    const { sun, shade } = w,
+      n = ctx.touch || soft ? 1024 : 2048;
+    sun.shadow.mapSize.set(n, n);
+    const c = sun.shadow.camera;
+    c.left = c.bottom = -shade;
+    c.right = c.top = shade;
+    c.near = 0.5;
+    c.far = 50;
+    c.updateProjectionMatrix();
+    sun.shadow.autoUpdate = !soft;
+    w.scene.environment = env.texture;
+    if (i < WORLDS.length - 1)
+      w.scene.traverse((m) => {
+        for (const mt of ([] as THREE.Material[]).concat((m as THREE.Mesh).material ?? [])) {
+          const s = mt as THREE.MeshStandardMaterial;
+          if (s.isMeshStandardMaterial) s.envMapIntensity = s.metalness > 0.2 ? 1 : s.roughness < 0.4 ? 0.4 : 0.16;
+        }
+      });
     return w;
   };
-  const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 90),
-    A = new THREE.Matrix4();
-  cam.up.set(0, 1, 0);
+
+  /* ----------------------------------------------------------- framing --- */
   let W = 1,
     H = 1,
-    portrait = false,
-    base = 1;
-  const fitted: { x: number; y: number; k: number; x0: number; x1: number; y0: number; y1: number }[] = [],
-    cards = Array.from(o.stage.querySelectorAll<HTMLElement>("[data-card]"));
-  const tl = createScrollTimeline({ lambda: 6 }),
-    gov = createDprGovernor(
-      (d) => {
-        renderer.setPixelRatio(d);
-        renderer.setSize(W, H, false);
-      },
-      soft ? { max: 0.8, min: 0.55 } : { max: 1.75 },
-    );
+    portrait = false;
+  type Rect = { x: number; y: number; w: number; h: number };
+  const free: Rect[] = [],
+    cards = Array.from(o.stage.querySelectorAll<HTMLElement>("[data-card]")),
+    bar = o.stage.querySelector<HTMLElement>("[data-bar]")!;
+  const view = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: soft ? 0 : 4 });
+  let ratio = 1;
+  const resize = () => {
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(W, H, false);
+    view.setSize(Math.round(W * ratio), Math.round(H * ratio));
+  };
+  const gov = createDprGovernor(
+    (d) => {
+      ratio = d;
+      resize();
+    },
+    soft ? { max: 0.75, min: 0.5 } : { max: 1.75 },
+  );
+  /** Which part of the window the text of each stop leaves to the scene. */
   const size = () => {
     const w0 = o.stage.clientWidth,
-      h0 = o.stage.clientHeight;
-    if (w0 === W && h0 === H && fitted.length === 9) return;
-    const same = w0 === W && h0 === H;
+      h0 = o.stage.clientHeight,
+      changed = w0 !== W || h0 !== H;
     W = w0;
     H = h0;
-    portrait = matchMedia(TOWER).matches;
-    const low = !portrait && matchMedia(LOW).matches;
-    base = clamp(W / H / 1.6, 0.72, 1.02);
-    fitted.length = 0;
-    if (portrait || low)
-      cards.forEach((c, i) => {
-        const floor = low ? (o.stage.querySelector("nav") as HTMLElement).offsetHeight : H; // above a phone's toolbar
-        const open = c.hasAttribute("data-open");
-        if (open) c.removeAttribute("data-open");
-        const left = c.dataset.side === "l",
-          x0 = low ? (left ? c.offsetLeft + c.offsetWidth + 4 : 70) : 6,
-          x1 = low && !left ? c.offsetLeft - 4 : W - 6,
-          y0 = low ? 6 : 58,
-          y1 = low ? floor - (left ? 60 : 6) : c.offsetTop - 6;
-        if (open) c.setAttribute("data-open", "");
-        fitted.push({
-          x: (x0 + x1) / W - 1,
-          y: 1 - (y0 + y1) / H,
-          k: Math.min((x1 - x0) / NEED[i][0], (y1 - y0) / NEED[i][1]) * (6.31 / H),
-          x0,
-          x1,
-          y0,
-          y1,
-        });
-      });
-    else cards.forEach(() => fitted.push({ x: 0, y: 0, k: 0, x0: 72, x1: W, y0: 0, y1: H }));
-    worlds.forEach((w) => w?.layout?.(portrait || low));
-    if (!same) renderer.setSize(W, H, false);
+    portrait = matchMedia("(max-aspect-ratio: 85/100), (max-width: 760px) and (min-height: 481px)").matches;
+    const top = bar.offsetTop + bar.offsetHeight + (portrait ? 4 : 10);
+    free.length = 0;
+    cards.forEach((c) => {
+      const l = c.offsetLeft,
+        r = l + c.offsetWidth,
+        t = c.offsetTop,
+        side = c.dataset.side;
+      if (portrait || side === "b") free.push({ x: 0, y: top, w: W, h: Math.max(120, t - top - 4) });
+      else if (side === "l") free.push({ x: r + 14, y: top, w: Math.max(200, W - r - 26), h: H - top - 16 });
+      else free.push({ x: 14, y: top, w: Math.max(200, l - 28), h: H - top - 16 });
+    });
+    free.push(free[0]);
+    stage.tall = portrait;
+    worlds.forEach((w) => w?.layout?.(portrait));
+    if (changed) resize();
   };
   size();
   window.addEventListener("resize", size);
-  let depth = depthAt(tl.progress),
-    shown = Math.round(depth),
+  const watch = new ResizeObserver(size);
+  cards.forEach((c) => watch.observe(c));
+
+  /* ------------------------------------------------------------ camera --- */
+  const cam = new THREE.PerspectiveCamera(FOV, 1, 0.5, 140),
+    shift = new THREE.Matrix4(),
+    at = new THREE.Vector3(),
+    out = new THREE.Vector3(),
+    focus = new THREE.Vector3();
+  type Shot = { at: THREE.Vector3; yaw: number; pitch: number; dist: number; cx: number; cy: number };
+  const shot = (): Shot => ({ at: new THREE.Vector3(), yaw: 0, pitch: 0, dist: 10, cx: 0, cy: 0 });
+  const A = shot(),
+    B = shot(),
+    C = shot();
+  const frameStop = (w: World, first: number, stop: number, s: Shot) => {
+    const i = clamp(stop - first, 0, w.poses.length - 1),
+      p: Pose = portrait ? { ...w.poses[i], ...w.tall?.[i] } : w.poses[i],
+      f = free[Math.min(stop, free.length - 1)],
+      px = Math.min(f.w / p.box[0], f.h / p.box[1]);
+    s.at.set(...p.at);
+    s.yaw = p.yaw;
+    s.pitch = p.pitch;
+    s.dist = H / (2 * HALF * px);
+    s.cx = ((f.x + f.w / 2) / W) * 2 - 1;
+    s.cy = 1 - ((f.y + f.h / 2) / H) * 2;
+  };
+  let mx = 0,
+    my = 0,
     px = 0,
     py = 0,
-    mx = 0,
-    my = 0,
-    warm = 0,
-    time = 0,
-    tick2 = 0;
-  const seen = new Set<number>();
-  const fit = (i: number) => fitted[i].k > 0,
-    ox = (i: number) => (fit(i) ? fitted[i].x : OFF[i][0]),
-    oy = (i: number) => (fit(i) ? fitted[i].y : OFF[i][1]);
-  /** Screen transform of layer i at the current depth: scale and centre in clip space. */
-  const layer = (i: number) => {
-    const b = Math.min(LAST, Math.max(0, Math.floor(depth))),
-      rel = depth - b,
-      s = Math.pow(10, depth - i),
-      e = 1 - smooth(rel / 0.75),
-      cx = ox(b) * e,
-      cy = oy(b) * e;
-    if (i <= b) return { s, cx, cy };
-    const n = b + 1 <= LAST ? b + 1 : b;
-    const s1 = Math.pow(10, depth - n) * smooth((rel - 0.05) / 0.5);
-    return { s, cx: cx + ox(n) * s1, cy: cy + oy(n) * s1 };
-  };
-  const setCam = (i: number, L: { s: number; cx: number; cy: number }) => {
-    const w = get(i),
-      rel = depth - i,
-      a = Math.abs(rel),
-      k = 1 - smooth(a / 0.8),
-      tilt = w.tilt * k + (ctx.reduced ? 0 : py * 0.07 * k),
-      yaw = w.yaw * k + (ctx.reduced ? 0 : px * 0.1 * k) + rel * 0.12;
+    depth = depthAt(0),
+    diving = 0;
+  /** Point the camera at world k for the current depth. `rel` < 0: still falling towards it; > 0: falling out of it. */
+  const aimCamera = (k: number, d: number) => {
+    const w = get(k),
+      first = WORLDS[k].first,
+      last = first + w.poses.length - 1,
+      inner = clamp(d, first, last),
+      i = Math.min(Math.floor(inner), Math.max(first, last - 1)),
+      e = smooth(inner - i);
+    frameStop(w, first, i, A);
+    frameStop(w, first, Math.min(last, i + 1), B);
+    C.at.lerpVectors(A.at, B.at, e);
+    C.yaw = lerp(A.yaw, B.yaw, e);
+    C.pitch = lerp(A.pitch, B.pitch, e) - Math.sin(Math.PI * e) * 0.12;
+    C.dist = lerp(A.dist, B.dist, e) * (1 + Math.sin(Math.PI * e) * 0.32);
+    C.cx = lerp(A.cx, B.cx, e);
+    C.cy = lerp(A.cy, B.cy, e);
+    let roll = 0;
+    const rel = d < first ? d - first : d > last ? d - last : 0;
+    if (rel < 0) {
+      const u = smooth(-rel);
+      C.dist *= Math.pow(10, u * 0.62);
+      C.yaw -= u * 0.5;
+      roll = u * 0.22;
+    } else if (rel > 0) {
+      const u = smooth(rel);
+      if (w.exit) C.at.lerp(out.set(...w.exit), smooth(rel / 0.6));
+      C.dist *= Math.pow(10, -u * 0.95);
+      C.yaw += u * 0.35;
+      roll = -u * 0.2;
+    }
+    if (!ctx.reduced) {
+      C.yaw += mx * 0.07;
+      C.pitch += my * 0.045;
+    }
     cam.aspect = W / H;
-    cam.position.set(
-      Math.sin(yaw) * Math.cos(tilt) * w.dist,
-      -Math.sin(tilt) * w.dist,
-      Math.cos(yaw) * Math.cos(tilt) * w.dist,
-    );
-    const roll = ctx.reduced ? 0 : rel * 0.42 * smooth(a / 0.6);
-    cam.up.set(Math.sin(roll), Math.cos(roll), 0);
-    cam.lookAt(0, 0, 0);
+    cam.near = Math.max(0.2, C.dist * 0.06);
+    cam.far = C.dist + 90;
+    at.set(Math.sin(C.yaw) * Math.cos(C.pitch), Math.sin(C.pitch), Math.cos(C.yaw) * Math.cos(C.pitch));
+    cam.position.copy(C.at).addScaledVector(at, C.dist);
+    cam.up.set(Math.sin(roll) * Math.cos(C.yaw), Math.cos(roll), -Math.sin(roll) * Math.sin(C.yaw));
+    cam.lookAt(C.at);
     cam.updateMatrixWorld();
     cam.updateProjectionMatrix();
-    const S = L.s * (fit(i) ? fitted[i].k : base);
-    A.set(S, 0, 0, L.cx, 0, S, 0, L.cy, 0, 0, 1, 0, 0, 0, 0, 1);
-    cam.projectionMatrix.premultiply(A);
+    shift.set(1, 0, 0, C.cx, 0, 1, 0, C.cy, 0, 0, 1, 0, 0, 0, 0, 1);
+    cam.projectionMatrix.premultiply(shift);
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    // the light follows the camera across a large world, in whole steps so that shadow edges stay calm
+    const g = w.shade / 64;
+    w.sun.target.position.set(Math.round(C.at.x / g) * g, 0, Math.round(C.at.z / g) * g);
+    w.sun.position.copy(w.sun.target.position).add(w.sun.userData.from as THREE.Vector3);
+    w.sun.target.updateMatrixWorld();
+    if (soft && turn % 4 === 0) w.sun.shadow.needsUpdate = true;
     return w;
   };
-  const v = new THREE.Vector3(),
-    tagIds = Object.keys(o.tagEls),
-    tagW: Record<string, number> = {},
-    tagD: Record<string, number> = {},
-    laid: number[][] = [],
-    win = { x0: 0, y0: 0, x1: 0, y1: 0 };
-  /** Labels never sit on the window to the next world: right of the pin, else left of it, else just above or below the window. */
-  const putTag = (id: string, x: number, y: number) => {
-    const el = o.tagEls[id],
-      w = (tagW[id] ||= (el.firstElementChild as HTMLElement).offsetWidth),
-      area = fitted[shown],
-      left = area.x0,
-      right = area.x1,
-      hit = (a: number, c: number) =>
-        c > win.x0 - 14 && a < win.x1 + 14 && y + 18 > win.y0 - 14 && y - 18 < win.y1 + 14;
-    let side = "",
-      X = x,
-      Y = y;
-    if (hit(x + 12, x + 14 + w) || x + 22 + w > right) {
-      side = "flip";
-      if (hit(x - 16 - w, x - 14) || x - 20 - w < left) {
-        side = "mid";
-        Y = y < (win.y0 + win.y1) / 2 ? win.y0 - 34 : win.y1 + 34;
-        X = clamp(x, left + w / 2, right - 8 - w / 2);
-      }
+
+  /* ---------------------------------------------- the next world opens --- */
+  const over = new THREE.Scene(),
+    flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    lens = new THREE.ShaderMaterial({
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        map: { value: view.texture },
+        centre: { value: new THREE.Vector2() },
+        aspect: { value: 1 },
+        radius: { value: 0 },
+      },
+      vertexShader: "varying vec2 p;void main(){p=position.xy;gl_Position=vec4(position.xy,0.,1.);}",
+      fragmentShader: `uniform sampler2D map;uniform vec2 centre;uniform float aspect;uniform float radius;varying vec2 p;
+        void main(){vec2 d=(p-centre)*vec2(aspect,1.);float r=length(d);
+        float a=1.-smoothstep(radius*.45,radius,r);
+        gl_FragColor=vec4(texture2D(map,p*.5+.5).rgb,a);
+        #include <colorspace_fragment>
+        }`,
+    });
+  over.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lens));
+
+  /* -------------------------------------------------------------- frame --- */
+  const tl = createScrollTimeline({ lambda: 4.6 });
+  let time = 0,
+    turn = 0,
+    built = 0,
+    shown = -1,
+    afterDive: (() => void) | null = null;
+  depth = depthAt(tl.progress);
+  const springs = (w: World, local: number, dt: number) => {
+    for (const h of w.hits(local)) {
+      const q = h.userData as { k: number; v: number; hot?: boolean };
+      q.v += ((q.hot ? 1.09 : 1) - q.k) * 260 * dt;
+      q.v *= Math.exp(-11 * dt);
+      q.k = clamp(q.k + q.v * dt, 0.7, 1.4);
+      if (Math.abs(q.k - h.scale.x) > 1e-4) h.scale.setScalar(q.k);
     }
-    if (portrait) Y = clamp(Y, area.y0 + 32, area.y1 - 20);
-    // two labels never share a spot: the later one steps aside, softly
-    const l0 = side === "flip" ? X - 16 - w : side === "mid" ? X - w / 2 : X + 14;
-    let off = 0;
-    for (let k = 0; k < 2; k++)
-      for (const q of laid) {
-        const gap = Y + off - q[1];
-        if (l0 < q[0] + q[2] + 4 && l0 + w > q[0] - 4 && Math.abs(gap) < 34)
-          off += (gap < 0 ? -34 : 34) - gap;
-      }
-    laid.push([l0, Y + off, w]);
-    tagD[id] = (tagD[id] ?? off) + (off - (tagD[id] ?? off)) * 0.16;
-    Y += tagD[id];
-    if (el.dataset.place !== side) el.dataset.place = side;
-    el.style.transform = `translate(${X}px,${Y}px)`;
   };
   const frame = (dt: number) => {
     time += dt;
-    if (warm >= 8) gov.sample(dt); // building the other worlds is not a slow graphics chip
+    turn++;
+    if (built >= WORLDS.length) gov.sample(dt); // building the other worlds is not a slow graphics chip
     tl.update(dt);
-    mx = damp(mx, px, 5, dt);
-    my = damp(my, py, 5, dt);
-    let d = depthAt(tl.progress);
-    if (ctx.reduced) {
-      d = Math.round(d);
-      if (d !== shown) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+    mx = damp(mx, px, 4, dt);
+    my = damp(my, py, 4, dt);
+    depth = depthAt(tl.progress);
+    if (ctx.reduced) depth = Math.round(depth);
+    if (diving) {
+      diving = Math.min(1, diving + dt / (ctx.reduced ? 0.2 : 1.7));
+      depth = LAST + diving;
+      if (diving >= 1) {
+        diving = 0;
+        depth = 0;
+        afterDive?.();
+        afterDive = null;
+      }
     }
-    depth = d;
-    const b = Math.min(LAST, Math.floor(depth + 1e-6)),
-      near = Math.round(depth);
+    const near = Math.round(depth);
     if (near !== shown) {
+      if (shown >= 0 && ctx.reduced) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
       shown = near;
       ctx.sfx.tick();
-      if (near % 8 === 0 && near) ctx.sfx.ping(660);
     }
-    // before anything is drawn, so that a scene that fails never takes the text with it
-    const e0 = EXP[Math.min(LAST, b)],
-      e1 = EXP[Math.min(LAST, b + 1)];
-    o.onFrame({ depth, stop: near, progress: tl.progress, metres: Math.pow(10, lerp(e0, e1, depth - b)) });
-    const spx = px,
-      spy = py;
-    px = mx;
-    py = my;
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, W, H);
-    tick2++;
-    let fi = 0,
-      hid = false;
-    const R = Math.max(W, H) * 0.5 * 1.12,
-      halfOf = (i: number, s: number) =>
-        R *
-        s *
-        (fit(i) ? 0.76 + 0.24 * smooth((depth - i + 1) / 0.5) : 1) *
-        (1 + 0.6 * smooth((depth - i + 0.35) / 0.35));
-    win.x0 = win.x1 = win.y0 = win.y1 = -999;
-    if (b < LAST) {
-      const L = layer(b + 1),
-        q = halfOf(b + 1, L.s),
-        X = L.cx * W * 0.5,
-        Y = L.cy * H * 0.5;
-      win.x0 = W / 2 + X - q;
-      win.x1 = W / 2 + X + q;
-      win.y0 = H / 2 - Y - q;
-      win.y1 = H / 2 - Y + q;
-      hid = q - Math.abs(X) > W / 2 + 14 && q - Math.abs(Y) > H / 2 + 14;
-      if (near !== b) win.x0 = win.x1 = win.y0 = win.y1 = -999;
-    }
-    for (let i = b; i <= Math.min(LAST, b + 2); i++) {
-      const L = layer(i),
-        rel = depth - i,
-        grow = i === b + 1 ? 1 : i === b + 2 ? smooth((depth - b - 0.55) / 0.45) : 1,
-        half = halfOf(i, L.s) * grow;
-      if (i > b) {
-        const X = (L.cx * 0.5 + 0.5) * W,
-          Y = (L.cy * 0.5 + 0.5) * H,
-          f = o.frames[i % 2];
-        if (half < 5) {
-          f.style.opacity = "0";
-          fi |= 1 << (i % 2);
-          continue;
-        }
-        const x0 = Math.max(0, Math.round(X - half)),
-          y0 = Math.max(0, Math.round(Y - half)),
-          x1 = Math.min(W, Math.round(X + half)),
-          y1 = Math.min(H, Math.round(Y + half));
-        if (x1 <= x0 || y1 <= y0) continue;
-        renderer.setScissorTest(true);
-        renderer.setScissor(x0, y0, x1 - x0, y1 - y0);
-        f.style.opacity = "1";
-        f.style.width = f.style.height = `${half * 2}px`;
-        f.style.transform = `translate(${X - half}px,${H - Y - half}px)`;
-        fi |= 1 << (i % 2);
+    o.onFrame(depth, tl.progress); // before drawing, so that a scene that fails never takes the text with it
+    const a = worldAt(Math.floor(depth + 1e-6)),
+      wa = get(a),
+      lastA = WORLDS[a].first + wa.poses.length - 1,
+      f = depth - lastA,
+      both = f > 0.02 && a < WORLDS.length - 1;
+    const whole = both && f > 0.82;
+    if (!whole) {
+      aimCamera(a, depth);
+      wa.update(dt, ctx.reduced ? 2 : time, depth - WORLDS[a].first, cam);
+      springs(wa, depth - WORLDS[a].first, dt);
+      if (both) {
+        focus.set(...(wa.exit ?? wa.poses[wa.poses.length - 1].at)).project(cam);
+        lens.uniforms.centre.value.set(clamp(focus.x, -0.9, 0.9), clamp(focus.y, -0.9, 0.9));
       }
-      const w = get(i);
-      if (i === near || !soft || tick2 % 6 === i % 6 || !seen.has(i)) {
-        seen.add(i);
-        w.update(dt, ctx.reduced ? 2 : time, rel);
-      }
-      setCam(i, L);
-      // once the next frame covers the screen there is nothing left of this one to draw
-      if (i === b && hid) continue;
-      const sun = suns[i % 8];
-      if (sun && i === near && !soft && tick2 % 2 === 0) sun.shadow.needsUpdate = true;
-      renderer.render(w.scene, cam);
-      if (i === near && Math.abs(rel) < 0.3)
-        for (const id of ((laid.length = 0), tagIds)) {
-          const t = w.tags?.find((q) => q.id === id),
-            el = o.tagEls[id];
-          if (t && t.show) {
-            v.copy(t.pos).project(cam);
-            putTag(id, (v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H);
-            el.style.opacity = "1";
-            el.style.visibility = "visible";
-          } else {
-            el.style.opacity = "0";
-            el.style.visibility = "hidden";
-          }
-        }
+      renderer.render(wa.scene, cam);
     }
-    renderer.setScissorTest(false);
-    for (let k = 0; k < 2; k++) if (!(fi & (1 << k))) o.frames[k].style.opacity = "0";
-    px = spx;
-    py = spy;
+    if (both) {
+      const wb = get(a + 1),
+        local = depth >= LAST ? diving - 1 : depth - WORLDS[a + 1].first;
+      aimCamera(a + 1, depth);
+      wb.update(dt, ctx.reduced ? 2 : time, local, cam);
+      if (whole) renderer.render(wb.scene, cam);
+      else {
+        const asp = W / H;
+        lens.uniforms.aspect.value = asp;
+        lens.uniforms.radius.value = Math.pow(smooth((f - 0.12) / 0.68), 1.5) * Math.hypot(asp, 1) * 3.4;
+        renderer.setRenderTarget(view);
+        renderer.render(wb.scene, cam);
+        renderer.setRenderTarget(null);
+        renderer.autoClear = false;
+        renderer.render(over, flat);
+        renderer.autoClear = true;
+      }
+    }
   };
-  // pointer
+
+  /* ------------------------------------------------------------ pointer --- */
   const ray = new THREE.Raycaster(),
-    nd = new THREE.Vector2();
-  let down = false,
+    nd = new THREE.Vector2(),
+    bounds = new THREE.Box3();
+  let held: THREE.Object3D | null = null,
+    grabbing = false,
     lx = 0,
     ly = 0,
-    sx = 0,
-    sy = 0,
     moved = 0,
-    hv = 0;
-  const aim = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect();
-    nd.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    const i = Math.round(depth);
-    if (Math.abs(depth - i) > 0.2) return null;
-    const a = px,
-      b = py;
-    px = mx;
-    py = my;
-    setCam(i, layer(i));
-    px = a;
-    py = b;
-    ray.setFromCamera(nd, cam);
-    return get(i);
+    lastHover = 0;
+  const resting = () => {
+    const s = Math.round(depth);
+    return Math.abs(depth - s) < 0.12 && s <= LAST ? s : -1;
   };
-  const pd = (e: PointerEvent) => {
+  const cast = (e: PointerEvent, stop: number) => {
+    const r = canvas.getBoundingClientRect(),
+      k = worldAt(stop);
+    nd.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const w = aimCamera(k, depth);
+    ray.setFromCamera(nd, cam);
+    const list = w.hits(stop - WORLDS[k].first).filter((h) => h.visible),
+      hit = ray.intersectObjects(list, true)[0];
+    let t: THREE.Object3D | null = hit?.object ?? null;
+    while (t && !t.userData.tap) t = t.parent;
+    // a near miss, between the parts of a thing, still means that thing
+    if (!t && !w.grab)
+      t = list.find((h) => ray.ray.intersectsBox(bounds.setFromObject(h))) ?? null;
+    return { w, target: t, local: stop - WORLDS[k].first };
+  };
+  const hover = (w: World, local: number, t: THREE.Object3D | null) => {
+    for (const h of w.hits(local)) {
+      if (h === t && !h.userData.hot) ctx.sfx.tick();
+      h.userData.hot = h === t;
+    }
+  };
+  const down = (e: PointerEvent) => {
     if (!e.isPrimary || e.button || e.ctrlKey) return;
-    const w = aim(e);
-    if (!w?.down) return;
-    lx = sx = e.clientX;
-    ly = sy = e.clientY;
+    const s = resting();
+    if (s < 0) return;
+    const { w, target, local } = cast(e, s);
+    lx = e.clientX;
+    ly = e.clientY;
     moved = 0;
-    if (w.down(ray)) {
-      down = true;
+    held = target;
+    if (target) target.userData.v -= 3.2;
+    grabbing = !!w.grab?.down(local, ray);
+    if (grabbing) {
+      if (e.pointerType !== "touch") o.stage.toggleAttribute("data-snap-pause", true);
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch {
-        /* gone */
+        /* the pointer is already gone */
       }
-      canvas.style.cursor = "grabbing";
+      if (!target) canvas.style.cursor = "grabbing";
     }
   };
-  const pmv = (e: PointerEvent) => {
+  const move = (e: PointerEvent) => {
     if (!e.isPrimary) return;
-    px = (e.clientX / W) * 2 - 1;
-    py = (e.clientY / H) * 2 - 1;
-    if (down) {
-      const w = aim(e),
-        dx = e.clientX - lx,
+    if (e.pointerType !== "touch") {
+      px = (e.clientX / W) * 2 - 1;
+      py = (e.clientY / H) * 2 - 1;
+    }
+    if (e.buttons || held || grabbing) {
+      const dx = e.clientX - lx,
         dy = e.clientY - ly;
-      moved = Math.max(
-        moved,
-        Math.hypot(e.clientX - sx, e.clientY - sy) * (e.pointerType === "touch" ? 0.5 : 1),
-      );
+      moved += Math.hypot(dx, dy);
       lx = e.clientX;
       ly = e.clientY;
-      w?.move?.(ray, dx, dy);
+      if (grabbing) {
+        const s = Math.round(depth);
+        const { w } = cast(e, Math.min(s, LAST));
+        w.grab?.move(ray, dx, dy);
+      }
       return;
     }
-    if (e.pointerType === "touch" || e.target !== canvas || performance.now() - hv < 40) return;
-    hv = performance.now();
-    canvas.style.cursor = aim(e)?.hover?.(ray) ?? "default";
+    if (e.pointerType === "touch" || e.target !== canvas || performance.now() - lastHover < 40) return;
+    lastHover = performance.now();
+    const s = resting();
+    if (s < 0) return;
+    const { w, target, local } = cast(e, s);
+    hover(w, local, target);
+    canvas.style.cursor = target ? "pointer" : w.grab ? "grab" : "default";
   };
-  const pu = (e: PointerEvent) => {
-    if (!down || !e.isPrimary) return;
-    down = false;
-    canvas.style.cursor = "grab";
-    worlds.forEach((w) => w?.up?.(moved));
+  const release = (tap: boolean) => {
+    if (grabbing) {
+      grabbing = false;
+      o.stage.toggleAttribute("data-snap-pause", false);
+      get(worldAt(Math.min(LAST, Math.round(depth)))).grab?.up();
+      canvas.style.cursor = "grab";
+    }
+    const t = held;
+    held = null;
+    if (t && tap && moved < 12) {
+      t.userData.v += 4.5;
+      ctx.sfx.pop();
+      (t.userData.tap as () => void)();
+    }
   };
-  const pc = (e: PointerEvent) => {
-    if (e.isPrimary) moved = 1e9;
-    pu(e);
-  }; // the browser took the finger over to scroll: never a tap
-  canvas.addEventListener("pointerdown", pd);
-  window.addEventListener("pointermove", pmv, { passive: true });
-  window.addEventListener("pointerup", pu);
-  window.addEventListener("pointercancel", pc);
-  // the world on screen and the next one are compiled before anything moves, the rest while the visitor looks around
+  const up = (e: PointerEvent) => {
+    if (e.isPrimary) release(true);
+  };
+  const cancel = (e: PointerEvent) => {
+    if (e.isPrimary) release(false); // the browser took the finger over to scroll
+  };
+  canvas.addEventListener("pointerdown", down);
+  window.addEventListener("pointermove", move, { passive: true });
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", cancel);
+
+  /* -------------------------------------------------------------- start --- */
   let stop = () => {},
-    idle = 0,
     gone = false;
-  const first = Math.min(LAST, Math.floor(depth + 1e-6));
   const snap = () => {
-    tl.update(10);
-    shown = Math.round(depthAt(tl.progress));
+    tl.update(20);
+    depth = depthAt(tl.progress);
   };
-  const ready = Promise.all(
-    [first, Math.min(LAST, first + 1)].map((i) => warmUp(renderer, get(i).scene, cam)),
-  ).then(() => {
+  const first = worldAt(Math.floor(depth + 1e-6));
+  const ready = (async () => {
+    for (const i of [first, Math.min(WORLDS.length - 2, first + 1)]) {
+      if (gone) return;
+      const w = get(i);
+      await breathe();
+      await warmUp(renderer, w.scene, cam);
+    }
     if (gone) return;
+    size();
     snap();
     stop = startLoop(frame);
-    idle = window.setInterval(() => {
-      while (warm < 8 && worlds[warm]) warm++;
-      if (warm >= 8) return clearInterval(idle);
-      const i = warm++;
-      renderer.compile(get(i).scene, cam);
-    }, 350);
-  });
+    void (async () => {
+      for (built = 0; built < WORLDS.length && !gone; built++) {
+        const known = !!worlds[built];
+        const w = get(built);
+        if (known) continue;
+        await breathe(60);
+        if (!gone) renderer.compile(w.scene, cam);
+        await breathe(160);
+      }
+    })();
+  })();
+
   return {
     ready,
     snap,
-    goTo: (s) => tl.goTo(HOLD(s)),
-    select: (s, id) => get(s).select?.(id),
-    probe: (s) => {
-      const w = setCam(s, layer(s));
-      return (w.probe?.() ?? []).map((q) => {
-        v.copy(q.p).project(cam);
-        return { id: q.id, x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H, s: q.s };
+    act(s, step) {
+      const k = worldAt(s);
+      get(k).act?.(s - WORLDS[k].first, step);
+    },
+    dive(done) {
+      if (diving) return;
+      ctx.sfx.whoosh();
+      afterDive = done;
+      diving = 0.001;
+    },
+    probe() {
+      const s = Math.max(0, resting()),
+        k = worldAt(s),
+        w = aimCamera(k, depth),
+        q = new THREE.Vector3(),
+        b = new THREE.Box3();
+      return w.hits(s - WORLDS[k].first).map((h) => {
+        b.setFromObject(h).getCenter(q).project(cam);
+        return { x: (q.x * 0.5 + 0.5) * W, y: (0.5 - q.y * 0.5) * H, hint: String(h.userData.hint) };
       });
     },
     dispose() {
       gone = true;
       stop();
-      clearInterval(idle);
+      watch.disconnect();
       window.removeEventListener("resize", size);
-      canvas.removeEventListener("pointerdown", pd);
-      window.removeEventListener("pointermove", pmv);
-      window.removeEventListener("pointerup", pu);
-      window.removeEventListener("pointercancel", pc);
+      canvas.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
       for (const w of worlds)
         w?.scene.traverse((m) => {
           const q = m as THREE.Mesh;
@@ -508,8 +527,15 @@ export function createEngine(o: {
             mt.dispose();
           }
         });
+      clearPaints();
+      globe.dispose();
+      view.dispose();
+      lens.dispose();
       env.dispose();
       renderer.dispose();
     },
   };
 }
+
+/** Ground colour of a stop, for scenes that fill the screen with it. */
+export const groundOf = (stop: number) => JOURNEY[stop].ground;

@@ -1,20 +1,25 @@
 import * as THREE from "three";
-import { clamp, createDprGovernor, damp, lerp, rng, smooth, span, type createSound } from "../../_shared/kit";
+import { clamp, createDprGovernor, damp, lerp, smooth, span, type createSound } from "../../_shared/kit";
 import { warmUp } from "../../_shared/three";
-import { Build, SKY, handle, mist, sky } from "./lib";
-import { LOOP, PAL, builders, type P, type Station } from "./stations";
+import { Build, SKY, handle, mist, sky, tag, type Tag } from "./lib";
+import type { P, Station } from "./station";
+import { FLOORS } from "./stations";
+import { LOOP } from "./closing";
 
-const N = 12,
-  H = 25,
-  SX = Math.SQRT1_2,
-  SY = 0.40825,
-  UY = 0.8165,
-  TAU = Math.PI * 2;
+const N = FLOORS.length,
+  LAST = N - 1,
+  APART = 27, // how far the floors lie above each other
+  ISO = Math.asin(Math.tan(Math.PI / 6)), // the height of the eye from which the impossible joins close
+  NOTES = [392, 440, 523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5];
+/** The free part of the window for a floor. `labels`: how wide its name tags may be drawn (1 is 15px type). */
 export type Frame = { left: number; right: number; top: number; bottom: number };
 export type Engine = {
   ready: Promise<void>;
   frame: (step: number, dt: number, t: number) => void;
+  /** run the system of a floor once more */
   poke: (i: number) => void;
+  /** turn the first building, to show how the trick is done */
+  spin: () => void;
   stroll: () => void;
   dispose: () => void;
 };
@@ -22,7 +27,7 @@ export type Engine = {
 /** How far the world has turned at a scroll step: rests on every floor, turns in between. */
 export const turnAt = (step: number) => {
   const i = Math.floor(step);
-  return i + smooth(span(step - i, 0.33, 0.67));
+  return i + smooth(span(step - i, 0.16, 0.84));
 };
 
 export async function createEngine(
@@ -37,26 +42,34 @@ export async function createEngine(
     height: () => number;
     say: (s: string) => void;
     onRound: (n: number) => void;
+    /** which step of a floor's system is running; -1 when it rests */
+    onStep: (floor: number, step: number) => void;
   },
 ): Promise<Engine> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(),
-    cam = new THREE.OrthographicCamera(-10, 10, 10, -10, 1, 700);
-  cam.position.set(200, 200, 200);
-  cam.lookAt(0, 0, 0);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#c9b4e6", 1.55));
-  const sun = new THREE.DirectionalLight("#fff3dd", 2.45);
+    cam = new THREE.OrthographicCamera(-10, 10, 10, -10, 1, 700),
+    eye = new THREE.Vector3(); // from the floor to the eye
+  const aim = (el: number) => {
+    eye.set(Math.cos(el) * Math.SQRT1_2, Math.sin(el), Math.cos(el) * Math.SQRT1_2);
+    cam.position.copy(eye).multiplyScalar(346);
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld();
+  };
+  aim(ISO);
+  scene.add(new THREE.HemisphereLight("#ffffff", "#c9b4e6", 1.5));
+  const sun = new THREE.DirectionalLight("#fff3dd", 2.55);
   sun.position.set(6, 34, 25);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.setScalar(matchMedia("(pointer: coarse)").matches ? 1024 : 2048);
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.04;
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 4, far: 80 });
   scene.add(sun, sun.target);
   const mat = mist(new THREE.MeshLambertMaterial({ vertexColors: true })),
-    far = mist(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.72);
+    sea = mist(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true }));
 
   const back = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -88,24 +101,35 @@ export async function createEngine(
 
   /* the floors, one at a time so the page stays responsive */
   const st: Station[] = [],
-    stems: THREE.Mesh[] = [],
+    stems: THREE.Object3D[] = [],
     solids: THREE.Mesh[][] = [], // everything on a floor that throws a shadow
+    tags: { s: Tag; at: THREE.Vector3; on: THREE.Object3D; step: number; only: boolean; k: number; lift: number }[][] = [],
     dark = Array<boolean>(N).fill(true),
-    fars: [number, THREE.Mesh][] = [],
     fit: { x0: number; x1: number; y0: number; y1: number }[] = [],
     v = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
-    const s = builders[i](PAL[i], { mat, font: o.font, text: o.text });
-    s.move(0, 0);
+    const F = FLOORS[i],
+      s = F.build(F, { mat, sea, font: o.font, text: o.text });
+    s.play(1, 0, 0);
     s.g.updateMatrixWorld(true);
-    const f = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+    // how much of the picture the floor takes, seen from its own eye
+    const f = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 },
+      az = s.az ?? 0,
+      ca = Math.cos(az),
+      sa = Math.sin(az),
+      el = s.el ?? ISO;
     s.g.traverse((m) => {
       const p = (m as THREE.Mesh).geometry?.attributes?.position;
-      if (!p || (m as THREE.Mesh).material !== mat) return;
+      if (!p || (m as THREE.Mesh).material !== mat || (m as THREE.InstancedMesh).isInstancedMesh) return;
+      const big = m.getWorldScale(v).x;
+      if (big < 0.1) return;
       for (let k = 0; k < p.count; k += 2) {
         v.fromBufferAttribute(p as THREE.BufferAttribute, k).applyMatrix4(m.matrixWorld);
-        const x = (v.x - v.z) * SX,
-          y = v.y * UY - (v.x + v.z) * SY;
+        if (F.sea && v.y < -0.98) continue; // waves and foam may run out of the picture
+        const wx = v.x * ca + v.z * sa,
+          wz = -v.x * sa + v.z * ca,
+          x = (wx - wz) * Math.SQRT1_2,
+          y = v.y * Math.cos(el) - (wx + wz) * Math.SQRT1_2 * Math.sin(el);
         f.x0 = Math.min(f.x0, x);
         f.x1 = Math.max(f.x1, x);
         f.y0 = Math.min(f.y0, y);
@@ -113,31 +137,35 @@ export async function createEngine(
       }
     });
     fit.push(f);
-    const u = new Build(),
-      base = i === 0 ? -3.5 : -1.3;
-    if (i === 7)
-      for (let k = 0; k < 4; k++)
-        u.cyl(0, base - 1 - k * 1.2, 0, 4.6 - k * 1.1, 1.2, k % 2 ? PAL[i].b : PAL[i].a, 5.4 - k * 1.1, 40);
-    else
-      for (let k = 0; k < 4; k++) {
-        const w = 10 - k * 2.4;
-        u.box(
-          0,
-          base - 1 - k * 1.2,
-          0,
-          w,
-          1.2,
-          i === 0 ? Math.min(w, 5 - k) : w,
-          k % 2 ? PAL[i].b : PAL[i].a,
-        );
-      }
-    s.g.add(u.mesh(mat));
-    const stem = new Build();
-    stem.box(0, -13.4, 0, 1.6, 13.4, 1.6, PAL[i].a);
-    const sm = stem.mesh(mat);
-    sm.position.y = base - 4.6;
-    s.g.add(sm);
-    stems.push(sm);
+    // under the floor: a stepped foot on a tall stem, or open water in the chapter of projects
+    const under = new Build();
+    if (F.sea) {
+      const wide = i === 6 ? 19 : 13.5; // the word needs more water
+      under.cyl(0, -1.6, 0, wide, 0.5, F.sea, wide, 72).cyl(0, -2, 0, wide - 0.9, 0.4, F.a, wide - 0.9, 72);
+      const m = under.mesh(mat);
+      s.g.add(m);
+      stems.push(m);
+    } else {
+      const wide = i === 2 ? [15, 5] : i === 5 ? [0, 0] : [9.5, 9.5],
+        base = i === 0 ? -2.75 : i === 2 ? -1.35 : -1.3;
+      if (wide[0])
+        for (let k = 0; k < 4; k++)
+          under.box(0, base - 1 - k * 1.2, 0, wide[0] * (1 - k * 0.24), 1.2, wide[1] * (1 - k * 0.22), k % 2 ? F.b : F.a);
+      if (wide[0]) s.g.add(under.mesh(mat));
+      const stem = new Build().box(0, -14, 0, 1.6, 14, 1.6, F.a).mesh(mat);
+      stem.position.y = base - 4.6;
+      stem.visible = !!wide[0];
+      s.g.add(stem);
+      stems.push(stem);
+    }
+    tags.push(
+      s.labels.map((l) => {
+        const q = tag(l.text, o.text);
+        scene.add(q);
+        q.visible = false;
+        return { s: q, at: new THREE.Vector3(...l.at), on: l.on ?? s.g, step: l.step ?? -1, only: !!l.only, k: 0, lift: 0 };
+      }),
+    );
     const solid: THREE.Mesh[] = [];
     s.g.traverse((m) => {
       if (m.castShadow) solid.push(m as THREE.Mesh);
@@ -147,43 +175,6 @@ export async function createEngine(
     world.add(s.g);
     st.push(s);
     await new Promise((r) => setTimeout(r, 0));
-  }
-  /* pale towers further off, all the way up */
-  {
-    const r = rng(19);
-    for (let i = -1; i < N + 1; i++) {
-      const b = new Build();
-      for (let k = 0; k < 7; k++) {
-        const a = r() * TAU,
-          d = 19 + r() * 16;
-        let x = Math.cos(a) * d,
-          z = Math.sin(a) * d;
-        const y = (r() - 0.5) * 16,
-          w = 1.4 + r() * 1.8,
-          h = 4 + r() * 7,
-          c = PAL[clamp(i, 0, 11)];
-        // on the first screen nothing may stand behind the words on the left
-        if (i <= 0 && x < z) [x, z] = [z, x];
-        b.box(x, y, z, w, h, w, c.a).box(x, y + h, z, w + 0.4, 0.3, w + 0.4, c.b);
-        if (r() < 0.5) b.cyl(x, y + h + 0.3, z, w * 0.62, w, c.b, 0.02, 4);
-        else b.dome(x, y + h + 0.3, z, w * 0.5, c.b);
-        b.box(x, y - 1, z, w + 1.4, 1, w + 1.4, c.b).box(x, y - 2, z, w * 0.7, 1, w * 0.7, c.a);
-      }
-      const m = b.mesh(far);
-      m.castShadow = m.receiveShadow = false;
-      m.renderOrder = -5;
-      fars.push([i, m]);
-      world.add(m);
-    }
-    // whatever comes next is drawn over them, wherever they stand
-    const wipe = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.01, 0.01),
-      new THREE.MeshBasicMaterial({ colorWrite: false }),
-    );
-    wipe.renderOrder = -4;
-    wipe.frustumCulled = false;
-    wipe.onAfterRender = () => renderer.clearDepth();
-    scene.add(wipe);
   }
 
   /* the walker: a plum cloak, a pale hood, a rose scarf and a lantern */
@@ -199,9 +190,8 @@ export async function createEngine(
       .ball(0.4, 1.36, 0.12, 0.11, "#ffd45c");
     return b.mesh(mat);
   };
-  const me = cloak("#3d2b5c", "#fff4e2"),
-    twin = cloak("#8d3f5c", "#ffe0d6");
-  scene.add(me, twin);
+  const me = cloak("#3d2b5c", "#fff4e2");
+  scene.add(me);
   const cb = new Build();
   cb.ball(0, 0, 0, 0.2, "#241a38")
     .add(new THREE.ConeGeometry(0.07, 0.24, 8).rotateX(Math.PI / 2).translate(0, 0.02, 0.26), "#f3c04f")
@@ -241,48 +231,43 @@ export async function createEngine(
     return out.set(lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f));
   };
   const here = new THREE.Vector3(),
-    next = new THREE.Vector3(),
-    prev = new THREE.Vector3();
+    next = new THREE.Vector3();
   let walk = 0.5,
     face = 0,
     goal = -1,
     near = 0,
     rounds = -1,
-    crowOn = false,
-    loopLens: number[] = [];
+    crowOn = false;
 
-  /* parts that turn, slide or swing */
-  const u = Array<number>(N).fill(0),
-    vel = Array<number>(N).fill(0),
-    rest = Array<number>(N).fill(0);
-  let yaw = 0,
+  /* the systems: k runs from 0 to 1 and rests there */
+  const k = Array<number>(N).fill(1),
+    runs = Array<number>(N).fill(0),
+    seen = Array<boolean>(N).fill(false), // ran by itself once
+    used = Array<boolean>(N).fill(false); // the visitor has found its handle
+  let frozen = -1,
+    step1 = -1,
+    still = 0,
+    yaw = 0,
     yawV = 0,
+    spinTo = 0,
     turning = false;
-  const used = Array<boolean>(N).fill(false); // floors whose moving part the visitor has found
   const S = o.sound,
-    notes = [392, 440, 523.25, 587.33, 659.25, 784, 880, 1046.5, 880, 784, 659.25, 1046.5];
-  const chime = (i: number, g = 0.16) => {
-    S.tone(notes[i], { dur: 1.2, gain: g, attack: 0.01 });
-    S.tone(notes[i] * 1.5, { dur: 0.9, gain: g * 0.5, delay: 0.07 });
-  };
-  const bong = () =>
-    [1, 2.01, 2.76, 5.4].forEach((m, k) => S.tone(330 * m, { dur: 2.6 / (k + 1), gain: 0.2 / (k + 1) }));
+    note = (i: number, g = 0.16) => {
+      const f = NOTES[((i % NOTES.length) + NOTES.length) % NOTES.length];
+      S.tone(f, { dur: 1.1, gain: g, attack: 0.008 });
+      S.tone(f * 1.5, { dur: 0.8, gain: g * 0.45, delay: 0.06 });
+    };
   const poke = (i: number) => {
     used[i] = true;
-    if (i === 3) {
-      vel[3] += 9;
-      bong();
-    } else if (st[i].turns) {
-      rest[i] = Math.round(rest[i]) + 1;
-      chime(i);
-    } else {
-      vel[i] += 11;
-      S.tone(180, { dur: 0.5, to: 300, gain: 0.2, type: "triangle" });
-    }
+    seen[i] = true;
+    runs[i]++;
+    k[i] = 0;
+    note(i);
   };
 
   const ray = new THREE.Raycaster(),
-    m2 = new THREE.Vector2();
+    m2 = new THREE.Vector2(),
+    pointer = new THREE.Vector2(9, 9); // where the mouse is, for the crow
   let pid = -1,
     part = false,
     over = false,
@@ -292,7 +277,6 @@ export async function createEngine(
     ly = 0,
     moved = 0,
     slop = 5, // a press that travels less is a tap; a finger is never quite still
-    from = 0,
     lit = 0;
   const cast = (e: PointerEvent, obj: THREE.Object3D) => {
     const r = canvas.getBoundingClientRect();
@@ -303,24 +287,26 @@ export async function createEngine(
   const spot = new THREE.Vector3();
   /** Where the handle of the current floor is on the page. */
   const gripAt = () => {
-    const r = canvas.getBoundingClientRect(),
-      g = st[near].grip;
+    const g = st[near].grip;
+    if (!g) return null;
+    const r = canvas.getBoundingClientRect();
     spot.set(...g.at);
     g.on.localToWorld(spot).project(cam);
     return [((spot.x + 1) / 2) * r.width + r.left, ((1 - spot.y) / 2) * r.height + r.top];
   };
   const onPart = (e: PointerEvent) => {
-    const a = cast(e, st[near].part),
-      b = a && cast(e, st[near].g);
-    if (a && a.distance < (b?.distance ?? 0) + 0.6) return true;
-    const [x, y] = gripAt();
-    return Math.hypot(x - e.clientX, y - e.clientY) < 30; // a near miss of the handle still counts
+    const s = st[near];
+    if (!s.part) return false;
+    const p = gripAt();
+    if (p && Math.hypot(p[0] - e.clientX, p[1] - e.clientY) < 30) return true; // a near miss of the handle still counts
+    const a = cast(e, s.part),
+      b = a && cast(e, s.g);
+    return !!a && a.distance < (b?.distance ?? 0) + 0.6;
   };
   const down = (e: PointerEvent) => {
     if (pid >= 0 || (e.pointerType === "mouse" && e.button)) return;
     pid = e.pointerId;
     part = onPart(e);
-    from = u[near];
     sx = lx = e.clientX;
     sy = ly = e.clientY;
     moved = 0;
@@ -333,6 +319,10 @@ export async function createEngine(
     canvas.style.cursor = "grabbing";
   };
   const drag = (e: PointerEvent) => {
+    if (e.pointerType === "mouse") {
+      const r = canvas.getBoundingClientRect();
+      pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    }
     if (e.pointerId !== pid) {
       if (pid < 0 && e.pointerType === "mouse") {
         over = onPart(e);
@@ -344,18 +334,18 @@ export async function createEngine(
       dy = e.clientY - ly;
     lx = e.clientX;
     ly = e.clientY;
+    const was = moved;
     moved = Math.max(moved, Math.hypot(lx - sx, ly - sy));
     if (moved < slop) return;
     if (part) {
-      const k = st[near].turns
-        ? (dx - dy * 0.4) * 0.0035
-        : near === 3
-          ? dx * 0.012
-          : clamp((dx * 0.6 - dy) * 0.03, -1, 1);
-      const was = Math.floor(u[near] * 8);
-      u[near] = st[near].turns ? u[near] + k : clamp(u[near] + k, -2.4, 3.2);
-      vel[near] = k * 20;
-      if (Math.floor(u[near] * 8) !== was) S.noise({ dur: 0.03, freq: 1800, q: 5, gain: 0.2 });
+      if (was < slop && k[near] >= 1) {
+        // a new pull starts a new run, and the hand decides how far it goes
+        runs[near]++;
+        k[near] = 0.001;
+      }
+      const q = Math.floor(k[near] * 24);
+      k[near] = clamp(k[near] + (dx - dy * 0.35) / 420, 0.001, 0.995);
+      if (Math.floor(k[near] * 24) !== q) S.noise({ dur: 0.03, freq: 1800, q: 5, gain: 0.2 });
     } else {
       turning = true;
       yaw = clamp(yaw + dx * 0.007, -2.6, 2.6);
@@ -367,56 +357,51 @@ export async function createEngine(
     canvas.style.cursor = "default";
     turning = false;
     if (part && moved >= slop) {
-      // a fifth of a turn is enough: the part finishes the rest by itself, in the direction it was pushed
-      const push = u[near] - from;
-      rest[near] = st[near].turns ? Math.round(u[near] + Math.sign(push) * 0.3) : 0;
-      // a swipe that turned out to scroll the page has not used the part
       if (ok) {
-        used[near] = true;
-        if (near === 3) bong();
-        else chime(near);
-      }
+        used[near] = seen[near] = true;
+        note(near);
+      } else k[near] = 1;
     }
     if (ok && moved < slop) {
-      if (part) poke(near);
-      else {
-        const h = cast(e, st[near].g);
-        if (h) {
-          // the walker goes to the spot on its path that looks closest
-          const want = h.point.clone().project(cam),
-            s = st[near];
-          let best = 0,
-            bd = 1e9;
-          for (let k = 0; k <= 60; k++) {
-            at(s.path, lens[near], k / 60, next);
-            s.g.localToWorld(next).project(cam);
-            const d = Math.hypot((next.x - want.x) * cam.right, (next.y - want.y) * cam.top);
-            if (d < bd) {
-              bd = d;
-              best = k / 60;
-            }
-          }
-          goal = best;
-          lit = 1;
-          ring.position.copy(h.point).addScaledVector(new THREE.Vector3(1, 1, 1), 0.3);
-          S.tone(620, { dur: 0.1, to: 820, gain: 0.14 });
+      if (part) return poke(near);
+      const h = cast(e, st[near].g);
+      if (!h) return;
+      if (st[near].tap?.(h.object)) return note(Math.floor(Math.random() * 8));
+      // the walker goes to the spot on its path that looks closest
+      const want = h.point.clone().project(cam),
+        s = st[near];
+      let best = 0,
+        bd = 1e9;
+      for (let j = 0; j <= 60; j++) {
+        at(s.path, lens[near], j / 60, next);
+        s.g.localToWorld(next).project(cam);
+        const d = Math.hypot((next.x - want.x) * cam.right, (next.y - want.y) * cam.top);
+        if (d < bd) {
+          bd = d;
+          best = j / 60;
         }
       }
+      goal = best;
+      lit = 1;
+      ring.position.copy(h.point).addScaledVector(eye, 0.5);
+      S.tone(620, { dur: 0.1, to: 820, gain: 0.14 });
     }
   };
   const up = (e: PointerEvent) => finish(e, true),
-    cancel = (e: PointerEvent) => finish(e, false);
+    cancel = (e: PointerEvent) => finish(e, false),
+    leave = () => pointer.set(9, 9);
   canvas.addEventListener("pointerdown", down);
   canvas.addEventListener("pointermove", drag);
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", cancel);
   canvas.addEventListener("lostpointercapture", cancel);
+  canvas.addEventListener("pointerleave", leave);
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(0.42, 0.55, 36).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: "#fffaf0", transparent: true, opacity: 0, depthTest: false }),
   );
   scene.add(ring);
-  /* a small round handle that shows what can be moved; it goes once the visitor has moved it */
+  /* a small tile with arrows shows what can be pulled; it goes once the visitor has pulled it */
   const knob = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: handle(), transparent: true, depthTest: false, depthWrite: false }),
   );
@@ -453,8 +438,13 @@ export async function createEngine(
     { max: 1.75 },
   );
   addEventListener("resize", resize);
-  const cols = PAL.map((p) => [p.top, p.bot].map((c) => new THREE.Color(c).convertLinearToSRGB())),
-    dawn = ["#f3a9a6", "#fff0d6"].map((c) => new THREE.Color(c).convertLinearToSRGB()),
+  const cols = FLOORS.map((p) => [p.top, p.bot].map((c) => new THREE.Color(c).convertLinearToSRGB())),
+    suns = FLOORS.map((p) => new THREE.Color(p.sun ?? "#fff3dd")),
+    dawn = ["#f9c0a8", "#fff0d6"].map((c) => new THREE.Color(c).convertLinearToSRGB()),
+    paper = new THREE.Color("#ffffff"),
+    gold = new THREE.Color("#ffcf4d"),
+    screenUp = new THREE.Vector3(),
+    placed: { x: number; y: number; w: number; h: number }[] = [], // name tags already on the screen
     view = { x: 0, y: 0, s: 40 };
   let first = true,
     lastNear = -1;
@@ -467,11 +457,15 @@ export async function createEngine(
       turn = o.reduced ? s0 : turnAt(s0),
       i = clamp(Math.floor(turn), 0, N - 2),
       f = turn - i;
-    near = clamp(Math.round(turn), 0, N - 1);
+    near = clamp(Math.round(turn), 0, LAST);
     const d = s0 - near,
       s = st[near];
     if (near !== lastNear) {
-      if (lastNear >= 0) chime(near, 0.08);
+      if (lastNear >= 0) note(near, 0.08);
+      if (lastNear >= 0) k[lastNear] = 1;
+      o.onStep(near, -1);
+      step1 = -1;
+      still = 0;
       lastNear = near;
       over = false;
       goal = -1;
@@ -484,21 +478,46 @@ export async function createEngine(
         turning = false;
       }
     }
-    if (!turning) {
-      yawV += (-yaw * 60 - yawV * 9) * dt;
-      yaw += yawV * dt;
-      if (Math.abs(yaw) < 1e-4 && Math.abs(yawV) < 1e-3) yaw = yawV = 0;
-    } else yawV = 0;
-    world.rotation.y = (-turn * Math.PI) / 2 + yaw;
-    for (const [j, m] of fars) {
-      m.position.y = (j - turn) * H;
-      m.visible = Math.abs(j - turn) < 1.6;
+    // a floor shows its system once by itself, as soon as the page rests on it
+    still = Math.abs(d) < 0.04 ? still + dt : 0;
+    if (still > 0.35 && !seen[near] && !o.reduced && near > 0 && near < LAST) {
+      seen[near] = true;
+      if (st[near].marks.length || near === 2 || near === 6) k[near] = 0;
     }
+    const held = pid >= 0 && part && moved >= slop;
+    if (frozen >= 0) k[near] = frozen;
+    else if (k[near] < 1 && !held) k[near] = Math.min(1, k[near] + dt / s.dur);
+    let on = -1;
+    if (k[near] < 1)
+      s.marks.forEach((m, j) => {
+        if (k[near] >= m && (on < 0 || m >= s.marks[on])) on = j;
+      });
+    if (on !== step1) {
+      step1 = on;
+      o.onStep(near, on);
+      if (on >= 0) note(on + 1, 0.1);
+    }
+
+    if (!turning) {
+      yawV += ((spinTo - yaw) * (spinTo ? 7 : 40) - yawV * (spinTo ? 4.6 : 9)) * dt;
+      yaw += yawV * dt;
+      if (spinTo && Math.abs(yaw - spinTo) < 0.02) {
+        yaw -= spinTo;
+        spinTo = 0;
+      }
+      if (Math.abs(yaw) < 1e-4 && Math.abs(yawV) < 1e-3) yaw = yawV = 0;
+    } else {
+      yawV = 0;
+      spinTo = 0;
+    }
+    const A = fit[i],
+      B = fit[i + 1],
+      open = Math.sin(Math.PI * f);
+    aim(lerp(st[i].el ?? ISO, st[i + 1].el ?? ISO, f));
+    world.rotation.y = (-turn * Math.PI) / 2 + lerp(st[i].az ?? 0, st[i + 1].az ?? 0, f) + yaw;
     // squeeze every floor into the free part of the window; halfway between two, use the whole window
     const ba = o.box(i),
       bb = o.box(i + 1),
-      A = fit[i],
-      B = fit[i + 1],
       left = lerp(ba.left, bb.left, f),
       right = lerp(ba.right, bb.right, f),
       top = lerp(ba.top, bb.top, f),
@@ -507,16 +526,13 @@ export async function createEngine(
       x1 = lerp(A.x1, B.x1, f),
       y0 = lerp(A.y0, B.y0, f),
       y1 = lerp(A.y1, B.y1, f),
-      open = Math.sin(Math.PI * f),
-      px = lerp((left + right) / 2, W / 2, open * 0.85),
-      py = lerp((top + bottom) / 2, o.height() / 2, open * 0.85),
-      scale =
-        Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) *
-        (1 + (HT > W ? 0.14 : -0.24) * open),
-      k = first || o.reduced ? 1 : 1 - Math.exp(-9 * dt);
-    view.s = lerp(view.s, scale, k);
-    view.x = lerp(view.x, (x0 + x1) / 2 - (px - W / 2) / view.s, k);
-    view.y = lerp(view.y, (y0 + y1) / 2 + (py - HT / 2) / view.s, k);
+      px = lerp((left + right) / 2, W / 2, open * 0.8),
+      py = lerp((top + bottom) / 2, o.height() / 2, open * 0.8),
+      scale = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) * (1 + (HT > W ? 0.1 : -0.26) * open),
+      q = first || o.reduced ? 1 : 1 - Math.exp(-10 * dt);
+    view.s = lerp(view.s, scale, q);
+    view.x = lerp(view.x, (x0 + x1) / 2 - (px - W / 2) / view.s, q);
+    view.y = lerp(view.y, (y0 + y1) / 2 + (py - HT / 2) / view.s, q);
     first = false;
     cam.left = view.x - W / 2 / view.s;
     cam.right = view.x + W / 2 / view.s;
@@ -525,75 +541,105 @@ export async function createEngine(
     cam.updateProjectionMatrix();
     sky.uTop.value.lerpColors(cols[i][0], cols[i + 1][0], f);
     sky.uBot.value.lerpColors(cols[i][1], cols[i + 1][1], f);
-    sky.uTop.value.lerp(dawn[0], open * 0.42); // a straight blend of two skies turns muddy halfway
-    sky.uBot.value.lerp(dawn[1], open * 0.42);
-    sky.uSun.value.set(
-      px / W + Math.sin(turn * 1.7) * 0.05,
-      1 - py / HT + 0.05 + Math.cos(turn * 2.1) * 0.04,
-      0.3 + Math.sin(turn * 2.4) * 0.05,
-    );
+    // a straight blend of two skies turns muddy halfway, most of all between the chapters
+    const glow = open * (!FLOORS[i].sea === !FLOORS[i + 1].sea ? 0.35 : 0.68);
+    sky.uTop.value.lerp(dawn[0], glow);
+    sky.uBot.value.lerp(dawn[1], glow);
+    sun.color.lerpColors(suns[i], suns[i + 1], f);
+    sky.uSun.value.set(px / W, 1 - py / HT + 0.04, 0.32 + Math.sin(turn * 2.4) * 0.05);
     for (let j = 0; j < N; j++) {
-      const on = Math.abs(j - turn) < 1.3;
-      st[j].g.visible = on;
-      if (!on) continue;
-      const q = j - turn;
-      st[j].g.position.y = Math.sign(q) * H * Math.pow(Math.abs(q), 1.45); // floors pass each other closely, then spread out
+      const q2 = j - turn,
+        vis = Math.abs(q2) < 0.985;
+      st[j].g.visible = vis;
+      if (!vis) continue;
+      st[j].g.position.y = Math.sign(q2) * APART * Math.pow(Math.abs(q2), 1.3);
       // the floor above must not darken the one the visitor is looking at
-      if (dark[j] !== j - turn < 0.6) {
+      if (dark[j] !== q2 < 0.6) {
         dark[j] = !dark[j];
         for (const m of solids[j]) m.castShadow = dark[j];
       }
-      stems[j].scale.y = 1e-3 + smooth(clamp(1 - (j - turn))); // the stem only grows once the floor is below the one above
-      if (!(pid >= 0 && part && j === near && moved >= slop)) {
-        // the bell swings for a while; with reduced motion everything settles without swinging back
-        const pull = j === 3 ? 26 : st[j].turns ? 9 : 40,
-          drag = o.reduced ? 2 * Math.sqrt(pull) : j === 3 ? 0.9 : st[j].turns ? 4.4 : 3.2;
-        vel[j] += ((rest[j] - u[j]) * pull - vel[j] * drag) * dt;
-        u[j] += vel[j] * dt;
-      }
-      st[j].move(u[j], t);
-      st[j].tick?.(t, walk);
+      if (!FLOORS[j].sea) stems[j].scale.y = 1e-3 + smooth(clamp(1 - q2)); // it only grows once the floor is below the one above
+      st[j].play(j === near ? k[j] : 1, t, runs[j]);
     }
     world.updateMatrixWorld(true);
+
+    // name tags: they keep their size, sit above everything and show the step that is running
+    const small = W < 700 ? 0.86 : W > 1700 ? 1.15 : 1;
+    screenUp.setFromMatrixColumn(cam.matrixWorld, 1);
+    for (let j = 0; j < N; j++) {
+      const show = j === near ? 1 - smooth(span(Math.abs(d), 0.1, 0.22)) : 0;
+      placed.length = 0;
+      // the running step first, so that the others make room for it
+      for (let pass = 0; pass < 2; pass++)
+        for (const g of tags[j]) {
+          const active = j === near && g.step >= 0 && g.step === step1;
+          if (active === !!pass) continue;
+          let want = show * (g.only && !active ? 0 : 1) * (g.on.scale.x < 0.4 ? 0 : 1),
+            lift = 0;
+          if (want < 0.02 && g.k < 0.02) {
+            g.k = 0;
+            g.s.visible = false;
+            continue;
+          }
+          g.s.position.copy(g.at);
+          g.on.localToWorld(g.s.position);
+          spot.copy(g.s.position).project(cam);
+          const w = g.s.userData.w * small,
+            h = g.s.userData.h * small,
+            x = ((spot.x + 1) / 2) * W,
+            y = ((1 - spot.y) / 2) * HT;
+          if (want > 0) {
+            for (let turns = 0; turns < 3; turns++)
+              for (const r of placed)
+                if (Math.abs(x - r.x) < (w + r.w) / 2 && y - lift > r.y - r.h && y - lift - h < r.y - 7)
+                  lift = Math.max(lift, y - (r.y - r.h) + 1);
+            if (lift > 62) want = 0; // too far from its own thing: leave it out until its step comes
+            else placed.push({ x, y: y - lift, w, h });
+          }
+          g.k = o.reduced ? want : damp(g.k, want, 11, dt);
+          g.lift = o.reduced ? lift : damp(g.lift, lift, 9, dt);
+          g.s.visible = g.k > 0.02;
+          g.s.position.addScaledVector(screenUp, g.lift / view.s).addScaledVector(eye, 60);
+          g.s.material.opacity = Math.min(1, g.k * 1.3);
+          g.s.material.color.copy(active ? gold : paper);
+          const z = (small * (0.7 + 0.3 * g.k) * (active ? 1.1 : 1)) / view.s;
+          g.s.scale.set(g.s.userData.w * z, g.s.userData.h * z, 1);
+          g.s.renderOrder = active ? 17 : 15;
+        }
+    }
+
     // scroll sets where the walker is; standing still it strolls a little
-    const L = lens[near][lens[near].length - 1];
+    const l = lens[near],
+      path = near === LAST ? LOOP : s.path,
+      L = l[l.length - 1];
     let want =
       goal >= 0
         ? goal
-        : clamp(span(d, -0.36, 0.36) + (o.reduced || Math.abs(d) > 0.2 ? 0 : Math.sin(t * 0.4) * 0.24));
-    let path = s.path,
-      l = lens[near];
-    if (near === 11 && LOOP.length) {
-      path = LOOP;
-      if (!loopLens.length) loopLens = lens[11];
-      l = loopLens;
-      if (rounds >= 0) {
-        walk += (dt * 9) / L;
-        if (walk >= 1) {
-          walk -= 1;
-          rounds++;
-          o.onRound(rounds);
-          S.tone(notes[rounds % 6], { dur: 0.6, gain: 0.2 });
-          if (rounds === 4) {
-            crowOn = true;
-            rounds = -1;
-            o.say("A crow has joined the walk");
-            S.tone(300, { dur: 0.2, type: "sawtooth", gain: 0.09, to: 210 });
-            S.tone(290, { dur: 0.24, type: "sawtooth", gain: 0.09, to: 190, delay: 0.3 });
-          }
+        : clamp(span(d, -0.36, 0.36) + (o.reduced || Math.abs(d) > 0.2 ? 0 : Math.sin(t * 0.4) * 0.3));
+    if (near === LAST && rounds >= 0) {
+      walk += (dt * 9) / L;
+      if (walk >= 1) {
+        walk -= 1;
+        rounds++;
+        o.onRound(rounds);
+        note(rounds + 2, 0.2);
+        if (rounds === 4) {
+          crowOn = true;
+          rounds = -1;
+          o.say("A crow has joined the walk");
+          S.tone(300, { dur: 0.2, type: "sawtooth", gain: 0.09, to: 210 });
+          S.tone(290, { dur: 0.24, type: "sawtooth", gain: 0.09, to: 190, delay: 0.3 });
         }
-        want = walk;
       }
+      want = walk;
     }
     if (rounds < 0) {
       const mx = ((goal >= 0 ? 5 : 3.4) * dt) / L,
-        far2 = Math.abs(want - walk);
-      walk += clamp(want - walk, -Math.max(mx, far2 * 5 * dt), Math.max(mx, far2 * 5 * dt));
+        far = Math.abs(want - walk);
+      walk += clamp(want - walk, -Math.max(mx, far * 5 * dt), Math.max(mx, far * 5 * dt));
     }
-    prev.copy(here);
     at(path, l, walk, here);
-    const back2 = want < walk - 0.002;
-    at(path, l, clamp(walk + (back2 ? -0.02 : 0.02)), next);
+    at(path, l, clamp(walk + (want < walk - 0.002 ? -0.02 : 0.02)), next);
     const dx = next.x - here.x,
       dz = next.z - here.z,
       mv = clamp(Math.abs(want - walk) * L * 2);
@@ -601,47 +647,45 @@ export async function createEngine(
       const a = Math.atan2(dx, dz);
       face += Math.atan2(Math.sin(a - face), Math.cos(a - face)) * (1 - Math.exp(-10 * dt));
     }
-    const sc = 1.25 * (1 - smooth(span(Math.abs(d), 0.4, 0.5))) + 1e-4,
-      bob = Math.abs(Math.sin(t * 9)) * 0.1 * mv;
+    const sc = 1.3 * (1 - smooth(span(Math.abs(d), 0.4, 0.5))) + 1e-4;
     me.position.copy(here);
-    me.position.y += bob;
-    if (s.ride) me.position.applyMatrix4(s.part.matrix);
+    me.position.y += Math.abs(Math.sin(t * 9)) * 0.1 * mv;
     s.g.localToWorld(me.position);
-    if (near === 0)
-      // nearer to the eye, same place on screen
-      me.position.addScalar(10 * (1 - Math.min(1, Math.abs(yaw) * 4 + Math.abs(u[0] - rest[0]) * 8)));
-    me.rotation.set(
-      0,
-      face + s.g.rotation.y + world.rotation.y + (s.ride ? s.part.rotation.y : 0),
-      Math.sin(t * 9) * 0.06 * mv,
-    );
+    me.rotation.set(0, face + s.g.rotation.y + world.rotation.y, Math.sin(t * 9) * 0.06 * mv);
     me.scale.setScalar(sc);
-    if (near === 9) {
-      twin.position.set(here.z, here.y + bob, here.x);
-      s.g.localToWorld(twin.position);
-      twin.rotation.y = Math.PI / 2 - face + s.g.rotation.y + world.rotation.y;
-      twin.scale.setScalar(sc);
-    } else twin.scale.setScalar(1e-4);
-    // the crow circles the walker, or passes high above
+    // the crow comes to the pointer on the first floor, circles a walker who has climbed the stair, or passes high above
+    const calls = near === 0 && Math.abs(pointer.x) < 2 && Math.abs(d) < 0.2;
     crow.visible = crowOn || !o.reduced; // it would hang still in the air
-    const ca = t * (crowOn ? 1.7 : 0.35),
-      cr = crowOn ? 1.1 : 9;
-    crow.position.set(
-      me.position.x + Math.cos(ca) * cr,
-      crowOn ? me.position.y + 2.1 + Math.sin(t * 3) * 0.15 : 9 + Math.sin(t * 0.5),
-      me.position.z + Math.sin(ca) * cr,
-    );
-    crow.rotation.y = -ca;
+    if (calls) spot.set(pointer.x, pointer.y, 0).unproject(cam).addScaledVector(eye, -290);
+    else {
+      const ca = t * (crowOn ? 1.7 : 0.35),
+        cr = crowOn ? 1.1 : 9;
+      spot.set(
+        me.position.x + Math.cos(ca) * cr,
+        crowOn ? me.position.y + 2.1 + Math.sin(t * 3) * 0.15 : 9 + Math.sin(t * 0.5),
+        me.position.z + Math.sin(ca) * cr,
+      );
+    }
+    const cx = crow.position.x,
+      cz = crow.position.z;
+    crow.position.lerp(spot, 1 - Math.exp(-(calls ? 3.2 : 6) * dt));
+    const vx = crow.position.x - cx,
+      vz = crow.position.z - cz;
+    if (Math.hypot(vx, vz) > 0.002) crow.rotation.y = Math.atan2(vx, vz);
     const fl = Math.sin(t * 13) * 0.7;
     wl.rotation.z = fl;
     wr.rotation.z = Math.PI - fl;
+
     const grip = s.grip;
-    shown = damp(shown, used[near] || Math.abs(d) > 0.22 || rounds >= 0 ? 0 : 1, 7, dt);
-    grow = damp(grow, over || (pid >= 0 && part) ? 1.3 : 1 + Math.sin(t * 3) * 0.07, 12, dt);
-    grip.on.localToWorld(knob.position.set(...grip.at));
-    knob.position.addScalar(40); // nearer to the eye, same place on screen
-    knob.material.opacity = shown;
-    knob.scale.setScalar((36 * grow * (0.4 + 0.6 * shown)) / view.s);
+    shown = damp(shown, !grip || used[near] || k[near] < 1 || Math.abs(d) > 0.12 ? 0 : 1, 7, dt);
+    grow = damp(grow, over || held ? 1.3 : 1 + Math.sin(t * 3) * 0.07, 12, dt);
+    knob.visible = shown > 0.02;
+    if (grip && knob.visible) {
+      grip.on.localToWorld(knob.position.set(...grip.at));
+      knob.position.addScaledVector(eye, 70); // nearer to the eye, same place on screen
+      knob.material.opacity = shown;
+      knob.scale.setScalar((38 * grow * (0.4 + 0.6 * shown)) / view.s);
+    }
     lit = damp(lit, 0, 3.2, dt);
     (ring.material as THREE.MeshBasicMaterial).opacity = lit;
     ring.scale.setScalar(1 + (1 - lit) * 1.2);
@@ -649,22 +693,18 @@ export async function createEngine(
   };
   // lets a test ask where a part is and whether it moved
   Object.assign(canvas, {
-    world: () => ({
-      near,
-      u: u.slice(),
-      rest: rest.slice(),
-      yaw,
-      walk,
-      goal,
-      rounds,
-      crowOn,
-      grip: gripAt(),
-    }),
+    /** holds a floor at one moment of its run; without a number everything goes on */
+    pose: (at?: number) => (frozen = at ?? -1),
+    world: () => ({ near, k: k.slice(), runs: runs.slice(), step: step1, yaw, walk, goal, rounds, crowOn, grip: gripAt(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
   });
   return {
     ready: warmUp(renderer, scene, cam),
     frame,
     poke,
+    spin: () => {
+      spinTo = Math.PI * 2;
+      note(5);
+    },
     stroll: () => {
       rounds = 0;
       crowOn = false;
@@ -677,6 +717,7 @@ export async function createEngine(
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", cancel);
       canvas.removeEventListener("lostpointercapture", cancel);
+      canvas.removeEventListener("pointerleave", leave);
       removeEventListener("resize", resize);
       scene.traverse((x) => {
         const m = x as THREE.Mesh;

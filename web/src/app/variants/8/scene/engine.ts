@@ -1,96 +1,67 @@
 import * as THREE from "three";
-import { clamp, createDprGovernor, damp, lerp, rng, smooth, span } from "../../_shared/kit";
+import { clamp, createDprGovernor, damp, lerp, smooth, span } from "../../_shared/kit";
 import type { createSound } from "../../_shared/kit";
 import { createReflections, warmUp } from "../../_shared/three";
-import { C, D, PALETTE, R, V, createKit, woodTexture } from "./lib";
-import { Z, buildRails, createTrack } from "./track";
-import { buildTrackside } from "./trackside";
+import { STOPS } from "../stops";
+import { C, D, PALETTE, R, V, createKit } from "./lib";
+import { buildDominoes, buildRooms } from "./rooms";
+import { N, buildChannel, createTrack } from "./track";
 import { builders, type Hit, type Pick, type Sfx, type Station } from "./stations";
 
-export const HOLD = 0.32;
-const N = 12;
-type Cam = {
-  at: [number, number, number];
-  az: number;
+/** How far around a stop the marble rolls slowly, in stops. */
+const HOLD = 0.32;
+type Pose = {
+  /** what the camera looks at */ at: [number, number, number];
+  /** its direction, sideways and up */ az: number;
   el: number;
-  d: number;
-  w: number;
+  /** the size that must fit beside the card */ w: number;
   h: number;
-  /** upright phones: height of its middle, size to fit, room kept free at the top (px) */ p?: {
-    y?: number;
-    w?: number;
-    h?: number;
-    top?: number;
-  };
 };
-/** Where the camera rests at each contraption (w/h = the size it must fit). */
-const CAMS: Cam[] = [
-  { at: [-1.7, 3.5, 1], az: -0.24, el: 0.2, d: 24, w: 18.5, h: 9.5, p: { w: 17.4 } },
-  { at: [0, 5.6, 0], az: 0.35, el: 0.72, d: 25, w: 14, h: 11, p: { top: 34 } },
-  { at: [1, 3.6, 0], az: -0.5, el: 0.36, d: 25, w: 18, h: 11 },
-  { at: [0.4, 4.4, 0], az: 0.42, el: 0.5, d: 25, w: 17, h: 11, p: { y: 5 } },
-  { at: [0, 3.5, 0.5], az: -0.3, el: 0.14, d: 23, w: 16, h: 10 },
-  { at: [0.8, 5, 0], az: 0.36, el: 0.1, d: 25, w: 16, h: 12 },
-  { at: [0, 5.2, 0], az: -0.34, el: 0.08, d: 24, w: 15, h: 12, p: { y: 6.7, h: 14.6 } },
-  { at: [0, 3.8, 0.5], az: 0.3, el: 0.62, d: 26, w: 18, h: 11, p: { y: 4.1, w: 18.6, top: 30 } },
-  { at: [0, 5.2, -1], az: -0.24, el: 0.12, d: 25, w: 13, h: 13 },
-  { at: [0.8, 4.3, 0], az: 0.3, el: 0.22, d: 23, w: 15.6, h: 10 },
-  { at: [0, 7.9, 0], az: -0.1, el: 0.04, d: 29, w: 18.8, h: 15 },
-  { at: [0.4, 6.8, 0], az: 0.2, el: 0.1, d: 29, w: 16, h: 14, p: { y: 6.7, w: 14.6, h: 13, top: 12 } },
-];
-/** How the camera follows the marble on each stretch: metres behind (negative = ahead, looking back), above, beside. */
-const CHASE: [number, number, number][] = [
-  [9.5, 4.2, 6.5],
-  [10, 2.6, 5],
-  [9.5, 4.2, 6.5],
-  [-9.5, 3, 5.5],
-  [9.5, 4.2, 6.5],
-  [9.5, 4.2, 6.5],
-  [9.5, 4.2, 6.5],
-  [8.5, 1.9, 4.6],
-  [-10, 3.4, 5],
-  [9.5, 4.2, 6.5],
-  [10.5, 2.4, 5],
-];
-const TERRACE = [
-  "#e2b77c",
-  "#a3c2b4",
-  "#ecd2a0",
-  "#eeb85c",
-  "#b3cdc0",
-  "#dcb27a",
-  "#5f86cf",
-  "#e9c890",
-  "#e2694f",
-  "#a9c6b9",
-  "#e8cd9c",
-  "#f1bf46",
-];
+/** Where the camera rests at each stop. `tall` is what changes on upright phones. */
+const POSES: Record<string, Pose & { tall?: Partial<Pose> }> = {
+  intro: { at: [0.5, 6.7, 0.5], az: 0.3, el: 0.16, w: 21.6, h: 15.4, tall: { at: [0.2, 6.6, 0.5], w: 20, h: 14.6 } },
+  about: { at: [0, 5.6, 0], az: 0.24, el: 0.1, w: 16.6, h: 13.4 },
+  experience: { at: [0, 3.35, 0.4], az: -0.16, el: 0.2, w: 22.8, h: 7.6 },
+  akin: { at: [1.2, 5.9, 0], az: 0.3, el: 0.12, w: 17.6, h: 12.6 },
+  tradyon: { at: [0.3, 5.7, 0], az: -0.24, el: 0.24, w: 20.2, h: 12.6 },
+  delivo: { at: [-0.3, 4.2, -0.6], az: 0.26, el: 0.46, w: 21.4, h: 15 },
+  projects: { at: [0, 5.5, 0], az: 0.2, el: 0.03, w: 22.6, h: 10.6 },
+  fieldops: { at: [0.1, 5.6, 0], az: -0.3, el: 0.22, w: 20.2, h: 12.4 },
+  ehr: { at: [0.3, 4.5, 0], az: 0.2, el: 0.2, w: 21.4, h: 12 },
+  ecommerce: { at: [0.3, 5.5, 0], az: -0.16, el: 0.14, w: 19.8, h: 13.4 },
+  ticketing: { at: [0, 1.6, 1], az: 0.1, el: 0.76, w: 25.4, h: 19.4 },
+  copytrading: { at: [0.3, 6.6, 0], az: -0.26, el: 0.17, w: 21.4, h: 14.4 },
+  skills: { at: [0, 7.9, 0], az: 0.1, el: 0.04, w: 19.2, h: 14.8 },
+  education: { at: [0, 5.7, 0], az: -0.18, el: 0.12, w: 19.8, h: 12.8 },
+  contact: { at: [-0.5, 5.2, 0], az: 0.2, el: 0.14, w: 18.6, h: 11.6 },
+};
+/** The free part of the window at each stop, in pixels: left, top, right, bottom. */
+export type Frame = [number, number, number, number];
 
-export function createEngine(
+/** Builds the whole machine in pieces, with a breath in between, so the page never stands still. */
+export async function createEngine(
   canvas: HTMLCanvasElement,
   o: {
     fonts: [string, string];
     reduced: boolean;
     sound: ReturnType<typeof createSound>;
-    /** where the signs hang: top edge of each on upright screens (px), and how much of the width they take beside the picture (0..1) */ free: {
-      top: number[];
-      side: number;
-    };
-    launch: () => void;
+    /** where there is room for the machines */ frames: Frame[];
+    visit: (id: string) => void;
+    step: (stop: number, k: number) => void;
     say: (s: string) => void;
     onCursor: (c: string) => void;
+    /** false once the page has gone */ alive: () => boolean;
   },
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.LinearToneMapping;
-  renderer.toneMappingExposure = 0.67;
+  renderer.toneMappingExposure = 0.62;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#d3e6da");
-  const fog = new THREE.Fog("#d3e6da", 40, 120);
+  scene.background = new THREE.Color("#e9dcc0");
+  const fog = new THREE.Fog("#e9dcc0", 60, 200);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(35, 1, 0.5, 260);
   const kit = createKit(o.fonts[0], o.fonts[1]),
@@ -124,172 +95,22 @@ export function createEngine(
     () => [scene],
   );
   scene.environment = env.texture;
-  const sun = new THREE.DirectionalLight("#ffedcb", 3.1);
+  const sun = new THREE.DirectionalLight("#fff3e0", 3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = 5;
-  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
+  Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 80 });
   scene.add(sun, sun.target, new THREE.HemisphereLight("#eef7ff", "#c98f5a", 0.4));
 
-  /* terraces: the room is one giant staircase of painted blocks */
-  const grain = woodTexture("#ffffff", "#8f8274", 21);
-  grain.repeat.set(0.06, 0.06);
-  const world = new THREE.Group();
-  scene.add(world);
-  TERRACE.forEach((c, i) => {
-    const x0 = i ? -D / 2 : -70,
-      x1 = i < 11 ? D / 2 : 70,
-      g = new THREE.BoxGeometry(x1 - x0, 70, 66);
-    const p = g.attributes.position,
-      n = g.attributes.normal,
-      uv = g.attributes.uv;
-    for (let k = 0; k < p.count; k++) {
-      const ny = Math.abs(n.getY(k)) > 0.5,
-        nx = Math.abs(n.getX(k)) > 0.5;
-      uv.setXY(k, nx ? p.getZ(k) : p.getX(k), ny ? p.getZ(k) : p.getY(k));
-    }
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, map: grain, roughness: 0.72 }));
-    m.position.set(i * D + (x0 + x1) / 2, track.T[i] - 35, 13);
-    m.receiveShadow = true;
-    world.add(m);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.02, 0.5, 0.3), kit.mats.birch);
-    lip.position.set(i * D + (x0 + x1) / 2, track.T[i] + 0.25, -19.6);
-    world.add(lip);
-  });
-  const wallT = kit.canvas(512, 512, (g) => {
-    g.fillStyle = "#cfe0d6";
-    g.fillRect(0, 0, 512, 512);
-    g.fillStyle = "#c0d5c9";
-    for (let k = 0; k < 4; k++) g.fillRect(k * 128, 0, 64, 512);
-    g.fillStyle = "#f3efdc";
-    for (let a = 0; a < 8; a++)
-      for (let b = 0; b < 8; b++) {
-        g.beginPath();
-        g.arc(a * 64 + 32, b * 64 + (a % 2) * 32 + 16, 5, 0, 7);
-        g.fill();
-      }
-  });
-  wallT.wrapS = wallT.wrapT = THREE.RepeatWrapping;
-  wallT.repeat.set(36, 15);
-  const wall = new THREE.Mesh(
-    new THREE.PlaneGeometry(520, 220),
-    new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.95 }),
-  );
-  wall.position.set(165, -20, -20);
-  wall.receiveShadow = true;
-  world.add(wall);
-
-  /* props: windows of light on the wall, bunting, toys on every terrace */
-  {
-    const r = rng(77),
-      m4 = new THREE.Matrix4(),
-      q = new THREE.Quaternion(),
-      e = new THREE.Euler(),
-      col = new THREE.Color();
-    const sh = new THREE.Shape();
-    sh.moveTo(0, 0);
-    sh.lineTo(3.4, 0);
-    sh.lineTo(5.4, 6);
-    sh.lineTo(2, 6);
-    sh.closePath();
-    const lit = new THREE.MeshBasicMaterial({
-      color: "#fff6d8",
-      transparent: true,
-      opacity: 0.5,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    for (let i = 0; i < 12; i++)
-      for (let k = 0; k < 4; k++) {
-        const w = new THREE.Mesh(new THREE.ShapeGeometry(sh), lit);
-        w.position.set(
-          i * D + 2 + (k % 2) * 4 + (k > 1 ? 2.2 : 0),
-          track.T[i] + 7 + (k > 1 ? 6.6 : 0),
-          -19.9,
-        );
-        world.add(w);
-      }
-    const tri = new THREE.Shape();
-    tri.moveTo(-0.75, 0);
-    tri.lineTo(0.75, 0);
-    tri.lineTo(0, -1.7);
-    tri.closePath();
-    const bn = new THREE.InstancedMesh(
-      new THREE.ShapeGeometry(tri),
-      new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }),
-      12 * 15,
-    );
-    let c = 0;
-    for (let i = 0; i < 12; i++) {
-      const pts: THREE.Vector3[] = [];
-      for (let k = 0; k < 15; k++) {
-        const f = k / 14,
-          x = i * D - 14 + f * 28,
-          y = track.T[i] + 15.5 - Math.sin(f * Math.PI) * 3 - (1 - Math.abs(f * 2 - 1)) * 0.4;
-        pts.push(V(x, y, -19.1));
-        m4.makeTranslation(x, y, -19.1);
-        bn.setMatrixAt(c, m4);
-        bn.setColorAt(c++, col.set(PALETTE[k % 5]));
-      }
-      const s = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.05, 5),
-        kit.mats.cream,
-      );
-      world.add(s);
-    }
-    bn.frustumCulled = false;
-    bn.castShadow = true;
-    world.add(bn);
-    const mk = (
-      g: THREE.BufferGeometry,
-      n: number,
-      f: (k: number, x: number, z: number, y: number) => void,
-    ) => {
-      const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ roughness: 0.42 }), n);
-      im.castShadow = im.receiveShadow = true;
-      im.frustumCulled = false;
-      for (let k = 0; k < n; k++) {
-        const i = k % 12,
-          rear = r() < 0.72,
-          x = i * D + (r() - 0.5) * 26,
-          z = rear ? -9.5 - r() * 7.5 : 12 + r() * 5;
-        f(k, x, z, track.T[i]);
-        if (!rear) {
-          const e5 = m4.elements;
-          for (let j = 0; j < 11; j++) e5[j] *= 0.45;
-          e5[13] = track.T[i] + (e5[13] - track.T[i]) * 0.45;
-        } // keep the space around the seesaws and in front of every sign clear
-        if ((i === 9 && Math.abs(x - i * D) < 11) || (!rear && (i === 4 || i === 9))) m4.makeScale(0, 0, 0);
-        im.setMatrixAt(k, m4);
-        im.setColorAt(k, col.set(PALETTE[Math.floor(r() * 5)]));
-      }
-      world.add(im);
-    };
-    mk(new THREE.BoxGeometry(1, 1, 1), 84, (_k, x, z, y) => {
-      const s = 1 + r() * 2.2,
-        h = z > 0 ? 1.1 : s * (0.7 + r());
-      q.setFromEuler(e.set(0, r() * 1.4, 0));
-      m4.compose(V(x, y + h / 2, z), q, V(s, h, z > 0 ? 1.1 : s));
-    });
-    mk(new THREE.SphereGeometry(1, 22, 16), 40, (_k, x, z, y) => {
-      const s = 0.45 + r() * 0.75;
-      m4.compose(V(x, y + s, z), q.identity(), V(s, s, s));
-    });
-    mk(new THREE.ConeGeometry(1, 2, 28), 30, (_k, x, z, y) => {
-      const s = 0.6 + r() * 1;
-      m4.compose(V(x, y + s, z), q.identity(), V(s, s, s));
-    });
-    mk(new THREE.CylinderGeometry(1, 1, 1, 28), 30, (_k, x, z, y) => {
-      const s = 0.7 + r() * 0.9,
-        h = 1 + r() * 2.4;
-      m4.compose(V(x, y + h / 2, z), q.identity(), V(s, h, s));
-    });
-  }
-  scene.add(buildRails(track, kit.mats.rail, kit.mats.oak, kit.mats.birch));
-  const trackside = buildTrackside(track, kit);
-  scene.add(trackside.g);
+  const pause = () => new Promise<void>((r) => setTimeout(r));
+  const rooms = buildRooms(track, kit);
+  await pause();
+  const channel = buildChannel(track, kit),
+    dominoes = buildDominoes(track, kit);
+  await pause();
+  scene.add(rooms.root, channel.root, dominoes.root);
 
   /* the marble: a tomato and cream swirl, so you can see it roll */
   const swirl = kit.canvas(512, 256, (g) => {
@@ -359,13 +180,20 @@ export function createEngine(
     pop: () => S.tone(340, { dur: 0.12, gain: 0.2, to: 920 }),
   };
   const picks: (Pick & { i: number })[] = [];
-  const st: Station[] = builders.map((b, i) => {
-    const s = b({ kit, sfx, burst, calm: o.reduced, launch: o.launch, say: o.say });
-    s.g.position.set(i * D, track.T[i], Z[i]);
-    scene.add(s.g);
-    s.picks.forEach((p) => picks.push({ ...p, i }));
-    return s;
-  });
+  const st: Station[] = [];
+  for (const [i, build] of builders.entries()) {
+    const m = build({ kit, sfx, burst, calm: o.reduced, visit: o.visit, say: o.say, step: (k) => o.step(i, k) });
+    m.g.position.set(i * D, track.T[i], 0);
+    scene.add(m.g);
+    m.picks.forEach((p) => picks.push({ ...p, i }));
+    st.push(m);
+    await pause();
+    if (!o.alive()) {
+      env.dispose();
+      renderer.dispose();
+      return null;
+    }
+  }
 
   // tap the marble itself, at a stop or on the way, and it hops off the rail
   let hop = 0,
@@ -470,7 +298,7 @@ export function createEngine(
         sweep = true;
         if (moved > 10) tap = null;
       }
-      held.drag?.(dx, dy, 0);
+      held.drag?.(dx, dy);
     }
   };
   const release = (cancelled: boolean) => {
@@ -497,9 +325,17 @@ export function createEngine(
   let W = 1,
     H = 1,
     portrait = false;
+  const finger = matchMedia("(pointer: coarse)").matches;
+  let ratio = 0;
   const resize = () => {
-    W = canvas.clientWidth || innerWidth;
-    H = canvas.clientHeight || innerHeight;
+    const w = canvas.clientWidth || innerWidth,
+      h = canvas.clientHeight || innerHeight,
+      r = renderer.getPixelRatio();
+    // a toolbar that folds away is no reason to draw everything anew
+    if (r === ratio && w === W && (h === H || (finger && Math.abs(h - H) < 120))) return;
+    W = w;
+    H = h;
+    ratio = r;
     portrait = W / H < 0.85;
     camera.aspect = W / H;
     renderer.setSize(W, H, false);
@@ -526,54 +362,38 @@ export function createEngine(
     wantL = V(),
     camP = V(),
     camL = V();
-  /** Beside a sign: the part of the width it covers. Wide windows keep one framing, small ones follow the sign. */
-  const side = () => (o.free.side < 0.37 ? 0.34 : Math.min(0.6, o.free.side));
+  const frame4: Frame[] = o.frames.map((f) => [...f]);
   const rest = (i: number, drift: number, P: THREE.Vector3, L: THREE.Vector3) => {
-    const c = CAMS[i],
-      az = c.az + drift * 0.16 + (o.reduced ? 0 : look.x * 0.07),
-      el = clamp(c.el - (o.reduced ? 0 : look.y * 0.035), 0.02, 1.2);
+    const base = POSES[STOPS[i].id],
+      c = portrait && base.tall ? { ...base, ...base.tall } : base,
+      f = frame4[i],
+      az = c.az + drift * 0.1 + (o.reduced ? 0 : look.x * 0.06),
+      el = clamp(c.el - (o.reduced ? 0 : look.y * 0.03), 0.02, 1.2);
     const tan = Math.tan((camera.fov * Math.PI) / 360),
-      fw = portrait ? 0.97 : (1 - side()) * 0.91,
-      fh = portrait ? room[i] : 0.84,
-      pf = portrait ? c.p : undefined;
-    const d = Math.max((pf?.w ?? c.w) / (2 * tan * camera.aspect * fw), (pf?.h ?? c.h) / (2 * tan * fh)) + 2;
-    L.set(i * D + c.at[0], track.T[i] + (pf?.y ?? c.at[1]), Z[i] + c.at[2]);
+      px = Math.max(c.w / Math.max(60, f[2] - f[0]), c.h / Math.max(60, f[3] - f[1])), // metres for each pixel
+      d = (px * H) / (2 * tan) + 1.5;
+    L.set(i * D + c.at[0], track.T[i] + c.at[1], c.at[2]);
     P.set(
       L.x + Math.sin(az) * Math.cos(el) * d,
       L.y + Math.sin(el) * d,
       L.z + Math.cos(az) * Math.cos(el) * d,
     );
   };
-  /* upright screens: every contraption is fitted between the top edge and its own sign, so it follows the real height of both */
-  const room = CAMS.map(() => 0.46),
-    lift = CAMS.map(() => 0.235);
-  let fitted = false;
+  /* the machines glide along when a card grows or shrinks */
   const fit = (dt: number) => {
-    if (!portrait) {
-      fitted = false;
-      return;
-    }
-    for (let k = 0; k < N; k++) {
-      const a = CAMS[k].p?.top ?? 16,
-        b = Math.max(a + 90, o.free.top[k] - 10),
-        r = (b - a) / H,
-        l = 0.5 - (a + b) / 2 / H;
-      room[k] = fitted ? damp(room[k], r, 9, dt) : r;
-      lift[k] = fitted ? damp(lift[k], l, 9, dt) : l;
-    }
-    fitted = true;
+    for (let k = 0; k < N; k++)
+      for (let j = 0; j < 4; j++) frame4[k][j] = first ? o.frames[k][j] : damp(frame4[k][j], o.frames[k][j], 9, dt);
   };
   let last = -1,
     first = true,
-    sx = 0,
     hum: { o: OscillatorNode; g: GainNode } | null = null,
     vel = 0;
+  /** how far the marble has rolled when the page stands at `step` */
   const arc = (step: number) => {
-    const i = Math.min(N - 1, Math.round(step)),
+    const i = clamp(Math.round(step), 0, N - 1),
       l = step - i;
-    const a = i ? i - HOLD : 0,
-      b = i < N - 1 ? i + HOLD : N - 1;
-    if (Math.abs(l) <= HOLD) return lerp(track.a[i], track.b[i], span(step, a, b));
+    if (Math.abs(l) <= HOLD)
+      return l < 0 ? lerp(track.a[i], track.rest[i], 1 + l / HOLD) : lerp(track.rest[i], track.b[i], l / HOLD);
     return l > 0
       ? lerp(track.b[i], track.a[i + 1], span(step, i + HOLD, i + 1 - HOLD))
       : lerp(track.b[i - 1], track.a[i], span(step, i - 1 + HOLD, i - HOLD));
@@ -584,7 +404,7 @@ export function createEngine(
     const step = o.reduced ? Math.round(raw) + 0.0 : raw,
       i = Math.min(N - 1, Math.round(step));
     near = i;
-    const s = arc(o.reduced ? (i === 0 ? 0 : i === 11 ? 11 : i) : step),
+    const s = arc(step),
       ds = last < 0 ? 0 : s - last;
     last = s;
     vel = damp(vel, Math.abs(ds) / Math.max(dt, 0.008), 8, dt);
@@ -594,14 +414,9 @@ export function createEngine(
     marble.position.copy(mp);
     ax.crossVectors(up3, tg).normalize();
     marble.quaternion.premultiply(q4.setFromAxisAngle(ax, ds / R));
-    // the marble hands over to fifty small ones inside the ticketing board
-    const q7 = span(step, 7 - HOLD, 7 + HOLD);
-    marble.scale.setScalar(
-      step > 6.5 && step < 7.5
-        ? Math.max(0.001, 1 - smooth(span(q7, 0.02, 0.07)) + smooth(span(q7, 0.88, 0.95)))
-        : 1,
-    );
-    trackside.update(s, sfx);
+    dominoes.update(s, () => sfx.knock(420 + Math.random() * 160, 0.08));
+    rooms.show(step);
+    channel.groups.forEach((g, k) => (g.visible = Math.abs(step - k) < 1.7));
     if (hopV || hop) {
       hopV -= 32 * dt;
       hop += hopV * dt;
@@ -614,14 +429,14 @@ export function createEngine(
       marble.quaternion.premultiply(q4.setFromAxisAngle(ax, twirl * dt * (hop ? 1 : 0)));
     }
     st.forEach((k, j) => {
-      const vis = Math.abs(step - j) < 1.35;
+      const vis = Math.abs(step - j) < 1.2;
       k.g.visible = vis;
       if (vis)
         k.update(
-          span(step, j ? j - HOLD : 0, j < 11 ? j + HOLD : 11),
+          span(step, j - HOLD, j + HOLD),
           dt,
           o.reduced ? 0 : t,
-          Math.abs(step - j) < 0.6,
+          Math.abs(step - j) < 0.3,
         );
     });
     if ((bm.visible = bits.some((b) => b.life > 0))) {
@@ -631,7 +446,7 @@ export function createEngine(
           b.life -= dt;
           b.v.y -= 15 * dt;
           b.p.addScaledVector(b.v, dt);
-          const fl = track.T[clamp(Math.round(b.p.x / D), 0, 11)] + 0.17;
+          const fl = track.T[clamp(Math.round(b.p.x / D), 0, N - 1)] + 0.17;
           if (b.p.y < fl) {
             b.p.y = fl;
             b.v.y = Math.abs(b.v.y) * 0.5;
@@ -656,18 +471,15 @@ export function createEngine(
     rest(i0 + 1, clamp((f - 1) / HOLD, -1, 0), pB, lB);
     want.lerpVectors(pA, pB, w);
     wantL.lerpVectors(lA, lB, w);
-    // between contraptions, drop in behind the marble and ride the rail
-    const ride = o.reduced ? 0 : Math.pow(Math.sin(Math.PI * span(f, HOLD * 0.8, 1 - HOLD * 0.8)), 1.3) * 0.9;
+    // on the way, lean in and stay with the marble
+    const ride = o.reduced ? 0 : smooth(span(f, 0.12, 0.42)) * (1 - smooth(span(f, 0.58, 0.88))) * 0.62;
     if (ride > 0) {
-      track.tangent(s, tg, 7); // a phone is tall and narrow: stay higher and more in line with the rail, so it runs up the picture
-      const [cb, cu, cs] = CHASE[i0],
-        kb = portrait ? 1.35 : 1;
-      pA.copy(mp).addScaledVector(tg, -cb * kb);
-      pA.y = Math.max(pA.y, mp.y) + (portrait ? cu * 1.2 + 2.2 : cu);
-      pA.z += portrait ? cs * 0.85 : cs;
-      lA.copy(mp).addScaledVector(tg, cb > 0 ? (portrait ? 3 : 5) : portrait ? -2 : -3.5);
-      want.lerp(pA, ride);
+      pA.copy(want).sub(wantL).multiplyScalar(1 - ride * 0.42);
+      lA.copy(mp);
+      lA.y += 1.2;
       wantL.lerp(lA, ride);
+      want.copy(wantL).add(pA);
+      want.y += ride * 2.4;
     }
     if (first || o.reduced) {
       camP.copy(want);
@@ -680,23 +492,22 @@ export function createEngine(
     }
     camera.position.copy(camP);
     camera.lookAt(camL);
-    const hand = (k: number) => (k % 2 ? -1 : 1),
-      tx = lerp(hand(i0), hand(i0 + 1), w) * (1 - ride * 0.7);
-    sx = tx;
-    if (portrait)
-      camera.setViewOffset(W, H, 0, H * lerp(lift[i0], lift[i0 + 1], w) * (1 - ride * 1.05), W, H);
-    else camera.setViewOffset(W, H, -sx * W * side() * 0.5, 0, W, H);
+    const A = frame4[i0],
+      B = frame4[i0 + 1],
+      cx = lerp(lerp((A[0] + A[2]) / 2, (B[0] + B[2]) / 2, w), W / 2, ride),
+      cy = lerp(lerp((A[1] + A[3]) / 2, (B[1] + B[3]) / 2, w), H / 2, ride);
+    camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
     camera.updateProjectionMatrix();
     const dist = camP.distanceTo(camL);
     fog.near = dist * 1.9;
     fog.far = dist * 6;
     sun.target.position.set(Math.round(camL.x * 2) / 2, camL.y - 2, 0);
-    sun.position.set(sun.target.position.x - 13, camL.y + 26, 21);
+    sun.position.set(sun.target.position.x - 12, camL.y + 26, 25);
     if (sweep && held) {
       sweep = false;
       const h = hit(px, py),
         p = h?.[0];
-      if (p?.hover && (p !== hov || i === 7)) {
+      if (p?.hover && (p !== hov || STOPS[i].id === "ecommerce")) {
         hov = p;
         p.hover(h![1]);
       }
@@ -706,7 +517,7 @@ export function createEngine(
       const h = px >= 0 && document.elementFromPoint(px, py) === canvas ? hit(px, py) : null;
       const p = h?.[0] ?? null;
       if (p?.hover && (p !== hov || p.cursor === "pointer")) {
-        if (p !== hov || i === 7) p.hover(h![1]);
+        if (p !== hov || STOPS[i].id === "ecommerce") p.hover(h![1]);
       }
       if (p !== hov) {
         hov = p;
@@ -783,11 +594,7 @@ export function createEngine(
   return {
     /** resolves once every shader is compiled */ ready: warmUp(renderer, scene, camera),
     frame,
-    poke: (i: number) => {
-      const k = st[i];
-      if (k.play) k.play();
-      else k.picks[0].down?.({ point: k.g.position, object: k.g });
-    },
+    poke: (i: number) => st[i].play(),
     dispose() {
       canvas.removeEventListener("pointerdown", down);
       removeEventListener("pointermove", move);
@@ -814,4 +621,4 @@ export function createEngine(
     },
   };
 }
-export type Engine = ReturnType<typeof createEngine>;
+export type Engine = NonNullable<Awaited<ReturnType<typeof createEngine>>>;
