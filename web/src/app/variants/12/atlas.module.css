@@ -24,10 +24,12 @@
 .sub { color: #555c4c; }
 .lead { font-weight: 500; font-size: 18px; }
 .nums { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 12px; padding: 9px 0; border-block: 1px solid #d6b896; }
-.nums li { max-width: 190px; line-height: 1.15; } .nums b { display: block; font: 700 32px/1 var(--alegreya), serif; color: var(--red); font-feature-settings: "lnum"; } .nums span { font-size: 15px; }
+.nums li { max-width: 128px; line-height: 1.15; } .nums b { display: block; font: 700 32px/1 var(--alegreya), serif; color: var(--red); font-feature-settings: "lnum"; } .nums span { font-size: 15px; }
+.nums li:only-child { max-width: 270px; }
 .pts { margin: 0 0 11px; padding-left: 18px; } .pts li { margin-bottom: 6px; } .pts li::marker { color: var(--red); content: "▲  "; font-size: 9px; }
 .stack b, .caps dt { color: var(--brown); font-weight: 700; }
 .caps { margin: 0 0 10px; } .caps div { padding: 5px 8px; margin: 0 -8px; } .caps div[data-hot] { background: #e3ecd6; } .caps dd { margin: 0; }
+.body, .acts { position: relative; z-index: 1; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding-top: 8px; }
 .acts button, .groves button, .mail button { min-height: 44px; border: 1.500px solid var(--ink); background: transparent; padding: 0 14px; border-radius: 2px; font-weight: 700; transition: transform 0.15s, background 0.15s; }
 .acts .act { background: var(--red); border-color: var(--red); color: #fff; }
@@ -68,7 +70,7 @@
   .root .card { left: 12px; right: 12px; width: auto; top: calc(45svh + 4px); bottom: calc(100lvh - 100svh + 66px); align-items: flex-start; }
   .paper { padding: 18px 20px 14px; transform-origin: 50% 100%; transform: translateY(calc(var(--k, 0) * 30%)) rotateX(calc(var(--k, 0) * 70deg)); }
   .body h1 { font-size: 33px; } .body h2 { font-size: 32px; margin-bottom: 5px; } .head { font-size: 18px; } .body p { margin-bottom: 8px; } .lead { font-size: 16px; } .nums b { font-size: 27px; } .nums { margin-bottom: 4px; padding: 7px 0; } .nums li { max-width: 150px; }
-  .more { display: none; } .acts .moreBtn { display: block; } .acts button { padding: 0 11px; } .cue { font-size: 15px; } .card[data-i="0"] .sub { display: block; }
+  .more { display: none; } .acts .moreBtn { display: block; } .acts button { padding: 0 11px; } .cue { font-size: 15px; line-height: 1.15; flex: 1 1 0; } .card[data-i="0"] .sub { font-size: 15px; line-height: 1.25; } .card[data-i="0"] .body h1 { font-size: 30px; }
   .card[data-sheet] { top: 10px; z-index: 5; } .card[data-sheet] .more { display: block; } .card[data-sheet] .paper { height: 100%; } .card[data-sheet] .body { flex: 1; }
   .groves button { font-size: 15px; } .mail a { font-size: 23px; }
   .tools { left: 10px; top: 10px; } .tools button { width: 44px; height: 44px; } .dial { right: 10px; top: 8px; }

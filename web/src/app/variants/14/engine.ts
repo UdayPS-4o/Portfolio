@@ -17,9 +17,9 @@ export const STOPS3D: Stop[] = [
   { t: [17, 2, -1], az: -0.45, el: 0.42, w: 11, h: 7, lift: 0.4, pull: 0.5 },
   { t: [3.5, 1.9, -1], az: 0.35, el: 0.36, w: 11, h: 6.4, lift: -0.25, pull: -0.2 },
   { t: [-11, 1.8, -1], az: -0.5, el: 0.4, w: 12.5, h: 6.6, lift: -0.25, pull: -0.2 },
-  ...PX.map((x, i): Stop => ({ t: [x, 1.5, -9], az: i % 2 ? 0.28 : -0.28, el: 0.74, w: 6.6, h: 6.4, lift: -0.4, pull: i ? -0.15 : 0.6 })),
+  ...PX.map((x, i): Stop => ({ t: [x, 1.8, -9], az: i % 2 ? 0.28 : -0.28, el: 0.74, w: 6.6, h: 6.8, lift: -0.4, pull: i ? -0.15 : 0.6 })),
   { t: [12, 0.9, -8], az: 0.1, el: 0.98, w: 12.4, h: 10.6, lift: 0.1, pull: 0.7 },
-  { t: [23.6, 0.6, -7.6], az: 0.42, el: 0.62, w: 15, h: 9, lift: 0.15, pull: 2.1 },
+  { t: [24.4, 0.3, -4.8], az: 0.36, el: 0.7, w: 14.5, h: 10.5, lift: 0.15, pull: 2.1 },
 ];
 export const LAST = STOPS3D.length - 1;
 
@@ -42,19 +42,19 @@ export type SwitchKind = 0 | 1 | 2;
 
 export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduced: boolean; sound: ReturnType<typeof createSound>; typed: (ch: string) => void; say: (m: string) => void; ring: () => void }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setClearColor(C.lilac); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setClearColor(C.lilac); renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(C.lilac); const fog = scene.fog = new THREE.Fog(C.lilac, 20, 60);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.3, 220);
-  const refl = createReflections(renderer, (p) => { const r = new RoomEnvironment(renderer); const t = p.fromScene(r, 0.05); r.dispose(); return t; }, () => [scene]);
+  const refl = createReflections(renderer, (p) => { const r = new RoomEnvironment(renderer); const t = p.fromScene(r, 0.04); r.dispose(); return t; }, () => [scene]);
   scene.environment = refl.texture;
-  const hemi = new THREE.HemisphereLight("#fff6ff", "#a48fc4", 0.75), sun = new THREE.DirectionalLight("#fff1df", 1.9);
+  const hemi = new THREE.HemisphereLight("#fff6ff", "#a48fc4", 0.62), sun = new THREE.DirectionalLight("#fff1df", 1.55);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -14; sc.right = sc.top = 14; sc.near = 1; sc.far = 60; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sun.shadow.radius = 5;
   scene.add(hemi, sun, sun.target);
   const mats: THREE.Material[] = [], texs: THREE.Texture[] = [], geos: THREE.BufferGeometry[] = [];
   const mat = (color: string, rough = 0.46, extra: THREE.MeshStandardMaterialParameters = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: rough, envMapIntensity: 0.42, ...extra }); mats.push(m); return m; };
   const G = <T extends THREE.BufferGeometry>(g: T) => { geos.push(g); return g; };
-  const M = { cream: mat(C.cream), plum: mat(C.plum, 0.5), coral: mat(C.coral), mint: mat(C.mint), violet: mat(C.violet), sun: mat(C.sun), white: mat("#ffffff"), gold: mat("#e8b04e", 0.25, { metalness: 0.85, envMapIntensity: 1.1 }), steel: mat("#d9d6e6", 0.22, { metalness: 0.85, envMapIntensity: 1 }), desk: mat(C.lilac, 0.85), glass: mat("#8fd9bb", 0.12, { transparent: true, opacity: 0.38, envMapIntensity: 1.2, depthWrite: false }) };
+  const M = { cream: mat("#f8eddb"), plum: mat(C.plum, 0.5), coral: mat(C.coral), mint: mat(C.mint), violet: mat(C.violet), sun: mat(C.sun), white: mat("#ffffff"), gold: mat("#e8b04e", 0.25, { metalness: 0.85, envMapIntensity: 1.1 }), steel: mat("#d9d6e6", 0.22, { metalness: 0.85, envMapIntensity: 1 }), desk: mat("#bfb3da", 0.85), glass: mat("#8fd9bb", 0.12, { transparent: true, opacity: 0.38, envMapIntensity: 1.2, depthWrite: false }) };
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, x = 0, y = 0, z = 0) => { const e = new THREE.Mesh(g, m); e.position.set(x, y, z); e.castShadow = e.receiveShadow = true; parent.add(e); return e; };
   const box = (w: number, h: number, d: number, r = 0.08) => G(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)));
   const cyl = (r: number, h: number, n = 32, r2 = r) => G(new THREE.CylinderGeometry(r2, r, h, n));
@@ -115,7 +115,8 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
   [1, 2, 2, 4, 3, 5, 7].forEach((h, i) => { for (let y = 0; y < h; y++) for (let z = 0; z < 2; z++) chart.push([(i - 3) * 1.35, y, z - 0.5, i === 6 ? C.coral : [C.mint, C.violet, C.cream][i % 3]]); });
   for (let z = 0; z < 3; z++) { for (let x = -3; x <= 3; x++) ship.push([x, 0, z - 1, C.coral]); for (let x = -4; x <= (z === 1 ? 5 : 4); x++) ship.push([x, 1, z - 1, C.plum]); for (let x = -1; x <= 3; x++) for (let y = 2; y < 3 + ((x * 7 + z * 5 + 20) % 3); y++) ship.push([x, y, z - 1, [C.mint, C.sun, C.violet, C.cream][(x * 3 + z + y * 2 + 9) % 4]]); for (let y = 2; y < 5; y++) ship.push([-3, y, z - 1, C.cream]); } ship.push([-3, 5, 0, C.coral], [-3, 6, 0, C.coral], [5, 2, 0, C.cream]);
   const cap1 = G(capGeo(1, 1, KEYH, 3)), vm = mat("#ffffff");
-  ([[city, 17], [chart, 3.5], [ship, -11]] as const).forEach(([at, x]) => { reserve(x, -1, 12, 5); mesh(box(11.8, 0.34, 4.8, 0.16), M.violet, scene, x, 0.12, -1); const m = new THREE.InstancedMesh(cap1, vm, at.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; at.forEach((v, i) => m.setColorAt(i, col.set(v[3]))); scene.add(m); vox.push({ at: [...at], x, m, r: 0, kick: 99 }); });
+  const sunk = new Int8Array(N).fill(-1), decks: THREE.Mesh[] = [];
+  ([[city, 17], [chart, 3.5], [ship, -11]] as const).forEach(([at, x], q) => { for (let i = 0; i < N; i++) if (Math.abs(cx(i % COLS) - x) < 6 && Math.abs(rz((i / COLS) | 0) + 1) < 2.5) sunk[i] = q; decks.push(mesh(box(11.8, 0.34, 4.8, 0.16), M.violet, scene, x, 0.12, -1)); const m = new THREE.InstancedMesh(cap1, vm, at.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; at.forEach((v, i) => m.setColorAt(i, col.set(v[3]))); scene.add(m); vox.push({ at: [...at], x, m, r: 0, kick: 99 }); });
 
   // five macro keys, each with a small machine in its well
   type Mech = (dt: number, t: number, sp: number) => void; const mechs: Mech[] = [], boost = [0, 0, 0, 0, 0];
@@ -137,9 +138,9 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
   const ar = new THREE.Group(); ar.position.set(0, 0.9, 0.55); enter.g.add(ar); mesh(box(1.5, 0.09, 0.17, 0.04), M.plum, ar); mesh(box(0.17, 0.09, 0.62, 0.04), M.plum, ar, 0.68, 0, -0.24); for (const s of [1, -1]) { const a = mesh(box(0.55, 0.09, 0.17, 0.04), M.plum, ar, -0.55, 0, s * 0.17); a.rotation.y = s * -0.75; }
 
   // cable and plug
-  const pts = [[14, -0.7, -14.4], [15, -0.75, -17], [21, -0.95, -18.5], [28, -0.95, -16.5], [30.5, -0.95, -11], [28.8, -0.75, -7.6]].map((p) => new THREE.Vector3(...(p as [number, number, number])));
+  const pts = [[14, -0.7, -14.4], [15, -0.75, -17], [21, -0.95, -18.5], [28, -0.95, -16.5], [30.6, -0.9, -13.6], [28.8, -0.5, -11], [28.8, -0.45, -8]].map((p) => new THREE.Vector3(...(p as [number, number, number])));
   mesh(G(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.36, 14)), M.coral, scene);
-  const plug = new THREE.Group(); plug.position.set(28.8, -0.45, -6.8); scene.add(plug); mesh(box(1.7, 1.2, 2.2, 0.3), M.plum, plug); mesh(box(1.1, 0.6, 1.2, 0.08), M.steel, plug, 0, 0, 1.5); mesh(cyl(0.5, 0.7, 24).clone().rotateX(Math.PI / 2), M.plum, plug, 0, 0, -1.3); (plug.children[0] as THREE.Mesh).userData.plug = true; hits.push(plug.children[0] as THREE.Mesh);
+  const plug = new THREE.Group(); plug.position.set(28.8, -0.45, -6.8); scene.add(plug); mesh(box(1.7, 1.2, 2.2, 0.3), M.plum, plug); mesh(box(1.1, 0.6, 1.2, 0.08), M.steel, plug, 0, 0, 1.5); mesh(cyl(0.5, 0.7, 24).clone().rotateX(Math.PI / 2), M.plum, plug, 0, 0, -1.3); mesh(cyl(0.355, 3, 14).clone().rotateX(Math.PI / 2), M.coral, plug, 0, 0, -2.6); (plug.children[0] as THREE.Mesh).userData.plug = true; hits.push(plug.children[0] as THREE.Mesh);
   const dock = new THREE.Group(); dock.position.set(28.8, -0.45, -1.4); scene.add(dock); const dm = mesh(box(3.2, 1.7, 2.6, 0.4), M.mint, dock); dm.userData.plug = true; hits.push(dm); const lampM = mat("#ffe9b8", 0.4, { emissive: "#ffb347", emissiveIntensity: 0 }); mesh(G(new THREE.SphereGeometry(0.36, 24, 16)), lampM, dock, 0, 0.95, 0.4); mesh(box(1.5, 0.9, 0.12, 0.04), M.plum, dock, 0, 0, -1.28);
   let plugged = false, plugK = 0;
 
@@ -161,6 +162,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
     field.setColorAt(i, col.set(color)); legends.setColorAt(i, col.set(color === C.plum ? C.cream : C.plum));
     hill[i] = 0.5 + 0.5 * Math.sin(c * 0.45 + r * 0.2) * Math.cos(r * 0.55 - c * 0.13);
   }
+  (field.instanceMatrix.array as Float32Array).fill(0); (stems.instanceMatrix.array as Float32Array).fill(0); // cells under the big keys stay empty
   scene.add(field, legends, stems);
 
   /* --- state --- */
@@ -172,7 +174,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
   const resize = (force = false) => {
     const w = innerWidth, touch = matchMedia("(pointer: coarse)").matches, h = canvas.clientHeight || innerHeight; if (!force && touch && w === W && Math.abs(h - H) < 120) return;
     W = w; H = h; renderer.setPixelRatio(gov.dpr); renderer.setSize(W, H, false); cam.aspect = W / H; const portrait = W < 760 || W / H < 0.85;
-    free = portrait ? { x: 0, y: 0.215, fw: 0.96, fh: 0.42 } : { x: -0.175, y: -0.01, fw: 0.6, fh: 0.8 };
+    free = portrait ? { x: 0, y: 0.19, fw: 0.94, fh: 0.36 } : { x: -0.175, y: -0.01, fw: 0.6, fh: 0.8 };
     cam.setViewOffset(W, H, free.x * W, free.y * H, W, H); // moves the subject into the part of the window that text leaves free
   };
   const near = (ch: string) => { let b = -1, bd = 1e9; for (let i = 0; i < N; i++) if (!reserved[i] && glyph[i] === ch) { const d = (cx(i % COLS) - focus.x) ** 2 + (rz((i / COLS) | 0) - focus.z - 1) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
@@ -232,9 +234,9 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
       if (nm) { y += a0 * (1.05 - nm[1] * 0.28 + calm * 0.07 * Math.sin(t * 1.6 + nm[2] * 0.7 + nm[1])); tilt = a0 * 0.3; }
       if (i === hover && !drag) y += 0.1;
       pvel[i] += ((held[i] ? -0.3 : 0) - press[i]) * 420 * dt; pvel[i] *= Math.exp(-22 * dt); press[i] = clamp(press[i] + pvel[i] * dt, -0.34, 0.2);
-      yy[i] = damp(yy[i], y, 12, dt || 1); y = Math.max(0.02, yy[i] + press[i]); let gx = 0, gz = 0, gy = 0; if (i === grab.i) { gx = grab.x; gz = grab.z; gy = grab.y; tilt = gy * 0.12; }
+      const gone = sunk[i] < 0 ? 0 : vox[sunk[i]].r; yy[i] = damp(yy[i], y, 12, dt || 1); y = Math.max(0.02, yy[i] + press[i]) * (1 - gone) - gone * 1.1; let gx = 0, gz = 0, gy = 0; if (i === grab.i) { gx = grab.x; gz = grab.z; gy = grab.y; tilt = gy * 0.12; }
       const cs = Math.cos(tilt), sn = Math.sin(tilt); fm[j] = 1; fm[j + 5] = cs; fm[j + 6] = sn; fm[j + 9] = -sn; fm[j + 10] = cs; fm[j + 12] = x + gx; fm[j + 13] = y + gy; fm[j + 14] = z + gz; fm[j + 15] = 1;
-      sm[j] = 1; sm[j + 5] = y + 0.2; sm[j + 10] = 1; sm[j + 12] = x; sm[j + 13] = 0; sm[j + 14] = z; sm[j + 15] = 1;
+      sm[j] = 1; sm[j + 5] = Math.max(0.01, y + 0.2); sm[j + 10] = 1; sm[j + 12] = x; sm[j + 13] = 0; sm[j + 14] = z; sm[j + 15] = 1;
     }
     field.instanceMatrix.needsUpdate = stems.instanceMatrix.needsUpdate = true;
     // keys with a job
@@ -249,13 +251,13 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
     // switch
     const e = 1 - smooth(span(Math.abs(step - 2), 0.25, 0.8)); swV += ((swHold ? -1 : 0) - swP) * 190 * dt; swV *= Math.exp(-9 * dt); swP = clamp(swP + swV * dt, -1, 0.25); stem.position.y = 1.35 + e * 0.75 + swP * 0.6; spring.scale.y = (0.55 + e * 0.5 + swP * 0.36); lidTop.position.y = 1.5 + e * 1.5 + swP * 0.3; swCap.position.y = 1.9 + e * 2.05 + swP * 0.85; swCap.rotation.x = e * 0.12; leaf.rotation.x = -0.12 + swP * 0.22; swCap.rotation.y = calm * Math.sin(t * 0.5) * 0.08 * e;
     // builds
-    vox.forEach((v, q) => { v.kick += dt; const want = 1 - smooth(span(Math.abs(step - 3 - q), 0.3, 0.9)); v.r = want; v.m.visible = want > 0.002; if (!v.m.visible) return; const rock = q === 2 ? calm * Math.sin(t * 0.9) * 0.035 + Math.sin(v.kick * 7) * Math.exp(-v.kick * 1.8) * 0.16 : 0;
+    vox.forEach((v, q) => { v.kick += dt; const want = 1 - smooth(span(Math.abs(step - 3 - q), 0.3, 0.9)); v.r = smooth(want * 1.8); decks[q].position.y = lerp(-0.4, 0.12, v.r); v.m.visible = want > 0.002; if (!v.m.visible) return; const rock = q === 2 ? calm * Math.sin(t * 0.9) * 0.035 + Math.sin(v.kick * 7) * Math.exp(-v.kick * 1.8) * 0.16 : 0;
       v.at.forEach((p, i) => { const r = smooth(clamp(want * 2.3 - (p[1] * 0.12 + (p[0] + 5) * 0.05))), kk = v.kick * 9 - (p[0] + 5) * 0.7, hop = kk > 0 && kk < Math.PI ? Math.sin(kk) * (q === 2 ? 0 : 0.35 * (p[1] + 1)) : 0, yv = 0.28 + p[1] * 0.62 * r + (1 - r) * 0.1 + hop + (q === 2 ? 0.12 : 0); mx.makeRotationZ(rock); mx.elements[12] = v.x + p[0] * Math.cos(rock) - (p[1] * 0.62) * Math.sin(rock); mx.elements[13] = yv + p[0] * Math.sin(rock); mx.elements[14] = -1 + p[2]; const sc1 = 0.2 + 0.8 * r; for (const n of [0, 1, 2, 4, 5, 6, 8, 9, 10]) mx.elements[n] *= sc1; v.m.setMatrixAt(i, mx); }); v.m.instanceMatrix.needsUpdate = true; });
     mechs.forEach((m, i) => { boost[i] = damp(boost[i], 0, 0.9, dt); phase[i] += dt * calm * (1 + boost[i] * 1.6); if (Math.abs(step - 6 - i) < 1.4) m(dt * (calm + boost[i]) * 1.4, phase[i], 1); });
     plugK = damp(plugK, plugged ? 1 : 0, 9, dt); plug.position.z = lerp(-6.8, -4.5, plugK); lampM.emissiveIntensity = plugK * 1.6;
-    renderer.render(scene, cam);
+    renderer.shadowMap.needsUpdate = (tick++ & 1) === 0; renderer.render(scene, cam);
   };
-  const phase = [0, 0, 0, 0, 0];
+  let tick = 0; const phase = [0, 0, 0, 0, 0];
   const ready = warmUp(renderer, scene, cam);
   return {
     ready, frame, poke, turn: () => turn(1.1), wave: doWave,

@@ -9,7 +9,7 @@ export type V3 = [number, number, number];
 const raw = (hex: string) => { const n = parseInt(hex.slice(1), 16); return new THREE.Vector3((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 
 const DOTS = `float dots(vec2 p, float size){ p = mat2(.7071,-.7071,.7071,.7071) * p / size; vec2 q = fract(p) - .5; return length(q); }`;
-const WAVE = `uniform float uT; uniform float uWave; vec3 wave(vec3 p){ float k = (.5 - p.y) * uWave; p.z += sin(p.y * 6. + p.x * 3. - uT * 3.2) * .9 * k * 4. - k * 5.; p.x *= .62 + k * .55; return p; }`;
+const WAVE = `uniform float uT; uniform float uWave; vec3 wave(vec3 p){ if (uWave == 0.) return p; float k = (.5 - p.y) * uWave; p.z += sin(p.y * 6. + p.x * 3. - uT * 3.2) * .9 * k * 4. - k * 5.; p.x *= .62 + k * .55; return p; }`;
 
 export function createInk() {
   const trash: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { trash.push(x); return x; };
@@ -75,7 +75,7 @@ export function createInk() {
       vertexShader: `varying vec2 vU; uniform vec2 uS; void main(){ vU = (uv - .5) * uS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
       fragmentShader: `uniform vec3 uA; uniform vec3 uB; uniform vec2 uS; uniform vec2 uE; uniform float uT; varying vec2 vU; ${DOTS}
         void main(){ ${mode ? `float r = clamp(.62 * (vU.y / uS.y + .5), 0., .7); float d = dots(vU, .42); vec3 c = mix(uB, uA, (1. - smoothstep(r-.05,r+.05,d)) );`
-        : `vec2 q = vU - uE; float a = atan(q.y,q.x) + uT * .02; float s = step(0., sin(a * 13.)); float l = length(q); float r = clamp((l - 1.6) * .13, 0., .72); float d = dots(vU, .34); float k = 1. - smoothstep(r-.05,r+.05,d); vec3 c = mix(uA, uB, s); c = mix(c, mix(uB, uB * .72, s), k * .75); c = mix(vec3(1.,.99,.93), c, smoothstep(.3, 3.6, l + s * .5));`}
+        : `vec2 q = vU - uE; float a = atan(q.y,q.x) + uT * .02; float s = step(0., sin(a * 13.)); float l = length(q); float r = clamp((l - 1.6) * .13, 0., .72); float d = dots(vU, .34); float k = 1. - smoothstep(r-.05,r+.05,d); vec3 c = mix(uA, uB, s); c = mix(c, mix(uB, uA, s), k * .75); c = mix(vec3(1.,.99,.93), c, smoothstep(.3, 3.6, l + s * .5));`}
           gl_FragColor = vec4(c,1.); }`,
     })));
     m.position.set(...p); m.rotation.set(...r); m.scale.set(w, h, 1); parent.add(m); return m;

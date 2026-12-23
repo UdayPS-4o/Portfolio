@@ -50,17 +50,18 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   // size
   let W = 1, H = 1, tall = false; const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); k.shared.uDot.value = 6.2 * d; }, { max: 1.75, min: 0.75 });
   const touch = matchMedia("(pointer: coarse)").matches;
-  const size = () => { const r = canvas.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h || (touch && w === W && Math.abs(h - H) < 120)) return; W = w; H = h; tall = W / H < 0.85; renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = tall ? 60 : 45; k.shared.uAspect.value = W / H; };
-  size(); addEventListener("resize", size);
+  const size = () => { const r = canvas.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (!w || !h || (touch && w === W && Math.abs(h - H) < 120)) return; W = w; H = h; tall = W / H < 0.85; renderer.setSize(W, H, false); camera.aspect = W / H; camera.fov = tall ? 52 : 36; k.shared.uAspect.value = W / H; };
 
   // state per room
   const st = rooms.map(() => ({ ry: 0, vy: 0, sq: 0, sv: 0, hit: 0, n: 0, koT: 0, x: 0, xv: 0 })), taken = new Set<number>(), homes = rooms.map((r) => r.picks.filter((p) => p.kind === "throw").map((p) => p.obj.position.clone()));
   const fly = rooms.map(() => ({ v: new THREE.Vector3(), held: false, spin: 0 }));
+  const stars = rooms.flatMap((r) => r.picks.filter((p) => p.kind === "star").map((p) => ({ o: p.obj, at: p.obj.position.clone() })));
+  const place = () => { size(); stars.forEach((q) => q.o.position.set(q.at.x * (tall ? 0.8 : 1), q.at.y * (tall ? 0.5 : 1), q.at.z)); }; place(); addEventListener("resize", place);
   let near = 0, busy = false; const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), look = new THREE.Vector2(), v = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1)), hp = new THREE.Vector3();
   const burst = (word: string, at: THREE.Vector3, big = 3.1) => { const t = texOf.get(word); if (!t) return; (pow.material as THREE.MeshBasicMaterial).map = t; pow.position.copy(at); pow.userData.s = big; powT = 0; pow.visible = true; bits.forEach((b, i) => { b.m.position.copy(at); const a = (i / 12) * 6.28; b.v.set(Math.cos(a) * (3 + (i % 3)), Math.sin(a) * 4 + 2.5, 2 - (i % 4)); b.life = 0; }); };
   const punch = (i: number) => {
     const s = st[i], r = rooms[i]; s.n++; s.sv = -7; s.xv = r.eyes ? 5 : 0; s.vy += r.eyes ? (s.n % 2 ? 7 : -7) : 3; s.hit = 1; if (r.eyes) s.koT = s.n % 3 === 0 ? 2.4 : 0.55;
-    v.copy(r.group.position).add(hp.set(s.n % 2 ? 1.1 : -1, 1.5, -4.6)); burst(r.eyes && s.n % 3 ? ["POW!", "BAM!"][s.n % 2] : r.eyes && s.n % 6 === 0 ? "KA-POW!" : r.word, v, tall ? 2.3 : 2.9);
+    v.copy(r.group.position).add(hp.set(s.n % 2 ? 0.5 : -0.9, 1.4, -4.6)); burst(r.eyes && s.n % 3 ? ["POW!", "BAM!"][s.n % 2] : r.eyes && s.n % 6 === 0 ? "KA-POW!" : r.word, v, tall ? 2.3 : 2.9);
     o.sound.noise({ dur: 0.16, freq: 900, to: 120, gain: 0.5, q: 0.7 }); o.sound.tone(170, { to: 48, dur: 0.28, type: "square", gain: 0.22 }); if (s.n % 3 === 0) [523, 659, 784, 1047].forEach((f, j) => o.sound.tone(f, { delay: 0.12 + j * 0.07, dur: 0.16, type: "triangle", gain: 0.18 })); o.onHit(i, s.n);
   };
   const pouch = (j: number) => { rooms[10].pouches?.forEach((p, i) => { p.up = i === j ? (p.up ? 0 : 1) : 0; }); st[10].hit = 1; o.sound.tone(320, { to: 900, dur: 0.18, type: "triangle", gain: 0.25 }); o.onPouch(j); };
@@ -91,27 +92,27 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   const frame = (raw: number, dt: number, t: number) => {
     gov.sample(dt); if (o.reduced) t = 0;
     const step = o.reduced ? Math.round(raw) : clamp(raw, 0, 11), i = Math.min(10, Math.floor(step)), f = step - i, q = smooth(span(f, 0.24, 0.76)); near = Math.round(step); busy = q > 0.12 && q < 0.88;
-    const out = smooth(span(q, 0, 0.42)) * (1 - smooth(span(q, 0.58, 1))), side = smooth(span(q, 0.2, 0.8)), A = centers[i], B = centers[i + 1], hz = tall ? 2.2 : 0.5;
+    const out = smooth(span(q, 0, 0.42)) * (1 - smooth(span(q, 0.58, 1))), side = smooth(span(q, 0.2, 0.8)), A = centers[i], B = centers[i + 1], hz = tall ? 3.9 : 2.6;
     const vel = dt > 0 ? Math.abs(step - lastStep) / dt : 0; lastStep = step; if (busy && whoosh !== i) { whoosh = i; o.sound.noise({ dur: 0.45, freq: 300, to: 2600, gain: 0.2, q: 0.6 }); } if (!busy) whoosh = -1;
     px = damp(px, busy ? 0 : look.x, 4, dt); py = damp(py, busy ? 0 : look.y, 4, dt);
     // in portrait the camera drifts forward a little while you rest
-    camera.position.set(lerp(A.x, B.x, side) + px * 0.35, lerp(A.y, B.y, side) + 0.35 + out * 0.9 + py * 0.18, hz + out * (tall ? 25 : 20));
+    camera.position.set(lerp(A.x, B.x, side) + px * 0.35, lerp(A.y, B.y, side) + 0.35 + out * 0.9 + py * 0.18, hz + out * (tall ? 27 : 23));
     camera.rotation.set(-0.012 - py * 0.012, px * 0.035 + (B.x - A.x) * out * 0.006 * (0.5 - side) * 2, Math.sin(q * Math.PI) * (i % 2 ? 0.13 : -0.13));
-    const sgn = (n: number) => (n % 2 ? -1 : 1), sx = lerp(sgn(i), sgn(i + 1), side) * (1 - out); if (tall) camera.setViewOffset(W, H, 0, H * 0.245 * (1 - out), W, H); else camera.setViewOffset(W, H, -W * 0.2 * sx, 0, W, H);
+    const sgn = (n: number) => (n % 2 ? -1 : 1), sx = lerp(sgn(i), sgn(i + 1), side) * (1 - out); if (tall) camera.setViewOffset(W, H, 0, H * 0.245 * (1 - out), W, H); else camera.setViewOffset(W, H, -W * 0.215 * sx, 0, W, H);
     (speed.material as THREE.ShaderMaterial).uniforms.uP.value = o.reduced ? 0 : clamp(out * (0.55 + vel * 0.35)); speed.visible = out > 0.02;
     k.shared.uT.value = t;
     rooms.forEach((r, n) => {
       const c = centers[n], vis = q <= 0 ? n === i : q >= 1 ? n === i + 1 : Math.abs(c.x - camera.position.x) < 27 && Math.abs(c.y - camera.position.y) < 17; r.group.visible = vis; if (!vis) return;
       const s = st[n], held = grab?.p.kind === "main" && near === n && grab.moved; s.hit = damp(s.hit, 0, 3.2, dt); const h = Math.min(dt, 0.04);
       if (!held) { s.vy += (-s.ry * 34 - s.vy * 4.2) * h; s.ry += s.vy * h; } s.sv += (-s.sq * 210 - s.sv * 9) * h; s.sq += s.sv * h; s.xv += (-s.x * 90 - s.xv * 7) * h; s.x += s.xv * h; s.koT -= dt;
-      const d = Math.abs(step - n), pop = o.reduced ? 1 : 0.72 + 0.28 * smooth(1 - span(d, 0.1, 0.42)), idle = o.reduced ? 0 : Math.sin(t * 2.4 + n) * 0.012;
-      r.main.rotation.y = s.ry + (o.reduced ? 0 : Math.sin(t * 0.6 + n) * 0.1) + px * 0.12; r.main.position.z = -7 - s.x; const sy = pop * (1 + clamp(s.sq, -0.45, 0.45) + idle); r.main.scale.set(pop * (1 - clamp(s.sq, -0.45, 0.45) * 0.6 - idle), sy, pop);
+      const d = Math.abs(step - n), full = tall ? 0.84 : 0.92, pop = o.reduced ? full : full * (0.72 + 0.28 * smooth(1 - span(d, 0.1, 0.42))), idle = o.reduced ? 0 : Math.sin(t * 2.4 + n) * 0.012;
+      r.main.rotation.y = s.ry + (o.reduced ? 0 : Math.sin(t * 0.6 + n) * 0.1) + px * 0.12; r.main.position.z = -7 - s.x; r.main.position.y = FLOOR + (tall ? (n === 0 ? 0.55 : n === 10 ? 0.8 : 0) : 0); const sy = pop * (1 + clamp(s.sq, -0.45, 0.45) + idle); r.main.scale.set(pop * (1 - clamp(s.sq, -0.45, 0.45) * 0.6 - idle), sy, pop);
       if (r.ko && r.eyes) { const k0 = s.koT > 0; r.ko.visible = k0; r.eyes.visible = !k0; r.main.rotation.z = s.koT > 0.8 ? Math.sin(t * 9) * 0.07 : 0; }
       r.tick?.(t, dt, s.hit);
       r.pouches?.forEach((p) => { p.v += ((p.up - p.toy.userData.y || 0) * 130 - p.v * 9) * h; p.toy.userData.y = (p.toy.userData.y ?? 0) + p.v * h; const y = Math.max(0, p.toy.userData.y); p.toy.position.y = 0.05 + y * 1.35; p.toy.scale.setScalar(0.35 + y * 0.75); p.toy.rotation.y = Math.sin(t * 1.6) * 0.5 * y; p.toy.visible = y > 0.03; p.lid.rotation.x = -y * 1.7; });
       let j = 0; for (const p of r.picks) {
         if (p.kind === "star") { p.obj.rotation.y = t * 1.4; p.obj.rotation.z = Math.sin(t * 2) * 0.15; }
-        if (p.kind === "throw") { const fl = fly[n], home = homes[n][j++]; if (!fl.held) { const ob = p.obj.position; fl.v.x += (home.x - ob.x) * 9 * h; fl.v.y += (home.y - ob.y) * 9 * h; fl.v.multiplyScalar(1 - 1.5 * h); ob.addScaledVector(fl.v, h); if (Math.abs(ob.x) > 6.4) { ob.x = Math.sign(ob.x) * 6.4; fl.v.x *= -0.75; } if (ob.y > 4.7 || ob.y < -1.9) { ob.y = clamp(ob.y, -1.9, 4.7); fl.v.y *= -0.75; } } p.obj.rotation.z = clamp(-fl.v.x * 0.05, -0.8, 0.8) + (o.reduced ? 0 : Math.sin(t * 1.3) * 0.05); }
+        if (p.kind === "throw") { const fl = fly[n], home = homes[n][j++]; if (!fl.held) { const ob = p.obj.position; fl.v.x += (home.x - ob.x) * 9 * h; fl.v.y += (home.y * (tall ? 0.78 : 1) - ob.y) * 9 * h; fl.v.multiplyScalar(1 - 1.5 * h); ob.addScaledVector(fl.v, h); if (Math.abs(ob.x) > 6.4) { ob.x = Math.sign(ob.x) * 6.4; fl.v.x *= -0.75; } if (ob.y > 4.7 || ob.y < -1.9) { ob.y = clamp(ob.y, -1.9, 4.7); fl.v.y *= -0.75; } } p.obj.rotation.z = clamp(-fl.v.x * 0.05, -0.8, 0.8) + (o.reduced ? 0 : Math.sin(t * 1.3) * 0.05); }
       }
     });
     if (pow.visible) { powT += dt; const e = powT < 0.3 ? 1.25 * smooth(powT / 0.16) - 0.25 * smooth(span(powT, 0.16, 0.3)) : 1; const z = powT > 0.75 ? 1 - smooth(span(powT, 0.75, 0.95)) : 1; const s = pow.userData.s * e * z; pow.scale.set(s * 1.22, s, 1); pow.rotation.z = Math.sin(powT * 26) * 0.09 * (1 - span(powT, 0, 0.5)); if (powT > 0.95 || busy) pow.visible = false; }
@@ -121,5 +122,5 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts, dead: () 
   rooms.forEach((r) => (r.group.visible = true)); await warmUp(renderer, scene, camera);
   return { frame, punch: (i: number) => { if (i === 10) pouch(0); else punch(i); }, pouch, collect, throwIt: (i: number) => { fly[i].v.set(9, 9, 0); fly[i].spin = 1; o.sound.noise({ dur: 0.25, freq: 500, to: 2400, gain: 0.18 }); },
     spot: (i: number, kind: string) => { const p = rooms[i].picks.find((x) => x.kind === kind); if (!p) return null; new THREE.Box3().setFromObject(p.obj).getCenter(v).project(camera); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]; },
-    dispose() { removeEventListener("resize", size); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); k.dispose(); renderer.dispose(); } };
+    dispose() { removeEventListener("resize", place); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); k.dispose(); renderer.dispose(); } };
 }

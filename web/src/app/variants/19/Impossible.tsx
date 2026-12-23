@@ -24,9 +24,9 @@ export default function Impossible({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), cards = useRef<(HTMLElement | null)[]>([]);
   const engine = useRef<Engine | null>(null), tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null);
   const [now, setNow] = useState(0), [ready, setReady] = useState(false), [flat, setFlat] = useState(false), [sound, setSound] = useState(false), [menu, setMenu] = useState(false), [sheet, setSheet] = useState(-1), [copied, setCopied] = useState(false), [toast, setToast] = useState(""), [rounds, setRounds] = useState(-1);
-  const toastT = useRef(0), openAt = useRef(-1), menuBtn = useRef<HTMLButtonElement>(null), nowRef = useRef(0);
+  const toastT = useRef(0), openAt = useRef(-1), menuBtn = useRef<HTMLButtonElement>(null), aimed = useRef(-1), nowRef = useRef(0);
   const say = useCallback((m: string) => { setToast(m); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToast(""), 2600); }, []);
-  const go = useCallback((i: number, focus = true) => { const c = clamp(i, 0, LAST); setSheet(-1); setMenu(false); openAt.current = -1; tl.current?.goTo(c / LAST); if (focus) cards.current[c]?.focus({ preventScroll: true }); }, []);
+  const go = useCallback((i: number, focus = true) => { const c = clamp(i, 0, LAST); setSheet(-1); setMenu(false); openAt.current = -1; tl.current?.goTo(c / LAST); aimed.current = c; const el = cards.current[c]; if (el) el.style.visibility = "visible"; if (focus) el?.focus({ preventScroll: true }); }, []);
   const unfold = useCallback((i: number) => { openAt.current = i < 0 ? -1 : (tl.current?.target ?? 0) * LAST; setMenu(false); setSheet(i); }, []);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function Impossible({ fonts }: { fonts: string }) {
     const box = () => { const w = innerWidth, h = innerHeight; return w <= 860 ? { left: 14, right: w - 14, top: 62, bottom: h * 0.47 } : { left: Math.min(w * 0.44, 640), right: w - 74, top: h * 0.07, bottom: h * 0.93 }; };
     const layout = (step: number) => {
       const v = reduced ? Math.round(step) : step;
-      cards.current.forEach((el, i) => { if (!el) return; const d = v - i, k = smooth(span(Math.abs(d), 0.3, 0.45)); el.style.opacity = String(1 - k); el.style.transform = `translate3d(${-k * 30}px, ${(d < 0 ? 1 : -1) * k * 46}px, 0)`; el.style.visibility = k > 0.99 ? "hidden" : "visible"; el.style.pointerEvents = k < 0.4 ? "auto" : "none"; });
+      cards.current.forEach((el, i) => { if (!el) return; const d = v - i, k = smooth(span(Math.abs(d), 0.3, 0.45)); el.style.opacity = String(1 - k); el.style.transform = `translate3d(${-k * 30}px, ${(d < 0 ? 1 : -1) * k * 46}px, 0)`; el.style.visibility = k > 0.99 && aimed.current !== i ? "hidden" : "visible"; el.style.pointerEvents = k < 0.4 ? "auto" : "none"; });
       const n = clamp(Math.round(step), 0, LAST); if (n !== cur) { cur = n; nowRef.current = n; setNow(n); }
       if (openAt.current >= 0 && Math.abs(line.target * LAST - openAt.current) > 0.2) { openAt.current = -1; setSheet(-1); setMenu(false); }
     };

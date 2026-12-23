@@ -31,6 +31,7 @@
 .nums { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .nums li { max-width: 230px; font-size: 15px; line-height: 1.2; }
 .nums b { display: block; font: 400 34px/1 var(--modak), sans-serif; color: #b34700; }
+.nums[data-one] li { max-width: none; display: flex; align-items: center; gap: 10px; }
 .points { display: grid; gap: 9px; }
 .points li { padding-left: 22px; position: relative; font-size: 15.5px; }
 .points li::before { content: ""; position: absolute; left: 0; top: 6px; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 15%, #ff4fa3 30%); }
@@ -81,15 +82,15 @@
   .card, .card[data-side="right"], .card[data-side="low"] { left: 14px; right: 14px; width: auto; max-width: 600px; margin: 0 auto; top: auto; bottom: calc(100lvh - 100svh + 116px); max-height: calc(100svh - 140px); border-radius: 26px; transform: translateY(var(--dy, 0px)) scale(calc(.85 + .15 * var(--k, 1))); }
   .card::before { inset: 6px; border-radius: 21px; }
   .body { padding: 16px 20px 14px; gap: 6px; font-size: 15px; line-height: 1.35; }
-  .body h1, .body h2, .card[data-side="low"] h1 { font-size: 30px; }
+  .body h1, .body h2, .card[data-side="low"] h1 { font-size: 27px; }
   .lead { font-size: 16px; }
-  .nums { gap: 4px 16px; } .nums li { max-width: 128px; } .nums b { font-size: 26px; }
+  .nums { gap: 4px 16px; } .nums li { max-width: 128px; } .nums b { font-size: 26px; } .nums[data-one] li { max-width: none; }
   .more { align-self: stretch; margin: 0 18px 14px; }
   .card[data-open] { z-index: 8; bottom: calc(100lvh - 100svh + 60px); max-height: calc(100svh - 84px); }
   .card[data-open] .body { gap: 12px; }
   .mail { gap: 6px 14px; } .links { gap: 0 20px; }
   .tools { left: 14px; right: 14px; bottom: calc(100lvh - 100svh + 58px); gap: 8px; }
-  .tools button { flex: 1; padding: 0 6px; font-size: 15px; white-space: nowrap; }
+  .tools button { flex: 1 1 auto; padding: 0 8px; font-size: 15px; white-space: nowrap; }
   .sound { top: 12px; right: 14px; font-size: 15px; padding: 0 14px; }
   .nav { left: 14px; top: 12px; transform: none; z-index: 7; }
   .menuBtn { display: block; font-size: 15px; background: #fff; }

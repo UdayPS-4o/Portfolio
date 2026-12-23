@@ -17,7 +17,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color("#a5d2cd"); scene.fog = new THREE.Fog("#a5d2cd", 26, 62);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
   const bin: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { bin.push(x); return x; };
-  scene.add(new THREE.HemisphereLight("#fffaf0", "#b9a796", 1.75));
+  scene.add(new THREE.HemisphereLight("#fffaf0", "#d3c0aa", 2.0));
   const lamp = new THREE.DirectionalLight("#ffe2b0", 2.05); lamp.position.set(-6, 10, 5.5); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.025;
   Object.assign(lamp.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -5, near: 1, far: 26 }); scene.add(lamp);
 
@@ -85,7 +85,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   s = make(); { vfold(s, tex(4.5, 3.05, A.bubble), 4.5, 3.05, -1.15, 100); const hs = [0.7, 1.15, 0.9, 1.5, 1.95], h2 = [1.35, 0.8, 1.7, 1.1, 1.5]; [-2.55, -1.55, 0.62, 1.55, 2.5].forEach((x, i) => { const b = solid(s, 0.62, 1, 0.5, [A.C.coral, A.C.must, A.C.deep, A.C.coral, A.C.must][i], x, 0.35 + (i % 2) * 0.25); b.tick = (_d, _t, p) => { b.mesh.scale.y = lerp(hs[i], h2[i], p) * 0.8; }; }); vfold(s, tex(5, 0.5, (g) => A.bushes(g, 240, 36, 9, [A.C.blush, A.C.coral])), 5, 0.5, 1.5, 80); }
   await pause();
   /* ---- 4 marquee ---- */
-  s = make(); { vfold(s, tex(4.9, 3.05, A.tent), 4.9, 3.05, -0.75, 81); [["Delhi", A.C.must, -2.55, 0.05], ["Mumbai", A.C.sea, -1.75, 1], ["New York", A.C.coral, 1.75, 1], ["Dubai", A.C.deep, 2.55, 0.05]].forEach(([nm, col, x, z], i) => { const k = card(tex(1.65, 2.35, (g) => A.flag(g, f, nm as string, col as string)), 1.65, 2.35); flap(s, k, x as number, z as number, 86, 0.3 * (i % 2)).tick = (_d, t, p) => { k.position.y = p * 0.42; k.rotation.z = Math.sin(t * 1.4 + i * 1.7) * 0.035 + Math.sin(p * PI) * 0.2; }; }); vfold(s, tex(6, 0.8, A.crowd), 6, 0.8, 1.55, 80); }
+  s = make(); { vfold(s, tex(4.9, 3.05, A.tent), 4.9, 3.05, -0.75, 81); [["Delhi", A.C.must, -2.55, 0.05], ["Mumbai", A.C.sea, -1.75, 1], ["New York", A.C.coral, 1.75, 1], ["Dubai", A.C.deep, 2.55, 0.05]].forEach(([nm, col, x, z], i) => { const k = card(tex(1.65, 2.35, (g) => A.flag(g, f, nm as string, col as string)), 1.65, 2.35); flap(s, k, x as number, z as number, 86, 0.3 * (i % 2)).tick = (_d, t, p) => { k.position.y = p * 0.42; k.scale.setScalar((z as number) < 0.5 ? 1.32 : 0.86); k.rotation.z = Math.sin(t * 1.4 + i * 1.7) * 0.035 + Math.sin(p * PI) * 0.2; }; }); vfold(s, tex(6, 0.8, A.crowd), 6, 0.8, 1.55, 80); }
   await pause();
   /* ---- 5 terminal, paper chain, phone ---- */
   s = make(); { vfold(s, tex(5.6, 2.2, A.parcels), 5.6, 2.2, -1.3, 99); const te = card(tex(2.4, 2.2, A.terminal), 2.4, 2.2), ph = card(tex(1.5, 2.5, A.phone), 1.5, 2.5), fa = flap(s, te, -1.95, 0.35), fb = flap(s, ph, 2.05, 0.35); const ring = keep(new THREE.TorusGeometry(0.15, 0.05, 5, 16)); ring.scale(1, 0.8, 1); const N0 = 13, ch = new THREE.InstancedMesh(ring, plain("#ffffff"), N0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), sc = new THREE.Vector3(); for (let i = 0; i < N0; i++) ch.setColorAt(i, new THREE.Color([A.C.coral, A.C.must, A.C.deep, A.C.cream][i % 4])); ch.castShadow = true; ch.frustumCulled = false;
@@ -159,7 +159,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     const i = Math.min(LAST - 1, Math.floor(st)), u = smooth(span(st - i, 0.12, 0.88)), A0 = VIEW[i], B0 = VIEW[i + 1], wide = aspect > 0.95, turn = Math.sin(u * PI);
     ptr.sx = damp(ptr.sx, ptr.x, 4, dt); ptr.sy = damp(ptr.sy, ptr.y, 4, dt);
     const az = lerp(A0[0], B0[0], u) + ptr.sx * 0.07, el = lerp(A0[1], B0[1], u) + (o.reduced ? 0 : turn * 0.2) - ptr.sy * 0.04, open = smooth(span(st, 0, 0.9));
-    const tan = Math.tan((15 * PI) / 180), dist = wide ? Math.max(lerp(2.5, 3.95, open) / (tan * aspect * 0.6), lerp(9.5, 11, open)) : Math.max(lerp(2.55, 3.65, open) / (tan * aspect), 13);
+    const tan = Math.tan((15 * PI) / 180), dist = wide ? Math.max(lerp(2.5, 4.15, open) / (tan * aspect * 0.6), lerp(11.2, 11.6, open)) : Math.max(lerp(3.05, 3.65, open) / (tan * aspect), 13);
     const d = dist * (1 + (o.reduced ? 0 : turn * 0.1) - (o.reduced ? 0 : 0.03 * Math.cos((st - Math.round(st)) * 2 * PI))); look.set(lerp(W / 2, 0, open), lerp(A0[2], B0[2], u), 0);
     camera.position.set(look.x + Math.sin(az) * Math.cos(el) * d, look.y + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); camera.aspect = aspect; camera.fov = 30;
     if (wide) camera.setViewOffset(vw, vh, -vw * 0.175, 0, vw, vh); else camera.setViewOffset(vw, vh, 0, vh * 0.245, vw, vh); camera.lookAt(look); camera.updateProjectionMatrix();
@@ -176,7 +176,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
       for (const it of sp.items) { it.v += (-it.k * 130 - it.v * 6.5) * dt; it.k = o.reduced ? 0 : clamp(it.k + it.v * dt, -0.5, 0.5); it.set(aL, aR); it.tick?.(dt, o.reduced ? 0.4 : t, sp.pull, phi); }
     });
     const near = Math.round(st), sp = spreads[near]; tabG.position.x = damp(tabG.position.x, near && !moving ? W + 0.16 + sp.pull * 0.5 : W - 0.5, 9, dt); ribbon.scale.z = 1 + Math.sin(t * 1.2) * 0.01;
-    if (flight >= 0) { flight += dt; const u = flight, g = smooth(u / 1.6), fly = Math.max(0, u - 1.8); crane.scale.setScalar(Math.max(0.0001, g * 0.95)); crane.position.set(1.3 - fly * fly * 0.55, 0.5 + g * 1.7 + fly * 0.75 + Math.sin(u * 5) * 0.08, 0.7 + Math.sin(fly) * 1.2 - fly * fly * 0.5); crane.rotation.set(-0.12, lerp(2.4, -2.2, smooth(fly / 1.6)), Math.sin(fly * 1.4) * 0.25); const fp = Math.sin(u * 7) * 0.62 * smooth(u - 0.8); wingL.rotation.z = lerp(1.35, 0, smooth((u - 0.6) / 1.1)) + fp; wingR.rotation.z = -wingL.rotation.z; if (u > 6.5) { flight = -1; crane.scale.setScalar(0.0001); } }
+    if (flight >= 0) { flight += dt; const u = flight, g = smooth(u / 1.6), fly = Math.max(0, u - 1.8); crane.scale.setScalar(Math.max(0.0001, g * 0.95)); crane.position.set(1.3 - g * 1.9 - fly * fly * 0.4 + Math.sin(fly * 1.5) * 1.3, 0.3 + g * 1.35 + fly * 0.32 + Math.sin(u * 5) * 0.08, 1.5 + Math.sin(fly) * 0.8 - fly * fly * 0.35); crane.rotation.set(-0.12, lerp(1.1, -1.1, smooth((fly - 0.5) / 1.6)), Math.sin(fly * 1.4) * 0.25); const fp = Math.sin(u * 7) * 0.62 * smooth(u - 0.8); wingL.rotation.z = lerp(1.35, 0, smooth((u - 0.4) / 1.0)) + fp; wingR.rotation.z = -wingL.rotation.z; if (u > 6.5) { flight = -1; crane.scale.setScalar(0.0001); } }
   };
 
   /* ---- hands ---- */

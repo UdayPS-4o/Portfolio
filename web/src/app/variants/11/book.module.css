@@ -20,8 +20,8 @@
 .more ul:not(.tags) { margin: 0 0 12px; padding: 0; list-style: none; }
 .more ul:not(.tags) li { padding-left: 20px; position: relative; margin-bottom: 8px; }
 .more ul:not(.tags) li::before { content: ""; position: absolute; left: 0; top: 7px; width: 10px; height: 10px; background: var(--coral); transform: rotate(45deg); }
-.nums { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 6px 0 12px; }
-.nums div { display: flex; flex-direction: column-reverse; max-width: 170px; }
+.nums { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px 20px; margin: 6px 0 12px; }
+.nums div { display: flex; flex-direction: column-reverse; max-width: 220px; }
 .nums dd { margin: 0; font: 900 40px/1 var(--londrina), sans-serif; }
 .nums dt { font-size: 15px; line-height: 1.25; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 4px 0 12px; padding: 0; }
@@ -35,7 +35,7 @@
 .root button:active:not(:disabled) { transform: translateY(2px); }
 .mail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .mail a { font: 900 30px/1.2 var(--londrina), sans-serif; }
-.card a { color: var(--ink); text-underline-offset: 4px; text-decoration-thickness: 2px; text-decoration-color: var(--coral); }
+.card a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; text-decoration-color: var(--coral); }
 .links { list-style: none; padding: 0; margin: 0; }
 .links a { display: inline-flex; align-items: center; min-height: 44px; }
 .sectors { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -51,7 +51,7 @@
 .nav ol button { width: 100%; background: none; text-align: left; padding: 0 10px; border-radius: 3px; min-height: 44px; }
 .nav ol b { display: inline-block; width: 28px; font: 900 20px/1 var(--londrina), sans-serif; color: #b93d31; }
 .nav ol button[aria-current] { background: var(--must); }
-.turn { position: absolute; right: clamp(16px, 3vw, 48px); top: calc(100vh - 66px); top: calc(100svh - 66px); display: flex; align-items: center; background: var(--cream); border: 3px solid #fffdf6; border-radius: 5px; box-shadow: 0 3px 0 #cfc0a2; }
+.turn { position: absolute; left: calc(clamp(20px, 4vw, 72px) + 122px); top: calc(100vh - 66px); top: calc(100svh - 66px); display: flex; align-items: center; background: var(--cream); border: 3px solid #fffdf6; border-radius: 5px; box-shadow: 0 3px 0 #cfc0a2; }
 .turn button { background: none; width: 46px; font-size: 21px; }
 .turn span { min-width: 104px; text-align: center; font: 900 21px/1 var(--londrina), sans-serif; }
 .sound { position: absolute; left: clamp(20px, 4vw, 72px); top: calc(100vh - 62px); top: calc(100svh - 62px); background: var(--cream); padding: 0 14px; border-radius: 5px; box-shadow: 0 3px 0 #cfc0a2; }
@@ -65,7 +65,10 @@
   .nums { gap: 4px 16px; margin: 4px 0 6px; } .nums dd { font-size: 32px; } .nums div { max-width: 150px; } .nums dt { line-height: 1.15; }
   .card:not([data-sheet])[data-i="1"] .lead { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
   .group[data-now] { min-height: 0; } .sectors { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 6px; padding: 0 16px; scrollbar-width: none; } .sectors button { flex: none; }
-  .turn { right: 12px; top: calc(100svh - 58px); } .sound { left: 12px; top: calc(100svh - 56px); }
+    .turn { left: 118px; top: calc(100svh - 58px); } .turn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); min-width: 0; }
+  .card[data-i="0"] { max-height: calc(58svh - 72px); } .card h1 { font-size: min(32px, 8.1vw); } .card[data-i="0"] .role { font-size: 15.5px; } .card[data-i="0"] .lead { font-size: 15px; }
+  .links { display: grid; grid-template-columns: 1fr 1.25fr; column-gap: 10px; font-size: 15px; } .mail { gap: 6px 12px; } .mail a { font-size: 27px; } .mail button { padding: 0 12px !important; } .card[data-i="11"] .acts { flex-wrap: nowrap; padding-inline: 12px; } .card[data-i="11"] .acts button { padding: 0 10px; flex: 1; }
+  .sound { left: 12px; top: calc(100svh - 56px); }
   .nav { right: 14px; z-index: 4; } .nav .ribbon { padding: 12px 12px 20px; } .nav[data-open] .ribbon { padding-top: 18px; } .nav ol { top: 78px; max-height: calc(100svh - 96px); }
 }
 .root[data-flat] .track, .root[data-flat] .canvas, .root[data-flat] .turn, .root[data-flat] .nav, .root[data-flat] .sound, .root[data-flat] .moreBtn { display: none; }

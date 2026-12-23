@@ -36,15 +36,14 @@ const water = (list: { t: THREE.Texture; v: number }[], w: number, l: number) =>
 
 /* 0. The gate: three straight beams that close into a triangle from one side only. */
 function gate(c: Pal, k: Ctx): Station {
-  const b = new Build(), s = 1.5, n = 8;
-  b.box(0, -3, 0, 13, 3, 6, c.a).box(0, -3.6, 0, 14, 0.7, 7, c.b).box(0, 0, 0, 13.2, 0.16, 6.2, c.b);
+  const b = new Build(), s = 1.4, n = 9;
+  b.box(0, -3, 0, 13, 3, 6, c.a).box(0, -3.6, 0, 14, 0.7, 7, c.b).box(0, 0, 0, 13.2, 0.16, 6.2, "#f9cbb2");
   b.stairs(-4.6, -3, 5.6, [0, 0, -1], 5, 2.2, 0.5, 0.5, c.b);
-  for (const x of [5.4]) { b.box(x, 0.1, 2, 1, 1.6, 1, c.b); b.cyl(x, 1.7, 2, 0.62, 1.1, c.c, 0.02, 4); }
-  b.tree(-5.3, 0.1, -1.9, 2.4, LEAF); b.tree(-4.3, 0.1, -2.3, 1.6, LEAF); b.tree(5.6, 0.1, -2, 2, LEAF);
+  b.tree(-5.6, 0.1, 2.2, 1.5, LEAF).tree(-4.8, 0.1, 2.4, 1, LEAF).tree(5.8, 0.1, 2.3, 1.3, LEAF).tree(5.7, 0.1, -2.3, 2.3, LEAF);
   const g = group(b.mesh(k.mat));
   const l = carve("Uday Pratap", k.font, 8.4, 1.9, c.c, "#ffd9c4"); l.position.set(1.1, -1.5, 3.02); g.add(l);
   const r = carve("Singh Parihar", k.font, 5.7, 1.4, "#43325c", "#f7b3a0"); r.rotation.y = Math.PI / 2; r.position.set(6.52, -1.5, 0); g.add(r);
-  const t = new Build(), y0 = 0.16, A = "#f7dd9a", x0 = -n / 2;
+  const t = new Build(), y0 = 0.16, A = "#fbd66f", x0 = -n / 2;
   t.box(0, y0, 0, n + s, s, s, A); t.box(n / 2, y0 + s, 0, s, n - s, s, "#f4b8a0"); t.box(n / 2, y0 + n, (n - 2 * s) / 2, s, s, n - s, "#e58a9a");
   // the last block has two sides cut away, so the first beam shows through it
   const e = s / 2, X = n / 2, Y = y0 + n, Z = n - 1.5 * s; // block spans z in [Z, Z+s]
@@ -165,7 +164,7 @@ function engineRoom(c: Pal, k: Ctx): Station {
 
 /* 6. A lock whose bridge is the key. */
 function lock(c: Pal, k: Ctx): Station {
-  const b = new Build(), ring = (r1: number, r0: number, h: number) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, 7); const o = new THREE.Path(); o.absarc(0, 0, r0, 0, 7); s.holes.push(o); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 40 }).rotateX(-Math.PI / 2); };
+  const b = new Build(), ring = (r1: number, r0: number, h: number) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, Math.PI * 2, false); const o = new THREE.Path(); o.absarc(0, 0, r0, 0, Math.PI * 2, true); s.holes.push(o); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 40 }).rotateX(-Math.PI / 2); };
   b.box(0, -2, 0, 13, 1.2, 13, "#cfe6d8").at(ring(6.3, 4.6, 0.8), 0, -0.8, 0, c.a); b.cyl(0, -0.8, 0, 4.6, 0.25, WATER, 4.6, 44).cyl(0, -0.6, 0, 1.3, 0.62, c.a);
   for (const [x, z, r] of [[-5.4, 0, "x"], [0, -5.4, "z"]] as const) { b.box(x, 0, z, r === "x" ? 1.6 : 3, 4.6, r === "x" ? 3 : 1.6, "#f1b6b0"); b.box(x, 4.6, z, r === "x" ? 2 : 3.4, 0.35, r === "x" ? 3.4 : 2, c.a); b.battlement(x, 4.95, z, r === "x" ? 2 : 3.4, r === "x" ? 3.4 : 2, c.a, 0.3); b.door(x + (r === "x" ? 0.8 : 0), 0, z + (r === "x" ? 0 : 0.8), r, 1.2, 2.6, c.c); }
   // a keyhole tower behind
@@ -226,9 +225,8 @@ function mirror(c: Pal, k: Ctx): Station {
 function mosaic(c: Pal, k: Ctx): Station {
   const b = new Build(); b.box(0, -1.3, 0, 13, 1.3, 13, c.a).box(0, 0, 0, 12.4, 0.2, 12.4, c.b);
   const hues = [["#a8d5c2", "#c5e6d6", "#8fc4ae"], ["#f7dd9a", "#fbeab9", "#f0cc78"], ["#a9cbe8", "#c8dff2", "#8db7da"], ["#f0a3ae", "#f8c3c8", "#e58a9a"], ["#f4b8a0", "#fbd3bf", "#ee9f86"]];
-  const spec: [number, number, number, number, number, number][] = [[-3.1, 0.2, -1.1, 5, 4.6, 0], [2.7, 0.2, -5.7, 5.4, 7.6, 0], [2.7, 0.2, 3.6, 4.2, 2.7, 0], [-0.5, 0.2, -3.4, 4, 7.6, 1], [5.4, 0.2, 0.4, 5.2, 4.9, 1]];
-  // front, back-right, low front, ridge, right
-  const at: [number, number, number, number, number, number][] = [[-3.4, 0.2, -4.6, 5.4, 6.6, 0], [2.8, 0.2, -5.4, 5.6, 8.2, 0], [-3.9, 0.2, 2.9, 4, 2.6, 0], [1.2, 0.2, 2.2, 5.4, 4.6, 1], [5.6, 0.2, 0.2, 6.2, 3, 1]]; void spec;
+  // a room open towards the eye: two walls on each side of the far corner, one low wall in front
+  const at: [number, number, number, number, number, number][] = [[-5.6, 0.2, 3, 5.4, 6, 1], [-5.6, 0.2, -2.7, 5.2, 7.6, 1], [2, 0.2, 2.6, 4, 2.7, 0], [-2.7, 0.2, -5.6, 5.2, 7.6, 0], [3, 0.2, -5.6, 5.4, 6, 0]];
   const g = group(), walls: THREE.Group[] = [];
   SKILLS.forEach((sk, i) => {
     const [x, y, z, w, h, f] = at[i], s = 96, W = Math.round(w * s), H = Math.round(h * s), hu = hues[i];
@@ -242,8 +240,8 @@ function mosaic(c: Pal, k: Ctx): Station {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mist(new THREE.MeshLambertMaterial({ map: tex }))); face.position.set(0, h / 2 + 0.05, 0.01); face.receiveShadow = true;
     const wg = group(wb.mesh(k.mat), face); wg.position.set(x, y, z); wg.rotation.y = f ? Math.PI / 2 : 0; wg.userData.r = wg.rotation.y; walls.push(wg);
   });
-  const all = group(...walls); g.add(all); b.tree(-5.6, 0.2, 5.4, 1.5, LEAF); g.add(b.mesh(k.mat));
-  return { g, part: all, turns: true, move: (u) => { const f = u - Math.floor(u); walls.forEach((w, i) => { const q = Math.min(1, Math.max(0, f * 1.8 - i * 0.18)); w.rotation.y = (w.userData.r as number) + q * q * (3 - 2 * q) * Math.PI * 2; }); }, path: [[-5.4, 0.2, 4.4], [2.6, 0.2, 5.2], [4, 0.2, 3.6], [4, 0.2, -3]] };
+  const all = group(...walls); g.add(all); b.tree(5.5, 0.2, 5.4, 1.5, LEAF).tree(5.6, 0.2, 4.5, 1, LEAF); g.add(b.mesh(k.mat));
+  return { g, part: all, turns: true, move: (u) => { const f = u - Math.floor(u); walls.forEach((w, i) => { const q = Math.min(1, Math.max(0, f * 1.8 - i * 0.18)); w.rotation.y = (w.userData.r as number) + q * q * (3 - 2 * q) * Math.PI * 2; }); }, path: [[-3.6, 0.2, 5], [-3.6, 0.2, -3.4], [4.8, 0.2, -3.4], [4.8, 0.2, 1.4]] };
 }
 
 /** The endless stair: 14 steps up, and the last one meets the first. */

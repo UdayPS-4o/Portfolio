@@ -54,8 +54,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { fonts: [strin
   const resize = (first = false) => {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!first && touch && w === W && Math.abs(h - H) < 120) return;
     W = w; H = h; IH = innerHeight; camera.aspect = W / H; renderer.setSize(W, H, false); const phone = W <= 860 || W <= H, tan = Math.tan((camera.fov * Math.PI) / 360);
+    const signs = canvas.parentElement!.querySelectorAll<HTMLElement>("main > section");
     stops.forEach((s, i) => {
-      const cw = Math.min(450, W * 0.38), r = phone ? { x: 8, w: W - 16, y: 60, h: IH * 0.45 - 60 } : i === 0 ? { x: 90, w: W - 130, y: 34, h: IH - 350 } : i % 2 ? { x: 164 + cw + 16, w: W - cw - 200, y: 40, h: IH - 100 } : { x: 90, w: W - cw - 48 - 110, y: 40, h: IH - 100 };
+      const cw = Math.min(450, W * 0.38), r = phone ? { x: 8, w: W - 16, y: 60, h: Math.max(130, (signs[i]?.offsetTop || IH * 0.45) - 74) } : i === 0 ? { x: 90, w: W - 130, y: 34, h: IH - 350 } : i % 2 ? { x: 164 + cw + 16, w: W - cw - 200, y: 40, h: IH - 100 } : { x: 90, w: W - cw - 48 - 110, y: 40, h: IH - 100 };
       const sw = phone ? s.pw ?? s.w : s.w, sh = phone ? s.ph ?? s.h : s.h; frames[i] = { d: Math.max((sh * H) / (r.h * 2 * tan), (sw * H) / (r.w * 2 * tan)) + 1, cx: r.x + r.w / 2, cy: r.y + r.h / 2 };
     });
   }; resize(true); const onR = () => resize(); addEventListener("resize", onR);
@@ -107,7 +108,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { fonts: [strin
     frame(step, dt, t) {
       gov.sample(dt); if (o.reduced) step = Math.round(step); intro = Math.min(1, intro + dt / 1.1); wt.value = o.reduced ? 0 : t; const n = clamp(Math.round(step), 0, N - 1); if (n !== cur) { cur = n; pumping = false; if (held) release(false); hover = null; o.sound.noise({ dur: 0.5, freq: 500, to: 1500, gain: 0.12 }); }
       const i0 = clamp(Math.floor(step), 0, N - 2), f = smooth(span(step - i0, 0.2, 0.8)), A = frames[i0], B = frames[i0 + 1], y = (i0 + f) * SP, mid = Math.sin(f * Math.PI), cy = lerp(stops[i0].cy ?? 0, stops[i0 + 1].cy ?? 0, f), d = lerp(A.d, B.d, f) + mid * 3, side = i0 % 2 ? -1 : 1, az = (o.reduced ? 0 : Math.sin(t * 0.25) * 0.03) + side * mid * 0.5, el = 0.17 - mid * 0.12;
-      if (lifted) liftV += (1.5 - liftV) * dt; else liftV += (-lift * 3 - liftV * 2.4) * dt; lift = Math.max(0, Math.min(7, lift + liftV * dt)); shock *= Math.exp(-7 * dt); const sh = o.reduced ? 0 : shock * Math.sin(t * 70) * 0.12;
+      if (lifted) liftV += (1.5 - liftV) * dt; else liftV += (-lift * 3 - liftV * 2.4) * dt; lift = Math.max(0, Math.min(2.4, lift + liftV * dt)); shock *= Math.exp(-7 * dt); const sh = o.reduced ? 0 : shock * Math.sin(t * 70) * 0.12;
       camera.position.set(Math.sin(az) * Math.cos(el) * d + sh, y + cy + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); camera.lookAt(sh, y + cy, 0); camera.setViewOffset(W, H, W / 2 - lerp(A.cx, B.cx, f), H / 2 - lerp(A.cy, B.cy, f), W, H); camera.updateMatrixWorld();
       skyU.a.value.set(SKY[i0]).lerp(ca.set(SKY[i0 + 1]), f); skyU.b.value.set(LOW[i0]).lerp(cb.set(LOW[i0 + 1]), f); fog.color.copy(skyU.b.value).lerp(skyU.a.value, 0.35); fog.near = d + 9; fog.far = d + 52; sun.position.set(-6, cur * SP + 13, 11); sun.target.position.set(0, cur * SP - 1, 0);
       if (inside && !held && !touch) { const h = pick(), was = hover; hover = h?.toy ?? null; canvas.style.cursor = hover ? "grab" : ""; if (hover && hover !== was) { squeak(0.05); if (!hover.air) hover.fv -= 2.2; } if (h && hover?.air) { q.copy(h.point); hover.inner.worldToLocal(q); const pk = hover.air.uPoke.value; pk.x = damp(pk.x, q.x, 14, dt); pk.y = damp(pk.y, q.y, 14, dt); } } else if (!held && !inside) hover = null;

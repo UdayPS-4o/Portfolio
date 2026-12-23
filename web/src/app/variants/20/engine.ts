@@ -13,13 +13,13 @@ export const GROUP = [ORG, "#ffc247", PINK, SKY, CREAM];
 type Cam = { at: [number, number, number]; az: number; el: number; w: number; h: number };
 const CX = (i: number) => -4.1 + i * 3.3;
 const CAMS: Cam[] = [
-  { at: [0, 0, 0], az: -0.28, el: 0.86, w: 47, h: 25 },
+  { at: [0, 0, 0], az: -0.28, el: 0.86, w: 47, h: 27.5 },
   { at: [-14, 0, -5.5], az: 0.55, el: 0.72, w: 16, h: 12.5 },
   { at: [-11, 0, 7.6], az: -0.3, el: 0.74, w: 22, h: 11 },
   { at: [4, 0.4, 8], az: 0.34, el: 0.82, w: 11, h: 10.5 },
   { at: [12.5, 0, 8], az: -0.36, el: 0.8, w: 9.5, h: 10.5 },
   ...PROJECTS.map((_, i) => ({ at: [CX(i), 1.7, -3] as [number, number, number], az: i % 2 ? -0.34 : 0.34, el: 0.36, w: 8, h: 6.4 })),
-  { at: [19, 0.4, 5.6], az: 0.42, el: 0.6, w: 8, h: 7.4 },
+  { at: [18.8, 0.4, 5.9], az: -0.4, el: 0.98, w: 9, h: 8.6 },
   { at: [16.6, 0, -6.2], az: -0.12, el: 1.12, w: 12.5, h: 14.5 },
   { at: [19.3, 0.2, 11.4], az: 0.4, el: 0.66, w: 7.6, h: 6 },
 ];
@@ -238,7 +238,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
     g.strokeStyle = CREAM; g.lineWidth = 7; g.lineJoin = "round"; g.beginPath(); for (let x = 0; x <= 640; x += 8) g.lineTo(x, 120 + Math.sin(x * 0.02 * (1 + kv[2] * 2) + t * 4) * (20 + 45 * cut + hit[2] * 30) + Math.sin(x * 0.07 - t * 6) * 26 * kv[1]); g.stroke(); scope.t.needsUpdate = true;
   };
 
-  const mm = new THREE.Matrix4(), col = new THREE.Color(), cOff = new THREE.Color("#ffdcb8"), cBeat = new THREE.Color("#ffcf9c"), cOn = [ORG, "#ffb22e", COB, "#ff7f9a", "#2f86ff"].map((c) => new THREE.Color(c)), white = new THREE.Color("#fffaf0"), look = V(), dir = V(); let lastStep = -1;
+  const mm = new THREE.Matrix4(), col = new THREE.Color(), cOff = new THREE.Color("#ffdcb8"), cBeat = new THREE.Color("#ffcf9c"), cOn = [ORG, "#ffb22e", COB, "#ff7f9a", "#2f86ff"].map((c) => new THREE.Color(c)), white = new THREE.Color("#fffaf0"), look = V(), dir = V(); let lastStep = -1, tick = false;
   const frame = (step: number, dt: number, time: number) => {
     if (disposed) return; tSec = time; gov.sample(dt); const s = clamp(o.reduced ? Math.round(step) : step, 0, CAMS.length - 1), i0 = Math.min(Math.floor(s), CAMS.length - 2), k = smooth(span(s - i0, 0.26, 0.74)), a = CAMS[i0], b = CAMS[i0 + 1], va = views[i0], vb = views[i0 + 1]; stop = Math.round(s);
     /* the clock */
@@ -252,7 +252,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
     cone.position.y = damp(cone.position.y, hit[0] * 0.75 - hit[2] * 0.12, 30, dt); glow.intensity = hit[0] * 46;
     knobs.forEach((g, i) => { g.rotation.y = damp(g.rotation.y, 2.3 - kv[i] * 4.6, 14, dt); }); wheel.rotation.x += moving ? dt * tempo * 0.012 : 0;
     pads.forEach((p, i) => { padHit[i] = damp(padHit[i], 0, 7, dt); const lit = Math.max(padHit[i], cur >> 2 === i ? hit[3] * 0.75 : 0); p.position.y = 0.4 - padHit[i] * 0.3; padM[i].emissiveIntensity = lit * 0.85; });
-    carts.forEach((c, i) => { const d = step - (5 + i), want = cartOut[i] ? 1 : 1 - smooth(span(d, -0.42, -0.08)); cartUp[i] = o.reduced ? want : damp(cartUp[i], want, 11, dt); c.position.y = cartUp[i] * 1.5 + (want < 0.1 ? hit[4] * 0.16 : 0); c.rotation.z = cartUp[i] * Math.sin(time * 1.3 + i) * (o.reduced ? 0 : 0.05); });
+    carts.forEach((c, i) => { const d = step - (5 + i), want = cartOut[i] ? 1 : 1 - smooth(span(d, -0.42, -0.08)); cartUp[i] = o.reduced ? want : damp(cartUp[i], want, 11, dt); c.position.y = cartUp[i] * (0.35 + 1.15 * clamp(step)) + (want < 0.1 ? hit[4] * 0.16 : 0); c.rotation.z = cartUp[i] * Math.sin(time * 1.3 + i) * (o.reduced ? 0 : 0.05); });
     recOn = Math.max(0, recOn - dt); recM.emissiveIntensity = recOn > 0 ? 1.1 : 0.25 + hit[0] * 0.4; rec.position.y = 0.5 - (recOn > 2 ? 0.25 : 0);
     if (Math.abs(step - 11) < 1.3 || step < 0.6) cables.forEach((c, i) => {
       const grab = held.c === i, e = grab ? held.p : popT.set(skills[c.b].x, 0.9, skills[c.b].z); if (!grab && c.live <= 0 && c.end.distanceToSquared(e) < 1e-4) return; c.live = Math.max(grab ? 0.5 : 0, c.live - dt); const f = 1 - Math.exp(-14 * dt); c.end.lerp(e, f);
@@ -269,6 +269,7 @@ export function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, str
     camera.setViewOffset(W, H, lerp(va.ox, vb.ox, k), lerp(va.oy, vb.oy, k), W, H);
     (scene.fog as THREE.Fog).near = d + 40; (scene.fog as THREE.Fog).far = d + 130;
     const ex = clamp(d * 0.42, 9, 36); if (Math.abs(sun.shadow.camera.right - ex) > 0.4) { Object.assign(sun.shadow.camera, { left: -ex, right: ex, top: ex, bottom: -ex, near: 1, far: 120 }); sun.shadow.camera.updateProjectionMatrix(); } sun.target.position.copy(look); sun.position.copy(look).add(tmp.set(-22, 40, -10));
+    renderer.shadowMap.autoUpdate = false; if ((tick = !tick) || dt === 0) renderer.shadowMap.needsUpdate = true; // shadows every other frame
     renderer.render(scene, camera);
   };
   const pause = () => new Promise<void>((r) => later(8, r));

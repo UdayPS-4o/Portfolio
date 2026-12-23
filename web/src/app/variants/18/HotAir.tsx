@@ -7,7 +7,7 @@ import s from "./hotair.module.css";
 
 const ORDER = ["delivo", "tradyon", "akin"].map((id) => ROLES.find((r) => r.id === id)!);
 const STOPS = ["Start", "About", ...ORDER.map((r) => r.company), ...PROJECTS.map((p) => p.short), "Skills", "Contact"], LAST = STOPS.length - 1;
-const Nums = ({ list }: { list: readonly Metric[] }) => <ul className={s.nums}>{list.map((m) => <li key={m.label}><b>{m.value}</b> <span>{m.label}</span></li>)}</ul>;
+const Nums = ({ list }: { list: readonly Metric[] }) => <ul className={s.nums} data-one={list.length === 1 || undefined}>{list.map((m) => <li key={m.label}><b>{m.value}</b> <span>{m.label}</span></li>)}</ul>;
 const Stack = ({ list }: { list: string[] }) => <ul className={s.stack} aria-label="Built with">{list.map((x) => <li key={x}>{x}</li>)}</ul>;
 
 type Panel = { head: ReactNode; full?: ReactNode; more?: string; foot?: ReactNode };

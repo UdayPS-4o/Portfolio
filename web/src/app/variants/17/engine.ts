@@ -24,7 +24,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   scene.environment = env.texture;
   const sun = new THREE.DirectionalLight("#fff6e6", 1.75); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 100 }); scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight("#ffffff", "#b9cfda", 0.55));
+  scene.add(new THREE.HemisphereLight("#ffffff", "#cfdfe8", 0.95));
 
   /* one plastic for everything; bevels keep their size however long the brick is */
   const abs = new THREE.MeshStandardMaterial({ roughness: 0.24, metalness: 0, envMapIntensity: 0.62 });
@@ -88,12 +88,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }); garbage.push(geo, tex, mat); labels.add(new THREE.Mesh(geo, mat)); turn[10].add(labels);
   }
   const labelM = (labels.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial;
+  // each printed name rides along when its brick jumps
+  const labelPos = (labels.children[0] as THREE.Mesh).geometry.getAttribute("position") as THREE.BufferAttribute, labelY = Float32Array.from(labelPos.array), labelOf = SKILLS.flatMap((s, g) => s.items.map((_, k) => prep[10].bricks.findIndex((b) => b.g === `s${g}_${k}`))), labelHop = new Float32Array(labelOf.length);
   await pause();
 
   /* the loose brick: click = step on it, drag = throw it */
   const loose = new THREE.Group(), lb = inst(boxG, body, 1), ls = inst(studG, abs, 8); lb.setMatrixAt(0, M.compose(P.set(0, 0, 0), Q.identity(), S.set(4, UY, 2))); lb.setColorAt(0, colors.r); for (let i = 0; i < 8; i++) { ls.setMatrixAt(i, M.compose(P.set((i % 4) - 1.5, UY / 2, i < 4 ? -0.5 : 0.5), Q.identity(), S.set(1, 1, 1))); ls.setColorAt(i, colors.r); } loose.add(lb, ls); scene.add(loose);
   const lv = new THREE.Vector3(), lw = new THREE.Vector3(); let looseAt = -1, held = false; const plane = new THREE.Plane(), hit = new THREE.Vector3(), prevHit = new THREE.Vector3();
-  const placeLoose = (i: number) => { looseAt = i; const m = MODELS[i], s = portrait ? 0.24 : 0.3; loose.position.set(m.base[0] * s, 7, m.base[1] / 2 + (portrait ? 3 : 2.6)).applyAxisAngle(P.set(0, 1, 0), m.az).add(POS[i]); lv.set(0, 0, 0); lw.set(2, 1, 1); loose.rotation.set(0.6, m.az + 0.5, 0.3); };
+  const placeLoose = (i: number) => { looseAt = i; const m = MODELS[i], s = i === 1 ? 0.02 : i === 12 ? -0.12 : 0.2; loose.position.set(m.base[0] * s, 7, m.base[1] / 2 + 2.3).add(POS[i]); lv.set(0, 0, 0); lw.set(2, 1, 1); loose.rotation.set(0.6, 0.35, 0.3); };
 
   /* free building */
   type Own = { x: number; z: number; y: number; w: number; d: number; c: Col }; const own: Own[] = [], CAP = 160; let dirtyOwn = true, pop = 0;
@@ -114,7 +116,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
 
   /* state */
   const act = MODELS.map((m) => Object.fromEntries(Object.keys(m.moves).map((k) => [k, { to: 0, k: 0, v: 0 }]))) as Record<string, { to: number; k: number; v: number }>[];
-  let step = 0, cur = 0, yaw = 0, yv = 0, dragging: null | "spin" | "loose" = null, moved = 0, lx = 0, sx = 0, sy = 0, hopCam = 0, lastSnap = 0;
+  let step = 0, cur = 0, yaw = 0, yv = 0, dragging: null | "spin" | "loose" = null, moved = 0, lx = 0, sx = 0, sy = 0, hopCam = 0, lastSnap = 0, homing = false;
   const mats = { q: new THREE.Quaternion(), y: new THREE.Quaternion(), pv: new THREE.Vector3(), ax: { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, up: new THREE.Vector3(0, 1, 0), s1: new THREE.Vector3(), c: new THREE.Color(), a: new THREE.Vector3(), b: new THREE.Vector3(), m: new THREE.Vector3(), qt: new THREE.Quaternion() };
   const rand = rng(17), spinR = Float32Array.from({ length: maxB * 3 }, () => (rand() - 0.5) * 7);
   /** resting place of brick i of model m, in the world */
@@ -133,17 +135,17 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
 
   const frame = (st: number, dt: number, time: number) => {
     gov.sample(dt); step = o.reduced ? Math.round(st) : clamp(st, 0, N - 1); const a = Math.min(N - 2, Math.floor(step)), f = step - a, t = span(f, 0.2, 0.82), bI = a + 1, near = Math.round(step);
-    if (near !== cur) { cur = near; pick.show = false; }
+    if (near !== cur) { cur = near; pick.show = false; yv = 0; yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); homing = true; }
     if (looseAt !== near && Math.abs(step - near) < 0.2) placeLoose(near);
     viewT -= dt; if (viewT <= 0) { view = o.free(); viewT = 0.4; }
     // turntable
-    if (dragging !== "spin") { yaw += yv * dt; yv = damp(yv, 0, 2.2, dt); if (t > 0 && t < 1) yaw = damp(yaw, 0, 3, dt); }
+    if (dragging !== "spin") { yaw += yv * dt; yv = damp(yv, 0, 2.2, dt); if (homing) { yaw = damp(yaw, 0, 4, dt); if (Math.abs(yaw) < 0.005) homing = false; } }
     const idle = o.reduced ? 0 : Math.sin(time * 0.45) * 0.07; const ang = (i: number) => { const base = yaw + idle; return base + clamp(step - i, -1, 1) * 0.9 * (o.reduced ? 0 : 1); };
     turn.forEach((g, i) => { if (Math.abs(i - step) < 2.5) g.rotation.y = ang(i); g.visible = Math.abs(i - step) < 3.2; });
     for (const m of [a, bI]) { for (const k in act[m]) { const s = act[m][k], n = Math.min(3, Math.ceil(dt / 0.016)), h = Math.min(dt, 0.05) / n; for (let q = 0; q < n; q++) { s.v += ((s.to - s.k) * 90 - s.v * 11) * h; s.k += s.v * h; } } const hp = prep[m].hop; for (let i = 0; i < hp.length; i++) if (hp[i] !== 0) { hp[i] -= dt * 2.6; if (hp[i] < 0.02) hp[i] = 0; } }
     // bricks
     const A = prep[a], B = prep[bI], nA = A.bricks.length, nB = B.bricks.length, n = Math.max(nA, nB), aa = ang(a), ab = ang(bI); let ns = 0, landed = 0;
-    const midX = (POS[a].x + POS[bI].x) / 2, midZ = (POS[a].z + POS[bI].z) / 2 + 2, putStuds = (p: Prep, i: number, s: THREE.Vector3, k: Brick, from: number) => { let j = from; for (; j < p.studs.length && p.studs[j].i === i; j++) { const q = p.studs[j]; M.compose(mats.m.set((q.x / k.w) * s.x, s.y / 2 - 0.01, (q.z / k.d) * s.z).applyQuaternion(mats.q).add(P), mats.q, S.setScalar(1)); studs.setMatrixAt(ns, M); studs.setColorAt(ns++, mats.c); } return j; };
+    const midX = (POS[a].x + POS[bI].x) / 2, midZ = (POS[a].z + POS[bI].z) / 2 + 2, putStuds = (p: Prep, i: number, s: THREE.Vector3, k: Brick, from: number) => { let j = from; for (; j < p.studs.length && p.studs[j].i === i; j++) { const q = p.studs[j]; M.compose(mats.m.set((q.x / k.w) * s.x, s.y / 2 - 0.01, (q.z / k.d) * s.z).applyQuaternion(mats.q).add(P), mats.q, S.setScalar(clamp(s.y / (k.h * UY)))); studs.setMatrixAt(ns, M); studs.setColorAt(ns++, mats.c); } return j; };
     let ja = 0, jb = 0;
     for (let i = 0; i < n; i++) {
       const ka = A.bricks[i], kb = B.bricks[i], ra = 1 - i / nA, rb = i / nB, u1 = t <= 0 ? 0 : smooth(span(t, ra * 0.2, ra * 0.2 + 0.24)), u2 = t >= 1 ? 1 : span(t, 0.48 + rb * 0.32, 0.48 + rb * 0.32 + 0.2), slot = kb ? B.slot[i] : i;
@@ -165,6 +167,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     bodies.count = n; studs.count = ns; bodies.instanceMatrix.needsUpdate = studs.instanceMatrix.needsUpdate = true; bodies.instanceColor!.needsUpdate = studs.instanceColor!.needsUpdate = true;
     if (Math.abs(landed - lastSnap) > 14) { lastSnap = landed; if (t > 0.5 && t < 1) click(0.8 + landed / n); }
     labelM.opacity = a === 9 ? smooth(span(t, 0.985, 1)) : a === 10 ? 1 - smooth(span(t, 0, 0.03)) : 0;
+    if (labelM.opacity > 0) labelOf.forEach((bi, q) => { const h = prep[10].hop[bi]; if (h === labelHop[q]) return; labelHop[q] = h; for (let v = q * 6; v < q * 6 + 6; v++) labelPos.setXYZ(v, labelY[v * 3], labelY[v * 3 + 1] + h, h > 0 ? 1.06 : 1.01); labelPos.needsUpdate = true; });
     // own bricks
     const show = smooth(span(step, 10.75, 11)) * (1 - smooth(span(step, 11.05, 11.3))); pop = Math.max(0, pop - dt * 4);
     if (dirtyOwn || pop > 0 || (show > 0 && show < 1) || ob.count === 0) { let sc = 0; dirtyOwn = pop > 0 || show < 1; own.forEach((q, i) => { const lift = i === own.length - 1 ? pop * pop * 2.2 : 0, s = Math.max(0.001, show); P.set(q.x + q.w / 2, (q.y + 0.5) * UY * s + lift, q.z + q.d / 2); Q.identity(); M.compose(P, Q, S.set((q.w - GAP) * s, (UY - 0.02) * s, (q.d - GAP) * s)); ob.setMatrixAt(i, M); ob.setColorAt(i, colors[q.c]); for (let x = 0; x < q.w; x++) for (let z = 0; z < q.d; z++) { M.compose(mats.m.set(q.x + x + 0.5, (q.y + 1) * UY * s + lift, q.z + z + 0.5), Q, S.setScalar(s)); os.setMatrixAt(sc, M); os.setColorAt(sc++, colors[q.c]); } }); ob.count = own.length; os.count = sc; ob.instanceMatrix.needsUpdate = os.instanceMatrix.needsUpdate = true; if (ob.instanceColor) ob.instanceColor.needsUpdate = true; if (os.instanceColor) os.instanceColor.needsUpdate = true; }
@@ -189,7 +192,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
   const tableAt = () => { P.set(0, 1, 0); plane.setFromNormalAndCoplanarPoint(P, turn[11].position.clone().setY(0.1)); if (!ray.ray.intersectPlane(plane, hit)) return false; turn[11].worldToLocal(hit); return hit.x > -9.5 && hit.x < 9.5 && hit.z > -4.5 && hit.z < 9.5; };
   const aimTable = () => { const h = ray.intersectObject(ob)[0]; if (h?.instanceId !== undefined) { turn[11].worldToLocal(hit.copy(h.point)); snap(hit.x, hit.z); return true; } if (tableAt()) { snap(hit.x, hit.z); return true; } return false; };
   let pid = -1, lt = 0;
-  const down = (e: PointerEvent) => { if (e.button || pid !== -1) return; pid = e.pointerId; aim(e); moved = 0; sx = lx = e.clientX; sy = e.clientY; if (ray.intersectObjects([lb]).length) { dragging = "loose"; held = true; camera.getWorldDirection(P); plane.setFromNormalAndCoplanarPoint(P, loose.position); ray.ray.intersectPlane(plane, prevHit); lv.set(0, 0, 0); lt = e.timeStamp; } else dragging = "spin"; try { canvas.setPointerCapture(e.pointerId); } catch { /* gone already */ } };
+  const down = (e: PointerEvent) => { if (e.button || pid !== -1) return; pid = e.pointerId; aim(e); moved = 0; homing = false; sx = lx = e.clientX; sy = e.clientY; if (ray.intersectObjects([lb]).length) { dragging = "loose"; held = true; camera.getWorldDirection(P); plane.setFromNormalAndCoplanarPoint(P, loose.position); ray.ray.intersectPlane(plane, prevHit); lv.set(0, 0, 0); lt = e.timeStamp; } else dragging = "spin"; try { canvas.setPointerCapture(e.pointerId); } catch { /* gone already */ } };
   const move = (e: PointerEvent) => {
     if (e.pointerId !== pid) { if (cur === 11 && e.pointerType === "mouse") { aim(e); pick.show = aimTable(); } else if (e.pointerType === "mouse") { aim(e); canvas.style.cursor = ray.intersectObjects([lb, bodies]).length ? "pointer" : "grab"; } return; }
     moved = Math.max(moved, Math.hypot(e.clientX - sx, e.clientY - sy)); if (dragging === "loose") { aim(e); if (ray.ray.intersectPlane(plane, hit)) { P.copy(hit).sub(prevHit); loose.position.add(P); loose.position.y = Math.max(0.3, loose.position.y); const d = Math.max(0.008, (e.timeStamp - lt) / 1000); lt = e.timeStamp; lv.lerp(P.divideScalar(d).clampLength(0, 46), 0.5); prevHit.copy(hit); } }
@@ -209,7 +212,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
     frame, count: own.length,
     play(i: number) { if (i !== cur) return; if (i === 11) return place(); const ks = Object.keys(MODELS[i].moves); if (!ks.length) return wave(); const on = MODELS[i].moves[ks[0]].spin || act[i][ks[0]].to < 0.5; ks.forEach((k, n) => { if (MODELS[i].moves[k].spin || (act[i][k].to > 0.5) !== on) setTimeout(() => toggle(k), n * 140); }); },
     poke(g: string) { const p = prep[10]; p.bricks.forEach((k, i) => { if (k.g === g) p.hop[i] = 1; }); click(1.3); },
-    spin() { yv = 7; click(0.7); },
+    spin() { homing = false; yv = 7; click(0.7); },
     ow, toss() { lv.set((rand() - 0.5) * 14, 19, (rand() - 0.5) * 6); lw.set(9, 4, 7); click(1.5); },
     pick(w: number, d: number, c: Col) { pick.w = w; pick.d = d; pick.c = c; snap(pick.x + w / 2, pick.z + d / 2); },
     nudge(x: number, z: number) { snap(pick.x + pick.w / 2 + x, pick.z + pick.d / 2 + z); },

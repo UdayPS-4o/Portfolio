@@ -36,8 +36,8 @@ export default function Groovebox({ fonts }: { fonts: string }) {
     /* where the machine may stand: beside the card, or above it on phones */
     const region = (i: number): Rect => {
       const w = innerWidth, h = innerHeight, c = cards.current[i];
-      if (w / h < 0.85 || w < 700) return { x: 8, y: 58, w: w - 16, h: Math.max(150, Math.min(h * 0.49, c ? h - c.offsetHeight - 14 : h) - 66) };
-      if (!i) { const t = h * 0.36; return { x: 24, y: t, w: w - 48, h: h - t - 66 }; }
+      if (w / h < 0.85 || w < 700) return { x: 8, y: 58, w: w - 16, h: Math.max(150, Math.min(h * 0.46, c ? h - c.offsetHeight - 14 : h) - 66) };
+      if (!i) { const t = h * 0.36; return { x: 24, y: t, w: w - 48, h: h - t - 92 }; }
       const cw = (c?.offsetWidth ?? 430) + 70; return { x: i % 2 ? 20 : cw, y: 74, w: w - cw - 20, h: h - 156 };
     };
     const stop = startLoop((dt, t) => { const p = line.update(dt) * N; place(p); eng.current?.frame(p, dt, t); });

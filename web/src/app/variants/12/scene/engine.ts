@@ -10,7 +10,7 @@ import { DX, DZ, HX, HZ, LX, LZ, NX, NZ, PEAKS, SITES, buildLand } from "./terra
 export type Tool = "raise" | "lower" | "flag" | "boulder";
 type Cam = { x: number; y: number; z: number; az: number; el: number; w: number; h: number; pw?: number; ph?: number; pel?: number };
 const CAMS: Cam[] = [
-  { x: 0, y: 0, z: 2, az: -0.2, el: 0.56, w: 136, h: 74, pw: 112, ph: 70, pel: 0.95 },
+  { x: 3, y: 2, z: 0, az: -0.2, el: 0.6, w: 144, h: 74, pw: 150, ph: 84, pel: 0.9 },
   { x: -54, y: 1.8, z: 25, az: 0.4, el: 0.3, w: 14, h: 9 },
   { x: -38.5, y: 6, z: -15, az: 0.22, el: 0.3, w: 31, h: 20 },
   { x: -18.5, y: 3.4, z: 18, az: -0.2, el: 0.34, w: 22, h: 13 },
@@ -29,7 +29,7 @@ const FOV = 32;
 export async function createEngine(canvas: HTMLCanvasElement, o: { fonts: [string, string]; reduced: boolean; sound: ReturnType<typeof createSound>; say: (m: string) => void; pins: (HTMLElement | null)[]; dial: HTMLElement | null; alive: () => boolean }) {
   const land = buildLand(); for (let j = 0; j < NZ; j += 34) { land.rows(j, Math.min(NZ, j + 34)); await wait(); if (!o.alive()) return null; }
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = THREE.NoToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 700), snd = o.sound;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 1500), snd = o.sound;
   const env = createReflections(renderer, (p) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, side: THREE.BackSide, uniforms: { uSun: { value: new THREE.Vector3(-0.6, 0.4, -0.6) } } }))); return p.fromScene(s, 0.02); }, () => [scene]); scene.environment = env.texture;
   const sunLight = new THREE.DirectionalLight("#fff0d0", 2.6); scene.add(sunLight, new THREE.HemisphereLight("#dfeaf4", "#c9b48e", 0.7));
 
@@ -98,8 +98,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { fonts: [strin
   const ground = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: LAND_V, fragmentShader: LAND_F, uniforms: U })); ground.frustumCulled = false; scene.add(ground);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), new THREE.ShaderMaterial({ vertexShader: SKY_V, fragmentShader: SKY_F, uniforms: { uSun: { value: sun } }, side: THREE.BackSide, depthWrite: false })); sky.frustumCulled = false; scene.add(sky);
   // the table under the paper, with the soft shadow of the sheet
-  const tc = document.createElement("canvas"); tc.width = 1024; tc.height = 768; { const g = tc.getContext("2d")!; const gr = g.createRadialGradient(512, 384, 80, 512, 384, 500); gr.addColorStop(0, "#d8b98d"); gr.addColorStop(0.55, "#dfc49b"); gr.addColorStop(1, "rgba(236,214,176,0)"); g.fillStyle = gr; g.fillRect(0, 0, 1024, 768); g.shadowColor = "rgba(84,54,20,.75)"; g.shadowBlur = 34; g.shadowOffsetX = 12; g.shadowOffsetY = 14; g.fillStyle = "#8a6a42"; g.fillRect(512 - 205, 384 - 136, 410, 272); }
-  const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace; const table = new THREE.Mesh(new THREE.PlaneGeometry(400, 300), new THREE.MeshBasicMaterial({ map: tt, transparent: true })); table.rotation.x = -Math.PI / 2; table.position.y = -0.7; scene.add(table);
+  const tc = document.createElement("canvas"); tc.width = 1024; tc.height = 1024; { const g = tc.getContext("2d")!; const gr = g.createRadialGradient(512, 512, 80, 512, 512, 505); gr.addColorStop(0, "#d8b98d"); gr.addColorStop(0.55, "#dfc49b"); gr.addColorStop(1, "rgba(242,220,184,0)"); g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024); g.shadowColor = "rgba(84,54,20,.75)"; g.shadowBlur = 34; g.shadowOffsetX = 12; g.shadowOffsetY = 14; g.fillStyle = "#8a6a42"; g.fillRect(512 - 279, 512 - 184, 558, 368); }
+  const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace; const table = new THREE.Mesh(new THREE.CircleGeometry(146, 48), new THREE.MeshBasicMaterial({ map: tt, transparent: true })); table.rotation.x = -Math.PI / 2; table.position.y = -0.7; scene.add(table);
   /* boulders and flags wait below the table until they are needed */
   const rocks = Array.from({ length: 8 }, () => { const g = P.boulder(); g.visible = true; g.position.y = -50; scene.add(g); return { g, v: new THREE.Vector3(), life: 0 }; }); let nextRock = 0;
   const flags = Array.from({ length: 10 }, (_, i) => { const f = P.flag(["#cf301c", "#3f7f98", "#d9a441"][i % 3]); f.g.position.y = -50; scene.add(f.g); return { ...f, x: 0, z: 0, t: -1 }; }); let nextFlag = 0;
@@ -165,13 +165,16 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { fonts: [strin
     camera.setViewOffset(w, h, sx, sy, w, h); U.uFar.value = Math.max(38, d); return d;
   };
 
-  const updatePins = () => { const sel = Math.round(step), on = Math.abs(step - sel) < 0.3 && rise > 0.6 && eggT > 6; PINS.forEach((p, i) => { const el = o.pins[i]; if (!el) return; const show = on && p.stop === sel && (p.group === undefined || p.group === grove) && (p.kind !== "city" || cityT > 0.3); if (!show) { if (el.style.opacity !== "0") el.style.opacity = "0"; return; } const [x, y] = scr(W.set(p.x, H(p.x, p.z) + p.up, p.z)), hw = el.offsetWidth / 2 + 6; el.style.opacity = "1"; el.style.transform = `translate(${clamp(x, hw, w - hw).toFixed(1)}px,${(y - 14).toFixed(1)}px) translate(-50%,-100%)`; }); };
+  const placed: number[] = [];
+  const updatePins = () => { placed.length = 0; const sel = Math.round(step), on = Math.abs(step - sel) < 0.3 && rise > 0.6 && eggT > 6; PINS.forEach((p, i) => { const el = o.pins[i]; if (!el) return; const show = on && p.stop === sel && (p.group === undefined || p.group === grove) && (p.kind !== "city" || cityT > 0.3); if (!show) { if (el.style.opacity !== "0") el.style.opacity = "0"; return; } const [px, py] = scr(W.set(p.x, H(p.x, p.z) + p.up, p.z)), hw = el.offsetWidth / 2 + 6, hh = el.offsetHeight + 4, x = clamp(px, hw, w - hw); let y = Math.max(py - 14, w < 820 ? 62 + hh : hh);
+    for (let n = 0; n < 8; n++) { let hit = false; for (let k = 0; k < placed.length; k += 4) if (Math.abs(x - placed[k]) < hw + placed[k + 2] - 6 && Math.abs(y - placed[k + 1]) < Math.max(hh, placed[k + 3])) { y = placed[k + 1] + (w < 820 ? hh : -placed[k + 3]); hit = true; } if (!hit) break; } placed.push(x, y, hw, hh); // labels never cover each other
+    el.style.opacity = "1"; el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }); };
 
   function frame(st: number, dt: number, t: number) {
-    step = st; gov.sample(dt); U.uTime.value = fallU.uTime.value = o.reduced ? 0 : t; pokeT += dt; shakeT += dt; eggT += dt; cityT += dt; beaconT += dt; watchT += dt;
+    step = st; gov.sample(dt); U.uTime.value = fallU.uTime.value = o.reduced ? 0 : t; pokeT += dt; shakeT += dt; eggT += dt; cityT += dt; beaconT += dt; watchT += dt; if (st > 0.5 && eggT < 5.6) eggT = 5.6;
     rise = o.reduced ? (st > 0.5 ? 1 : 0.12) : 0.1 + 0.9 * smooth(span(st, 0.2, 0.86)); U.uRise.value = rise;
     // at the start, the land under the pointer lifts out of the paper; without a pointer the lift wanders along the route
-    if (st < 0.9) { const p = ptr.in && w > 820 && cast(ptr.x, ptr.y) ? ptr.at : null, a = t * 0.16; const tx = p ? p.x : -4 + Math.cos(a) * 26, tz = p ? p.z : -8 + Math.sin(a * 1.3) * 12; const k = booted ? 1.7 : 1e3; if (!booted) { bump.x = 0; bump.y = -16; } else { bump.x = damp(bump.x, tx, o.reduced ? 0 : k, dt); bump.y = damp(bump.y, tz, o.reduced ? 0 : k, dt); } bump.w = 640; bump.z = 1.5; dirty = true; }
+    if (st < 0.9) { const p = ptr.in && w > 820 && cast(ptr.x, ptr.y) ? ptr.at : null, a = t * 0.16; const tx = p ? p.x : -4 + Math.cos(a) * 26, tz = p ? p.z : -8 + Math.sin(a * 1.3) * 12; const k = booted ? 1.7 : 1e3; if (!booted) { bump.x = 0; bump.y = -16; } else { bump.x = damp(bump.x, tx, o.reduced ? 0 : k, dt); bump.y = damp(bump.y, tz, o.reduced ? 0 : k, dt); } bump.w = 640; bump.z = 2.5; dirty = true; }
     booted = true;
     if (yawHeld) yawV = 0; else { yawV += (-yaw * 14 - yawV * 3.2) * dt; yaw += yawV * dt; } if (rose) rose.setAttribute("transform", `rotate(${((yaw * 180) / Math.PI).toFixed(1)})`);
     sunS = o.reduced ? sunA : sunS + (((sunA - sunS + 540) % 360) - 180) * (1 - Math.exp(-7 * dt)); const sa = (sunS * Math.PI) / 180; sun.set(Math.sin(sa) * 0.86, 0.5, -Math.cos(sa) * 0.86).normalize(); sunLight.position.copy(sun).multiplyScalar(50);
@@ -194,7 +197,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { fonts: [strin
     serp.g.position.y = lerp(-9, 0, smooth(span(eggT, 0.7, 1.9)) * (1 - smooth(span(eggT, 5.4, 6.6)))); serp.humps.forEach((m, k) => { m.position.y = Math.sin(t * 2.4 - k * 1.1) * 0.7 - 0.3; }); serp.head.rotation.z = Math.sin(t * 1.7) * 0.08; serp.jaw.rotation.z = 0.18 + Math.max(0, Math.sin(t * 5)) * 0.35;
     const d = setCam(st);
     // the balloon keeps to a corner of the view, on a soft spring, so a flick sends it off and it drifts home
-    const ph = w < 820 || w / h < 1, sgn = Math.round(st) % 2 ? -1 : 1, bd = d * 0.72; W.set((ph ? 0.3 : sgn * 0.3 + (sgn < 0 ? -0.05 : 0.02)) * bd * camera.aspect * 0.57, bd * (ph ? 0.19 : 0.17), -bd); if (!ph) W.x += -0; bal.home.copy(W.applyQuaternion(camera.quaternion).add(camera.position)); bal.home.y += Math.sin(t * 0.8) * 0.25; const bs = bd / 62; if (!balloon.userData.on || o.reduced) { balloon.userData.on = true; bal.p.copy(bal.home); } if (!bal.held) { bal.v.addScaledVector(W.copy(bal.home).sub(bal.p), 3 * dt).multiplyScalar(Math.exp(-1.9 * dt)); bal.p.addScaledVector(bal.v, dt); } balloon.position.copy(bal.p); balloon.scale.setScalar(bs * 1.15); balloon.rotation.set(clamp(bal.v.z * -0.02 / bs, -0.5, 0.5), t * 0.15, clamp((bal.v.x * 0.02) / bs, -0.5, 0.5));
+    const ph = w < 820 || w / h < 1, sgn = Math.round(st) % 2 ? -1 : 1, bd = d * 0.72; W.set((ph ? 0.3 : sgn < 0 ? -0.24 : 0.22) * bd * camera.aspect * 0.57, bd * (ph ? 0.19 : 0.17), -bd); if (!ph) W.x += -0; bal.home.copy(W.applyQuaternion(camera.quaternion).add(camera.position)); bal.home.y += Math.sin(t * 0.8) * 0.25; const bs = bd / 62; if (!balloon.userData.on || o.reduced) { balloon.userData.on = true; bal.p.copy(bal.home); } if (!bal.held) { bal.v.addScaledVector(W.copy(bal.home).sub(bal.p), 3 * dt).multiplyScalar(Math.exp(-1.9 * dt)); bal.p.addScaledVector(bal.v, dt); } balloon.position.copy(bal.p); balloon.scale.setScalar(bs * 1.15); balloon.rotation.set(clamp(bal.v.z * -0.02 / bs, -0.5, 0.5), t * 0.15, clamp((bal.v.x * 0.02) / bs, -0.5, 0.5));
     canvas.style.cursor = bal.held ? "grabbing" : tool === "raise" || tool === "lower" ? "crosshair" : "pointer";
     updatePins(); renderer.render(scene, camera);
   }

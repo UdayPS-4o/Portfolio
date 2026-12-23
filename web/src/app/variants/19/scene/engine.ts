@@ -20,12 +20,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { font: string;
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 4, far: 80 }); scene.add(sun, sun.target);
   const mat = mist(new THREE.MeshLambertMaterial({ vertexColors: true })), far = mist(new THREE.MeshLambertMaterial({ vertexColors: true }), 0.72);
 
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...sky, uSun: { value: new THREE.Vector3(0.7, 0.6, 0.3) } }, vertexShader: "void main(){gl_Position=vec4(position.xy,1.,1.);}", fragmentShader: `${SKY} uniform vec3 uSun; void main(){ vec3 c=skyAt(gl_FragCoord.xy); vec2 p=(gl_FragCoord.xy-uSun.xy*uRes)/min(uRes.x,uRes.y); float d=length(p); c=mix(c,vec3(1.,.97,.89),(1.-smoothstep(uSun.z-.002,uSun.z+.002,d))*.3); c=mix(c,vec3(1.,.97,.89),(1.-smoothstep(uSun.z*1.32-.002,uSun.z*1.32+.002,d))*.14); gl_FragColor=vec4(c,1.);} ` }));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...sky, uSun: { value: new THREE.Vector3(0.7, 0.6, 0.3) } }, vertexShader: "void main(){gl_Position=vec4(position.xy,1.,1.);}", fragmentShader: `${SKY} uniform vec3 uSun; void main(){ vec3 c=skyAt(gl_FragCoord.xy); vec2 p=(gl_FragCoord.xy-uSun.xy*uRes)/min(uRes.x,uRes.y); float d=length(p); c=mix(c,vec3(1.,.97,.89),(1.-smoothstep(uSun.z-.002,uSun.z+.002,d))*.3); c=mix(c,vec3(1.,.97,.89),(1.-smoothstep(uSun.z*1.32-.002,uSun.z*1.32+.002,d))*.14); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.; gl_FragColor=vec4(c,1.);} ` }));
   back.frustumCulled = false; back.renderOrder = -10; scene.add(back);
   const world = new THREE.Group(); scene.add(world);
 
   /* the floors, one at a time so the page stays responsive */
-  const st: Station[] = [], stems: THREE.Mesh[] = [], fit: { x0: number; x1: number; y0: number; y1: number }[] = [], v = new THREE.Vector3();
+  const st: Station[] = [], stems: THREE.Mesh[] = [], fars: [number, THREE.Mesh][] = [], fit: { x0: number; x1: number; y0: number; y1: number }[] = [], v = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
     const s = builders[i](PAL[i], { mat, font: o.font }); s.move(0, 0); s.g.updateMatrixWorld(true);
     const f = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
@@ -35,13 +35,13 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { font: string;
     else for (let k = 0; k < 4; k++) { const w = 10 - k * 2.4; u.box(0, base - 1 - k * 1.2, 0, w, 1.2, i === 0 ? Math.min(w, 5 - k) : w, k % 2 ? PAL[i].b : PAL[i].a); }
     s.g.add(u.mesh(mat));
     const stem = new Build(); stem.box(0, -13.4, 0, 1.6, 13.4, 1.6, PAL[i].a); const sm = stem.mesh(mat); sm.position.y = base - 4.6; s.g.add(sm); stems.push(sm);
-    s.g.position.y = i * H; s.g.rotation.y = (i * Math.PI) / 2; world.add(s.g); st.push(s);
+    s.g.rotation.y = (i * Math.PI) / 2; world.add(s.g); st.push(s);
     await new Promise((r) => setTimeout(r, 0));
   }
   /* pale towers further off, all the way up */
-  { const r = rng(19); for (let i = -1; i < N + 1; i++) { const b = new Build(); for (let k = 0; k < 7; k++) { const a = r() * TAU, d = 19 + r() * 16, x = Math.cos(a) * d, z = Math.sin(a) * d, y = (r() - 0.5) * 16, w = 1.4 + r() * 1.8, h = 4 + r() * 7, c = PAL[clamp(i, 0, 11)]; b.box(x, y, z, w, h, w, c.a).box(x, y + h, z, w + 0.4, 0.3, w + 0.4, c.b); if (r() < 0.5) b.cyl(x, y + h + 0.3, z, w * 0.62, w, c.b, 0.02, 4); else b.dome(x, y + h + 0.3, z, w * 0.5, c.b); b.box(x, y - 1, z, w + 1.4, 1, w + 1.4, c.b).box(x, y - 2, z, w * 0.7, 1, w * 0.7, c.a); } const m = b.mesh(far); m.castShadow = m.receiveShadow = false; m.renderOrder = -5; m.position.y = i * H; world.add(m); }
+  { const r = rng(19); for (let i = -1; i < N + 1; i++) { const b = new Build(); for (let k = 0; k < 7; k++) { const a = r() * TAU, d = 19 + r() * 16, x = Math.cos(a) * d, z = Math.sin(a) * d, y = (r() - 0.5) * 16, w = 1.4 + r() * 1.8, h = 4 + r() * 7, c = PAL[clamp(i, 0, 11)]; b.box(x, y, z, w, h, w, c.a).box(x, y + h, z, w + 0.4, 0.3, w + 0.4, c.b); if (r() < 0.5) b.cyl(x, y + h + 0.3, z, w * 0.62, w, c.b, 0.02, 4); else b.dome(x, y + h + 0.3, z, w * 0.5, c.b); b.box(x, y - 1, z, w + 1.4, 1, w + 1.4, c.b).box(x, y - 2, z, w * 0.7, 1, w * 0.7, c.a); } const m = b.mesh(far); m.castShadow = m.receiveShadow = false; m.renderOrder = -5; fars.push([i, m]); world.add(m); }
     // whatever comes next is drawn over them, wherever they stand
-    const wipe = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); wipe.renderOrder = -4; wipe.frustumCulled = false; wipe.onAfterRender = () => renderer.clearDepth(); scene.add(wipe); }
+    const wipe = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), new THREE.MeshBasicMaterial({ colorWrite: false })); wipe.renderOrder = -4; wipe.frustumCulled = false; wipe.onAfterRender = () => renderer.clearDepth(); scene.add(wipe); }
 
   /* the walker: a plum cloak, a pale hood, a rose scarf and a lantern */
   const cloak = (a: string, h: string) => { const b = new Build(); b.cyl(0, 0, 0, 0.36, 0.95, a, 0.13, 18).ball(0, 1.04, 0, 0.23, h).cyl(0, 1.12, -0.04, 0.2, 0.42, h, 0.01, 14).ball(0, 1.02, 0.12, 0.15, "#ffe9d2").cyl(0, 0.8, 0, 0.2, 0.12, "#e5586f", 0.18).box(0.05, 0.42, -0.24, 0.12, 0.42, 0.05, "#e5586f").cyl(0.4, 0, 0.12, 0.025, 1.35, "#fff6e0").ball(0.4, 1.36, 0.12, 0.11, "#ffd45c"); return b.mesh(mat); };
@@ -94,7 +94,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { font: string;
     near = clamp(Math.round(turn), 0, N - 1); const d = s0 - near, s = st[near];
     if (near !== lastNear) { if (lastNear >= 0) chime(near, 0.08); lastNear = near; goal = -1; walk = d < 0 ? 0 : 1; if (first) walk = 0.5; if (near !== 11) { rounds = -1; } }
     if (!turning) { yawV += (-yaw * 60 - yawV * 9) * dt; yaw += yawV * dt; if (Math.abs(yaw) < 1e-4 && Math.abs(yawV) < 1e-3) yaw = yawV = 0; } else yawV = 0;
-    world.rotation.y = (-turn * Math.PI) / 2 + yaw; world.position.y = -turn * H;
+    world.rotation.y = (-turn * Math.PI) / 2 + yaw; for (const [j, m] of fars) { m.position.y = (j - turn) * H; m.visible = Math.abs(j - turn) < 1.6; }
     // squeeze every floor into the free part of the window
     const b = o.box(), A = fit[i], B = fit[i + 1], mix = (k: "x0" | "x1" | "y0" | "y1") => lerp(A[k], B[k], f), fw = mix("x1") - mix("x0"), fh = mix("y1") - mix("y0");
     const scale = Math.min((b.right - b.left) / fw, (b.bottom - b.top) / fh) * (1 - 0.16 * Math.sin(Math.PI * f)), cx = (mix("x0") + mix("x1")) / 2, cy = (mix("y0") + mix("y1")) / 2, k = first ? 1 : 1 - Math.exp(-9 * dt);
@@ -103,7 +103,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { font: string;
     sky.uTop.value.lerpColors(cols[i][0], cols[i + 1][0], f); sky.uBot.value.lerpColors(cols[i][1], cols[i + 1][1], f);
     (back.material.uniforms.uSun.value as THREE.Vector3).set((b.left + b.right) / 2 / W + Math.sin(turn * 1.7) * 0.05, 1 - ((b.top + b.bottom) / 2 / HT) + 0.05 + Math.cos(turn * 2.1) * 0.04, 0.3 + Math.sin(turn * 2.4) * 0.05);
     for (let j = 0; j < N; j++) {
-      const on = Math.abs(j - turn) < 1.3; st[j].g.visible = on; if (!on) continue; stems[j].scale.y = 1e-3 + smooth(clamp(1 - (j - turn))); // the stem only grows once the floor is below the one above
+      const on = Math.abs(j - turn) < 1.3; st[j].g.visible = on; { const q = j - turn; st[j].g.position.y = Math.sign(q) * H * Math.pow(Math.abs(q), 1.45); } /* floors pass each other closely, then spread out */ if (!on) continue; stems[j].scale.y = 1e-3 + smooth(clamp(1 - (j - turn))); // the stem only grows once the floor is below the one above
       if (!(pid >= 0 && part && j === near && moved >= 5)) { const g = j === 3 ? [26, 0.9] : st[j].turns ? [9, 4.4] : [40, 3.2]; vel[j] += ((rest[j] - u[j]) * g[0] - vel[j] * g[1]) * dt; u[j] += vel[j] * dt; if (o.reduced) { u[j] = rest[j]; vel[j] = 0; } }
       st[j].move(u[j], o.reduced ? 0 : t); st[j].tick?.(o.reduced ? 0 : t, walk);
     }
@@ -111,12 +111,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: { font: string;
     // scroll sets where the walker is; standing still it strolls a little
     const L = lens[near][lens[near].length - 1]; let want = goal >= 0 ? goal : clamp(span(d, -0.36, 0.36) + (o.reduced || Math.abs(d) > 0.2 ? 0 : Math.sin(t * 0.4) * 0.24));
     let path = s.path, l = lens[near];
-    if (near === 11 && LOOP.length) { path = LOOP; if (!loopLens.length) loopLens = lens[11]; l = loopLens; if (rounds >= 0) { const w0 = walk; walk += (dt * 5.2) / L; if (walk >= 1) { walk -= 1; rounds++; o.onRound(rounds); S.tone(notes[rounds % 6], { dur: 0.6, gain: 0.2 }); if (rounds === 4) { crowOn = true; rounds = -1; o.say("A crow has joined the walk"); S.tone(300, { dur: 0.2, type: "sawtooth", gain: 0.09, to: 210 }); S.tone(290, { dur: 0.24, type: "sawtooth", gain: 0.09, to: 190, delay: 0.3 }); } } void w0; want = walk; } }
+    if (near === 11 && LOOP.length) { path = LOOP; if (!loopLens.length) loopLens = lens[11]; l = loopLens; if (rounds >= 0) { const w0 = walk; walk += (dt * 9) / L; if (walk >= 1) { walk -= 1; rounds++; o.onRound(rounds); S.tone(notes[rounds % 6], { dur: 0.6, gain: 0.2 }); if (rounds === 4) { crowOn = true; rounds = -1; o.say("A crow has joined the walk"); S.tone(300, { dur: 0.2, type: "sawtooth", gain: 0.09, to: 210 }); S.tone(290, { dur: 0.24, type: "sawtooth", gain: 0.09, to: 190, delay: 0.3 }); } } void w0; want = walk; } }
     if (rounds < 0) { const mx = ((goal >= 0 ? 5 : 3.4) * dt) / L, far2 = Math.abs(want - walk); walk += clamp(want - walk, -Math.max(mx, far2 * 5 * dt), Math.max(mx, far2 * 5 * dt)); }
     prev.copy(here); at(path, l, walk, here); const back2 = want < walk - 0.002; at(path, l, clamp(walk + (back2 ? -0.02 : 0.02)), next); const dx = next.x - here.x, dz = next.z - here.z, mv = clamp(Math.abs(want - walk) * L * 2);
     if (Math.hypot(dx, dz) > 0.01 && Math.hypot(dx, dz) < 3) { const a = Math.atan2(dx, dz); face += Math.atan2(Math.sin(a - face), Math.cos(a - face)) * (1 - Math.exp(-10 * dt)); }
     const sc = 1.25 * (1 - smooth(span(Math.abs(d), 0.4, 0.5))) + 1e-4, bob = Math.abs(Math.sin(t * 9)) * 0.1 * mv;
-    me.position.copy(here); me.position.y += bob; if (s.ride) me.position.applyMatrix4(s.part.matrix); s.g.localToWorld(me.position); me.rotation.set(0, face + s.g.rotation.y + world.rotation.y + (s.ride ? s.part.rotation.y : 0), Math.sin(t * 9) * 0.06 * mv); me.scale.setScalar(sc);
+    me.position.copy(here); me.position.y += bob; if (s.ride) me.position.applyMatrix4(s.part.matrix); s.g.localToWorld(me.position); if (near === 0) me.position.addScalar(10 * (1 - Math.min(1, Math.abs(yaw) * 4 + Math.abs(u[0] - rest[0]) * 8))); /* nearer to the eye, same place on screen */ me.rotation.set(0, face + s.g.rotation.y + world.rotation.y + (s.ride ? s.part.rotation.y : 0), Math.sin(t * 9) * 0.06 * mv); me.scale.setScalar(sc);
     if (near === 9) { twin.position.set(here.z, here.y + bob, here.x); s.g.localToWorld(twin.position); twin.rotation.y = Math.PI / 2 - face + s.g.rotation.y + world.rotation.y; twin.scale.setScalar(sc); } else twin.scale.setScalar(1e-4);
     // the crow circles the walker, or passes high above
     const ca = t * (crowOn ? 1.7 : 0.35), cr = crowOn ? 1.1 : 9; crow.position.set(me.position.x + Math.cos(ca) * cr, crowOn ? me.position.y + 2.1 + Math.sin(t * 3) * 0.15 : 9 + Math.sin(t * 0.5), me.position.z + Math.sin(ca) * cr); crow.rotation.y = -ca; const fl = Math.sin(t * 13) * 0.7; wl.rotation.z = fl; wr.rotation.z = Math.PI - fl;

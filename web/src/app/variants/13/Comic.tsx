@@ -14,7 +14,7 @@ export default function Comic({ fonts }: { fonts: string }) {
   const engine = useRef<Engine | null>(null), tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null), openAt = useRef(0), aim = useRef({ i: 0, t: -1e9 }), cur = useRef(0);
   const [now, setNow] = useState(0), [ready, setReady] = useState(false), [flat, setFlat] = useState(false), [sound, setSound] = useState(false), [open, setOpen] = useState(-1), [map, setMap] = useState(false), [pouch, setPouch] = useState(0), [stars, setStars] = useState<number[]>([]), [copied, setCopied] = useState(false), [hits, setHits] = useState<Record<number, number>>({}), [say, setSay] = useState("");
 
-  const go = useCallback((i: number, focus = false) => { const n = clamp(i, 0, LAST); aim.current = { i: n, t: performance.now() }; setMap(false); setOpen(-1); tl.current?.goTo(n / LAST); if (focus) cards.current[n]?.focus({ preventScroll: true }); }, []);
+  const go = useCallback((i: number) => { const n = clamp(i, 0, LAST); aim.current = { i: n, t: performance.now() }; setMap(false); setOpen(-1); tl.current?.goTo(n / LAST); }, []);
   const turn = useCallback((d: number) => go((performance.now() - aim.current.t < 1800 ? aim.current.i : Math.round((tl.current?.target ?? 0) * LAST)) + d), [go]);
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function Comic({ fonts }: { fonts: string }) {
   // page corner: pull it far enough and the page turns
   const pull = useRef<{ x: number; y: number; id: number; far: number; dragged: boolean } | null>(null);
   const setFold = (v: number) => dog.current?.style.setProperty("--fold", `${v}px`);
-  const endPull = (e: React.PointerEvent) => { const p = pull.current; if (!p) return; pull.current = null; dog.current?.style.removeProperty("--fold"); dog.current?.removeAttribute("data-pull"); if (e.type !== "pointercancel" && p.far > 70) turn(1); };
+  const endPull = (e: React.PointerEvent) => { const p = pull.current; if (!p) return; pull.current = null; dog.current?.style.removeProperty("--fold"); dog.current?.removeAttribute("data-pull"); if (e.type !== "pointercancel" && p.far > 70) turn(now === LAST ? -LAST : 1); };
 
   const playButtons = (i: number) => { const p = PANELS[i]; return (
     <div className={s.play}>
@@ -112,17 +112,17 @@ export default function Comic({ fonts }: { fonts: string }) {
 
       <nav className={s.nav} aria-label="Panels" data-map={map || undefined}>
         <button ref={mapBtn} type="button" className={s.mapBtn} aria-expanded={map} onClick={() => { openAt.current = (tl.current?.target ?? 0) * LAST; setMap((m) => !m); }}>{map ? "Close" : `Panel ${now + 1} / ${PANELS.length}`}</button>
-        <ol className={s.map}>{PANELS.map((p, i) => <li key={p.id} style={{ gridArea: `${Math.floor(i / 4) + 1} / ${(Math.floor(i / 4) % 2 ? 3 - (i % 4) : i % 4) + 1}` }}><button type="button" aria-current={now === i ? "step" : undefined} onClick={() => { go(i, true); }}><i aria-hidden="true">{i + 1}</i><span>{p.nav}</span></button></li>)}</ol>
+        <ol className={s.map}>{PANELS.map((p, i) => <li key={p.id}><button type="button" aria-current={now === i ? "step" : undefined} onClick={() => { go(i); mapBtn.current?.focus({ preventScroll: true }); }}><i aria-hidden="true">{i + 1}</i><span>{p.nav}</span></button></li>)}</ol>
       </nav>
       <div className={s.tools}>
         <button type="button" className={s.tool} aria-pressed={sound} onClick={toggleSound}>{sound ? "Sound on" : "Sound off"}</button>
         <button type="button" className={s.tool} disabled={stars.length < STARS} aria-label={`${stars.length} of ${STARS} hidden stars found${stars.length < STARS ? "" : ". Open the back cover"}`} onClick={() => poster.current?.showModal()}>{Array.from({ length: STARS }, (_, i) => <Star key={i} on={i < stars.length} />)}</button>
       </div>
-      {now < LAST && <button ref={dog} type="button" className={s.corner} aria-label="Turn to the next panel"
+      <button ref={dog} type="button" className={s.corner} aria-label={now === LAST ? "Back to the cover" : "Turn to the next panel"}
         onPointerDown={(e) => { pull.current = { x: e.clientX, y: e.clientY, id: e.pointerId, far: 0, dragged: false }; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.setAttribute("data-pull", ""); }}
         onPointerMove={(e) => { const p = pull.current; if (!p || p.id !== e.pointerId) return; p.far = Math.hypot(e.clientX - p.x, e.clientY - p.y); if (p.far > 6) p.dragged = true; setFold(clamp(64 + p.far * 0.8, 64, 330)); }}
         onPointerUp={(e) => { const d = pull.current?.dragged; endPull(e); e.currentTarget.toggleAttribute("data-skip", !!d); }} onPointerCancel={endPull}
-        onClick={(e) => { if (e.currentTarget.hasAttribute("data-skip")) { e.currentTarget.removeAttribute("data-skip"); return; } turn(1); }}><span>Next</span></button>}
+        onClick={(e) => { if (e.currentTarget.hasAttribute("data-skip")) { e.currentTarget.removeAttribute("data-skip"); return; } turn(now === LAST ? -LAST : 1); }}><span>{now === LAST ? "Cover" : "Next"}</span></button>
       <p className={s.sr} role="status">{say && stars.length ? `${say}: ${stars.length} of ${STARS}` : ""}</p>
 
       <dialog ref={poster} className={s.poster} aria-label="Back cover poster" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>

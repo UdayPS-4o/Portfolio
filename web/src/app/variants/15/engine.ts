@@ -8,7 +8,7 @@ const D = 9, L = 13, FLOOR = -3.9, CEIL = 6.6, TURN = 0.61;
 const wallAt = (i: number) => (i ? 17.5 : 21);
 export type Tool = "look" | "throw" | "paint";
 type Rect = { x: number; y: number; w: number; h: number };
-type Shard = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; home: THREE.Vector3; top: THREE.Vector3; x: number; z: number; vx: number; vz: number; spin: number; vs: number; seed: number; paint: { value: THREE.Color }; mix: { value: number }; goal: number; next: number };
+type Shard = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; home: THREE.Vector3; top: THREE.Vector3; x: number; z: number; vx: number; vz: number; spin: number; vs: number; seed: number; paint: { value: THREE.Color }; mix: { value: number }; goal: number; next: number; /** turn about the wire that shows only its edge */ edge: number };
 type Bay = { group: THREE.Group; shards: Shard[]; wire: THREE.LineSegments; flat: { value: number }; decal: THREE.MeshBasicMaterial | null };
 
 export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduced: boolean; sound: ReturnType<typeof createSound>; free: () => Rect; onMeter: (v: number, away: boolean) => void; say: (s: string) => void }) {
@@ -17,12 +17,12 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
   const scene = new THREE.Scene(), white = new THREE.Color("#f0f0ed"), night = new THREE.Color("#8f909a"), air = white.clone(); scene.background = air; const fog = new THREE.Fog(air, 24, 74); scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(35, 1, 0.12, 120);
   const env = createReflections(renderer, (pm) => {
-    const r = new THREE.Scene(); r.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: "#c9c8c4", side: THREE.BackSide })));
+    const r = new THREE.Scene(); r.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), new THREE.MeshBasicMaterial({ color: "#c8c9ca", side: THREE.BackSide })));
     const s = new THREE.Mesh(new THREE.BoxGeometry(12, 0.2, 12), new THREE.MeshBasicMaterial({ color: "#ffffff" })); s.position.y = 5.8; r.add(s); return pm.fromScene(r, 0.05);
   }, () => [scene]);
   scene.environment = env.texture;
-  const hemi = new THREE.HemisphereLight("#ffffff", "#d8d3c9", 1.15), sun = new THREE.DirectionalLight("#fffdf8", 1.75);
-  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 1.4;
+  const hemi = new THREE.HemisphereLight("#ffffff", "#d6d8db", 1.15), sun = new THREE.DirectionalLight("#ffffff", 1.75);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; sun.shadow.radius = 1;
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 48 }); scene.add(hemi, sun, sun.target);
   const trash: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { trash.push(x); return x; };
 
@@ -37,13 +37,13 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
   const walls: THREE.Group[] = []; // partitions slide out of the floor for their room and sink again behind you
   const buildHall = () => {
     const r = rng(5), floor = tex(paper(1024, 1024, (g) => {
-      g.fillStyle = "#c4c2bc"; g.fillRect(0, 0, 1024, 1024);
-      for (let i = 0; i < 260; i++) { const x = r() * 1024, y = r() * 1024, s = 40 + r() * 150, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, r() > 0.5 ? "rgba(255,255,255,.05)" : "rgba(70,66,58,.03)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
+      g.fillStyle = "#d6d4ce"; g.fillRect(0, 0, 1024, 1024);
+      for (let i = 0; i < 50; i++) { const x = r() * 1024, y = r() * 1024, s = 40 + r() * 150, q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, r() > 0.5 ? "rgba(255,255,255,.05)" : "rgba(70,66,58,.03)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
       for (let i = 0; i < 5000; i++) { g.fillStyle = r() > 0.5 ? "rgba(255,255,255,.2)" : "rgba(50,48,44,.13)"; g.fillRect(r() * 1024, r() * 1024, 1.6, 1.6); }
-      g.fillStyle = "rgba(60,58,52,.42)"; g.fillRect(0, 0, 1024, 4); g.fillRect(0, 0, 4, 1024);
+      g.fillStyle = "rgba(60,58,52,.34)"; g.fillRect(0, 0, 1024, 4); g.fillRect(0, 0, 4, 1024);
     })); floor.wrapS = floor.wrapT = THREE.RepeatWrapping; floor.repeat.set(44, 60);
     const f = new THREE.Mesh(keep(new THREE.PlaneGeometry(220, 300)), keep(new THREE.MeshStandardMaterial({ map: floor, roughness: 0.62, envMapIntensity: 0.5 }))); f.rotation.x = -Math.PI / 2; f.position.set(0, FLOOR, -60); f.receiveShadow = true; scene.add(f);
-    const box = keep(new THREE.BoxGeometry(1, 1, 1)), wm = keep(new THREE.MeshStandardMaterial({ color: "#ecece9", roughness: 0.95, envMapIntensity: 0.4 })), dark = keep(new THREE.MeshStandardMaterial({ color: "#45454a", roughness: 0.7 })), oak = keep(new THREE.MeshStandardMaterial({ color: "#c39a69", roughness: 0.6 })), lamp = keep(new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+    const box = keep(new THREE.BoxGeometry(1, 1, 1)), wm = keep(new THREE.MeshStandardMaterial({ color: "#ebebeb", roughness: 0.95, envMapIntensity: 0.4 })), dark = keep(new THREE.MeshStandardMaterial({ color: "#45454a", roughness: 0.7 })), oak = keep(new THREE.MeshStandardMaterial({ color: "#c39a69", roughness: 0.6 })), lamp = keep(new THREE.MeshBasicMaterial({ color: "#ffffff" }));
     const put = (g: THREE.Object3D, m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, cast = true) => { const b = new THREE.Mesh(box, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.receiveShadow = true; b.castShadow = cast; g.add(b); return b; };
     for (let i = 0; i < COUNT; i++) {
       const g = new THREE.Group(), z = -wallAt(i); g.position.copy(spots[i]); g.rotation.y = heads[i]; scene.add(g);
@@ -93,8 +93,10 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
       const mat = keep(new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.88, envMapIntensity: 0.7, side: back ? THREE.FrontSide : THREE.DoubleSide })); patch(mat, u, false, back);
       const mesh = new THREE.Mesh(g, mat); mesh.position.copy(home); mesh.castShadow = !back; mesh.receiveShadow = !back;
       if (!back) { const dm = keep(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide })); patch(dm, u, true, false); mesh.customDepthMaterial = dm; }
+      const nrm = new THREE.Vector3().fromBufferAttribute(g.attributes.normal, 0), A = nrm.x * home.x + nrm.z * home.z, B = nrm.z * home.x - nrm.x * home.z, mid = Math.atan2(B, A), half = Math.acos(clamp((-nrm.y * home.y) / Math.hypot(A, B), -1, 1));
+      const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)), e1 = wrap(mid + half), e2 = wrap(mid - half), edge = Math.abs(e1) < Math.abs(e2) ? e1 : e2;
       const top = P3.reduce((a, b) => (b.y > a.y ? b : a)).clone().sub(home); group.add(mesh);
-      shards.push({ mesh, home, top, x: 0, z: 0, vx: 0, vz: 0, spin: 0, vs: 0, seed: r(), paint, mix, goal: 0, next: 0 }); mesh.userData.shard = shards.length - 1;
+      shards.push({ mesh, home, top, x: 0, z: 0, vx: 0, vz: 0, spin: 0, vs: 0, seed: r(), paint, mix, goal: 0, next: 0, edge }); mesh.userData.shard = shards.length - 1;
     }
     const wg = keep(new THREE.BufferGeometry()); wg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(shards.length * 6), 3));
     const wire = new THREE.LineSegments(wg, keep(new THREE.LineBasicMaterial({ color: "#77777c", transparent: true, opacity: 0.26 }))); wire.frustumCulled = false; if (!back) group.add(wire);
@@ -142,13 +144,13 @@ export function createEngine(canvas: HTMLCanvasElement, o: { font: string; reduc
   /* ---- every frame ---- */
   const animate = (b: Bay, d: number, dt: number, back = false) => {
     const live = Math.abs(d) < 0.985; b.group.visible = live; if (!live) return;
-    const turn = back ? 0 : smooth(dark) * 1.47, a = b.wire.geometry.attributes.position as THREE.BufferAttribute;
+    const turn = back ? 0 : smooth(dark), a = b.wire.geometry.attributes.position as THREE.BufferAttribute;
     b.shards.forEach((s, i) => {
       if (s !== grabbed) { s.vx += (-26 * s.x - 1.5 * s.vx) * dt; s.vz += (-26 * s.z - 1.5 * s.vz) * dt; s.x += s.vx * dt; s.z += s.vz * dt; }
       s.vs += (-9 * s.spin - 1.6 * s.vs) * dt; s.spin += s.vs * dt; if (s.goal) s.mix.value = damp(s.mix.value, 1, 7, dt);
       const inn = d < 0 ? smooth(span(d, -0.95 + s.seed * 0.3, -0.42 + s.seed * 0.3)) : 1 - smooth(span(d, 0.62 + s.seed * 0.18, 0.96)), up1 = 1 - inn, m = s.mesh;
       m.position.set(s.home.x + s.x, s.home.y + up1 * 11 + (s.x * s.x + s.z * s.z) * 0.08, s.home.z + s.z);
-      m.rotation.set(s.z * 0.13, s.spin + (turn ? Math.sign(s.home.x || 1) * turn - Math.atan2(s.home.x, -s.home.z) * smooth(dark) : 0) + up1 * (3 + s.seed * 5), -s.x * 0.13);
+      m.rotation.set(s.z * 0.13, s.spin + s.edge * turn + up1 * (3 + s.seed * 5), -s.x * 0.13);
       if (!back) { v.copy(s.top).applyEuler(m.rotation).add(m.position); a.setXYZ(i * 2, v.x, v.y, v.z); a.setXYZ(i * 2 + 1, s.home.x, CEIL + 8, s.home.z); }
     }); a.needsUpdate = true; if (b.decal) b.decal.opacity = smooth(span(dark, 0.35, 1)) * 0.86;
   };

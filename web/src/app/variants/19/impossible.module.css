@@ -75,7 +75,7 @@
   .more, .skills { line-height: 1.42; }
 }
 @media (max-width: 860px) {
-  .card { left: 14px; right: 24px; width: auto; top: auto; bottom: 62px; margin: 0; padding: 16px 18px 14px; max-height: calc(53% - 66px); }
+  .card { left: 14px; right: 24px; width: auto; top: auto; bottom: 58px; margin: 0; padding: 14px 18px 13px; max-height: calc(55% - 62px); }
   .card[data-hero] { width: auto; left: 20px; }
   .card h1 { font-size: clamp(40px, 12.4vw, 60px); }
   .card h2 { font-size: 32px; }
@@ -84,20 +84,24 @@
   .sub, .dates, .hint { font-size: 15px; line-height: 1.35; } .dates { margin-top: -5px !important; }
   .nums { padding: 6px 0 !important; gap: 4px 18px; } .nums dd { font-size: 27px; } .nums dt { font-size: 15px; line-height: 1.2; } .nums div { max-width: 170px; }
   .more { display: none; }
+  .nums { display: grid; grid-auto-flow: column; justify-content: start; align-items: start; } .nums div { justify-content: flex-end; }
+  .card:not([data-hero], [data-open]) .tag, .card:not([data-open]) .lead2 ~ .nums { display: none; }
+  .card:not([data-open]) .skills { display: flex; flex-wrap: wrap; gap: 6px 20px; } .card:not([data-open]) .skills dd { display: none; } .skills dt { font-size: 17px; }
+  .mail { flex-wrap: nowrap; justify-content: space-between; gap: 10px; } .mail a { font-size: clamp(21px, 6.3vw, 28px); } .copy { padding: 0 12px; white-space: nowrap; }
   .read { display: block; padding: 0 6px; }
   .acts { padding-top: 10px; gap: 8px 12px; } .card:not([data-hero]) .hint { display: none; }
   .card[data-open] { max-height: calc(100% - 134px); z-index: 3; }
   .card[data-open] .more { display: grid; }
   .links a { min-height: 40px; }
   .nav { right: auto; left: 14px; top: 12px; transform: none; z-index: 5; }
-  .menu { display: flex; align-items: center; gap: 10px; max-width: 62vw; }
+  .menu { display: flex; align-items: center; gap: 8px; max-width: 66vw; padding: 0 11px; white-space: nowrap; }
   .menu i { width: 16px; height: 18px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(90deg, #e58a9a 50%, #3a2b56 50%); flex: none; }
   .nav ol { display: none; margin-top: 8px; background: var(--paper); box-shadow: 2px 2px 0 #d9b7a4, 5px 5px 0 #d9b7a4; width: 270px; }
   .nav[data-open] ol { display: flex; flex-direction: column; max-height: calc(100svh - 140px); overflow-y: auto; pointer-events: auto; }
   .nav ol button { width: 100%; height: 44px; text-align: left; }
   .nav ol button::before, .nav ol button::after { top: 6px; transform: none !important; }
   .nav ol span { position: static; display: block; padding: 0 0 0 52px; opacity: 1; transform: none; background: none; }
-  .sound { right: 14px; top: 12px; }
+  .sound { right: 12px; top: 12px; padding: 0 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .root * { transition: none !important; } }
 .root[data-flat] .track, .root[data-flat] .nav, .root[data-flat] .sound { display: none; }

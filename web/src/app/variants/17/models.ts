@@ -50,7 +50,7 @@ function person(): Model {
   b(-2, 2.4, -3.6, 4, 1, 2.4, "g"); b(-2, 3.4, -3.6, 4, 1, 2.4, "y"); b(-2, 4.4, -3.6, 4, 1, 2.4, "g"); b(-0.5, 5.4, -3, 1, 0.3, 1, "t");
   b(-1.7, 5.7, -3.9, 3.4, 2.2, 3, "t", undefined, true); b(-1.9, 7.9, -4.1, 3.8, 0.7, 3.5, "d"); b(-1.9, 6.4, -4.2, 3.8, 1.5, 0.6, "d", undefined, true); b(-1.9, 7.3, -0.95, 2.2, 0.6, 0.4, "d", undefined, true);
   for (const x of [-1.05, 0.55]) b(x, 6.65, -0.92, 0.5, 0.42, 0.16, "d", undefined, true);
-  b(-0.55, 6.05, -0.92, 1.1, 0.17, 0.14, "r", undefined, true);
+  b(-0.55, 6.02, -0.92, 1.1, 0.17, 0.14, "r", undefined, true); b(-0.72, 6.16, -0.92, 0.2, 0.2, 0.14, "r", undefined, true); b(0.52, 6.16, -0.92, 0.2, 0.2, 0.14, "r", undefined, true);
   b(-3.1, 4.3, -3.2, 1.1, 1.1, 1.6, "g"); b(-3.1, 3.6, -2.2, 1.1, 0.7, 2.9, "g", undefined, true); b(-3, 3.5, 0.5, 0.9, 0.8, 0.9, "t", undefined, true);
   b(2, 4.2, -3.2, 1.1, 3, 1.4, "g", "a"); b(2.05, 7.2, -3.1, 1, 0.9, 1.2, "t", "a", true);
   // desk
@@ -58,7 +58,7 @@ function person(): Model {
   b(-7.5, 3, -0.5, 7.5, 0.4, 5, "r"); b(0, 3, -0.5, 7.5, 0.4, 5, "r");
   b(-2, 3.4, 1.6, 4, 0.2, 2, "l", undefined, true); b(-2, 3.6, 3.2, 4, 1.9, 0.3, "b", undefined, true); b(-0.4, 4.3, 3.45, 0.8, 0.6, 0.15, "y", undefined, true);
   b(-5.5, 3.4, 1.5, 1.2, 0.9, 1.2, "y"); // mug
-  b(4, 3.4, 1, 2, 0.35, 2, "d"); b(4.6, 3.7, 1.6, 0.8, 2.4, 0.8, "l"); b(3, 6, 1, 2.6, 0.9, 2, "y", "b"); // lamp
+  b(5, 3.4, 1, 2, 0.35, 2, "d"); b(5.6, 3.7, 1.6, 0.8, 2.4, 0.8, "l"); b(4.4, 6, 1, 2.6, 0.9, 2, "y", "b"); // lamp
   b(-6.8, 3.4, 0, 2, 0.35, 3, "b"); b(-6.8, 3.75, 0, 2, 0.35, 2.6, "g"); b(-6.8, 4.1, 0, 2, 0.35, 3, "y");
   tree(-7, -4); b(6, 0, -5, 2, 1, 2, "b"); b(6, 1, -5, 2, 1, 2, "w");
   return { bricks, moves: { a: { p: [2.5, 5.2, -2.6], ax: "z", a: -0.75 }, b: { s: [0, -0.5, 0] } }, base: [20, 14, "c"], az: 0.38, el: 0.26, w: 18, h: 12, y: 4.4 };
@@ -142,7 +142,7 @@ function shop(): Model {
   for (const [x, y] of [[-0.2, cy + 2.6], [-0.2, cy - 2.9], [2.5, cy - 0.15], [-2.9, cy - 0.15]]) b(x, y, -0.2, 0.4, 0.3, 0.25, "d", undefined, true);
   // parcels
   b(-7, 0, 4, 2, 1.4, 2, "t"); b(-4.6, 0, 4, 2, 1, 2, "t"); b(-6.6, 1.4, 4.2, 1.6, 1, 1.6, "y"); b(6, 0, 4.4, 2, 1.2, 2, "t"); tree(10, 3);
-  return { bricks, moves: { h: { p: [0, cy, 0], ax: "z", a: -Math.PI * 2, spin: true }, s: { s: [0, 3.2, 0.1] } }, base: [26, 15, "y"], az: -0.34, el: 0.18, w: 21, h: 18.5, y: 7.3 };
+  return { bricks, moves: { h: { p: [0, cy, 0], ax: "z", a: -Math.PI * 2, spin: true }, s: { s: [0, 3.2, 0.1] } }, base: [26, 15, "y"], az: -0.34, el: 0.18, w: 24, h: 22.5, y: 8.1 };
 }
 function stadium(): Model {
   const { bricks, b, row } = kit(); const cs: Col[] = ["b", "r", "y", "b", "r"];
@@ -150,7 +150,7 @@ function stadium(): Model {
   b(-5, 0, -6, 10, 0.3, 4, "g", undefined, true); b(-0.1, 0.3, -6, 0.2, 0.1, 4, "w", undefined, true);
   for (const x of [-13, 12]) for (const z of [-11.5, 2.4]) { b(x, 0, z, 1, 4, 1, "l"); b(x, 4, z, 1, 4, 1, "l"); b(x - 0.7, 8, z, 2.4, 1.6, 0.8, "w"); }
   // fifty turnstiles, two rows of twenty five
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 25; i++) { const x = -13.4 + i * 1.09, z = 5.4 + j * 3; b(x, 0, z, 0.55, 1, 0.8, j ? "w" : "l"); b(x + 0.02, 1.02, z + 0.3, 1.5, 0.22, 0.25, "r", "t", true); }
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 25; i++) { const x = -13.4 + i * 1.09, z = 5.4 + j * 3; b(x, 0, z, 0.55, 1, 0.8, j ? "w" : "l"); b(x + 0.33, 0.62, z + 0.3, 0.98, 0.2, 0.22, "r", "t", true); }
   return { bricks, moves: { t: { ax: "y", a: Math.PI, spin: true, self: true } }, base: [30, 24, "g"], az: 0.12, el: 0.52, w: 29, h: 18, y: 1.4 };
 }
 function cranes(): Model {

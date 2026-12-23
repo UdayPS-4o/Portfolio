@@ -27,11 +27,11 @@ const TOOLS: [Tool, string, string][] = [["look", "Look", "Drag to look round"],
 
 export default function Gallery({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), frame = useRef<HTMLDivElement>(null), meter = useRef<HTMLDivElement>(null), pct = useRef<HTMLSpanElement>(null);
-  const cards = useRef<(HTMLElement | null)[]>([]), engine = useRef<Engine | null>(null), tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null), openAt = useRef(-1), menuBtn = useRef<HTMLButtonElement>(null);
+  const cards = useRef<(HTMLElement | null)[]>([]), engine = useRef<Engine | null>(null), tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null), openAt = useRef(-1), want = useRef(-1), menuBtn = useRef<HTMLButtonElement>(null);
   const [now, setNow] = useState(0), [sheet, setSheet] = useState(-1), [menu, setMenu] = useState(false), [sound, setSound] = useState(false), [tool, setTool] = useState<Tool>("look"), [lights, setLights] = useState(true), [ready, setReady] = useState(false), [flat, setFlat] = useState(false), [away, setAway] = useState(false), [copied, setCopied] = useState(false), [toast, setToast] = useState("");
-  const tt = useRef(0), say = useCallback((m: string) => { setToast(m); clearTimeout(tt.current); tt.current = window.setTimeout(() => setToast(""), 2600); }, []);
+  const tt = useRef(0), say = useCallback((m: string) => { setToast(m); clearTimeout(tt.current); tt.current = window.setTimeout(() => setToast(""), 4000); }, []);
   const close = useCallback(() => { openAt.current = -1; setSheet(-1); setMenu(false); }, []);
-  const go = useCallback((i: number) => { close(); tl.current?.goTo(i / LAST); setTimeout(() => cards.current[i]?.focus({ preventScroll: true }), 700); }, [close]);
+  const go = useCallback((i: number) => { close(); tl.current?.goTo(i / LAST); want.current = i; }, [close]);
 
   useEffect(() => {
     if (!hasWebGL()) { setFlat(true); return; }
@@ -40,6 +40,7 @@ export default function Gallery({ fonts }: { fonts: string }) {
       const p = line.update(dt), st = reduced ? Math.round(p * LAST) : toStep(p), n = Math.round(st);
       cards.current.forEach((el, i) => { if (!el) return; const d = st - i, k = smooth(span(Math.abs(d), 0.1, 0.4)); el.style.setProperty("--k", String(k * (d < 0 ? 1 : -1))); el.style.opacity = String(1 - k); el.style.visibility = k > 0.98 ? "hidden" : "visible"; el.style.pointerEvents = k < 0.4 ? "auto" : "none"; });
       if (n !== cur) { cur = n; setNow(n); }
+      if (want.current >= 0 && Math.abs(st - want.current) < 0.2) { cards.current[want.current]?.focus({ preventScroll: true }); want.current = -1; } // once the plate can be seen
       if (openAt.current >= 0 && Math.abs(line.target * LAST - openAt.current) > 0.16) close();
       engine.current?.frame(st, dt);
     });
