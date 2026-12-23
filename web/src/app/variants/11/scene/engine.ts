@@ -1,0 +1,220 @@
+import * as THREE from "three";
+import { PERSON, SKILLS } from "../../_shared/content";
+import { clamp, createDprGovernor, damp, lerp, rng, smooth, span, type createSound } from "../../_shared/kit";
+import { warmUp } from "../../_shared/three";
+import * as A from "./art";
+
+const W = 3.3, D = 4.6, PI = Math.PI, LAST = 11, Z = new THREE.Vector3(0, 0, 1);
+type Opts = { font: string; reduced: boolean; sound: ReturnType<typeof createSound>; onSector: (i: number) => void; onRibbon: () => void; onPulled: (i: number, on: boolean) => void; scrub: (step: number) => void; settle: (step: number) => void; cursor: (c: string) => void };
+type Item = { k: number; v: number; amp: number; set: (aL: number, aR: number) => void; tick?: (dt: number, t: number, pull: number, phi: number) => void };
+type Spread = { root: THREE.Group; items: Item[]; pull: number; pv: number; to: number; art?: THREE.CanvasTexture };
+const pause = () => new Promise<void>((r) => setTimeout(r, 0));
+
+export async function createEngine(canvas: HTMLCanvasElement, o: Opts) {
+  const small = Math.min(innerWidth, innerHeight) < 600, PX = small ? 1 : 1.55, f = o.font;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color("#a5d2cd"); scene.fog = new THREE.Fog("#a5d2cd", 26, 62);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
+  const bin: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { bin.push(x); return x; };
+  scene.add(new THREE.HemisphereLight("#fffaf0", "#b9a796", 1.75));
+  const lamp = new THREE.DirectionalLight("#ffe2b0", 2.05); lamp.position.set(-6, 10, 5.5); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.radius = 5; lamp.shadow.bias = -0.0012; lamp.shadow.normalBias = 0.025;
+  Object.assign(lamp.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -5, near: 1, far: 26 }); scene.add(lamp);
+
+  /* ---- card stock ---- */
+  const hit: THREE.Object3D[] = [];
+  const mat = (map: THREE.Texture | null, color = "#ffffff") => keep(new THREE.MeshLambertMaterial({ map, color, side: THREE.DoubleSide, alphaTest: map ? 0.5 : 0 }));
+  const plain = (c: string) => keep(new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
+  const tex = (w: number, h: number, d: (g: A.G) => void) => keep(A.sheet(w, h, PX, d));
+  /** a flat piece with its base on y = 0; part -1 / 1 is the left / right half of the picture */
+  const card = (map: THREE.Texture, w: number, h: number, part = 0) => {
+    const g = keep(new THREE.PlaneGeometry(part ? w / 2 : w, h)); g.translate(part ? (part * w) / 4 : 0, h / 2, 0);
+    if (part) { const u = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < 4; i++) u.setX(i, u.getX(i) / 2 + (part > 0 ? 0.5 : 0)); }
+    const grp = new THREE.Group(), a = new THREE.Mesh(g, mat(map)); a.castShadow = a.receiveShadow = true; grp.add(a);
+    for (let i = 1; i < 3; i++) { const b = new THREE.Mesh(g, mat(map, "#e6dccb")); b.position.z = -0.014 * i; grp.add(b); }
+    return grp;
+  };
+  const spreads: Spread[] = [], scenery = new THREE.Group(); scene.add(scenery);
+  const L = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), N = new THREE.Vector3(), a = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), P = new THREE.Vector3();
+  const mount = (s: Spread, item: Item, ...objs: THREE.Object3D[]) => { for (const x of objs) { x.matrixAutoUpdate = false; s.root.add(x); x.traverse((m) => { m.userData.item = item; m.userData.spread = s; if ((m as THREE.Mesh).isMesh) hit.push(m); }); } s.items.push(item); return item; };
+  /** A true V-fold: two stiff halves glued to both pages at an angle, so the page turn alone lifts them. */
+  const vfold = (s: Spread, map: THREE.Texture, w: number, h: number, z: number, deg: number) => {
+    const l = card(map, w, h, -1), r = card(map, w, h, 1), b = (deg * PI) / 180, cb = Math.cos(b), sb = Math.sin(b);
+    const item: Item = { k: 0, v: 0, amp: 0.16, set(aL, aR) {
+      L.set(Math.cos(aL), Math.sin(aL), 0); R.set(Math.cos(aR), Math.sin(aR), 0); const mid = (aL + aR) / 2; U.set(Math.cos(mid), Math.sin(mid), 0);
+      const q = Math.atan2(sb * Math.cos((aL - aR) / 2), cb) + (cb > 0 ? PI / 2 : -PI / 2) + item.k * 0.7; c.copy(U).multiplyScalar(Math.sin(q)).addScaledVector(Z, Math.cos(q));
+      a.copy(R).multiplyScalar(sb).addScaledVector(Z, cb); n.crossVectors(a, c); r.matrix.makeBasis(a, c, n).setPosition(0, 0.012, z);
+      a.copy(L).multiplyScalar(-sb).addScaledVector(Z, -cb); n.crossVectors(a, c); l.matrix.makeBasis(a, c, n).setPosition(0, 0.012, z);
+    } };
+    mount(s, item, l, r); return Object.assign(item, { l, r });
+  };
+  /** A flap on a strut: hinged on one page, stands up as the book opens. */
+  const flap = (s: Spread, obj: THREE.Object3D, x: number, z: number, top = 86, late = 0) => {
+    const hold = new THREE.Group(); hold.add(obj);
+    const item: Item = { k: 0, v: 0, amp: 0.3, set(aL, aR) {
+      const an = x > 0 ? aR : aL, si = x > 0 ? 1 : -1; X.set(Math.cos(an) * si, Math.sin(an) * si, 0); N.set(-X.y, X.x, 0);
+      const lift = ((top * PI) / 180) * smooth(span(aL - aR, 0.5 + late, PI)) + item.k; Y.copy(N).multiplyScalar(Math.sin(lift)).addScaledVector(Z, -Math.cos(lift)); n.crossVectors(X, Y);
+      P.copy(X).multiplyScalar(x).addScaledVector(N, 0.015); P.z = z; hold.matrix.makeBasis(X, Y, n).setPosition(P);
+    } };
+    return mount(s, item, hold);
+  };
+  /** Boxes collapse flat: the lid follows the opening. */
+  const solid = (s: Spread, w: number, h: number, d: number, col: string, x: number, z: number) => {
+    const g = keep(new THREE.BoxGeometry(w, h, d)); g.translate(0, h / 2, 0); const m = new THREE.Mesh(g, plain(col)), e = new THREE.LineSegments(keep(new THREE.EdgesGeometry(g)), keep(new THREE.LineBasicMaterial({ color: "#fffdf6" }))); m.castShadow = m.receiveShadow = true; m.add(e);
+    const hold = new THREE.Group(); hold.add(m); let up = 1;
+    const item: Item = { k: 0, v: 0, amp: 0.3, set(aL, aR) { const an = x > 0 ? aR : aL, si = x > 0 ? 1 : -1; X.set(Math.cos(an) * si, Math.sin(an) * si, 0); N.set(-X.y, X.x, 0); up = Math.max(0.01, smooth(span(aL - aR, 0.4, PI)) * (1 + item.k)); P.copy(X).multiplyScalar(x); P.z = z; N.multiplyScalar(up); hold.matrix.makeBasis(X, N, Z).setPosition(P.addScaledVector(N, 0.01)); } };
+    mount(s, item, hold); return Object.assign(item, { mesh: m });
+  };
+  const make = (): Spread => { const root = new THREE.Group(), s = { root, items: [], pull: 0, pv: 0, to: 0 }; scenery.add(root); spreads.push(s); return s; };
+
+  /* ---- 0 cover letters ---- */
+  let s = make(); const cc = [A.C.coral, A.C.must, A.C.sea, A.C.cream];
+  [...PERSON.first.toUpperCase()].forEach((ch, i) => { const t = tex(0.86, 1.4, (g) => { g.font = `900 158px ${f}`; g.textAlign = "center"; g.lineWidth = 13; g.strokeStyle = A.C.white; g.strokeText(ch, 0, -16, 78); g.fillStyle = cc[i]; g.fillText(ch, 0, -16, 78); }); const p = card(t, 0.86, 1.4); flap(s, p, 0.55 + i * 0.735, 0.22 + (i % 2) * 0.12, 52).amp = 0.5; });
+  await pause();
+  /* ---- 1 a paper town ---- */
+  s = make(); { const su = card(tex(2, 2, A.sun), 2, 2); flap(s, su, 1.75, -2.05).tick = (_d, t, p) => { su.position.y = lerp(-0.3, 1.75, p); su.children.forEach((m) => (m.rotation.z = 0)); su.position.x = Math.sin(t * 0.3) * 0.05; };
+    vfold(s, tex(6, 3.05, A.palace), 6, 3.05, -1.25, 99); vfold(s, tex(5.9, 1.75, A.houses), 5.9, 1.75, 0.05, 80); vfold(s, tex(6, 0.75, (g) => A.bushes(g, 290, 62, 5, [A.C.deep, A.C.leaf, A.C.must], 60)), 6, 0.75, 1.15, 79);
+    const au = card(tex(1.3, 1.05, A.auto), 1.3, 1.05); flap(s, au, 1.4, 1.75).tick = (_d, t, p) => { au.position.x = lerp(0.9, -0.55, p); au.position.y = Math.abs(Math.sin(t * 6)) * 0.02; }; }
+  await pause();
+  /* ---- 2 paper ship ---- */
+  s = make(); { for (const x of [-1, 1]) { const k = card(tex(2.3, 3.1, (g) => A.crane(g, -x)), 2.3, 3.1), cr = card(tex(0.8, 1.75, (g) => A.crate(g, x > 0 ? A.C.coral : A.C.sea)), 0.8, 1.75); cr.position.set(-x * 0.78, 0.95, 0.05); k.add(cr); flap(s, k, x * 2.35, -1.35).tick = (_d, t, p) => { cr.position.y = lerp(0.95, 0.3, x > 0 ? p : 1 - p) + Math.sin(t * 1.3 + x) * 0.02; cr.rotation.z = Math.sin(t * 1.1 + x) * 0.05; }; }
+    vfold(s, tex(6, 1.1, (g) => A.waves(g, A.C.deep, 292, 52, 7)), 6, 1.1, -0.85, 97); const sh = card(tex(4.5, 2.5, A.ship), 4.5, 2.5), hs = flap(s, sh, 0.02, -0.15); hs.tick = (_d, t, p) => { sh.position.set(lerp(-0.45, 0.5, p), 0.22 + Math.sin(t * 1.2) * 0.05, 0); sh.rotation.z = Math.sin(t * 0.9) * 0.025; };
+    vfold(s, tex(6, 0.95, (g) => A.waves(g, A.C.sea, 292, 40, 6, 6)), 6, 0.95, 0.5, 81); vfold(s, tex(5.6, 0.7, (g) => A.waves(g, A.C.cream, 272, 22, 6)), 5.6, 0.7, 1.15, 80); solid(s, 0.5, 0.42, 0.5, A.C.must, 2.5, 1.75); solid(s, 0.4, 0.62, 0.4, A.C.coral, -2.55, 1.7); solid(s, 0.42, 0.3, 0.42, A.C.deep, -2, 1.9); }
+  await pause();
+  /* ---- 3 bars and a bubble ---- */
+  s = make(); { vfold(s, tex(4.5, 3.05, A.bubble), 4.5, 3.05, -1.15, 100); const hs = [0.7, 1.15, 0.9, 1.5, 1.95], h2 = [1.35, 0.8, 1.7, 1.1, 1.5]; [-2.55, -1.55, 0.62, 1.55, 2.5].forEach((x, i) => { const b = solid(s, 0.62, 1, 0.5, [A.C.coral, A.C.must, A.C.deep, A.C.coral, A.C.must][i], x, 0.35 + (i % 2) * 0.25); b.tick = (_d, _t, p) => { b.mesh.scale.y = lerp(hs[i], h2[i], p) * 0.8; }; }); vfold(s, tex(5, 0.5, (g) => A.bushes(g, 240, 36, 9, [A.C.blush, A.C.coral])), 5, 0.5, 1.5, 80); }
+  await pause();
+  /* ---- 4 marquee ---- */
+  s = make(); { vfold(s, tex(4.9, 3.05, A.tent), 4.9, 3.05, -0.75, 81); [["Delhi", A.C.must, -2.55, 0.05], ["Mumbai", A.C.sea, -1.75, 1], ["New York", A.C.coral, 1.75, 1], ["Dubai", A.C.deep, 2.55, 0.05]].forEach(([nm, col, x, z], i) => { const k = card(tex(1.65, 2.35, (g) => A.flag(g, f, nm as string, col as string)), 1.65, 2.35); flap(s, k, x as number, z as number, 86, 0.3 * (i % 2)).tick = (_d, t, p) => { k.position.y = p * 0.42; k.rotation.z = Math.sin(t * 1.4 + i * 1.7) * 0.035 + Math.sin(p * PI) * 0.2; }; }); vfold(s, tex(6, 0.8, A.crowd), 6, 0.8, 1.55, 80); }
+  await pause();
+  /* ---- 5 terminal, paper chain, phone ---- */
+  s = make(); { vfold(s, tex(5.6, 2.2, A.parcels), 5.6, 2.2, -1.3, 99); const te = card(tex(2.4, 2.2, A.terminal), 2.4, 2.2), ph = card(tex(1.5, 2.5, A.phone), 1.5, 2.5), fa = flap(s, te, -1.95, 0.35), fb = flap(s, ph, 2.05, 0.35); const ring = keep(new THREE.TorusGeometry(0.15, 0.05, 5, 16)); ring.scale(1, 0.8, 1); const N0 = 13, ch = new THREE.InstancedMesh(ring, plain("#ffffff"), N0), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), sc = new THREE.Vector3(); for (let i = 0; i < N0; i++) ch.setColorAt(i, new THREE.Color([A.C.coral, A.C.must, A.C.deep, A.C.cream][i % 4])); ch.castShadow = true; ch.frustumCulled = false;
+    const it: Item = { k: 0, v: 0, amp: 0.8, set() {}, tick(_d, t, p, phi) { const h1 = te.parent!, h2 = ph.parent!; p1.set(1.02, 1.1, 0.06).applyMatrix4(h1.matrix); p2.set(-0.68, 1.4, 0.06).applyMatrix4(h2.matrix); const sag = 0.75 * smooth(phi / PI); for (let i = 0; i < N0; i++) { const u = i / (N0 - 1), wave = Math.exp(-Math.pow((u - p * 1.4 + 0.2) * 7, 2)); P.lerpVectors(p1, p2, u); P.y -= (1 - Math.pow(u * 2 - 1, 2)) * (sag + it.k * Math.sin(t * 14)) - wave * 0.3; e.set(i % 2 ? 1.35 : 0.2, 0, (u - 0.5) * 1.5 + Math.sin(t + i) * 0.06); m.compose(P, q.setFromEuler(e), sc.setScalar(1 + wave * 0.5)); ch.setMatrixAt(i, m); } ch.instanceMatrix.needsUpdate = true; } }; mount(s, it, ch); void fa; void fb; vfold(s, tex(6, 0.6, (g) => A.bushes(g, 290, 46, 12, [A.C.deep, A.C.leaf], 60)), 6, 0.6, 1.6, 80); }
+  await pause();
+  /* ---- 6 clinic door and key ---- */
+  s = make(); { const v = vfold(s, tex(5, 2.6, A.clinic), 5, 2.6, -0.95, 81), pv = new THREE.Group(), d = card(tex(0.9, 1.4, A.door), 0.9, 1.4); d.position.set(0.45, 0, 0); pv.position.set(0.17, 0.01, 0.04); pv.add(d); v.r.add(pv); pv.traverse((x) => { x.userData.item = v; x.userData.spread = s; if ((x as THREE.Mesh).isMesh) hit.push(x); }); v.tick = (_d, _t, p) => { pv.rotation.y = -p * 1.9; };
+    const k = card(tex(1.1, 2.1, A.key), 1.1, 2.1); flap(s, k, -1.55, 0.95).tick = (_d, t, p) => { k.rotation.y = p * PI * 2 + Math.sin(t) * 0.12; k.position.set(p * 0.5, 0.12 + Math.sin(t * 1.5) * 0.05, 0); }; vfold(s, tex(6, 0.7, (g) => A.bushes(g, 290, 52, 17, [A.C.leaf, A.C.coral, A.C.must], 100)), 6, 0.7, 1.5, 79); }
+  await pause();
+  /* ---- 7 cart and stopwatch ---- */
+  s = make(); { vfold(s, tex(5.6, 2.7, A.shop), 5.6, 2.7, -1.2, 99); const k = card(tex(2.9, 2.35, A.cart), 2.9, 2.35), wa = card(tex(2.2, 2.5, (g) => A.watch(g, f)), 2.2, 2.5), hand = card(tex(0.2, 0.75, (g) => A.cut(g, A.C.ink, () => A.poly(g, -5, 0, 0, -68, 5, 0), 4)), 0.2, 0.75); hand.position.set(0, 1.08, 0.05); wa.add(hand); flap(s, k, 1.55, 0.75).tick = (_d, t, p) => { k.position.x = lerp(0, -0.55, p); k.position.y = Math.abs(Math.sin(p * 12)) * 0.08; k.rotation.z = -Math.sin(p * PI) * 0.12 + Math.sin(t) * 0.01; }; flap(s, wa, -1.75, 0.55).tick = (_d, t, p) => { hand.rotation.z = -t * 1.2 - p * PI * 4; wa.rotation.z = Math.sin(p * 40) * 0.05 * (1 - p) * p * 4; }; }
+  await pause();
+  /* ---- 8 fifty strips ---- */
+  s = make(); { for (const x of [-1, 1]) { const l = card(tex(1, 2.95, A.lamps), 1, 2.95); flap(s, l, x * 2.75, -1.55); }
+    const g = keep(new THREE.BoxGeometry(0.3, 1, 0.035)); g.translate(0, 0.5, 0); const im = new THREE.InstancedMesh(g, plain("#ffffff"), 50), m = new THREE.Matrix4(), f0 = new THREE.Matrix4(), b0 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, "YXZ"), sc = new THREE.Vector3(1, 1, 1), pal = [A.C.coral, A.C.must, A.C.cream, A.C.deep, A.C.blush]; for (let i = 0; i < 50; i++) im.setColorAt(i, new THREE.Color(pal[i % 5])); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; let AL = PI, AR = 0;
+    const it: Item = { k: 0, v: 0, amp: 0.6, set(aL, aR) { AL = aL; AR = aR; }, tick(_d, t, p, phi) { const up = smooth(span(phi, 0.4, PI)); for (let i = 0; i < 50; i++) { const row = i % 2, an = ((i + 0.5) / 50) * 2 * PI, cx = Math.cos(an) * (2.05 + row * 0.42), cz = 0.1 + Math.sin(an) * (1.32 + row * 0.38), pg = cx > 0 ? AR : AL, si = cx > 0 ? 1 : -1; X.set(Math.cos(pg) * si, Math.sin(pg) * si, 0); N.set(-X.y, X.x, 0); f0.makeBasis(X, N, Z); const wv = Math.max(0, Math.sin(an * 2 - t * 1.6)) * 0.12 + Math.exp(-Math.pow(((an / (2 * PI) - p * 1.3 + 0.15)) * 7, 2)) * 0.75; const h = (cz > 0.6 ? 0.42 : 0.95) + row * 0.35; e.set((1 - up) * 1.5 + 0.2 + it.k * 0.5, PI / 2 - an + PI, 0); P.set(cx, 0.02, cz); b0.compose(P, q.setFromEuler(e), sc.set(1, h + wv, 1)); im.setMatrixAt(i, m.multiplyMatrices(f0, b0)); } im.instanceMatrix.needsUpdate = true; } }; mount(s, it, im);
+    const tk = card(tex(2, 1.25, (g2) => A.ticket(g2, f)), 2, 1.25); flap(s, tk, 0.02, 0.35).tick = (_d, t) => { tk.rotation.z = Math.sin(t * 0.9) * 0.03; }; }
+  await pause();
+  /* ---- 9 mirrored see-saws ---- */
+  s = make(); { vfold(s, tex(5.8, 2.1, A.blocks), 5.8, 2.1, -1.3, 99); const lagged = [0, 0]; [-1.65, 1.65].forEach((x, i) => { const st = card(tex(1.3, 1.5, A.stand), 1.3, 1.5), pl = card(tex(2.9, 1.15, (g) => A.plank(g, i ? A.C.sea : A.C.coral, i ? A.C.must : A.C.deep)), 2.9, 1.15); pl.position.set(0, 1.06, 0.05); st.add(pl); flap(s, st, x, 0.65).tick = (dt, t, p) => { const aim = Math.sin(t * 0.9) * 0.1 + lerp(0.2, -0.22, p); if (!i) lagged[0] = aim; else lagged[1] = damp(lagged[1], lagged[0], 2.6, dt); pl.rotation.z = i ? -lagged[1] : aim; }; }); vfold(s, tex(6, 0.55, (g) => A.bushes(g, 290, 40, 27, [A.C.must, A.C.coral], 40)), 6, 0.55, 1.6, 80); }
+  await pause();
+  /* ---- 10 volvelle ---- */
+  s = make(); const vol = { a: 0, v: 0, at: 0, drag: false, set: -1 }; let volMesh: THREE.Object3D; let volHold: Item; { const drawSign = (i: number) => (g: A.G) => { A.cut(g, A.C.ink, () => A.box(g, -8, -60, 16, 60, 1), 4); A.cut(g, [A.C.coral, A.C.must, A.C.sea, A.C.blush, A.C.deep][i], () => A.poly(g, -112, -176, 74, -176, 118, -112, 74, -48, -112, -48)); SKILLS[i].title.split(" & ").forEach((w, k, all) => A.text(g, f, k ? "& " + w : w, -10, -112 + (all.length > 1 ? (k - 0.5) * 42 : 4), all.length > 1 ? 40 : 50, i === 4 ? A.C.cream : A.C.ink, 165)); };
+    const sg = tex(2.6, 1.95, drawSign(0)), sign = card(sg, 2.6, 1.95); vol.set = 0; s.art = sg; const si = flap(s, sign, -1.75, 0.35); vfold(s, tex(5.8, 1.5, (g) => A.bushes(g, 280, 115, 33, [A.C.deep, A.C.leaf, A.C.sea], 0)), 5.8, 1.5, -1.6, 98);
+    const wt = tex(3.1, 3.1, (g) => A.wheel(g, f, SKILLS.map((x) => x.title))), wh = card(wt, 3.1, 3.1), turn = new THREE.Group(); wh.position.y = -1.55; turn.add(wh); turn.position.y = 1.6; volMesh = turn; const post = card(tex(0.7, 0.5, (g) => A.cut(g, A.C.coral, () => A.poly(g, -24, -44, 24, -44, 0, -8))), 0.7, 0.5); post.position.set(0, 2.98, 0.06); const both = new THREE.Group(); both.add(turn, post); volHold = flap(s, both, 1.62, 0.95, 64);
+    volHold.tick = (dt) => { if (!vol.drag) { if (Math.abs(vol.v) > 0.6) { vol.a += vol.v * dt; vol.v *= Math.exp(-1.7 * dt); vol.at = Math.round(vol.a / ((2 * PI) / 5)); } else { vol.v = 0; vol.a = damp(vol.a, vol.at * ((2 * PI) / 5), 7, dt); } } turn.rotation.z = vol.a; const i = ((Math.round(vol.a / ((2 * PI) / 5)) % 5) + 5) % 5; if (i !== vol.set) { vol.set = i; sg.paint(drawSign(i)); si.v += 3; o.onSector(i); o.sound.tone(380 + i * 70, { dur: 0.05, type: "triangle" }); } }; }
+  await pause();
+  /* ---- 11 envelope ---- */
+  s = make(); { vfold(s, tex(6, 2.9, A.clouds), 6, 2.9, -1.35, 99); const e = new THREE.Group(), bk = card(tex(2.9, 1.95, A.envBack), 2.9, 1.95), fr = card(tex(2.9, 1.95, A.envFront), 2.9, 1.95), lt = card(tex(2.6, 1.85, (g) => A.letter(g, f)), 2.6, 1.85), fl = card(tex(2.9, 1.3, A.envFlap), 2.9, 1.3), fp = new THREE.Group(); fp.position.set(0, 1.79, 0.16); fp.add(fl); fr.position.z = 0.13; lt.position.z = 0.065; e.add(bk, lt, fr, fp); flap(s, e, 1.45, 0.75, 80).tick = (_d, t, p) => { const op = smooth(p * 2), up = smooth(p * 2 - 1); fp.rotation.x = lerp(PI, 0.12, op); fp.position.z = lerp(0.16, 0.0, op); lt.position.y = 0.05 + up * 1.2; e.rotation.z = Math.sin(t * 0.8) * 0.012; }; flap(s, card(tex(2.2, 2.25, A.postbox), 2.2, 2.25), -1.8, 0.7); vfold(s, tex(6, 0.6, (g) => A.bushes(g, 290, 46, 41, [A.C.leaf, A.C.must], 30)), 6, 0.6, 1.65, 80); }
+  await pause();
+
+  /* ---- the book itself ---- */
+  const grounds: THREE.CanvasTexture[] = []; for (let i = 1; i <= LAST; i++) { grounds.push(tex(W * 2, D, (g) => A.ground(g, i, W, D))); if (i % 3 === 0) await pause(); }
+  const coverT = tex(W, D, (g) => A.cover(g, W, D, f, PERSON.shortName.replace(PERSON.first + " ", ""), "Full-stack engineer"));
+  const SEG = 14, pageG = (half: number) => { const g = keep(new THREE.PlaneGeometry(W, D, SEG, 1)); const u = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < u.count; i++) u.setX(i, half < 0 ? u.getX(i) / 2 : u.getX(i) / 2 + 0.5); return g; };
+  const flatPage = (half: number) => { const g = pageG(half); g.rotateX(-PI / 2); g.translate((half * W) / 2, 0, 0); const m = new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ map: grounds[0] }))); m.receiveShadow = true; scene.add(m); return m; };
+  const pL = flatPage(-1), pR = flatPage(1);
+  const frontG = pageG(1), backG = pageG(-1), coverG = keep(new THREE.PlaneGeometry(W, D, SEG, 1));
+  const leafF = new THREE.Mesh(frontG, keep(new THREE.MeshLambertMaterial({ map: coverT, side: THREE.DoubleSide }))), leafB = new THREE.Mesh(backG, keep(new THREE.MeshLambertMaterial({ map: grounds[0], side: THREE.DoubleSide }))); leafF.castShadow = leafF.receiveShadow = leafB.receiveShadow = true; leafF.frustumCulled = leafB.frustumCulled = false; scene.add(leafF, leafB);
+  const bend = (al: number, curl: number) => { let x = 0, y = 0; const F = frontG.attributes.position as THREE.BufferAttribute, B = backG.attributes.position as THREE.BufferAttribute, CV = coverG.attributes.position as THREE.BufferAttribute; for (let i = 0; i <= SEG; i++) { const an = al + curl * Math.max(0, i / SEG - 0.55), nx = -Math.sin(an) * 0.006, ny = Math.cos(an) * 0.006; for (const r of [0, SEG + 1]) { const z = r ? D / 2 : -D / 2; F.setXYZ(i + r, x + nx, y + ny, z); CV.setXYZ(i + r, x + nx, y + ny, z); B.setXYZ(SEG - i + r, x - nx, y - ny, z); } x += (Math.cos(an) * W) / SEG; y += (Math.sin(an) * W) / SEG; } for (const g of [frontG, backG, coverG]) { g.attributes.position.needsUpdate = true; g.computeVertexNormals(); } };
+  const edgeT = keep(new THREE.CanvasTexture((() => { const q = document.createElement("canvas"); q.width = 8; q.height = 64; const g = q.getContext("2d")!; for (let i = 0; i < 64; i++) { g.fillStyle = i % 5 === 0 ? "#cdbfa3" : i % 2 ? "#fff6e3" : "#efe4cc"; g.fillRect(0, i, 8, 1); } return q; })())); edgeT.colorSpace = THREE.SRGBColorSpace;
+  const slab = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number) => { const b = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, d)), m); b.position.set(x, y, 0); b.castShadow = b.receiveShadow = true; scene.add(b); return b; };
+  const edge = keep(new THREE.MeshLambertMaterial({ map: edgeT })), board = plain(A.C.ink), TY = -0.42; slab(W - 0.03, 0.3, D - 0.03, edge, W / 2, -0.165); const sL = slab(W - 0.03, 0.3, D - 0.03, edge, -W / 2, -0.165); slab(W + 0.14, 0.07, D + 0.24, board, W / 2 + 0.05, -0.36); const bL = slab(W + 0.14, 0.07, D + 0.24, board, -W / 2 - 0.05, -0.36);
+  const coverB = new THREE.Group(), cb = new THREE.Mesh(keep(new THREE.BoxGeometry(W, 0.05, D + 0.02)), board); cb.position.set(W / 2, -0.03, 0); cb.castShadow = true; coverB.add(cb); scene.add(coverB);
+  /* ribbon: out of the front of the book, over the table */
+  const rib = keep(new THREE.PlaneGeometry(0.24, 1.7, 1, 10)); { const p = rib.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const v = 0.85 - p.getY(i), x = p.getX(i); p.setXYZ(i, x + Math.sin(v * 2) * 0.12, v < 0.2 ? -0.1 : Math.max(TY + 0.03, -0.1 - (v - 0.2) * 1.5) + Math.sin(v * 7) * 0.012, D / 2 - 0.1 + v * 0.8); } rib.computeVertexNormals(); }
+  const ribbon = new THREE.Mesh(rib, plain(A.C.coral)); ribbon.position.x = 0.25; ribbon.castShadow = true; ribbon.userData.ribbon = true; scene.add(ribbon);
+  /* pull tab on the right edge */
+  const tabG = new THREE.Group(), tb = card(tex(0.8, 0.62, (g) => { A.cut(g, A.C.coral, () => A.box(g, -36, -56, 72, 50, 14)); A.text(g, f, "PULL", 6, -31, 26, A.C.cream); }), 0.8, 0.62); tb.rotation.x = -PI / 2; tabG.add(tb); tabG.position.set(W + 0.12, -0.02, 1.35); tb.traverse((m) => { m.userData.tab = true; hit.push(m); }); scene.add(tabG); hit.push(ribbon);
+  /* table: fibre card, scissors-cut scraps */
+  const tt = keep(A.sheet(5.12, 5.12, 1, (g) => { g.fillStyle = "#93c9c4"; g.fillRect(-256, -512, 512, 512); })); tt.wrapS = tt.wrapT = THREE.RepeatWrapping; tt.repeat.set(26, 26);
+  const table = new THREE.Mesh(keep(new THREE.PlaneGeometry(130, 130)), keep(new THREE.MeshLambertMaterial({ map: tt }))); table.rotation.x = -PI / 2; table.position.y = TY; table.receiveShadow = true; scene.add(table);
+  const rnd = rng(77), shapes = [new THREE.CircleGeometry(0.16, 20), new THREE.CircleGeometry(0.24, 3), new THREE.PlaneGeometry(0.16, 0.7), new THREE.RingGeometry(0.12, 0.2, 20), new THREE.CircleGeometry(0.26, 18, 0, PI)];
+  shapes.forEach((g, k) => { keep(g); const im = new THREE.InstancedMesh(g, plain("#ffffff"), 18), m = new THREE.Object3D(); im.castShadow = im.receiveShadow = true; for (let i = 0; i < 18; i++) { let x = 0, z = 0; do { x = (rnd() - 0.5) * 30; z = (rnd() - 0.65) * 24; } while (Math.abs(x) < 4.6 && Math.abs(z) < 3.6); m.position.set(x, TY + 0.03 + rnd() * 0.04, z); m.rotation.set(-PI / 2 + (rnd() - 0.5) * 0.2, (rnd() - 0.5) * 0.2, rnd() * 6); m.scale.setScalar(0.8 + rnd() * 0.9); m.updateMatrix(); im.setMatrixAt(i, m.matrix); im.setColorAt(i, new THREE.Color(cc[(i + k) % 4])); } scene.add(im); });
+  const pencil = new THREE.Group(); { const b = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.13, 0.13, 4, 6)), plain(A.C.must)), t = new THREE.Mesh(keep(new THREE.ConeGeometry(0.13, 0.45, 6)), plain(A.C.cream)), l = new THREE.Mesh(keep(new THREE.ConeGeometry(0.045, 0.16, 6)), plain(A.C.ink)), e = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.135, 0.135, 0.35, 12)), plain(A.C.coral)); t.position.y = 2.22; l.position.y = 2.38; e.position.y = -2.1; pencil.add(b, t, l, e); pencil.traverse((m) => { m.castShadow = true; }); pencil.rotation.set(PI / 2, 0, 0.35); pencil.position.set(5.1, TY + 0.13, -0.4); scene.add(pencil); }
+
+  /* ---- the crane ---- */
+  const crane = new THREE.Group(), wingL = new THREE.Group(), wingR = new THREE.Group(); { const tri = (col: string, ...v: number[]) => { const g = keep(new THREE.BufferGeometry()); g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, plain(col)); m.castShadow = true; return m; };
+    crane.add(tri(A.C.must, 0, 0.5, 0.5, 0.35, 0, 0, 0, -0.35, 0.7, 0, 0.5, 0.5, -0.35, 0, 0, 0, -0.35, 0.7), tri(A.C.coral, 0, 0.5, -0.5, 0.35, 0, 0, 0, -0.35, -0.7, 0, 0.5, -0.5, -0.35, 0, 0, 0, -0.35, -0.7), tri(A.C.must, 0, 0.5, 0.5, 0.35, 0, 0, 0, 0.5, -0.5, 0, 0.5, 0.5, -0.35, 0, 0, 0, 0.5, -0.5), tri(A.C.cream, 0.14, 0.05, 0.5, 0, 1.5, 1.55, 0, -0.2, 0.7, -0.14, 0.05, 0.5, 0, 1.5, 1.55, 0, -0.2, 0.7), tri(A.C.brick, 0, 1.5, 1.55, 0, 1.2, 1.4, 0, 1.05, 2.05), tri(A.C.cream, 0.14, 0.05, -0.5, 0, 1.55, -1.9, 0, -0.2, -0.7, -0.14, 0.05, -0.5, 0, 1.55, -1.9, 0, -0.2, -0.7));
+    wingL.add(tri(A.C.coral, 0, 0, 0.62, 2.1, 0.5, -0.1, 0, 0, 0), tri(A.C.must, 0, 0, 0, 2.1, 0.5, -0.1, 0, 0, -0.62)); wingR.add(tri(A.C.coral, 0, 0, 0.62, -2.1, 0.5, -0.1, 0, 0, 0), tri(A.C.must, 0, 0, 0, -2.1, 0.5, -0.1, 0, 0, -0.62)); wingL.position.y = wingR.position.y = 0.42; crane.add(wingL, wingR); crane.scale.setScalar(0.0001); scene.add(crane); }
+  let flight = -1;
+
+  /* ---- camera and size ---- */
+  let vw = 0, vh = 0, aspect = 1; const touch = matchMedia("(pointer: coarse)").matches;
+  const size = (force = false) => { const h = canvas.clientHeight || innerHeight, w = canvas.clientWidth || innerWidth; if (!force && w === vw && (h === vh || (touch && Math.abs(h - vh) < 120))) return; vw = w; vh = h; renderer.setSize(w, h, false); aspect = w / h; };
+  const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); size(true); }, { min: 0.6, max: 1.75 }); const onSize = () => size(); addEventListener("resize", onSize);
+  const VIEW = [[0.16, 0.95, 0], [-0.1, 0.36, 0.95], [0.16, 0.33, 0.95], [-0.16, 0.44, 0.85], [0.08, 0.34, 1], [-0.14, 0.42, 0.85], [0.16, 0.36, 0.9], [-0.1, 0.4, 0.95], [0.1, 0.62, 0.55], [-0.16, 0.38, 0.85], [0.06, 0.55, 0.95], [-0.08, 0.42, 1.05]]; // side, height angle, look height
+  const look = new THREE.Vector3(), ptr = { x: 0, y: 0, sx: 0, sy: 0 };
+  let step = 0;
+  const place = (st: number, dt: number) => {
+    const i = Math.min(LAST - 1, Math.floor(st)), u = smooth(span(st - i, 0.12, 0.88)), A0 = VIEW[i], B0 = VIEW[i + 1], wide = aspect > 0.95, turn = Math.sin(u * PI);
+    ptr.sx = damp(ptr.sx, ptr.x, 4, dt); ptr.sy = damp(ptr.sy, ptr.y, 4, dt);
+    const az = lerp(A0[0], B0[0], u) + ptr.sx * 0.07, el = lerp(A0[1], B0[1], u) + (o.reduced ? 0 : turn * 0.2) - ptr.sy * 0.04, open = smooth(span(st, 0, 0.9));
+    const tan = Math.tan((15 * PI) / 180), dist = wide ? Math.max(lerp(2.5, 3.95, open) / (tan * aspect * 0.6), lerp(9.5, 11, open)) : Math.max(lerp(2.55, 3.65, open) / (tan * aspect), 13);
+    const d = dist * (1 + (o.reduced ? 0 : turn * 0.1) - (o.reduced ? 0 : 0.03 * Math.cos((st - Math.round(st)) * 2 * PI))); look.set(lerp(W / 2, 0, open), lerp(A0[2], B0[2], u), 0);
+    camera.position.set(look.x + Math.sin(az) * Math.cos(el) * d, look.y + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); camera.aspect = aspect; camera.fov = 30;
+    if (wide) camera.setViewOffset(vw, vh, -vw * 0.175, 0, vw, vh); else camera.setViewOffset(vw, vh, 0, vh * 0.245, vw, vh); camera.lookAt(look); camera.updateProjectionMatrix();
+  };
+  const alpha = (st: number, j: number) => PI * smooth(span(st - j, 0.16, 0.84));
+  let shown = -1;
+  const update = (st: number, dt: number, t: number) => {
+    const j = Math.min(LAST - 1, Math.floor(st)), al = alpha(st, j), moving = al > 0.001 && al < PI - 0.001;
+    if (j !== shown) { shown = j; (leafF.material as THREE.MeshLambertMaterial).map = j ? grounds[j - 1] : coverT; leafF.geometry = j ? frontG : coverG; (leafB.material as THREE.MeshLambertMaterial).map = grounds[j]; (pR.material as THREE.MeshLambertMaterial).map = grounds[j]; if (j) (pL.material as THREE.MeshLambertMaterial).map = grounds[j - 1]; }
+    pL.visible = j > 0; bend(al, j ? Math.sin(al) * 1.05 * (o.reduced ? 0 : 1) : 0); const opened = j ? 1 : smooth(span(al, 1.9, PI)); sL.scale.y = Math.max(0.01, opened); sL.position.y = lerp(-0.32, -0.165, opened); sL.visible = bL.visible = opened > 0.02; coverB.visible = j === 0 && al < 3; coverB.rotation.z = al;
+    spreads.forEach((sp, i) => {
+      const aL = i === j ? PI : al, aR = i === j ? al : 0, phi = aL - aR, on = (i === j || i === j + 1) && phi > 0.03; sp.root.visible = on; if (!on) { sp.pull = sp.to; return; }
+      sp.pv += ((sp.to - sp.pull) * 26 - sp.pv * 8.5) * dt; sp.pull = o.reduced ? sp.to : clamp(sp.pull + sp.pv * dt, -0.06, 1.06); // slider with a little give
+      for (const it of sp.items) { it.v += (-it.k * 130 - it.v * 6.5) * dt; it.k = o.reduced ? 0 : clamp(it.k + it.v * dt, -0.5, 0.5); it.set(aL, aR); it.tick?.(dt, o.reduced ? 0.4 : t, sp.pull, phi); }
+    });
+    const near = Math.round(st), sp = spreads[near]; tabG.position.x = damp(tabG.position.x, near && !moving ? W + 0.16 + sp.pull * 0.5 : W - 0.5, 9, dt); ribbon.scale.z = 1 + Math.sin(t * 1.2) * 0.01;
+    if (flight >= 0) { flight += dt; const u = flight, g = smooth(u / 1.6), fly = Math.max(0, u - 1.8); crane.scale.setScalar(Math.max(0.0001, g * 0.95)); crane.position.set(1.3 - fly * fly * 0.55, 0.5 + g * 1.7 + fly * 0.75 + Math.sin(u * 5) * 0.08, 0.7 + Math.sin(fly) * 1.2 - fly * fly * 0.5); crane.rotation.set(-0.12, lerp(2.4, -2.2, smooth(fly / 1.6)), Math.sin(fly * 1.4) * 0.25); const fp = Math.sin(u * 7) * 0.62 * smooth(u - 0.8); wingL.rotation.z = lerp(1.35, 0, smooth((u - 0.6) / 1.1)) + fp; wingR.rotation.z = -wingL.rotation.z; if (u > 6.5) { flight = -1; crane.scale.setScalar(0.0001); } }
+  };
+
+  /* ---- hands ---- */
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), pagePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
+  const aim = (e: PointerEvent) => { const b = canvas.getBoundingClientRect(); v2.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2); ray.setFromCamera(v2, camera); };
+  type Hit = { kind: "ribbon" | "tab" | "wheel" | "corner" | "pop" | "none"; item?: Item; side?: number };
+  const find = (): Hit => {
+    const live = Math.round(step), h = ray.intersectObjects(hit.filter((m) => !m.userData.spread || m.userData.spread === spreads[live]), false)[0];
+    if (h) { const u = h.object.userData; if (u.ribbon) return { kind: "ribbon" }; if (u.tab) return { kind: live ? "tab" : "none" }; if (u.item === volHold) return { kind: "wheel", item: u.item }; return { kind: "pop", item: u.item }; }
+    if (ray.ray.intersectPlane(pagePlane, pt) && Math.abs(pt.z) < D / 2 + 0.2 && Math.abs(pt.x) < W + 0.3 && Math.abs(pt.x) > W * 0.5) { if (pt.x > 0 && live < LAST) return { kind: "corner", side: 1 }; if (pt.x < 0 && live > 0) return { kind: "corner", side: -1 }; } return { kind: "none" };
+  };
+  let grab: { h: Hit; id: number; x: number; y: number; a: number; from: number; moved: boolean; t: number } | null = null;
+  const hub = new THREE.Vector3(), angle = (e: PointerEvent) => { volMesh.getWorldPosition(hub).project(camera); const b = canvas.getBoundingClientRect(); return Math.atan2(-(e.clientY - b.top - ((1 - hub.y) / 2) * b.height), e.clientX - b.left - ((hub.x + 1) / 2) * b.width); };
+  const kick = (it: Item, a2 = 1) => { it.v += it.amp * 14 * a2; };
+  const pull = (i: number) => { const sp = spreads[i]; if (!sp) return; if (i === 0) { sp.items.forEach((it, k) => setTimeout(() => kick(it), k * 90)); [523, 659, 784, 1047].forEach((q, k) => o.sound.tone(q, { delay: k * 0.09, type: "triangle", dur: 0.3 })); return; } if (i === 10) { vol.v = 9 + Math.random() * 7; o.sound.noise({ dur: 0.5, freq: 900 }); return; } sp.to = sp.to > 0.5 ? 0 : 1; sp.items.forEach((it, k) => { it.v += (k % 2 ? 1 : -1) * it.amp * 3; }); o.sound.noise({ dur: 0.28, freq: 700, to: 2400, gain: 0.25 }); o.sound.tone(sp.to ? 330 : 440, { to: sp.to ? 495 : 293, dur: 0.18, type: "triangle", delay: 0.12 }); o.onPulled(i, sp.to > 0.5); };
+  const down = (e: PointerEvent) => { if (!e.isPrimary || e.button) return; aim(e); const h = find(); if (h.kind === "none") return; grab = { h, id: e.pointerId, x: e.clientX, y: e.clientY, a: 0, from: Math.round(step), moved: false, t: performance.now() }; if (h.kind === "wheel") { grab.a = angle(e); vol.v = 0; } if (h.kind !== "pop") canvas.setPointerCapture(e.pointerId); };
+  const move = (e: PointerEvent) => {
+    if (e.pointerType === "mouse") { ptr.x = (e.clientX / innerWidth) * 2 - 1; ptr.y = (e.clientY / innerHeight) * 2 - 1; }
+    if (!grab || grab.id !== e.pointerId) { if (e.pointerType === "mouse" && !e.buttons) { aim(e); const k = find().kind; o.cursor(k === "none" ? "" : k === "corner" || k === "wheel" ? "grab" : "pointer"); } return; }
+    const dx = e.clientX - grab.x; if (Math.hypot(dx, e.clientY - grab.y) > 7) grab.moved = true;
+    if (grab.h.kind === "wheel" && grab.moved) { vol.drag = true; const a1 = angle(e); let d = a1 - grab.a; if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; const now = performance.now(), ms = Math.max(8, now - grab.t); vol.a += d; vol.v = lerp(vol.v, clamp((d / ms) * 1000, -14, 14), 0.4); grab.a = a1; grab.t = now; }
+    if (grab.h.kind === "corner" && grab.moved) { o.cursor("grabbing"); const s1 = grab.h.side!, u = clamp((-dx * s1) / (vw * 0.42)); o.scrub(grab.from + s1 * lerp(0.0, 1, u)); }
+  };
+  const up = (e: PointerEvent) => {
+    if (!grab || grab.id !== e.pointerId) return; const g = grab, gone = e.type === "pointercancel"; grab = null; o.cursor("");
+    if (g.h.kind === "wheel") { vol.drag = false; if (gone) vol.v = 0; if (!g.moved && !gone) pull(10); else if (Math.abs(vol.v) < 0.6) vol.at = Math.round(vol.a / ((2 * PI) / 5)); return; }
+    if (g.h.kind === "corner") { if (g.moved) { const dx = (e.clientX - g.x) * -g.h.side!; o.settle(gone || dx < vw * 0.1 ? g.from : g.from + g.h.side!); } else if (!gone) o.settle(g.from + g.h.side!); return; }
+    if (gone) return; if (g.h.kind === "ribbon") o.onRibbon(); else if (g.h.kind === "tab") pull(g.from); else if (g.h.item && !g.moved) { kick(g.h.item); o.sound.tone(500 + Math.random() * 200, { to: 260, dur: 0.16, type: "triangle", gain: 0.2 }); }
+  };
+  canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+
+  scenery.children.forEach((x) => (x.visible = true)); spreads.forEach((x) => x.items.forEach((it) => { it.set(PI, 0); it.tick?.(0, 0, 0, PI); })); size(true); place(0, 1); await warmUp(renderer, scene, camera, 5000); update(0, 0.016, 0);
+  let lastSnd = -1;
+  return {
+    frame(st: number, dt: number, t: number) { gov.sample(dt); step = o.reduced ? Math.round(st) : st; const k = Math.floor(step + 0.5); if (lastSnd >= 0 && k !== lastSnd) { o.sound.noise({ dur: 0.4, freq: 500, to: 2600, gain: 0.22 }); spreads[k]?.items.forEach((it) => { it.v += 1.1 * it.amp; }); } lastSnd = k; place(step, dt); update(step, Math.min(dt, 0.033), t); renderer.render(scene, camera); },
+    pull, sector(i: number) { const cur = Math.round(vol.a / ((2 * PI) / 5)), m = ((cur % 5) + 5) % 5; let d = i - m; if (d > 2) d -= 5; if (d < -2) d += 5; vol.v = 0; vol.at = cur + d; },
+    crane() { flight = 0; spreads[11].items.forEach((it) => kick(it, 0.4)); [392, 494, 587, 784, 988].forEach((q, k) => o.sound.tone(q, { delay: k * 0.13, dur: 0.5, type: "triangle" })); },
+    dispose() { removeEventListener("resize", onSize); canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move); canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up); scene.traverse((x) => { if ((x as THREE.InstancedMesh).isInstancedMesh) (x as THREE.InstancedMesh).dispose(); }); bin.forEach((x) => x.dispose()); lamp.shadow.dispose(); renderer.dispose(); },
+  };
+}
+export type Engine = Awaited<ReturnType<typeof createEngine>>;

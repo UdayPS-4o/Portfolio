@@ -1,0 +1,86 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PERSON } from "../_shared/content";
+import { copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, smooth, span, startLoop } from "../_shared/kit";
+import { MORE, NAMES, PLAY, cards } from "./Cards";
+import type { Engine, SwitchKind } from "./engine";
+import s from "./keys.module.css";
+
+const LAST = NAMES.length - 1, KINDS = ["Linear", "Tactile", "Clicky"];
+
+export default function Keys({ font }: { font: string }) {
+  const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), secs = useRef<(HTMLElement | null)[]>([]), menuBtn = useRef<HTMLButtonElement>(null);
+  const engine = useRef<Engine | null>(null), tl = useRef<ReturnType<typeof createScrollTimeline> | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null), openAt = useRef(-1), timer = useRef(0), typedT = useRef(0);
+  const [now, setNow] = useState(0), [ready, setReady] = useState(false), [flat, setFlat] = useState(false), [sound, setSound] = useState(false), [menu, setMenu] = useState(false), [sheet, setSheet] = useState(-1), [toast, setToast] = useState(""), [typed, setTyped] = useState(""), [kind, setKind] = useState<SwitchKind>(1), [copied, setCopied] = useState(false);
+  const say = useCallback((m: string) => { setToast(m); clearTimeout(timer.current); timer.current = window.setTimeout(() => setToast(""), 1900); }, []);
+  const go = useCallback((i: number, focus = true) => { setMenu(false); setSheet(-1); openAt.current = -1; tl.current?.goTo(i / LAST); if (focus) secs.current[i]?.focus({ preventScroll: true }); }, []);
+  const close = useCallback((back = true) => { openAt.current = -1; setSheet((i) => { if (i >= 0 && back) secs.current[i]?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true }); return -1; }); }, []);
+
+  useEffect(() => {
+    if (!hasWebGL()) { setFlat(true); return; }
+    let dead = false, cur = 0; const reduced = prefersReducedMotion(), line = createScrollTimeline({ lambda: 6 }), sd = createSound("v14-sound", 0.5); tl.current = line; snd.current = sd;
+    const stop = startLoop((dt, t) => {
+      const step = line.update(dt) * LAST, st = reduced ? Math.round(step) : step;
+      secs.current.forEach((el, i) => { if (!el) return; const d = st - i, k = smooth(span(Math.abs(d), 0.2, 0.42)); el.style.opacity = String(1 - k); el.style.setProperty("--y", `${(d < 0 ? 1 : -1) * k * 46}px`); el.style.setProperty("--p", `${k * 9}px`); el.toggleAttribute("data-on", k < 0.5); });
+      const n = Math.round(step); if (n !== cur) { cur = n; setNow(n); }
+      if (openAt.current >= 0 && Math.abs(line.target * LAST - openAt.current) > 0.2) { const a = document.activeElement; close(!!a?.closest("[data-open]")); setMenu(false); }
+      engine.current?.frame(step, dt, t);
+    });
+    void (async () => {
+      try {
+        const { createEngine } = await import("./engine"); if (dead || !root.current || !canvas.current) return;
+        const fam = getComputedStyle(root.current).getPropertyValue("--mplus"); await document.fonts.load(`800 40px ${fam}`, "UDAY123").catch(() => null); await new Promise((r) => setTimeout(r, 0)); if (dead) return;
+        const made = createEngine(canvas.current, { font: fam, reduced, sound: sd, say, ring: () => say("Enter: write to " + PERSON.email), typed: (ch) => { setTyped((v) => (v + ch).slice(-14)); clearTimeout(typedT.current); typedT.current = window.setTimeout(() => setTyped(""), 4000); } });
+        await made.ready; if (dead) return made.dispose(); made.frame(line.progress * LAST, 0, 0); engine.current = made; setReady(true);
+      } catch (e) { console.warn("3D scene unavailable", e); setFlat(true); }
+    })();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { close(); setMenu((m) => { if (m) menuBtn.current?.focus({ preventScroll: true }); return false; }); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.("input,textarea,select")) return;
+      if (e.type === "keyup") { if (e.key.length === 1 && e.key !== " ") engine.current?.type(e.key.toUpperCase(), false); return; }
+      if (e.key.length === 1 && e.key !== " " && !e.repeat) engine.current?.type(e.key.toUpperCase(), true);
+    };
+    addEventListener("keydown", key); addEventListener("keyup", key);
+    return () => { dead = true; stop(); removeEventListener("keydown", key); removeEventListener("keyup", key); clearTimeout(timer.current); clearTimeout(typedT.current); engine.current?.dispose(); engine.current = null; sd.dispose(); };
+  }, [say, close]);
+
+  const copy = <button type="button" className={s.copy} onClick={async () => { if (await copyText(PERSON.email)) { setCopied(true); setTimeout(() => setCopied(false), 1800); } }}>{copied ? "Copied" : "Copy email"}</button>;
+  const swap = () => { const k = ((kind + 1) % 3) as SwitchKind; setKind(k); engine.current?.setKind(k); };
+  const open = (i: number) => { if (sheet === i) return close(); openAt.current = (tl.current?.target ?? 0) * LAST; setSheet(i); };
+
+  return (
+    <div ref={root} data-variant="14" data-dock-keys="off" className={`${s.root} ${font}`} data-ready={ready || undefined} data-flat={flat || undefined}>
+      <div className={s.track} aria-hidden="true" />
+      <div className={s.stage}>
+        <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
+        {!ready && !flat && <div className={s.boot} aria-hidden="true">{[..."UDAY"].map((c) => <b key={c}>{c}</b>)}</div>}
+        <main>
+          {cards(copy, (n) => engine.current?.pressSkill(n)).map((c, i) => (
+            <section key={NAMES[i]} ref={(el) => { secs.current[i] = el; }} tabIndex={-1} aria-label={NAMES[i]} className={s.sec} data-i={i} data-on={i ? undefined : ""} data-open={sheet === i || undefined} style={{ opacity: i ? 0 : 1 }}
+              onFocusCapture={(e) => { if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat) go(i, false); }}>
+              <div className={s.card}>
+                <div className={s.body}><div className={s.head}>{c.head}</div>{c.more && <div className={s.more}>{c.more}</div>}</div>
+                {!flat && <div className={s.acts}>
+                  <button type="button" disabled={!ready} onClick={() => engine.current?.poke(i)}>{PLAY[i]}</button>
+                  {i === 1 && <button type="button" className={s.alt} disabled={!ready} onClick={() => engine.current?.turn()}>Turn the knob</button>}
+                  {i === 2 && <button type="button" className={s.alt} disabled={!ready} onClick={swap}>{KINDS[kind]}: swap</button>}
+                  {MORE[i] && <button type="button" data-more="" className={`${s.alt} ${s.moreBtn}`} aria-expanded={sheet === i} onClick={() => open(i)}>{sheet === i ? "Close" : MORE[i]}</button>}
+                </div>}
+              </div>
+            </section>
+          ))}
+        </main>
+        <header className={s.bar}>
+          <nav aria-label="Stops on the keyboard">
+            <button ref={menuBtn} type="button" className={s.pill} aria-expanded={menu} aria-label={`Stops, now at ${NAMES[now]}`} onClick={() => { close(false); openAt.current = (tl.current?.target ?? 0) * LAST; setMenu(!menu); }}><i aria-hidden="true" />{NAMES[now]}</button>
+            {menu && <ol className={s.menu}>{NAMES.map((n, i) => <li key={n}><button type="button" aria-current={now === i ? "step" : undefined} onClick={() => go(i)}>{n}</button></li>)}</ol>}
+          </nav>
+          <button type="button" className={s.pill} aria-pressed={sound} onClick={() => { const v = !sound; snd.current?.setOn(v); setSound(v); if (v) snd.current?.tone(523, { dur: 0.3 }); }}>{sound ? "Sound on" : "Sound off"}</button>
+        </header>
+        <div className={s.lcd} data-show={typed || toast ? "" : undefined}><span role="status">{toast}</span>{!toast && <span aria-hidden="true">{typed}<u /></span>}</div>
+        <ol className={s.ticks} aria-hidden="true">{NAMES.map((n, i) => <li key={n} data-now={i === now || undefined} data-done={i < now || undefined} />)}</ol>
+        <p className={s.hint} data-show={now === 0 && ready ? "" : undefined}><span>Scroll to travel. Type, press keys or pull one off.</span></p>
+      </div>
+    </div>
+  );
+}
