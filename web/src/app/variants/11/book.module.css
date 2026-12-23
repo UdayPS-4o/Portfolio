@@ -105,7 +105,6 @@
   overflow-y: auto;
   padding: 26px 26px 6px;
   min-height: 0;
-  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--must) transparent;
 }
