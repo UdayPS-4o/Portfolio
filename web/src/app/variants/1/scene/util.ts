@@ -22,6 +22,8 @@ export type World = {
   select?(id: string): void;
   /** Named things you can grab, in world space, with a number that changes when they react. The interaction tests aim with it. */
   probe?(): { id: string; p: THREE.Vector3; s: number }[];
+  /** The card is below or beside this world and the whole picture is free, or (false) a desktop where the card covers the left. */
+  layout?(free: boolean): void;
   tags?: { id: string; pos: THREE.Vector3; show: boolean }[];
 };
 export const canvas = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {

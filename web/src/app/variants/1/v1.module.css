@@ -20,7 +20,13 @@
 .tag[data-place="flip"] span { left: auto; right: 16px; transform-origin: 100% 50%; } .tag[data-place="mid"] span { left: 0; translate: -50% 0; transform-origin: 50% 50%; } .tag:hover span { transform: scale(1.12); } .tagInk span { background: #1f2a44; color: #fff; left: 16px; }
 
 /* cards */
-.card { position: absolute; top: 50%; width: min(452px, 35vw); visibility: hidden; opacity: 0; --z: 1; --r: 0deg; transform: translateY(-50%) scale(var(--z)) rotate(var(--r)); font-size: 17px; line-height: 1.45; will-change: transform; }
+.card { position: absolute; top: 50%; width: min(452px, 35vw); visibility: hidden; opacity: 0; --z: 1; --r: 0deg; transform: translateY(-50%) scale(var(--z)) rotate(var(--r)); font-size: 17px; line-height: 1.45; will-change: transform; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100svh - 24px); }
+.card[data-side="r"] { max-height: calc(100svh - 136px); }
+/* the text scrolls inside its card whenever the window is too low for it, and fades at the edge that cuts it */
+.body { min-height: 0; overflow: hidden auto; margin: 0 -8px; padding: 2px 8px; scrollbar-width: none; } .body::-webkit-scrollbar { display: none; }
+.body[data-over] { scrollbar-width: thin; scrollbar-color: rgba(127, 127, 127, 0.55) transparent; } .body[data-over]:not([data-end]) { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
+@media (pointer: coarse) { .body[data-over] { overscroll-behavior: contain; } }
+.toggle { display: none; }
 .card[data-card="0"] { visibility: visible; opacity: 1; }
 .card[data-side="l"] { left: calc(var(--rule) + 158px); transform-origin: 130% 50%; } .card[data-side="r"] { right: 5.5vw; transform-origin: -30% 50%; }
 .card h1, .card h2, .card h3, .card p, .card ul, .card dl, .card dd { margin: 0; padding: 0; }
@@ -74,20 +80,52 @@
 
 @media (min-width: 761px) and (max-height: 800px) { .card { font-size: 16px; line-height: 1.38; } .chart, .paper, .app, .sign, .die, .spool, .field { padding-top: 22px; padding-bottom: 18px; } .metrics { margin: 12px 0 !important; } .card h2 { font-size: 40px; } .die .pane { font-size: 15px; line-height: 1.35; } .big { margin: 6px 0 !important; } .big b { font-size: 38px; } .tabs { margin: 11px 0 9px; } .points { gap: 6px; } }
 @media (min-width: 761px) and (max-width: 1100px) and (min-aspect-ratio: 85/100) { .card, .card.die { width: 39vw; font-size: 15px; line-height: 1.3; } .card[data-side="l"] { left: calc(var(--rule) + 136px); } .card[data-side="r"] { right: 2.5vw; } .chart, .paper, .app, .sign, .die, .spool, .field { padding: 16px 18px 14px; } .card h2 { font-size: 32px; } .card.orbit h1, .card.orbit h2 { font-size: 46px; } .metrics { margin: 8px 0 !important; gap: 4px 18px; } .metrics dd { font-size: 28px; } .metrics div { max-width: 128px; } .points { gap: 4px; } .hint, .stack { margin-top: 6px !important; } .groups { gap: 2px; margin-top: 4px; } .paras { gap: 7px; } .mail a { font-size: 21px; } }
-@media (max-width: 760px), (max-aspect-ratio: 85/100) {
+/* the card below the scene: phones held upright, tall tablets. The engine asks the same question (TOWER) */
+@media (max-aspect-ratio: 85/100), (max-width: 760px) and (min-height: 481px) {
   .ruler { right: 0; bottom: auto; width: auto; height: 50px; background: linear-gradient(#e2bd79, #f2d59b 22%, #ecca8b 82%, #b98a48); }
   .track { flex-direction: row; cursor: ew-resize; background: repeating-linear-gradient(90deg, rgba(60, 32, 8, 0.75) 0 1.5px, transparent 1.5px calc(100% / 80)) bottom / 100% 7px no-repeat, repeating-linear-gradient(90deg, #3c2008 0 2px, transparent 2px calc(100% / 16)) bottom / 100% 12px no-repeat; }
   .track > button { padding: 0 0 8px; text-align: center; min-width: 0; } .track > button:hover span { transform: none; }
   .cursor { top: 0; bottom: 0; height: auto; right: auto; left: calc(100% / 16 + var(--at, 0) * 87.5%); } .cursor::before { left: -1px; right: auto; top: 34px; width: 3px; height: 22px; }
-  .read { left: 0; top: 56px; border-left: 0; border-top: 3px solid #d7352b; transform: translateX(calc(var(--at, 0) * -100%)); }
+  .read { left: 0; top: 55px; padding: 2px 9px 3px; border-left: 0; border-top: 3px solid #d7352b; transform: translateX(calc(var(--at, 0) * -100%)); } .read span:last-child { display: none; }
   .sound { top: auto; bottom: 10px; left: 12px; right: auto; min-height: 44px; }
-  .card.die { width: auto; } .card, .card.orbit { left: 12px !important; right: 12px !important; width: auto; top: auto; bottom: 60px; transform: scale(var(--z)); transform-origin: 50% -40% !important; font-size: 15.5px; line-height: 1.38; max-width: 560px; margin: 0 auto; }
-  .chart, .paper, .app, .sign, .die, .spool, .field { padding: 18px 20px 16px; } .chart { padding: 22px 24px 18px; } .sign { padding: 22px 24px 18px; }
-  .card h2 { font-size: 32px; } .card.orbit h1, .card.orbit h2 { font-size: clamp(38px, 11.4vw, 58px); } .orbit p { margin-top: 8px !important; } .lead { font-size: 19px; } .orbit .hint { margin-top: 6px !important; } .orbit .hint span { display: none; } .row { margin-top: 14px; } .hint { margin-top: 8px !important; }
-  .metrics { margin: 10px 0 !important; gap: 6px 20px; } .metrics dd { font-size: 28px; } .metrics div { max-width: 150px; } .app .metrics { display: grid; grid-template-columns: auto auto 62px; }
-  .points { display: grid; } .points::after, .paras::after { content: "Point " attr(data-now) " of " attr(data-of) ". Tap for the next one."; font-size: 15px; font-weight: 600; opacity: 0.8; cursor: pointer; } .paras::after { content: "Part " attr(data-now) " of " attr(data-of) ". Tap for the next one."; } .points li, .paras p { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.3s; } .points li[data-on], .paras p[data-on] { visibility: inherit; opacity: 1; }
-  .stack { margin-top: 8px !important; } .die .big { margin: 6px 0 !important; } .big b { font-size: 34px; } .card h3 { font-size: 21px; }
-  .tabs { margin: 10px 0; gap: 5px; } .tabs button { padding: 0 11px; font-size: 15px !important; } .caps { gap: 5px; font-size: 15px; line-height: 1.3; }
-  .groups { gap: 3px; margin-top: 4px; } .groups h3 button { font-size: 17px !important; margin: -7px 0; } .groups ul { font-size: 15px; line-height: 1.3; } .mail { margin: 10px 0 6px; } .mail a { font-size: 22px; } .links a { min-height: 44px; }
+  .card, .card.orbit, .card.die { left: 12px !important; right: 12px !important; width: auto; top: auto; bottom: 62px; max-height: 52svh; transform: scale(var(--z)); transform-origin: 50% -40% !important; font-size: 15.5px; line-height: 1.36; max-width: 560px; margin: 0 auto; }
+  .chart, .paper, .app, .sign, .die, .spool, .field { padding: 15px 18px 13px; } .chart { padding: 19px 21px 16px; } .sign { padding: 20px 22px 16px; } .app { border-radius: 28px; }
+  .card h2 { font-size: 32px; } .card.orbit h1, .card.orbit h2 { font-size: clamp(38px, 11.4vw, 58px); } .orbit p { margin-top: 8px !important; } .lead { font-size: 19px; } .orbit .hint { margin-top: 6px !important; } .row { margin-top: 14px; } .hint { margin-top: 8px !important; }
+  .metrics { margin: 9px 0 0 !important; gap: 6px 20px; } .metrics dd { font-size: 28px; } .metrics div { max-width: 150px; } .app .metrics { grid-template-columns: auto minmax(0, 150px) auto; }
+  .points { margin-top: 12px !important; } .stack { margin-top: 10px !important; } .die .big { margin: 6px 0 0 !important; } .big b { font-size: 34px; } .die .sum { margin: 10px 0 0 !important; } .card h3 { font-size: 21px; }
+  .tabs { margin: 10px 0; gap: 5px; } .tabs button { padding: 0 11px; font-size: 15px !important; } .caps { gap: 7px; }
+  .groups { gap: 5px; margin-top: 4px; } .groups h3 button { font-size: 17px !important; margin: -7px 0; } .mail { margin: 10px 0 6px; } .mail a { font-size: 22px; } .links a { min-height: 44px; }
+}
+/* phones: the headline facts under a clear scene, everything else one tap away */
+@media (max-width: 760px) and (min-height: 481px) {
+  .toggle { display: block; position: absolute; z-index: 2; right: 14px; top: 13px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 3px; background: #1f2a44; color: #fff !important; font-size: 15px !important; font-weight: 600 !important; transition: transform 0.25s cubic-bezier(0.3, 1.9, 0.5, 1); } .toggle:active { transform: scale(0.94); }
+  .chart .toggle, .sign .toggle { right: 18px; top: 18px; } .sign::after { display: none; } .root .sign .toggle, .root .die .toggle { background: #f3ead7; color: #1f2a44 !important; } .app .toggle { border-radius: 22px; }
+  .paper .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card h2 { line-height: 44px; font-size: 30px; } .card.orbit h1, .card.orbit h2 { line-height: 0.94; } .meta { margin-top: 2px !important; }
+  .card:not([data-open]) [data-more], .card:not([data-open]) .hint { display: none; }
+  .card:not(.orbit) { max-height: max(300px, 47svh); } .card.sign, .card.die, .card.spool { height: 292px; }
+  .card[data-open] { height: calc(100svh - 158px); max-height: none; animation: rise 0.34s cubic-bezier(0.2, 1.1, 0.4, 1); } .card[data-open] .body { overscroll-behavior: contain; flex: 1; } .card[data-open] .metrics { margin-bottom: 4px !important; }
+  .orbit .hint, .orbit .lead + .hint { display: none; }
+  .links { display: grid; grid-template-columns: repeat(3, auto); } .links li:first-child { grid-column: 1 / -1; } .links li:not(:first-child) a { justify-content: center; } .links li:not(:first-child) a { text-decoration: underline; text-underline-offset: 4px; } .links li:not(:first-child) span { display: none; }
+  .card:not([data-open]) .groups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .card:not([data-open]) .groups > div { display: contents; }
+  .card:not([data-open]) .groups h3 button { margin: 0; padding: 0 10px; gap: 7px; font-size: 15px !important; background: rgba(39, 50, 74, 0.09); border-radius: 3px; } .card:not([data-open]) .groups h3 i { width: 14px; } .card:not([data-open]) .groups h3 button[aria-pressed="true"] { background: #e8b04b; }
+  .card:not([data-open]) .groups ul { order: 2; width: 100%; font-size: 17px; font-weight: 500; line-height: 1.35; display: none; } .card:not([data-open]) .groups > div[data-pick] ul { display: flex; } .card:not([data-open]) .groups:not([data-any])::after { content: "Press a group to pick out its names in the wire, or flick one."; order: 2; width: 100%; font-weight: 500; }
+}
+@media (max-width: 760px) and (min-height: 760px) { .orbit .hint { display: block; } .orbit .hint span { display: none; } .card.field .hint, .card.chart:not([data-open]) .hint, .card.paper:not([data-open]) .hint { display: block; } }
+@media (max-width: 374px) and (min-height: 481px) { .card { font-size: 15px; } .track > button { font-size: 14px; } .toggle { padding: 0 11px; } .card.orbit h1 { font-size: 38px; } .lead { font-size: 18px; } }
+@keyframes rise { from { translate: 0 60px; opacity: 0.4; } }
+/* a phone on its side, or a very low window: the card is a box between the edges that scrolls inside (LOW in the engine) */
+@media (max-height: 480px) and (min-aspect-ratio: 85/100) {
+  .card, .card.die, .card.orbit { top: 10px; bottom: auto; width: 43vw; font-size: 15px; line-height: 1.34; transform: scale(var(--z)) rotate(calc(var(--r) * 0.4)); }
+  .card[data-side] { max-height: calc(100svh - 74px); } .card[data-side="r"], .card.die { right: 12px; } .card[data-side="l"], .card.orbit { left: calc(var(--rule) + 14px); } .card.orbit { top: 10px; max-height: calc(100svh - 70px); } @media (min-width: 800px) { .card[data-side="l"]:not(.orbit) { max-height: calc(100svh - 20px); } }
+  .chart, .paper, .app, .sign, .die, .spool, .field { padding: 12px 16px 10px; } .chart { padding: 16px 20px 14px; } .sign { padding: 17px 22px 14px; } .app { border-radius: 22px; } .paper::before { top: -8px; height: 18px; }
+  .card h2 { font-size: 28px; } .card h3 { font-size: 19px; } .card.orbit h1, .card.orbit h2 { font-size: clamp(30px, 4.6vw, 40px); } .orbit p { margin-top: 6px !important; } .lead { font-size: 17px; } .hint { display: none; } .row { margin-top: 10px; gap: 8px; } .go, .ghost { min-height: 44px; padding: 0 14px; font-size: 16px !important; }
+  .metrics { margin: 8px 0 !important; gap: 4px 18px; } .metrics dd { font-size: 26px; } .metrics div { max-width: 128px; } .app .metrics { grid-template-columns: auto minmax(0, 128px) auto; } .points { gap: 5px; } .stack { margin-top: 6px !important; } .big { margin: 4px 0 !important; } .big b { font-size: 30px; }
+  .tabs { margin: 8px 0; gap: 5px; } .tabs button { padding: 0 11px; font-size: 15px !important; } .groups { gap: 4px; margin-top: 4px; } .mail { margin: 8px 0 4px; } .mail a { font-size: 20px; } .links a { min-height: 44px; }
+  .paper .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .app .metrics { display: flex; } .app .metrics div:nth-child(2) { order: 3; max-width: none; } .tabs button { padding: 0 8px; } .orbit p { margin-top: 4px !important; } .lead { font-size: 16px; } }
+  .sound { top: auto; bottom: 9px; right: 164px; }
+  .read { position: fixed; left: auto; top: auto; right: 280px; bottom: 9px; min-height: 44px; box-sizing: border-box; align-items: center; transform: none; } .read span:last-child { display: none; }
+  .track > button { font-size: 14px; padding-left: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .root *, .root *::before { animation: none !important; transition-duration: 0.01ms !important; } }

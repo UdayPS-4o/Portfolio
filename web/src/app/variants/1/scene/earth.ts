@@ -122,9 +122,9 @@ export function earth(ctx: Ctx): World {
     },
     hover(ray) { const h = pick(ray); if (h && h !== hot) ctx.sfx.tick(); hot = h ?? ""; return h ? "pointer" : ray.intersectObject(ball).length ? "grab" : null; },
     down(ray) { const h = pick(ray); if (h) { world.select!(h); return true; } if (!ray.intersectObject(ball).length) return false; drag = true; vx = vy = 0; goY = null; return true; },
-    move(_r, dx, dy) { if (!drag) return; const k = 0.0042; ry += dx * k; rx = clamp(rx + dy * k, -1, 1); vy = vy * 0.6 + dx * k * 60 * 0.4; vx = vx * 0.6 + dy * k * 60 * 0.4; },
+    move(_r, dx, dy) { if (!drag) return; const k = ctx.touch ? 0.0085 : 0.0042; ry += dx * k; rx = clamp(rx + dy * k, -1, 1); vy = vy * 0.6 + dx * k * 60 * 0.4; vx = vx * 0.6 + dy * k * 60 * 0.4; },
     up() { drag = false; vy = clamp(vy, -9, 9); vx = clamp(vx, -4, 4); },
-    probe: () => [{ id: "globe", p: new THREE.Vector3(-0.9, -1.3, 1.2), s: ry }, ...tags.filter((a) => a.show).map((a) => ({ id: `pin:${a.id}`, p: a.pos.clone(), s: hot === a.id ? 1 : 0 }))],
+    probe: () => [{ id: "globe", p: new THREE.Vector3(0.7, -1.5, 1.2), s: ry }, ...tags.filter((a) => a.show).map((a) => ({ id: `pin:${a.id}`, p: a.pos.clone(), s: hot === a.id ? 1 : 0 }))],
     select(id) {
       const [lon, lat] = CITIES[id]; const y = ((75.86 - lon) * Math.PI) / 180; goY = y + Math.round((ry - y) / (Math.PI * 2)) * Math.PI * 2; goX = ((lat - 22.72) * Math.PI) / 180; vy = vx = 0; hot = id;
       const p = pins.find((x) => x.id === id); if (p) p.v += 9; ctx.sfx.pop(); ctx.emit("city", id);
