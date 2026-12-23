@@ -168,7 +168,7 @@ export default function Zoom({ fonts }: { fonts: string }) {
   useEffect(() => {
     const bodies = Array.from(root.current!.querySelectorAll<HTMLElement>("[data-body]"));
     const fit = (b: HTMLElement) => {
-      const over = b.scrollHeight > b.clientHeight + 3,
+      const over = b.scrollHeight > b.clientHeight + 7,
         end = b.scrollTop + b.clientHeight > b.scrollHeight - 6;
       b.toggleAttribute("data-over", over);
       b.toggleAttribute("data-end", over && end);

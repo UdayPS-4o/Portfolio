@@ -684,6 +684,10 @@
   .plate[data-flip]:not([data-sheet]) .full {
     max-height: calc(55svh - 214px);
   }
+  /* the taste itself does not scroll, so a swipe on it moves the page */
+  .plate[data-peek]:not([data-sheet]) .body {
+    overflow: hidden;
+  }
   /* every way to get in touch stays in sight: no button in front of it */
   .plate[data-all] .full {
     display: block;

@@ -335,6 +335,8 @@
 /* on short screens the writing scrolls inside the page; the way back stays in reach */
 .body {
   touch-action: pan-y;
+  /* room for the tall number line, so the card itself never scrolls by a few pixels */
+  padding-bottom: 5px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -812,7 +814,7 @@
     line-height: 1.42;
   }
   .body {
-    max-height: calc(var(--H) - 208px);
+    max-height: calc(var(--H) - 214px);
   }
   .skills h2 {
     left: 20px;
