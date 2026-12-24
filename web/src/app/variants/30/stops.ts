@@ -2,9 +2,21 @@
 import { chapter, type ChapterId } from "../_shared/story";
 
 export type StopId =
-  | "intro" | "about" | "experience" | "akin" | "tradyon" | "delivo"
-  | "projects" | "fieldops" | "ehr" | "ecommerce" | "ticketing" | "copytrading"
-  | "skills" | "education" | "contact";
+  | "intro"
+  | "about"
+  | "experience"
+  | "akin"
+  | "tradyon"
+  | "delivo"
+  | "projects"
+  | "fieldops"
+  | "ehr"
+  | "ecommerce"
+  | "ticketing"
+  | "copytrading"
+  | "skills"
+  | "education"
+  | "contact";
 
 export type Stop = {
   id: StopId;

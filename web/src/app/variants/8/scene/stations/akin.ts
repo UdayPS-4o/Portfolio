@@ -34,13 +34,25 @@ export function akin({ kit, sfx, burst, step, calm }: Ctx): Station {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   add(
-    new THREE.Mesh(new THREE.PlaneGeometry(5.4, 10.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 })),
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(5.4, 10.1),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }),
+    ),
     phone,
     0,
     5.4,
     0.46,
   );
-  const words = (s: string, x: number, y: number, px: number, color: string, font = kit.text, weight = 800, align: CanvasTextAlign = "center") => {
+  const words = (
+    s: string,
+    x: number,
+    y: number,
+    px: number,
+    color: string,
+    font = kit.text,
+    weight = 800,
+    align: CanvasTextAlign = "center",
+  ) => {
     c.font = `${font === kit.display ? "" : weight + " "}${px}px ${font}`;
     c.fillStyle = color;
     c.textAlign = align;
@@ -160,7 +172,9 @@ export function akin({ kit, sfx, burst, step, calm }: Ctx): Station {
     add(ball(0.1, mats.brass), hinge, 1.14, 1.2, 0.12);
     const plate = kit.tag(n, { h: 0.74, w: 2.2 });
     add(plate.g, o, 0, 2.85, 1.24);
-    if (H > 4.6) for (const x of [-0.5, 0.5]) add(box(0.55, 0.7, 0.08, kit.paint("#ffd569", 0.4), 0.04), o, x, 4.25, 1.2);
+    if (H > 4.6)
+      for (const x of [-0.5, 0.5])
+        add(box(0.55, 0.7, 0.08, kit.paint("#ffd569", 0.4), 0.04), o, x, 4.25, 1.2);
     return { o, hinge, plate, s: new Spring(0, 0, 60, 7), hop: new Spring(0, 0, 200, 11) };
   });
 
@@ -185,7 +199,14 @@ export function akin({ kit, sfx, burst, step, calm }: Ctx): Station {
     });
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
   });
-  const ticket = mesh(new THREE.BoxGeometry(3.2, 1.6, 0.1), [mats.cream, mats.cream, mats.cream, mats.cream, face[0], face[0]]);
+  const ticket = mesh(new THREE.BoxGeometry(3.2, 1.6, 0.1), [
+    mats.cream,
+    mats.cream,
+    mats.cream,
+    mats.cream,
+    face[0],
+    face[0],
+  ]);
   add(ticket, g, 0, 0, 0);
 
   const cyc = new Cycle(9.6, [0, 1.5, 3, 4.6, 6.8, 8.2], step, calm, 4);
@@ -253,7 +274,9 @@ export function akin({ kit, sfx, burst, step, calm }: Ctx): Station {
       ticket.position.y += Math.sin(fly * PI) * 1.6;
       ticket.position.z += Math.sin(fly * PI) * 2.4;
       ticket.rotation.set(0, fly * PI * 2, Math.sin(t * 3) * 0.05 * (1 - fly));
-      ticket.scale.setScalar(Math.max(0.01, (run > 4.55 ? 1 : 0.01) * (1 - 0.45 * fly) * (1 - smooth(span(run, 6.4, 6.75)))));
+      ticket.scale.setScalar(
+        Math.max(0.01, (run > 4.55 ? 1 : 0.01) * (1 - 0.45 * fly) * (1 - smooth(span(run, 6.4, 6.75)))),
+      );
       const go = run > 5.7;
       if (go !== opened) {
         opened = go;

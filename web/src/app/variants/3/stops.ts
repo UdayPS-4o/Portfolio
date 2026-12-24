@@ -73,7 +73,15 @@ export const STOPS: Stop[] = [
     ink: DARK,
     card: "bottom",
   },
-  { id: "contact", chapter: "contact", label: "Contact", place: "", paper: "#2f55d4", ink: LIGHT, card: "right" },
+  {
+    id: "contact",
+    chapter: "contact",
+    label: "Contact",
+    place: "",
+    paper: "#2f55d4",
+    ink: LIGHT,
+    card: "right",
+  },
 ];
 
 /** Screens of scrolling between two stops. */

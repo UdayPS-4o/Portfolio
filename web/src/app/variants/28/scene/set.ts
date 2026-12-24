@@ -7,7 +7,13 @@ import type { Look } from "./look";
 export type Vec = [number, number, number];
 /** Where the camera rests: it looks at `at` from the angle az/el and keeps a box of w by h in view. */
 export type Cam = { at: Vec; az: number; el: number; w: number; h: number };
-export type Layer = { name: string; obj: THREE.Group; base: THREE.Vector3; away: THREE.Vector3; spread: number };
+export type Layer = {
+  name: string;
+  obj: THREE.Group;
+  base: THREE.Vector3;
+  away: THREE.Vector3;
+  spread: number;
+};
 export type Hit = {
   mesh: THREE.Object3D;
   /** pushed back when pressed, raised under the pointer */ push: THREE.Group;
@@ -21,7 +27,10 @@ export type Hit = {
 export type Tools = {
   look: Look;
   reduced: boolean;
-  /** plays a short sound, if the visitor turned it on */ play(kind: "tap" | "slide" | "land" | "done", n?: number): void;
+  /** plays a short sound, if the visitor turned it on */ play(
+    kind: "tap" | "slide" | "land" | "done",
+    n?: number,
+  ): void;
   go(id: string): void;
   open(url: string): void;
   copy(): void;

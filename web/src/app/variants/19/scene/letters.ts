@@ -6,7 +6,19 @@ import typeface from "three/examples/fonts/optimer_bold.typeface.json";
 import { chapter } from "../../_shared/story";
 import { rng } from "../../_shared/kit";
 import { Build, Crowd, hop, seg } from "./lib";
-import { CORAL, CREAM, GOLD, INK, ROSE, group, waves, type Ctx, type P, type Pal, type Station } from "./station";
+import {
+  CORAL,
+  CREAM,
+  GOLD,
+  INK,
+  ROSE,
+  group,
+  waves,
+  type Ctx,
+  type P,
+  type Pal,
+  type Station,
+} from "./station";
 
 const font = new Font(typeface as unknown as ConstructorParameters<typeof Font>[0]);
 type Letter = { geo: THREE.BufferGeometry; x: number; w: number };
@@ -75,7 +87,15 @@ export function experienceWord(c: Pal, k: Ctx): Station {
     b.box(x, 0.02, -1.42, bay * 0.8, top * 0.8, 0.08, gate >= 0 ? tint[gate] : "#d9705f");
     if (gate >= 0) {
       // the open gates: coloured frame, steps, a carpet to the edge
-      b.box(x - bay * 0.43, 0, 1.6, 0.2, top * 0.72, 0.3, tint[gate]).box(x + bay * 0.43, 0, 1.6, 0.2, top * 0.72, 0.3, tint[gate]);
+      b.box(x - bay * 0.43, 0, 1.6, 0.2, top * 0.72, 0.3, tint[gate]).box(
+        x + bay * 0.43,
+        0,
+        1.6,
+        0.2,
+        top * 0.72,
+        0.3,
+        tint[gate],
+      );
       b.box(x, top * 0.72, 1.6, bay * 1.02, 0.34, 0.34, tint[gate]);
       b.box(x, 0, 2.5, bay * 0.66, 0.06, 2.2, tint[gate]);
       b.stairs(x, 0, 2.3, [0, 0, -1], 3, bay * 0.7, 0.12, 0.3, CREAM);
@@ -92,7 +112,11 @@ export function experienceWord(c: Pal, k: Ctx): Station {
     return m;
   });
   // three people on their way to the gates
-  const crowd = new Crowd(new Build().cyl(0, 0, 0, 0.24, 0.62, "#ffffff", 0.09, 14).ball(0, 0.74, 0, 0.17, "#fff6ea"), k.mat, 9);
+  const crowd = new Crowd(
+    new Build().cyl(0, 0, 0, 0.24, 0.62, "#ffffff", 0.09, 14).ball(0, 0.74, 0, 0.17, "#fff6ea"),
+    k.mat,
+    9,
+  );
   for (let i = 0; i < 9; i++) crowd.color(i, tint[Math.floor(i / 3)]);
   g.add(crowd.mesh);
   const jump = hopping(meshes, base, 0.9);
@@ -103,7 +127,10 @@ export function experienceWord(c: Pal, k: Ctx): Station {
     el: 0.36,
     dur: 2.6,
     marks: [],
-    labels: gates.map((q, i) => ({ text: q.label, at: [-half + bay * (1.5 + i * 3), deck(-half + bay * (1.5 + i * 3)) * 0.72 - 0.5, 1.9] })),
+    labels: gates.map((q, i) => ({
+      text: q.label,
+      at: [-half + bay * (1.5 + i * 3), deck(-half + bay * (1.5 + i * 3)) * 0.72 - 0.5, 1.9],
+    })),
     path: [
       [-half + 0.4, deck(-half) + 0.24, 1],
       [half - 0.4, deck(half) + 0.24, 1],
@@ -114,7 +141,14 @@ export function experienceWord(c: Pal, k: Ctx): Station {
       last = t;
       for (let i = 0; i < 9; i++) {
         const q = (t * 0.09 + (i % 3) / 3 + i * 0.04) % 1;
-        crowd.set(i, -half + bay * (1.5 + Math.floor(i / 3) * 3) + ((i % 3) - 1) * 0.3, 0.1 + Math.abs(Math.sin(t * 7 + i)) * 0.06, 3.4 - q * 4.4, seg(q, 0, 0.1), Math.PI);
+        crowd.set(
+          i,
+          -half + bay * (1.5 + Math.floor(i / 3) * 3) + ((i % 3) - 1) * 0.3,
+          0.1 + Math.abs(Math.sin(t * 7 + i)) * 0.06,
+          3.4 - q * 4.4,
+          seg(q, 0, 0.1),
+          Math.PI,
+        );
       }
     },
   };
@@ -143,16 +177,31 @@ export function projectsWord(c: Pal, k: Ctx): Station {
     return m;
   });
   // five little boats, one for each project, sail round the word
-  const hull = new THREE.Shape([new THREE.Vector2(-0.9, 0.4), new THREE.Vector2(-0.6, 0), new THREE.Vector2(0.6, 0), new THREE.Vector2(1, 0.4)]);
+  const hull = new THREE.Shape([
+    new THREE.Vector2(-0.9, 0.4),
+    new THREE.Vector2(-0.6, 0),
+    new THREE.Vector2(0.6, 0),
+    new THREE.Vector2(1, 0.4),
+  ]);
   const fleet = names.map((_, i) => {
     const s = new Build();
-    s.add(new THREE.ExtrudeGeometry(hull, { depth: 0.7, bevelEnabled: false }).translate(0, 0, -0.35), "#fffaf0");
+    s.add(
+      new THREE.ExtrudeGeometry(hull, { depth: 0.7, bevelEnabled: false }).translate(0, 0, -0.35),
+      "#fffaf0",
+    );
     s.box(0, 0.4, 0, 0.07, 1.7, 0.07, INK);
     s.add(
-      new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0.08, 0.6), new THREE.Vector2(0.95, 0.6), new THREE.Vector2(0.08, 2.05)]), {
-        depth: 0.05,
-        bevelEnabled: false,
-      }),
+      new THREE.ExtrudeGeometry(
+        new THREE.Shape([
+          new THREE.Vector2(0.08, 0.6),
+          new THREE.Vector2(0.95, 0.6),
+          new THREE.Vector2(0.08, 2.05),
+        ]),
+        {
+          depth: 0.05,
+          bevelEnabled: false,
+        },
+      ),
       [GOLD, ROSE, CORAL, "#8fd6c0", "#ffe08a"][i],
     );
     const m = group(s.mesh(k.mat));
@@ -170,16 +219,28 @@ export function projectsWord(c: Pal, k: Ctx): Station {
     el: 1.02,
     dur: 2.8,
     marks: [],
-    labels: names.map((q, i) => (i % 2 ? { text: q.label, at: [0, 2.7, 0], on: fleet[i] } : { text: q.label, at: [0, -0.1, 0.5], on: fleet[i], below: true })),
+    labels: names.map((q, i) =>
+      i % 2
+        ? { text: q.label, at: [0, 2.7, 0], on: fleet[i] }
+        : { text: q.label, at: [0, -0.1, 0.5], on: fleet[i], below: true },
+    ),
     path: [[-width / 2 - 0.4, -0.7, 0], ...path],
     tap: jump.tap,
     play: (p, t) => {
       jump.move(p, Math.min(0.1, Math.max(0, t - last)));
       last = t;
       fleet.forEach((m, i) => {
-        const x = -width / 2 + (i + 0.5) * (width / 5) - [0.7, 0, 0.6, 0, 2.6][i] + Math.sin(t * 0.22 + i * 1.3) * 0.5, // the last one leaves room for the button
+        const x =
+            -width / 2 +
+            (i + 0.5) * (width / 5) -
+            [0.7, 0, 0.6, 0, 2.6][i] +
+            Math.sin(t * 0.22 + i * 1.3) * 0.5, // the last one leaves room for the button
           front = i % 2 === 0;
-        m.position.set(x, Math.sin(t * 1.4 + i) * 0.05 - 1.08 + hop(p, i * 0.12, i * 0.12 + 0.3) * 0.5, front ? 4.3 : -3.8);
+        m.position.set(
+          x,
+          Math.sin(t * 1.4 + i) * 0.05 - 1.08 + hop(p, i * 0.12, i * 0.12 + 0.3) * 0.5,
+          front ? 4.3 : -3.8,
+        );
         m.rotation.set(Math.sin(t * 1.1 + i) * 0.06, Math.cos(t * 0.22 + i * 1.3) > 0 ? 0 : Math.PI, 0);
       });
     },

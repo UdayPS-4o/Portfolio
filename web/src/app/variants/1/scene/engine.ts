@@ -1,6 +1,14 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { clamp, createDprGovernor, createScrollTimeline, damp, lerp, smooth, startLoop } from "../../_shared/kit";
+import {
+  clamp,
+  createDprGovernor,
+  createScrollTimeline,
+  damp,
+  lerp,
+  smooth,
+  startLoop,
+} from "../../_shared/kit";
 import { createReflections, warmUp } from "../../_shared/three";
 import { JOURNEY, LAST, depthAt } from "../journey";
 import { atom } from "./atom";
@@ -102,7 +110,8 @@ export function createEngine(o: {
       w.scene.traverse((m) => {
         for (const mt of ([] as THREE.Material[]).concat((m as THREE.Mesh).material ?? [])) {
           const s = mt as THREE.MeshStandardMaterial;
-          if (s.isMeshStandardMaterial) s.envMapIntensity = s.metalness > 0.2 ? 1 : s.roughness < 0.4 ? 0.4 : 0.16;
+          if (s.isMeshStandardMaterial)
+            s.envMapIntensity = s.metalness > 0.2 ? 1 : s.roughness < 0.4 ? 0.4 : 0.16;
         }
       });
     return w;
@@ -370,8 +379,7 @@ export function createEngine(o: {
     let t: THREE.Object3D | null = hit?.object ?? null;
     while (t && !t.userData.tap) t = t.parent;
     // a near miss, between the parts of a thing, still means that thing
-    if (!t && !w.grab)
-      t = list.find((h) => ray.ray.intersectsBox(bounds.setFromObject(h))) ?? null;
+    if (!t && !w.grab) t = list.find((h) => ray.ray.intersectsBox(bounds.setFromObject(h))) ?? null;
     return { w, target: t, local: stop - WORLDS[k].first };
   };
   const hover = (w: World, local: number, t: THREE.Object3D | null) => {

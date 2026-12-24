@@ -43,7 +43,11 @@ export function educationStage(w: Workshop): Stage {
   };
   const items = TIMELINE.filter((t) => t.kind !== "study").map((t) => {
     const work = t.kind === "work";
-    const short = t.label.replace("E-commerce Automation", "Checkout").replace("High-Concurrency ", "").replace("Real-Time ", "").replace(" Automation", "");
+    const short = t.label
+      .replace("E-commerce Automation", "Checkout")
+      .replace("High-Concurrency ", "")
+      .replace("Real-Time ", "")
+      .replace(" Automation", "");
     const color = work ? "#2450e0" : "#e8402c";
     const width = short.length > 9 || t.to ? 3.5 : 3.0;
     const card = w.group();

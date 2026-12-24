@@ -66,8 +66,7 @@ const Flow = ({ steps, at }: { steps: Step[]; at: number }) => (
       ))}
     </ol>
     <p>
-      <b>{steps[Math.min(at, steps.length - 1)].name}.</b>{" "}
-      {steps[Math.min(at, steps.length - 1)].does}
+      <b>{steps[Math.min(at, steps.length - 1)].name}.</b> {steps[Math.min(at, steps.length - 1)].does}
     </p>
   </div>
 );

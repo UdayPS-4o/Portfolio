@@ -181,7 +181,10 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
         if (!on) return;
         c.style.opacity = v.toFixed(3);
         c.style.pointerEvents = v > 0.6 ? "" : "none";
-        c.style.transform = v > 0.995 || reduced ? "none" : `translate3d(0, ${((1 - v) * (n === i ? -34 : 34)).toFixed(1)}px, 0)`;
+        c.style.transform =
+          v > 0.995 || reduced
+            ? "none"
+            : `translate3d(0, ${((1 - v) * (n === i ? -34 : 34)).toFixed(1)}px, 0)`;
       });
       const near = k < 0.5 ? i : j;
       if (near !== last) {
@@ -209,7 +212,9 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
         return;
       }
       const sans = getComputedStyle(el).getPropertyValue("--v3-sans").trim() || "sans-serif";
-      const fonts = Promise.all([600, 700, 800].map((q) => document.fonts.load(`${q} 40px ${sans.split(",")[0]}`)))
+      const fonts = Promise.all(
+        [600, 700, 800].map((q) => document.fonts.load(`${q} 40px ${sans.split(",")[0]}`)),
+      )
         .then(() => document.fonts.ready)
         .catch(() => {});
       try {
@@ -361,11 +366,22 @@ export default function Teardown({ fontClass }: { fontClass: string }) {
         </div>
       ))}
       {photo && (
-        <div ref={photoBox} tabIndex={-1} data-snap-pause="" className={s.photo} role="dialog" aria-label="A photo from the phone">
+        <div
+          ref={photoBox}
+          tabIndex={-1}
+          data-snap-pause=""
+          className={s.photo}
+          role="dialog"
+          aria-label="A photo from the phone"
+        >
           <i aria-hidden="true" />
           <figure>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo} alt="The scene as the phone's camera saw it" style={{ background: STOPS[0].paper }} />
+            <img
+              src={photo}
+              alt="The scene as the phone's camera saw it"
+              style={{ background: STOPS[0].paper }}
+            />
             <figcaption>You found the shutter. The camera works.</figcaption>
           </figure>
           <div className={s.row}>

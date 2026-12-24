@@ -21,7 +21,11 @@ export function ehr({ kit, sfx, burst, step, calm }: Ctx): Station {
     const o = new THREE.Group();
     add(o, g, -7.2, 1.85 + k * 1.72, 0.4);
     add(box(3.4, 1.55, 1.55, mats.steel, 0.14), o);
-    const a = kit.label(["? 9 f ?", "0 x ? ?", "? ? 7 b", "e 2 ? ?"][k], 3.05, 1.2, { bg: "#30353d", fg: "#9fb0c4", px: 88 });
+    const a = kit.label(["? 9 f ?", "0 x ? ?", "? ? 7 b", "e 2 ? ?"][k], 3.05, 1.2, {
+      bg: "#30353d",
+      fg: "#9fb0c4",
+      px: 88,
+    });
     add(a, o, 0, 0, 0.785);
     const b = kit.label(w, 3.05, 1.2, { bg: skins[k], fg: "#fff8ea", px: 96 });
     b.rotation.x = -PI / 2;
@@ -64,7 +68,14 @@ export function ehr({ kit, sfx, burst, step, calm }: Ctx): Station {
   });
 
   /* the wrapper: one straight tube over all of it */
-  const path = new THREE.CatmullRomCurve3([V(-5.2, 4.2, 0.6), V(-4.4, 5.6, 1.4), V(-2.6, 7.4, 1.9), V(0.4, 7.9, 2), V(3.2, 7.4, 1.7), V(4.9, 6.3, 1.2)]);
+  const path = new THREE.CatmullRomCurve3([
+    V(-5.2, 4.2, 0.6),
+    V(-4.4, 5.6, 1.4),
+    V(-2.6, 7.4, 1.9),
+    V(0.4, 7.9, 2),
+    V(3.2, 7.4, 1.7),
+    V(4.9, 6.3, 1.2),
+  ]);
   const tube = mesh(new THREE.TubeGeometry(path, 70, 0.62, 20), mats.tomato);
   g.add(tube);
   for (const u of [0.02, 0.35, 0.68, 0.98]) {
@@ -96,7 +107,13 @@ export function ehr({ kit, sfx, burst, step, calm }: Ctx): Station {
   const COLS = 5,
     ROWS = 5,
     slots = Array.from({ length: COLS * ROWS }, (_, k) => {
-      const o = add(box(0.98, 0.94, 0.2, kit.paint("#fff8ea", 0.5), 0.07), cal, -2.24 + (k % COLS) * 1.12, 5.15 - Math.floor(k / COLS) * 1.04, 0.3);
+      const o = add(
+        box(0.98, 0.94, 0.2, kit.paint("#fff8ea", 0.5), 0.07),
+        cal,
+        -2.24 + (k % COLS) * 1.12,
+        5.15 - Math.floor(k / COLS) * 1.04,
+        0.3,
+      );
       return { o, s: new Spring(0, 0, 200, 10), taken: false };
     });
   const taken = kit.paint(C.cobalt, 0.35),
@@ -170,7 +187,9 @@ export function ehr({ kit, sfx, burst, step, calm }: Ctx): Station {
       const born = back(span(run, 5, 5.6)),
         s = slots[slot].o.position;
       a.set(4.5, 0.4, 1.9);
-      b.set(s.x, s.y - 0.6, 0.9).applyAxisAngle(V(0, 1, 0), cal.rotation.y).add(cal.position);
+      b.set(s.x, s.y - 0.6, 0.9)
+        .applyAxisAngle(V(0, 1, 0), cal.rotation.y)
+        .add(cal.position);
       const f = smooth(span(run, 6.3, 7.2));
       who.position.lerpVectors(a, b, f);
       who.position.y += Math.sin(f * PI) * 1.5 + Math.abs(Math.sin(t * 3)) * 0.1 * (1 - f);

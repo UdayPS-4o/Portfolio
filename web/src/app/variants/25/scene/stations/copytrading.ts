@@ -87,7 +87,16 @@ export const copytrading: Builder = ({ kit, sfx, step, reduced }) => {
     kit.mesh(e, kit.round(0.7, 0.8, 1.5, 0.2), dark, ENGINE / 2 - 0.46, 1.3, 0);
     kit.mesh(e, kit.round(0.12, 0.2, 1.3, 0.05), lamp, ENGINE / 2 - 0.12, 0.45, 0, false);
     // the name stands on the roof, where the train in front cannot hide it
-    kit.sign(e, t.name, ENGINE - 0.2, 1.12, { bg: "#ffffff", fg: INK, band: t.color, size: 0.74 }, 0, 2.42, 0.5);
+    kit.sign(
+      e,
+      t.name,
+      ENGINE - 0.2,
+      1.12,
+      { bg: "#ffffff", fg: INK, band: t.color, size: 0.74 },
+      0,
+      2.42,
+      0.5,
+    );
     // the signs get the same cut as the paint
     e.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -124,7 +133,16 @@ export const copytrading: Builder = ({ kit, sfx, step, reduced }) => {
   // one block, measured between the target and its copiers, on the front edge of the yard
   kit.box(g, BLOCK - 0.3, 0.14, 0.3, INK, GATE - BLOCK / 2, -0.04, 8.02, 0.05);
   for (const x of [GATE - BLOCK + 0.15, GATE - 0.15]) kit.box(g, 0.2, 0.7, 0.34, INK, x, -0.1, 8.02, 0.05);
-  kit.sign(g, "1 block", 2.6, 0.9, { bg: INK, fg: "#ffffff", size: 0.66, depth: 0.2 }, GATE - BLOCK / 2, 0.3, 8.3);
+  kit.sign(
+    g,
+    "1 block",
+    2.6,
+    0.9,
+    { bg: INK, fg: "#ffffff", size: 0.66, depth: 0.2 },
+    GATE - BLOCK / 2,
+    0.3,
+    8.3,
+  );
 
   // the board shows the swap that was decoded
   const wall = new THREE.Group();

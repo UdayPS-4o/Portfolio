@@ -16,9 +16,39 @@ export function tradyonStage(w: Workshop): Stage {
 
   // copper lanes: question to processor, processor to memory, processor to screen
   const copper = w.metal("#ffb469", 0.35);
-  const inLane = w.lane([[-5.6, 2.1], [-3.4, 2.1], [-2.0, 1.1], [0, 1.1]], 0.42, copper, 0.32);
-  const memLane = w.lane([[0, 1.1], [0, -0.6], [-0.9, -1.6], [-0.9, -2.6]], 0.42, copper, 0.325);
-  const outLane = w.lane([[0, 1.1], [2.2, 1.1], [3.4, 0.3], [4.6, 0.3]], 0.42, copper, 0.32);
+  const inLane = w.lane(
+    [
+      [-5.6, 2.1],
+      [-3.4, 2.1],
+      [-2.0, 1.1],
+      [0, 1.1],
+    ],
+    0.42,
+    copper,
+    0.32,
+  );
+  const memLane = w.lane(
+    [
+      [0, 1.1],
+      [0, -0.6],
+      [-0.9, -1.6],
+      [-0.9, -2.6],
+    ],
+    0.42,
+    copper,
+    0.325,
+  );
+  const outLane = w.lane(
+    [
+      [0, 1.1],
+      [2.2, 1.1],
+      [3.4, 0.3],
+      [4.6, 0.3],
+    ],
+    0.42,
+    copper,
+    0.32,
+  );
   g.add(inLane.mesh, memLane.mesh, outLane.mesh);
 
   // question: a speech bubble
@@ -58,7 +88,12 @@ export function tradyonStage(w: Workshop): Stage {
   name.position.set(0, 0.256, 0.92);
   chip.add(name);
   const cores = [0, 1, 2].map((i) => {
-    const on = new THREE.MeshStandardMaterial({ color: "#3a4666", roughness: 0.4, emissive: "#ff5a1f", emissiveIntensity: 0 });
+    const on = new THREE.MeshStandardMaterial({
+      color: "#3a4666",
+      roughness: 0.4,
+      emissive: "#ff5a1f",
+      emissiveIntensity: 0,
+    });
     const c = w.box(0.82, 0.34, 1.15, on, 0.08);
     c.position.set(-0.96 + i * 0.96, 0.32, -0.3);
     chip.add(c);
@@ -81,7 +116,11 @@ export function tradyonStage(w: Workshop): Stage {
     f.position.set(0, 0.2 + i * 0.28, -i * 0.72);
     bank.add(f);
   }
-  const cells = w.many(new THREE.BoxGeometry(0.36, 0.24, 0.12), new THREE.MeshStandardMaterial({ roughness: 0.4 }), ROWS * COLS);
+  const cells = w.many(
+    new THREE.BoxGeometry(0.36, 0.24, 0.12),
+    new THREE.MeshStandardMaterial({ roughness: 0.4 }),
+    ROWS * COLS,
+  );
   bank.add(cells);
   const sign = w.print(2.7, 0.62, 0.16, 120, (c, W, H) => {
     pill(c, 0, 0, W, H, 20, "#fff");
@@ -170,7 +209,8 @@ export function tradyonStage(w: Workshop): Stage {
       cores.forEach((c, i) => {
         const h = hump(s, 1 + i * 0.28, 1.5 + i * 0.28) + hump(s, 2.7, 3.1) * 0.8;
         c.position.y = 0.32 + h * 0.2;
-        (c.material as THREE.MeshStandardMaterial).emissiveIntensity = h * 0.9 + (s > 1.4 + i * 0.28 ? 0.35 : 0);
+        (c.material as THREE.MeshStandardMaterial).emissiveIntensity =
+          h * 0.9 + (s > 1.4 + i * 0.28 ? 0.35 : 0);
         run(beads[1 + i], memLane, ease(s, 1.6 + i * 0.16, 2.1 + i * 0.16));
       });
       const seek = s - 2;

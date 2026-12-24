@@ -2,7 +2,15 @@
 /* What is written beside each scene. All words come from the shared content files. */
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, PROJECTS, ROLES, SKILLS, type Metric,
+  ABOUT,
+  CAPABILITIES,
+  EDUCATION,
+  HEADLINE_METRICS,
+  PERSON,
+  PROJECTS,
+  ROLES,
+  SKILLS,
+  type Metric,
 } from "../_shared/content";
 import { PROJECT_FLOW, ROLE_FLOW, TIMELINE, chapter, type Step } from "../_shared/story";
 import { JOURNEY, type Stop } from "./stops";
@@ -54,7 +62,13 @@ function StopBody(p: ViewProps) {
     if (ref.current) ref.current.inert = !on;
   }, [on]);
   return (
-    <section ref={ref} className={s.stop} data-kind={stop.kind} data-on={on ? "" : undefined} aria-label={stop.label}>
+    <section
+      ref={ref}
+      className={s.stop}
+      data-kind={stop.kind}
+      data-on={on ? "" : undefined}
+      aria-label={stop.label}
+    >
       {stop.id === "intro" ? (
         <Hero {...p} />
       ) : stop.kind === "chapter" ? (
@@ -109,7 +123,12 @@ function Flow({ steps, step }: { steps: Step[]; step: number }) {
   return (
     <ol className={s.flow}>
       {steps.map((x, i) => (
-        <li key={x.name} data-n={i + 1} data-now={i === step || (step < 0 && !i) ? "" : undefined} data-done={i < step ? "" : undefined}>
+        <li
+          key={x.name}
+          data-n={i + 1}
+          data-now={i === step || (step < 0 && !i) ? "" : undefined}
+          data-done={i < step ? "" : undefined}
+        >
           <b>{x.name}</b> <span>{x.does}</span>
         </li>
       ))}
@@ -140,7 +159,17 @@ function Actions({ id, desk }: { id: string; desk: Desk }) {
     </div>
   );
 }
-function Sheet({ open, title, desk, children }: { open: boolean; title: string; desk: Desk; children: ReactNode }) {
+function Sheet({
+  open,
+  title,
+  desk,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  desk: Desk;
+  children: ReactNode;
+}) {
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -149,7 +178,13 @@ function Sheet({ open, title, desk, children }: { open: boolean; title: string; 
     return () => before?.focus({ preventScroll: true });
   }, [open]);
   return (
-    <div className={s.sheet} data-open={open ? "" : undefined} role="dialog" aria-label={title} aria-hidden={!open}>
+    <div
+      className={s.sheet}
+      data-open={open ? "" : undefined}
+      role="dialog"
+      aria-label={title}
+      aria-hidden={!open}
+    >
       <header>
         <h3>{title}</h3>
         <button ref={close} type="button" tabIndex={open ? 0 : -1} onClick={() => desk.openSheet(false)}>
@@ -210,7 +245,9 @@ function ChapterView({ stop, desk }: ViewProps) {
         <>
           {r.title} <i>{`${r.start} to ${r.end}`}</i>
         </>
-      ) : PROJECTS.find((x) => x.id === id)!.client;
+      ) : (
+        PROJECTS.find((x) => x.id === id)!.client
+      );
     };
   return (
     <div className={s.chapter} data-panel="">
@@ -407,7 +444,12 @@ function Education({ sheet, desk }: ViewProps) {
 function LocalTime() {
   const [time, setTime] = useState("");
   useEffect(() => {
-    const f = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: PERSON.timeZone }),
+    const f = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        timeZone: PERSON.timeZone,
+      }),
       tick = () => setTime(f.format(new Date()));
     tick();
     const t = setInterval(tick, 1000);

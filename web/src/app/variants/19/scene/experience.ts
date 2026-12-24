@@ -2,7 +2,21 @@
 import * as THREE from "three";
 import { ROLES, role } from "../../_shared/content";
 import { ROLE_FLOW } from "../../_shared/story";
-import { Build, Crowd, board, carve, face, hop, mist, paint, pawn, pop, roundRect, seg, type V3 } from "./lib";
+import {
+  Build,
+  Crowd,
+  board,
+  carve,
+  face,
+  hop,
+  mist,
+  paint,
+  pawn,
+  pop,
+  roundRect,
+  seg,
+  type V3,
+} from "./lib";
 import { CORAL, CREAM, GOLD, INK, ROSE, group, toEye, type Ctx, type Pal, type Station } from "./station";
 
 /* 3. Akin: the island is the phone itself. Four cities stand on its map, and a ticket comes out for the guest. */
@@ -12,7 +26,14 @@ export function akin(c: Pal, k: Ctx): Station {
     D = 14,
     b = new Build(),
     g = group();
-  b.slab(roundRect(W, D, 1.5), 0, -1, 0, 1, INK).slab(roundRect(W + 0.24, D + 0.24, 1.6), 0, -0.72, 0, 0.36, "#8d6aa8");
+  b.slab(roundRect(W, D, 1.5), 0, -1, 0, 1, INK).slab(
+    roundRect(W + 0.24, D + 0.24, 1.6),
+    0,
+    -0.72,
+    0,
+    0.36,
+    "#8d6aa8",
+  );
   b.box(W / 2 + 0.14, -0.62, -2.4, 0.14, 0.3, 1.5, GOLD).box(W / 2 + 0.14, -0.62, -0.2, 0.14, 0.3, 1, GOLD);
   const map = paint(860, 1320, (q) => {
     q.beginPath();
@@ -81,34 +102,52 @@ export function akin(c: Pal, k: Ctx): Station {
   let [x, z] = spots[0];
   b.box(x, 0, z, 3, 2.1, 1.7, hue[0]).box(x, 2.1, z, 3.2, 0.2, 1.9, CREAM);
   for (const d of [-1.25, 1.25])
-    b.cyl(x + d, 0, z + 0.7, 0.42, 2.7, "#e27a5e", 0.36).cyl(x + d, 2.7, z + 0.7, 0.5, 0.14, CREAM).dome(x + d, 2.84, z + 0.7, 0.4, CREAM);
+    b.cyl(x + d, 0, z + 0.7, 0.42, 2.7, "#e27a5e", 0.36)
+      .cyl(x + d, 2.7, z + 0.7, 0.5, 0.14, CREAM)
+      .dome(x + d, 2.84, z + 0.7, 0.4, CREAM);
   b.cyl(x, 2.3, z, 0.62, 0.4, CREAM).dome(x, 2.7, z, 0.72, CREAM).cyl(x, 3.35, z, 0.04, 0.5, GOLD);
   // Mumbai: a gateway by the water with four small towers
   [x, z] = spots[1];
   b.arcade(x, 0, z, "z", 3, 2.7, 1.5, 1, hue[1], 0.42, 0.72).box(x, 2.7, z, 3.2, 0.22, 1.7, CREAM);
-  for (const d of [-1.2, -0.45, 0.45, 1.2]) b.box(x + d, 2.92, z + 0.45, 0.34, 0.8, 0.34, hue[1]).dome(x + d, 3.72, z + 0.45, 0.26, CREAM);
+  for (const d of [-1.2, -0.45, 0.45, 1.2])
+    b.box(x + d, 2.92, z + 0.45, 0.34, 0.8, 0.34, hue[1]).dome(x + d, 3.72, z + 0.45, 0.26, CREAM);
   // New York: a stepped skyscraper
   [x, z] = spots[2];
-  b.box(x, 0, z, 2.7, 2.6, 2, hue[2]).box(x, 2.6, z, 2, 2.6, 1.5, "#6d9fd2").box(x, 5.2, z, 1.3, 1.7, 1, hue[2]).box(x, 6.9, z, 0.7, 0.9, 0.6, "#6d9fd2").cyl(x, 7.8, z, 0.08, 1.5, CREAM, 0.01);
-  for (let i = 0; i < 4; i++) for (const d of [-0.6, 0, 0.6]) b.box(x + d, 3 + i * 0.52, z + 0.76, 0.22, 0.3, 0.03, "#ffe39a");
+  b.box(x, 0, z, 2.7, 2.6, 2, hue[2])
+    .box(x, 2.6, z, 2, 2.6, 1.5, "#6d9fd2")
+    .box(x, 5.2, z, 1.3, 1.7, 1, hue[2])
+    .box(x, 6.9, z, 0.7, 0.9, 0.6, "#6d9fd2")
+    .cyl(x, 7.8, z, 0.08, 1.5, CREAM, 0.01);
+  for (let i = 0; i < 4; i++)
+    for (const d of [-0.6, 0, 0.6]) b.box(x + d, 3 + i * 0.52, z + 0.76, 0.22, 0.3, 0.03, "#ffe39a");
   // Dubai: a tall needle in setbacks
   [x, z] = spots[3];
   b.box(x, 0, z, 2.6, 1.9, 1.9, hue[3]);
-  for (let i = 0; i < 6; i++) b.cyl(x, 1.9 + i * 1.05, z, 0.82 - i * 0.12, 1.05, i % 2 ? "#6fbdb4" : hue[3], 0.78 - i * 0.12, 6);
+  for (let i = 0; i < 6; i++)
+    b.cyl(x, 1.9 + i * 1.05, z, 0.82 - i * 0.12, 1.05, i % 2 ? "#6fbdb4" : hue[3], 0.78 - i * 0.12, 6);
   b.cyl(x, 8.2, z, 0.07, 1.6, CREAM, 0.01);
   // each has a doorway that opens
   const doors = spots.map(([dx, dz], i) => {
     const front = dz + [0.85, 0.2, 1, 0.95][i];
     b.box(dx, 0, front + 0.02, 1.15, 1.72, 0.04, "#6d2f4e");
-    if (i !== 1) b.box(dx - 0.62, 0, front + 0.08, 0.16, 1.8, 0.2, CREAM).box(dx + 0.62, 0, front + 0.08, 0.16, 1.8, 0.2, CREAM).box(dx, 1.72, front + 0.08, 1.4, 0.2, 0.22, CREAM);
-    const l = group(new Build().box(0.54, 0, 0, 1.06, 1.68, 0.09, "#fff1d8").ball(0.92, 0.85, 0.08, 0.07, INK).mesh(k.mat));
+    if (i !== 1)
+      b.box(dx - 0.62, 0, front + 0.08, 0.16, 1.8, 0.2, CREAM)
+        .box(dx + 0.62, 0, front + 0.08, 0.16, 1.8, 0.2, CREAM)
+        .box(dx, 1.72, front + 0.08, 1.4, 0.2, 0.22, CREAM);
+    const l = group(
+      new Build().box(0.54, 0, 0, 1.06, 1.68, 0.09, "#fff1d8").ball(0.92, 0.85, 0.08, 0.07, INK).mesh(k.mat),
+    );
     l.position.set(dx - 0.54, 0.02, front + 0.1);
     g.add(l);
     return l;
   });
   g.add(b.mesh(k.mat));
   const pin = (q: string) =>
-    new Build().cyl(0, 0, 0, 0.02, 0.75, q, 0.34, 20).ball(0, 0.95, 0, 0.42, q).ball(0.15, 1.04, 0.24, 0.2, "#fffaf0").mesh(k.mat);
+    new Build()
+      .cyl(0, 0, 0, 0.02, 0.75, q, 0.34, 20)
+      .ball(0, 0.95, 0, 0.42, q)
+      .ball(0.15, 1.04, 0.24, 0.2, "#fffaf0")
+      .mesh(k.mat);
   const pins = spots.map((_, i) => pin(hue[i]));
   g.add(...pins);
   const guests = new Crowd(pawn(1.05), k.mat, 24);
@@ -116,7 +155,10 @@ export function akin(c: Pal, k: Ctx): Station {
   g.add(guests.mesh);
   // the ticket
   const ticket = group(
-    new Build().soft(0, 0, 0, 4.6, 0.22, 2.1, GOLD, 0.05).box(0.95, 0.225, 0, 0.06, 0.01, 1.9, INK).mesh(k.mat),
+    new Build()
+      .soft(0, 0, 0, 4.6, 0.22, 2.1, GOLD, 0.05)
+      .box(0.95, 0.225, 0, 0.06, 0.01, 1.9, INK)
+      .mesh(k.mat),
   );
   const paper = face(4.2, 1.8, (q, w, h) => {
     q.fillStyle = "#fffaf0";
@@ -126,14 +168,22 @@ export function akin(c: Pal, k: Ctx): Station {
     q.fillText("Ticket", w * 0.05, h * 0.46);
     q.font = `800 ${h * 0.17}px ${k.text}`;
     q.fillText("Invite only", w * 0.05, h * 0.78);
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i * 5 + j * 3 + i * j) % 3) q.fillRect(w * 0.74 + i * h * 0.075, h * 0.24 + j * h * 0.075, h * 0.07, h * 0.07);
+    for (let i = 0; i < 7; i++)
+      for (let j = 0; j < 7; j++)
+        if ((i * 5 + j * 3 + i * j) % 3)
+          q.fillRect(w * 0.74 + i * h * 0.075, h * 0.24 + j * h * 0.075, h * 0.07, h * 0.07);
   });
   paper.rotation.x = -Math.PI / 2;
   paper.position.y = 0.235;
   ticket.add(paper);
   g.add(ticket);
   const bells = [0, 1, 2].map((i) => {
-    const m = new Build().soft(0, 0, 0, 1.5, 0.2, 0.72, [ROSE, "#7d5aa6", "#4f9f98"][i], 0.09).box(-0.45, 0.2, 0, 0.3, 0.03, 0.3, "#fffaf0").box(0.22, 0.2, -0.12, 0.7, 0.03, 0.1, "#fffaf0").box(0.12, 0.2, 0.12, 0.5, 0.03, 0.1, "#fffaf0").mesh(k.mat);
+    const m = new Build()
+      .soft(0, 0, 0, 1.5, 0.2, 0.72, [ROSE, "#7d5aa6", "#4f9f98"][i], 0.09)
+      .box(-0.45, 0.2, 0, 0.3, 0.03, 0.3, "#fffaf0")
+      .box(0.22, 0.2, -0.12, 0.7, 0.03, 0.1, "#fffaf0")
+      .box(0.12, 0.2, 0.12, 0.5, 0.03, 0.1, "#fffaf0")
+      .mesh(k.mat);
     g.add(m);
     return m;
   });
@@ -162,13 +212,19 @@ export function akin(c: Pal, k: Ctx): Station {
     play: (p, t, run) => {
       const go = run % 4, // every booking goes to the next city
         [gx, gz] = spots[go];
-      doors.forEach((l, i) => (l.rotation.y = -(i === go ? seg(p, M[2], M[2] + 0.08) * (1 - seg(p, 0.9, 1) * 0.4) : 0.15) * 1.9));
+      doors.forEach(
+        (l, i) =>
+          (l.rotation.y = -(i === go ? seg(p, M[2], M[2] + 0.08) * (1 - seg(p, 0.9, 1) * 0.4) : 0.15) * 1.9),
+      );
       pins.forEach((m, i) => {
         const [px, pz] = spots[i],
           drop = pop(p, M[1] + i * 0.03, M[1] + i * 0.03 + 0.08),
           pick = i === go ? hop(p, M[2], M[3]) : 0;
         m.position.set(px, 0.02 + (1 - drop) * 6 + Math.abs(Math.sin(t * 2 + i)) * 0.08 + pick * 0.7, pz + 2);
-        m.scale.setScalar((p < M[1] ? 1e-3 : Math.max(0.01, seg(p, M[1] + i * 0.03, M[1] + i * 0.03 + 0.03))) * (1 + pick * 0.3));
+        m.scale.setScalar(
+          (p < M[1] ? 1e-3 : Math.max(0.01, seg(p, M[1] + i * 0.03, M[1] + i * 0.03 + 0.03))) *
+            (1 + pick * 0.3),
+        );
       });
       // six guests walk from the sign-in corner to the door; the rest stand about in the other cities
       for (let i = 0; i < 24; i++) {
@@ -183,12 +239,22 @@ export function akin(c: Pal, k: Ctx): Station {
             inn = seg(p, a + 0.24, a + 0.32),
             sx = -3.4 + (j % 3) * 0.8,
             sz = 4.4 + Math.floor(j / 3) * 0.8;
-          guests.set(i, sx + (gx - sx) * m, 0.02 + Math.abs(Math.sin(m * 22)) * 0.16, sz + (gz + 1.9 - sz) * m - inn * 1.2, seg(p, j * 0.02, 0.06 + j * 0.02) * (1 - inn * 0.999) + seg(p, 0.94, 1) * inn);
+          guests.set(
+            i,
+            sx + (gx - sx) * m,
+            0.02 + Math.abs(Math.sin(m * 22)) * 0.16,
+            sz + (gz + 1.9 - sz) * m - inn * 1.2,
+            seg(p, j * 0.02, 0.06 + j * 0.02) * (1 - inn * 0.999) + seg(p, 0.94, 1) * inn,
+          );
         } else guests.set(i, hx + ox, 0.02 + Math.max(0, Math.sin(t * 2.2 + i * 1.7)) * 0.07, hz + oz, 1);
       }
       const out = pop(p, M[3], M[3] + 0.14),
         fly = seg(p, M[3], M[3] + 0.16);
-      ticket.position.set(gx * (1 - fly) + 0.9 * fly, 0.1 + hop(p, M[3], M[3] + 0.16) * 3.4 + Math.sin(t * 1.4) * 0.04 + 0.1, (gz + 1.4) * (1 - fly) + 5 * fly);
+      ticket.position.set(
+        gx * (1 - fly) + 0.9 * fly,
+        0.1 + hop(p, M[3], M[3] + 0.16) * 3.4 + Math.sin(t * 1.4) * 0.04 + 0.1,
+        (gz + 1.4) * (1 - fly) + 5 * fly,
+      );
       ticket.scale.setScalar(p < M[3] ? 1e-3 : 0.3 + 0.7 * Math.max(0, out));
       bells.forEach((m, i) => {
         const a = M[4] + i * 0.035;
@@ -207,43 +273,75 @@ export function tradyon(c: Pal, k: Ctx): Station {
   const b = new Build(),
     g = group(),
     names = ROLE_FLOW.tradyon.map((s) => s.name);
-  b.box(0, -1.3, 0, 13, 1.3, 12.4, c.a).box(0, -1.55, 0, 13.4, 0.4, 12.8, c.b).box(0, 0, 0, 12.5, 0.12, 11.9, "#fff1d6");
+  b.box(0, -1.3, 0, 13, 1.3, 12.4, c.a)
+    .box(0, -1.55, 0, 13.4, 0.4, 12.8, c.b)
+    .box(0, 0, 0, 12.5, 0.12, 11.9, "#fff1d6");
   // the path of the question
   b.box(-0.4, 0.12, 4.4, 11, 0.06, 1.5, "#f6cf86").box(-2.4, 0.12, 1.2, 0.9, 0.06, 5.4, "#f6cf86");
   // BigQuery: a wall of drawers
   b.box(-3, 0.12, -3.6, 6, 6.3, 3.4, "#4d5fa8").box(-3, 6.42, -3.6, 6.3, 0.3, 3.7, CREAM);
   for (let i = 0; i < 5; i++)
     for (let j = 0; j < 5; j++)
-      b.box(-5.28 + i * 1.14, 0.45 + j * 1.18, -1.88, 1.02, 1.04, 0.1, (i + j) % 2 ? "#6f86cf" : "#8ba0de").box(-5.28 + i * 1.14, 0.9 + j * 1.18, -1.8, 0.34, 0.1, 0.1, CREAM);
+      b.box(
+        -5.28 + i * 1.14,
+        0.45 + j * 1.18,
+        -1.88,
+        1.02,
+        1.04,
+        0.1,
+        (i + j) % 2 ? "#6f86cf" : "#8ba0de",
+      ).box(-5.28 + i * 1.14, 0.9 + j * 1.18, -1.8, 0.34, 0.1, 0.1, CREAM);
   for (let i = 0; i < 3; i++)
-    for (let j = 0; j < 5; j++) b.box(0.03, 0.45 + j * 1.18, -4.7 + i * 1.1, 0.1, 1.04, 0.98, (i + j) % 2 ? "#5a6fbb" : "#6f86cf");
+    for (let j = 0; j < 5; j++)
+      b.box(0.03, 0.45 + j * 1.18, -4.7 + i * 1.1, 0.1, 1.04, 0.98, (i + j) % 2 ? "#5a6fbb" : "#6f86cf");
   // Dify: three small gates in a row
   for (let i = 0; i < 3; i++) {
     const x = -3.9 + i * 1.5;
-    b.box(x - 0.5, 0.12, 2.1, 0.22, 1.5, 0.5, ROSE).box(x + 0.5, 0.12, 2.1, 0.22, 1.5, 0.5, ROSE).box(x, 1.6, 2.1, 1.24, 0.3, 0.6, "#c94f69");
+    b.box(x - 0.5, 0.12, 2.1, 0.22, 1.5, 0.5, ROSE)
+      .box(x + 0.5, 0.12, 2.1, 0.22, 1.5, 0.5, ROSE)
+      .box(x, 1.6, 2.1, 1.24, 0.3, 0.6, "#c94f69");
   }
   b.box(2.9, 0.12, -1.2, 6.2, 0.16, 3.2, CREAM);
   g.add(b.mesh(k.mat));
-  const bubble = (w: number, h: number, col: string, draw: (q: CanvasRenderingContext2D, w: number, h: number) => void) => {
+  const bubble = (
+    w: number,
+    h: number,
+    col: string,
+    draw: (q: CanvasRenderingContext2D, w: number, h: number) => void,
+  ) => {
     const o = group(),
       s = new Build(),
       shape = roundRect(w, h, 0.36);
-    s.add(new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: false, curveSegments: 8 }).translate(0, h / 2 + 0.45, -0.15), col);
     s.add(
-      new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-w * 0.3, 0.6), new THREE.Vector2(-w * 0.3, 0), new THREE.Vector2(-w * 0.05, 0.6)]), {
-        depth: 0.3,
-        bevelEnabled: false,
-      }).translate(0, 0, -0.15),
+      new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: false, curveSegments: 8 }).translate(
+        0,
+        h / 2 + 0.45,
+        -0.15,
+      ),
+      col,
+    );
+    s.add(
+      new THREE.ExtrudeGeometry(
+        new THREE.Shape([
+          new THREE.Vector2(-w * 0.3, 0.6),
+          new THREE.Vector2(-w * 0.3, 0),
+          new THREE.Vector2(-w * 0.05, 0.6),
+        ]),
+        {
+          depth: 0.3,
+          bevelEnabled: false,
+        },
+      ).translate(0, 0, -0.15),
       col,
     );
     const f = face(w * 0.94, h * 0.92, (q, fw, fh) => {
-        q.fillStyle = col;
-        q.beginPath();
-        q.roundRect(0, 0, fw, fh, 30);
-        q.fill();
-        q.translate(fw * 0.07, fh * 0.1);
-        draw(q, fw * 0.86, fh * 0.8);
-      });
+      q.fillStyle = col;
+      q.beginPath();
+      q.roundRect(0, 0, fw, fh, 30);
+      q.fill();
+      q.translate(fw * 0.07, fh * 0.1);
+      draw(q, fw * 0.86, fh * 0.8);
+    });
     f.position.set(0, h / 2 + 0.45, 0.165);
     o.add(s.mesh(k.mat), f);
     g.add(o);
@@ -266,7 +364,10 @@ export function tradyon(c: Pal, k: Ctx): Station {
     return m;
   });
   const drawers = [0, 1, 2].map((i) => {
-    const m = new Build().box(0, 0, 0, 1.02, 1.04, 1.5, GOLD).box(0, 0.45, 0.78, 0.34, 0.1, 0.1, INK).mesh(k.mat);
+    const m = new Build()
+      .box(0, 0, 0, 1.02, 1.04, 1.5, GOLD)
+      .box(0, 0.45, 0.78, 0.34, 0.1, 0.1, INK)
+      .mesh(k.mat);
     m.position.set(-5.28 + i * 2 * 1.14, 0.45 + [2, 3, 1][i] * 1.18, 0);
     g.add(m);
     return m;
@@ -274,7 +375,10 @@ export function tradyon(c: Pal, k: Ctx): Station {
   const H = [1.1, 1.9, 2.7, 3.5, 4.3, 5.1],
     cols = [ROSE, CORAL, GOLD, "#8fc9b4", "#4f9f98", "#4d5fa8"],
     bars = H.map((h, i) => {
-      const m = new Build().box(0, 0, 0, 0.94, h, 2.4, cols[i]).box(0, h, 0, 0.94, 0.1, 2.5, CREAM).mesh(k.mat);
+      const m = new Build()
+        .box(0, 0, 0, 0.94, h, 2.4, cols[i])
+        .box(0, h, 0, 0.94, 0.1, 2.5, CREAM)
+        .mesh(k.mat);
       m.position.set(0.45 + i * 0.97, 0.28, -1.2);
       g.add(m);
       return m;
@@ -327,7 +431,10 @@ export function tradyon(c: Pal, k: Ctx): Station {
       });
       toEye(reply, 2.9, 0.2 + Math.sin(t * 1.5 + 1) * 0.05, 4.4);
       reply.scale.setScalar(Math.max(1e-3, p < M[3] ? 1e-3 : pop(p, M[3], M[3] + 0.09)));
-      bars.forEach((m, i) => (m.scale.y = Math.max(0.03, p < M[4] ? 0.03 : pop(p, M[4] + i * 0.02, M[4] + i * 0.02 + 0.1))));
+      bars.forEach(
+        (m, i) =>
+          (m.scale.y = Math.max(0.03, p < M[4] ? 0.03 : pop(p, M[4] + i * 0.02, M[4] + i * 0.02 + 0.1))),
+      );
     },
   };
 }
@@ -345,20 +452,28 @@ export function delivo(c: Pal, k: Ctx): Station {
   far.position.copy(UP);
   g.add(far);
   const isle = (b: Build, x: number, z: number, w: number, d: number) => {
-    b.box(x, -1.1, z, w, 1.1, d, c.a).box(x, -1.35, z, w + 0.4, 0.4, d + 0.4, CREAM).box(x, 0, z, w - 0.4, 0.12, d - 0.4, "#fdeee0");
-    for (let i = 1; i < 4; i++) b.box(x, -1.35 - i * 0.9, z, w - i * 1.3, 0.9, d - i * 1.3, i % 2 ? c.b : c.a);
+    b.box(x, -1.1, z, w, 1.1, d, c.a)
+      .box(x, -1.35, z, w + 0.4, 0.4, d + 0.4, CREAM)
+      .box(x, 0, z, w - 0.4, 0.12, d - 0.4, "#fdeee0");
+    for (let i = 1; i < 4; i++)
+      b.box(x, -1.35 - i * 0.9, z, w - i * 1.3, 0.9, d - i * 1.3, i % 2 ? c.b : c.a);
   };
   isle(b, -3.3, 4, 8.4, 5.4);
   isle(b2, 3.7, -3.4, 7.6, 7.6);
   // the order counter: a little office with a hatch and a striped awning
-  b.box(-6.1, 0.12, 2.4, 2.2, 2.5, 1.8, "#d9727a").box(-6.1, 2.62, 2.4, 2.5, 0.25, 2.1, INK).box(-6.1, 0.9, 3.32, 1.4, 1, 0.06, INK);
+  b.box(-6.1, 0.12, 2.4, 2.2, 2.5, 1.8, "#d9727a")
+    .box(-6.1, 2.62, 2.4, 2.5, 0.25, 2.1, INK)
+    .box(-6.1, 0.9, 3.32, 1.4, 1, 0.06, INK);
   for (let i = 0; i < 6; i++) b.box(-6.95 + i * 0.34, 2, 3.55, 0.34, 0.12, 0.6, i % 2 ? "#fffaf0" : ROSE);
   // the road of rollers
   b.box(-3.2, 0.12, 5, 8, 0.45, 1.7, "#5b7fa8");
   for (let i = 0; i < 20; i++) b.box(-7 + i * 0.4, 0.57, 5, 0.26, 0.06, 1.5, "#d9e6f2");
   // two carrier gates over it
   const gate = (x: number, q: string, name: string) => {
-    b.box(x, 0.12, 3.95, 0.7, 2.7, 0.35, q).box(x, 0.12, 6.05, 0.7, 2.7, 0.35, q).box(x, 2.6, 5, 0.9, 0.85, 2.6, q).box(x, 3.45, 5, 1.05, 0.14, 2.8, CREAM);
+    b.box(x, 0.12, 3.95, 0.7, 2.7, 0.35, q)
+      .box(x, 0.12, 6.05, 0.7, 2.7, 0.35, q)
+      .box(x, 2.6, 5, 0.9, 0.85, 2.6, q)
+      .box(x, 3.45, 5, 1.05, 0.14, 2.8, CREAM);
     const s = carve(name, k.text, 2.55, 0.8, "#fffaf0", "rgba(0,0,0,.25)", 800);
     s.rotation.y = Math.PI / 2;
     s.position.set(x + 0.47, 3.02, 5);
@@ -367,9 +482,16 @@ export function delivo(c: Pal, k: Ctx): Station {
   gate(-4.2, "#3f6fb5", "Bluedart");
   gate(-1.9, "#d9562f", "Bombino Exp");
   // the compliance desk: its arm reaches over the end of the road and stamps every parcel
-  b.box(0.1, 0.12, 3.5, 0.75, 3.6, 0.5, "#6a4fa0").box(0.1, 3.45, 4.2, 0.75, 0.45, 1.9, "#6a4fa0").box(0.1, 3.9, 4.2, 0.9, 0.12, 2.05, CREAM);
+  b.box(0.1, 0.12, 3.5, 0.75, 3.6, 0.5, "#6a4fa0")
+    .box(0.1, 3.45, 4.2, 0.75, 0.45, 1.9, "#6a4fa0")
+    .box(0.1, 3.9, 4.2, 0.9, 0.12, 2.05, CREAM);
   // cartons waiting by the counter
-  const carton = () => new Build().soft(0, 0, 0, 0.95, 0.8, 0.95, "#d9a066", 0.05).box(0, 0.8, 0, 0.2, 0.015, 0.95, "#f7e3bd").box(0, 0.35, 0.48, 0.2, 0.46, 0.015, "#f7e3bd").box(0.48, 0.2, 0.12, 0.015, 0.34, 0.42, "#fffaf0");
+  const carton = () =>
+    new Build()
+      .soft(0, 0, 0, 0.95, 0.8, 0.95, "#d9a066", 0.05)
+      .box(0, 0.8, 0, 0.2, 0.015, 0.95, "#f7e3bd")
+      .box(0, 0.35, 0.48, 0.2, 0.46, 0.015, "#f7e3bd")
+      .box(0.48, 0.2, 0.12, 0.015, 0.34, 0.42, "#fffaf0");
   // the landing strip, a pallet and the wall of numbers on the far side
   b2.box(2.2, 0.12, -1.2, 3.4, 0.05, 1.8, "#5b7fa8");
   for (let i = 0; i < 4; i++) b2.box(1 + i * 0.8, 0.17, -1.2, 0.44, 0.02, 0.12, "#fffaf0");
@@ -395,7 +517,10 @@ export function delivo(c: Pal, k: Ctx): Station {
   far.add(wall);
   // three shipment lines on the wall that fill as the parcel moves
   const line = [ROSE, GOLD, "#4f9f98"].map((q, i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(6.08, 0.5, 0.08).translate(3.04, 0, 0), mist(new THREE.MeshBasicMaterial({ color: q })));
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(6.08, 0.5, 0.08).translate(3.04, 0, 0),
+      mist(new THREE.MeshBasicMaterial({ color: q })),
+    );
     m.position.set(3.7 - 3.04, 0.12 + 5.28 - 5.16 * (0.53 + i * 0.165), -6.1);
     far.add(m);
     return m;
@@ -432,9 +557,23 @@ export function delivo(c: Pal, k: Ctx): Station {
   pb.add(new THREE.BoxGeometry(1, 0.12, 5), ROSE, new THREE.Matrix4().makeTranslation(0.1, 0.32, 0));
   pb.add(new THREE.BoxGeometry(0.6, 0.1, 2), ROSE, new THREE.Matrix4().makeTranslation(-1.6, 0.2, 0));
   pb.add(new THREE.BoxGeometry(0.7, 1.1, 0.12), GOLD, new THREE.Matrix4().makeTranslation(-1.7, 0.85, 0));
-  for (const z of [-1.5, 1.5]) pb.add(new THREE.CapsuleGeometry(0.24, 0.7, 4, 12).rotateZ(Math.PI / 2), INK, new THREE.Matrix4().makeTranslation(0.4, 0.05, z));
-  for (let i = 0; i < 4; i++) pb.add(new THREE.BoxGeometry(0.22, 0.24, 0.04), "#5b8fc6", new THREE.Matrix4().makeTranslation(-0.7 + i * 0.5, 0.16, 0.62));
-  pb.add(new THREE.BoxGeometry(0.5, 0.26, 0.9), "#5b8fc6", new THREE.Matrix4().makeTranslation(1.45, 0.24, 0));
+  for (const z of [-1.5, 1.5])
+    pb.add(
+      new THREE.CapsuleGeometry(0.24, 0.7, 4, 12).rotateZ(Math.PI / 2),
+      INK,
+      new THREE.Matrix4().makeTranslation(0.4, 0.05, z),
+    );
+  for (let i = 0; i < 4; i++)
+    pb.add(
+      new THREE.BoxGeometry(0.22, 0.24, 0.04),
+      "#5b8fc6",
+      new THREE.Matrix4().makeTranslation(-0.7 + i * 0.5, 0.16, 0.62),
+    );
+  pb.add(
+    new THREE.BoxGeometry(0.5, 0.26, 0.9),
+    "#5b8fc6",
+    new THREE.Matrix4().makeTranslation(1.45, 0.24, 0),
+  );
   const plane = group(pb.mesh(k.mat));
   const stamp = new Build().soft(0, 0, 0, 0.9, 0.5, 0.9, GOLD).box(0, 0.5, 0, 0.3, 0.7, 0.3, INK).mesh(k.mat);
   const tick = face(1, 1, (q, w) => {
@@ -509,7 +648,10 @@ export function delivo(c: Pal, k: Ctx): Station {
       const px = -6.6 + road * 6.7 + load * 1.6;
       parcel.position.set(px, 0.63 + load * 1.2, 5 - load * 0.4);
       if (p > 0.48) parcel.position.set(plane.position.x - 0.2, plane.position.y + 0.55, plane.position.z);
-      if (p > 0.67) parcel.position.set(3 + off * 1.4, 1.5 * (1 - off) + 0.3 * off + Math.sin(off * Math.PI), -1.2 + off * 0.5).add(UP);
+      if (p > 0.67)
+        parcel.position
+          .set(3 + off * 1.4, 1.5 * (1 - off) + 0.3 * off + Math.sin(off * Math.PI), -1.2 + off * 0.5)
+          .add(UP);
       parcel.scale.setScalar(p < 0.02 ? 0.01 + seg(p, 0, 0.02) * 1.2 : 1.2);
       tick.visible = p > 0.37;
       queue.forEach((m, i) => {
@@ -520,7 +662,17 @@ export function delivo(c: Pal, k: Ctx): Station {
       });
       const press = hop(p, 0.33, 0.41);
       stamp.position.set(0.1, 2.5 - press * 0.72, 5);
-      line.forEach((m, i) => (m.scale.x = Math.max(0.02, [0.92, 0.7, 0.8][i] * (i === 1 ? 0.35 + 0.65 * seg(p, 0.5, 0.9) : seg(p, M[4] + i * 0.03 - 0.02, M[4] + 0.12 + i * 0.03) * (p < M[4] - 0.02 ? 0 : 1) + (p < M[4] - 0.02 ? 0.3 : 0)))));
+      line.forEach(
+        (m, i) =>
+          (m.scale.x = Math.max(
+            0.02,
+            [0.92, 0.7, 0.8][i] *
+              (i === 1
+                ? 0.35 + 0.65 * seg(p, 0.5, 0.9)
+                : seg(p, M[4] + i * 0.03 - 0.02, M[4] + 0.12 + i * 0.03) * (p < M[4] - 0.02 ? 0 : 1) +
+                  (p < M[4] - 0.02 ? 0.3 : 0)),
+          )),
+      );
     },
   };
 }

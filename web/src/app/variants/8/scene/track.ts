@@ -228,7 +228,23 @@ export function createTrack() {
 }
 export type Track = ReturnType<typeof createTrack>;
 
-const GROOVE = [C.tomato, C.cobalt, C.sun, C.cobalt, C.tomato, C.sun, C.tomato, C.green, C.tomato, C.sun, C.tomato, C.cobalt, C.sun, C.tomato, C.cobalt];
+const GROOVE = [
+  C.tomato,
+  C.cobalt,
+  C.sun,
+  C.cobalt,
+  C.tomato,
+  C.sun,
+  C.tomato,
+  C.green,
+  C.tomato,
+  C.sun,
+  C.tomato,
+  C.cobalt,
+  C.sun,
+  C.tomato,
+  C.cobalt,
+];
 /** Machines the marble rolls over the top of: no posts through them. */
 const OVER: Record<string, number> = { about: 8.2, projects: 12, skills: 12, education: 9.8 };
 

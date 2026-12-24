@@ -205,7 +205,11 @@ export class Stage {
   }
   /** A free stroke on the board through (x, z) points. */
   ink(pts: [number, number][], color = this.look.ink, width = 0.14, head = false, from = 0.1) {
-    const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, "centripetal"),
+    const c = new THREE.CatmullRomCurve3(
+        pts.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+        false,
+        "centripetal",
+      ),
       p = new THREE.Vector3(),
       ink = new Ink(Math.max(10, pts.length * 8), color, width, head).lay((t, o) => {
         c.getPoint(clamp(t), p);

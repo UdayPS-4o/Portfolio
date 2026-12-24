@@ -30,7 +30,11 @@ function List({ now, go, all = false }: Props & { all?: boolean }) {
           past = !inside && at < now;
         return (
           <li key={c.id} data-past={past ? "" : undefined}>
-            <button type="button" aria-current={here.id === c.id ? "location" : inside ? "true" : undefined} onClick={() => go(at)}>
+            <button
+              type="button"
+              aria-current={here.id === c.id ? "location" : inside ? "true" : undefined}
+              onClick={() => go(at)}
+            >
               <Tick />
               <span>
                 {c.title}
@@ -43,7 +47,11 @@ function List({ now, go, all = false }: Props & { all?: boolean }) {
                   const k = indexOf(it.id);
                   return (
                     <li key={it.id}>
-                      <button type="button" aria-current={k === now ? "location" : undefined} onClick={() => go(k)}>
+                      <button
+                        type="button"
+                        aria-current={k === now ? "location" : undefined}
+                        onClick={() => go(k)}
+                      >
                         {it.label}
                       </button>
                     </li>
@@ -83,7 +91,13 @@ export function PhoneBar({
   }, [open]);
   return (
     <nav className={s.bar} aria-label="Sections" data-open={open ? "" : undefined}>
-      <button ref={button} type="button" className={s.barButton} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        ref={button}
+        type="button"
+        className={s.barButton}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <b>{c.title}</b>
         {n >= 0 && <span>{here.label}</span>}
         {n >= 0 && (

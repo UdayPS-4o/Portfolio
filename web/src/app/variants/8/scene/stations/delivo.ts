@@ -25,7 +25,8 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
   add(tags[0].g, g, -8.5, 3.4, 3.35);
   add(box(5.4, 0.4, 2.2, mats.rubber, 0.18), g, -4.6, BY - 0.2, 1.6);
   for (const z of [0.4, 2.8]) add(box(5.6, 0.7, 0.2, mats.sun, 0.06), g, -4.6, BY - 0.25, z);
-  for (const x of [-6.6, -2.6]) for (const z of [0.6, 2.6]) add(box(0.4, BY - 0.5, 0.4, mats.birch, 0.05), g, x, (BY - 0.5) / 2, z);
+  for (const x of [-6.6, -2.6])
+    for (const z of [0.6, 2.6]) add(box(0.4, BY - 0.5, 0.4, mats.birch, 0.05), g, x, (BY - 0.5) / 2, z);
   const face = kit.canvas(256, 256, (c) => {
     c.fillStyle = "#cf9f63";
     c.fillRect(0, 0, 256, 256);
@@ -40,7 +41,9 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
   const card = new THREE.MeshStandardMaterial({ map: face, roughness: 0.85 }),
     parcel = box(1.35, 1.2, 1.35, card, 0.06);
   g.add(parcel);
-  const queue = [0, 1].map((k) => add(box(1.1, 0.95 + k * 0.2, 1.1, card, 0.06), g, -6.2 + k * 1.6, BY + 0.5, 1.6));
+  const queue = [0, 1].map((k) =>
+    add(box(1.1, 0.95 + k * 0.2, 1.1, card, 0.06), g, -6.2 + k * 1.6, BY + 0.5, 1.6),
+  );
 
   /* three carriers */
   const paints = [mats.cobalt, mats.tomato, mats.green],
@@ -56,7 +59,12 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
     add(box(2.6, 1.05, 0.14, paints[k], 0.05), o, -0.55, 1.4, -0.9);
     add(box(0.14, 1.05, 1.9, paints[k], 0.05), o, -1.85, 1.4, 0);
     for (const s of [1, -1]) {
-      const l = kit.label(name, 2.4, 0.72, { bg: inks[k], fg: "#fff8ea", font: `800 1px ${kit.text}`, px: 66 });
+      const l = kit.label(name, 2.4, 0.72, {
+        bg: inks[k],
+        fg: "#fff8ea",
+        font: `800 1px ${kit.text}`,
+        px: 66,
+      });
       l.rotation.y = s > 0 ? 0 : PI;
       add(l, o, -0.55, 1.42, s * 0.98);
     }
@@ -76,7 +84,17 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
 
   /* the road: out through compliance, round the back, past the board */
   const road = new THREE.CatmullRomCurve3(
-    [V(-0.4, 0, 1.6), V(4, 0, 1.6), V(7.6, 0, 1.2), V(9.3, 0, -1.4), V(7.2, 0, -3.9), V(3, 0, -4.4), V(-3, 0, -4.4), V(-8, 0, -4.4), V(-13, 0, -4.4)],
+    [
+      V(-0.4, 0, 1.6),
+      V(4, 0, 1.6),
+      V(7.6, 0, 1.2),
+      V(9.3, 0, -1.4),
+      V(7.2, 0, -3.9),
+      V(3, 0, -4.4),
+      V(-3, 0, -4.4),
+      V(-8, 0, -4.4),
+      V(-13, 0, -4.4),
+    ],
     false,
     "catmullrom",
     0.5,
@@ -96,7 +114,10 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const r = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: "#4b5563", roughness: 0.9, side: THREE.DoubleSide }));
+    const r = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ color: "#4b5563", roughness: 0.9, side: THREE.DoubleSide }),
+    );
     r.receiveShadow = true;
     g.add(r);
     const dash = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.03, 0.14), mats.cream, 24),
@@ -118,7 +139,8 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
   add(tags[2].g, g, 4.1, 5.35, 2.4);
   const bar = new THREE.Group();
   add(bar, g, 4.1, 1.7, 3.1);
-  for (let k = 0; k < 5; k++) add(box(0.16, 0.24, 0.66, k % 2 ? mats.cream : mats.tomato, 0.03), bar, 0, 0, -0.35 - k * 0.6);
+  for (let k = 0; k < 5; k++)
+    add(box(0.16, 0.24, 0.66, k % 2 ? mats.cream : mats.tomato, 0.03), bar, 0, 0, -0.35 - k * 0.6);
 
   /* pins that come up as the lorry passes */
   const pins = [0.42, 0.53, 0.64, 0.75].map((u, k) => {
@@ -165,12 +187,25 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
     });
     c.fillStyle = inks[who];
     c.font = `92px ${kit.display}`;
-    c.fillText(["On the belt", CARRIERS[who], "Compliance", "On the way", "Delivered"][Math.max(0, at)], 44, 378);
+    c.fillText(
+      ["On the belt", CARRIERS[who], "Compliance", "On the way", "Delivered"][Math.max(0, at)],
+      44,
+      378,
+    );
     tex.needsUpdate = true;
   };
   draw(-1, 0);
   add(box(10.4, 5.4, 0.4, mats.birch, 0.12), g, -1.6, 8, -7.3);
-  add(new THREE.Mesh(new THREE.PlaneGeometry(9.8, 4.9), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })), g, -1.6, 8, -7.08);
+  add(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(9.8, 4.9),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }),
+    ),
+    g,
+    -1.6,
+    8,
+    -7.08,
+  );
   for (const x of [-5.8, 2.6]) add(box(0.5, 6, 0.5, mats.birch, 0.06), g, x, 3, -7.4);
   add(tags[4].g, g, -1.6, 10.4, -6.95);
 
@@ -182,7 +217,12 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
     cyc.play();
     sfx.pop();
   };
-  const picks: Pick[] = trucks.map((o, k) => ({ obj: o.o, cursor: "pointer", down: () => play(k), hover: () => sfx.tick() }));
+  const picks: Pick[] = trucks.map((o, k) => ({
+    obj: o.o,
+    cursor: "pointer",
+    down: () => play(k),
+    hover: () => sfx.tick(),
+  }));
   picks.push({ obj: parcel, cursor: "pointer", down: () => play() });
   const p = V(),
     t3 = V();
@@ -228,7 +268,11 @@ export function delivo({ kit, sfx, burst, step, calm }: Ctx): Station {
       const belt = smooth(span(run, 0.1, 1.6)),
         fall = span(run, 1.65, 2.1);
       if (run < 2.1) {
-        parcel.position.set(-8 + belt * 5.4 + fall * 1.65, BY + 0.62 - fall * fall * 1.05 + Math.sin(fall * PI) * 0.7, 1.6);
+        parcel.position.set(
+          -8 + belt * 5.4 + fall * 1.65,
+          BY + 0.62 - fall * fall * 1.05 + Math.sin(fall * PI) * 0.7,
+          1.6,
+        );
         parcel.rotation.set(0, 0, 0);
         parcel.scale.setScalar(1);
       } else {

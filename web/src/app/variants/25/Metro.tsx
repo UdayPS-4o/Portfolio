@@ -64,11 +64,14 @@ export default function Metro({ font }: { font: string }) {
     if (nav?.contains(document.activeElement) && button?.offsetParent) button.focus({ preventScroll: true });
     setMenu(false);
   }, []);
-  const go = useCallback((i: number) => {
-    closeMenu();
-    setOpen(-1);
-    jump.current(i);
-  }, [closeMenu]);
+  const go = useCallback(
+    (i: number) => {
+      closeMenu();
+      setOpen(-1);
+      jump.current(i);
+    },
+    [closeMenu],
+  );
   const act = useCallback((n?: number) => {
     if (engine.current) engine.current.act(nowRef.current, n);
     else queued.current = true;

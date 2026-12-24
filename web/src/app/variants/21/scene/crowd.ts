@@ -24,14 +24,9 @@ function personGeometry(fine: boolean) {
   const seg = fine ? 8 : 5,
     at = (g: THREE.BufferGeometry, x: number, y: number, z = 0) => g.translate(x, y, z);
   const body = new THREE.LatheGeometry(
-    [
-      [0.13, 0.36],
-      [0.175, 0.44],
-      ...(fine ? [[0.17, 0.6]] : []),
-      [0.19, 0.7],
-      [0.12, 0.81],
-      [0.0, 0.83],
-    ].map(([x, y]) => new THREE.Vector2(x, y)),
+    [[0.13, 0.36], [0.175, 0.44], ...(fine ? [[0.17, 0.6]] : []), [0.19, 0.7], [0.12, 0.81], [0.0, 0.83]].map(
+      ([x, y]) => new THREE.Vector2(x, y),
+    ),
     seg,
   ).scale(1, 1, 0.72);
   const limb = (r0: number, r1: number, h: number) =>
@@ -46,7 +41,9 @@ function personGeometry(fine: boolean) {
     tag(new THREE.BoxGeometry(1, 1, 1), PART.item),
     tag(
       at(
-        new THREE.SphereGeometry(0.15, fine ? 9 : 6, fine ? 3 : 2, 0, Math.PI * 2, 0, Math.PI * 0.52).rotateX(-0.35),
+        new THREE.SphereGeometry(0.15, fine ? 9 : 6, fine ? 3 : 2, 0, Math.PI * 2, 0, Math.PI * 0.52).rotateX(
+          -0.35,
+        ),
         0,
         0.965,
         -0.012,

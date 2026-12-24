@@ -84,7 +84,11 @@ export function ticketingStage(w: Workshop): Stage {
   g.add(ctl);
 
   // signals from the controller to every window
-  const sig = w.many(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshBasicMaterial({ color: "#fff3a8" }), N);
+  const sig = w.many(
+    new THREE.SphereGeometry(0.13, 12, 8),
+    new THREE.MeshBasicMaterial({ color: "#fff3a8" }),
+    N,
+  );
   sig.castShadow = false;
   g.add(sig);
 

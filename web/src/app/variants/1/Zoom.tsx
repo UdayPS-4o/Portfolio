@@ -6,7 +6,15 @@ import { useSnap } from "../_shared/snap";
 import { EXPERIENCE_ORDER, HEIGHT_VH, JOURNEY, STOPS, depthAt, stopOf } from "./journey";
 import type { Engine } from "./scene/engine";
 import {
-  AboutCard, ChapterCard, ContactCard, EducationCard, HeroCard, ProjectCard, RoleCard, Sheet, SkillsCard,
+  AboutCard,
+  ChapterCard,
+  ContactCard,
+  EducationCard,
+  HeroCard,
+  ProjectCard,
+  RoleCard,
+  Sheet,
+  SkillsCard,
 } from "./ui/Cards";
 import { Menu } from "./ui/Menu";
 import s from "./v1.module.css";
@@ -42,7 +50,10 @@ export default function Zoom({ fonts }: { fonts: string }) {
     if (far) {
       // a long way: cut to just before the stop and fall the last bit
       if (!calm) {
-        window.scrollTo({ top: Math.max(0, STOPS[i] * max - (i ? window.innerHeight * 0.36 : 0)), behavior: "instant" });
+        window.scrollTo({
+          top: Math.max(0, STOPS[i] * max - (i ? window.innerHeight * 0.36 : 0)),
+          behavior: "instant",
+        });
         engine.current?.snap();
         window.scrollTo({ top: STOPS[i] * max, behavior: "smooth" });
       } else engine.current?.snap();
@@ -108,7 +119,8 @@ export default function Zoom({ fonts }: { fonts: string }) {
         c.style.visibility = "visible";
         c.style.opacity = String(a);
         c.style.pointerEvents = a > 0.6 ? "auto" : "none";
-        c.style.transform = reduced || Math.abs(r) < 0.004 ? "none" : `scale(${Math.pow(10, r * 0.55).toFixed(4)})`;
+        c.style.transform =
+          reduced || Math.abs(r) < 0.004 ? "none" : `scale(${Math.pow(10, r * 0.55).toFixed(4)})`;
       });
     };
     // the cards follow the scroll by themselves until the scene takes over, or for good without WebGL
@@ -123,7 +135,11 @@ export default function Zoom({ fonts }: { fonts: string }) {
       if (e) console.warn("scene unavailable", e);
       if (!dead) setGl("off");
     };
-    const HREF: Record<string, string> = { github: PERSON.github, linkedin: PERSON.linkedin, resume: PERSON.resume };
+    const HREF: Record<string, string> = {
+      github: PERSON.github,
+      linkedin: PERSON.linkedin,
+      resume: PERSON.resume,
+    };
     if (!hasWebGL()) give();
     else
       void (async () => {

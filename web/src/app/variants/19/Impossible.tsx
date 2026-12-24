@@ -22,7 +22,9 @@ import s from "./impossible.module.css";
 /** The card sits below the floor instead of beside it. Same words as in the style sheet. */
 const UPRIGHT = "(max-width: 860px) and (max-aspect-ratio: 1/1)";
 const clock = () =>
-  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: PERSON.timeZone }).format(new Date());
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: PERSON.timeZone }).format(
+    new Date(),
+  );
 
 export default function Impossible({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null),
@@ -187,7 +189,8 @@ export default function Impossible({ fonts }: { fonts: string }) {
     });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (document.activeElement?.closest("nav ol") && menuBtn.current?.offsetWidth) menuBtn.current.focus({ preventScroll: true });
+        if (document.activeElement?.closest("nav ol") && menuBtn.current?.offsetWidth)
+          menuBtn.current.focus({ preventScroll: true });
         setMenu(false);
         setSheet(-1);
         openAt.current = -1;
@@ -262,7 +265,15 @@ export default function Impossible({ fonts }: { fonts: string }) {
     clearTimeout(copyT.current);
     copyT.current = window.setTimeout(() => setCopied(false), 1800);
   };
-  const list = createCards({ go, ready, copied, onCopy: copy, onSpin: () => engine.current?.spin(), rounds, time });
+  const list = createCards({
+    go,
+    ready,
+    copied,
+    onCopy: copy,
+    onSpin: () => engine.current?.spin(),
+    rounds,
+    time,
+  });
 
   return (
     <div

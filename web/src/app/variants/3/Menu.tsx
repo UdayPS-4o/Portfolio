@@ -95,7 +95,11 @@ export default function Menu({ current, go, soundOn, onSound }: Props) {
           <ul>
             {CHAPTERS.map((c) => (
               <li key={c.id}>
-                <button type="button" aria-current={c.id === here.id ? "page" : undefined} onClick={() => pick(c.id)}>
+                <button
+                  type="button"
+                  aria-current={c.id === here.id ? "page" : undefined}
+                  onClick={() => pick(c.id)}
+                >
                   {c.title}
                 </button>
                 {c.items.length > 0 && (

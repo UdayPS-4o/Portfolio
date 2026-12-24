@@ -44,7 +44,10 @@ export function createStage(kit: Kit, o: StageOptions) {
       c.restore();
     }
   });
-  const floor = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(FLOOR.w, deep)), kit.keep(new THREE.MeshStandardMaterial({ map: tex.tex, roughness: 0.75 })));
+  const floor = new THREE.Mesh(
+    kit.keep(new THREE.PlaneGeometry(FLOOR.w, deep)),
+    kit.keep(new THREE.MeshStandardMaterial({ map: tex.tex, roughness: 0.75 })),
+  );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.06, (FLOOR.front - FLOOR.back) / 2);
   floor.receiveShadow = true;
@@ -61,14 +64,27 @@ export function createStage(kit: Kit, o: StageOptions) {
         c.fillRect(W / 2, 0, W / 2, H);
       }
     });
-  const wall = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(FLOOR.w, wallH)), kit.keep(new THREE.MeshStandardMaterial({ map: wt.tex, roughness: 0.8, side: THREE.DoubleSide })));
+  const wall = new THREE.Mesh(
+    kit.keep(new THREE.PlaneGeometry(FLOOR.w, wallH)),
+    kit.keep(new THREE.MeshStandardMaterial({ map: wt.tex, roughness: 0.8, side: THREE.DoubleSide })),
+  );
   wall.position.y = wallH / 2;
   wall.receiveShadow = true;
   hinge.add(wall);
   flat.add(hinge);
   // plain floor and wall further out, so nothing of the street shows beside or below an opened pack
-  const SIDE = 26, FRONT = 34;
-  const plain = (w: number, h: number, color: string, rough: number, x: number, y: number, z: number, lying: boolean) => {
+  const SIDE = 26,
+    FRONT = 34;
+  const plain = (
+    w: number,
+    h: number,
+    color: string,
+    rough: number,
+    x: number,
+    y: number,
+    z: number,
+    lying: boolean,
+  ) => {
     const m = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(w, h)), kit.mat(color, rough));
     if (lying) m.rotation.x = -Math.PI / 2;
     m.position.set(x, y, z);
@@ -77,8 +93,18 @@ export function createStage(kit: Kit, o: StageOptions) {
   };
   const outer = FLOOR.w / 2 + SIDE;
   for (const side of [-1, 1]) {
-    const ground = side > 0 && o.split ? o.split : o.floor, back = side > 0 && o.wallSplit ? o.wallSplit : o.wall;
-    plain(SIDE, deep, ground, 0.75, side * (FLOOR.w / 2 + SIDE / 2), 0.06, (FLOOR.front - FLOOR.back) / 2, true);
+    const ground = side > 0 && o.split ? o.split : o.floor,
+      back = side > 0 && o.wallSplit ? o.wallSplit : o.wall;
+    plain(
+      SIDE,
+      deep,
+      ground,
+      0.75,
+      side * (FLOOR.w / 2 + SIDE / 2),
+      0.06,
+      (FLOOR.front - FLOOR.back) / 2,
+      true,
+    );
     plain(outer, FRONT, ground, 0.75, (side * outer) / 2, 0.06, FLOOR.front + FRONT / 2, true);
     plain(SIDE, wallH, back, 0.8, side * (FLOOR.w / 2 + SIDE / 2), wallH / 2, 0, false);
     plain(outer, 20, back, 0.8, (side * outer) / 2, wallH + 10, 0, false);
@@ -89,13 +115,18 @@ export function createStage(kit: Kit, o: StageOptions) {
     const pen = document.createElement("canvas").getContext("2d")!;
     pen.font = kit.display(100);
     const tall = 88 / (pen.measureText(text).width + 8);
-    const face = kit.print(1, tall, (c, W, H) => {
-      c.font = kit.display((H * 100) / 88);
-      c.fillStyle = ink;
-      c.textAlign = "center";
-      c.textBaseline = "alphabetic";
-      c.fillText(text, W / 2, H * 0.93);
-    }, 1400);
+    const face = kit.print(
+      1,
+      tall,
+      (c, W, H) => {
+        c.font = kit.display((H * 100) / 88);
+        c.fillStyle = ink;
+        c.textAlign = "center";
+        c.textBaseline = "alphabetic";
+        c.fillText(text, W / 2, H * 0.93);
+      },
+      1400,
+    );
     face.mesh.position.set(0, 8, 0.05);
     hinge.add(face.mesh);
     word = { mesh: face.mesh, tall, span };
@@ -125,7 +156,8 @@ export function createStage(kit: Kit, o: StageOptions) {
       const f = smooth(span(k, 0, 0.45));
       flat.scale.set(0.04 + 0.96 * f, 1, 0.04 + 0.96 * f);
       hinge.rotation.x = -(1 - smooth(span(k, 0.2, 0.62))) * (Math.PI / 2 - 0.02);
-      for (const p of pops) p.o.scale.setScalar(Math.max(0.001, easeOutBack(span(k, 0.3 + p.at * 0.3, 0.7 + p.at * 0.3))));
+      for (const p of pops)
+        p.o.scale.setScalar(Math.max(0.001, easeOutBack(span(k, 0.3 + p.at * 0.3, 0.7 + p.at * 0.3))));
     },
   };
 }

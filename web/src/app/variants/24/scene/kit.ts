@@ -149,8 +149,10 @@ export function createKit(fonts: { stencil: string; text: string }, anisotropy: 
       iW = W - e;
     const has = (s: string) => !open.includes(s);
     if (has("f")) parts.push({ geo: sheet(iL, iH), at: [0, H / 2, W / 2 - 0.05], col });
-    if (has("b")) parts.push({ geo: sheet(iL, iH), at: [0, H / 2, -W / 2 + 0.05], rot: [0, Math.PI, 0], col });
-    if (has("l")) parts.push({ geo: sheet(iW, iH), at: [-L / 2 + 0.05, H / 2, 0], rot: [0, -Math.PI / 2, 0], col });
+    if (has("b"))
+      parts.push({ geo: sheet(iL, iH), at: [0, H / 2, -W / 2 + 0.05], rot: [0, Math.PI, 0], col });
+    if (has("l"))
+      parts.push({ geo: sheet(iW, iH), at: [-L / 2 + 0.05, H / 2, 0], rot: [0, -Math.PI / 2, 0], col });
     if (has("t")) parts.push({ geo: sheet(iL, iW), at: [0, H - 0.06, 0], rot: [-Math.PI / 2, 0, 0], col });
     if (has("r")) {
       parts.push({ box: [0.07, iH, iW], at: [L / 2 - 0.06, H / 2, 0], col, r: 0.02 });
@@ -161,8 +163,10 @@ export function createKit(fonts: { stencil: string; text: string }, anisotropy: 
     }
     parts.push({ box: [iL, 0.12, iW], at: [0, 0.12, 0], col: floor, r: 0.02 });
     for (const y of [e / 2, H - e / 2]) {
-      for (const z of [-1, 1]) parts.push({ box: [L, e, e], at: [0, y, (z * (W - e)) / 2], col: dark, r: 0.03 });
-      for (const x of [-1, 1]) parts.push({ box: [e, e, W], at: [(x * (L - e)) / 2, y, 0], col: dark, r: 0.03 });
+      for (const z of [-1, 1])
+        parts.push({ box: [L, e, e], at: [0, y, (z * (W - e)) / 2], col: dark, r: 0.03 });
+      for (const x of [-1, 1])
+        parts.push({ box: [e, e, W], at: [(x * (L - e)) / 2, y, 0], col: dark, r: 0.03 });
     }
     for (const x of [-1, 1])
       for (const z of [-1, 1]) {
@@ -180,7 +184,11 @@ export function createKit(fonts: { stencil: string; text: string }, anisotropy: 
   const container = (spec: ContainerSpec, at?: V3) => model(containerParts(spec), at, steel);
 
   /* ---------------------------------------------------------- lettering --- */
-  const canvas = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
+  const canvas = (
+    w: number,
+    h: number,
+    draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
+  ) => {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -220,7 +228,11 @@ export function createKit(fonts: { stencil: string; text: string }, anisotropy: 
         g.textBaseline = "alphabetic";
         const rows = text.split("\n"),
           row = ch / rows.length,
-          s = Math.min(...rows.map((t) => fit(g, t, cw * (o.pad ?? 0.9), row * (rows.length > 1 ? 1 : 1.12), o.stencil ?? true)));
+          s = Math.min(
+            ...rows.map((t) =>
+              fit(g, t, cw * (o.pad ?? 0.9), row * (rows.length > 1 ? 1 : 1.12), o.stencil ?? true),
+            ),
+          );
         g.font = font(s, o.stencil ?? true);
         rows.forEach((t, i) => g.fillText(t, cw / 2, row * (i + 0.5) + s * 0.35));
       });
@@ -252,7 +264,12 @@ export function createKit(fonts: { stencil: string; text: string }, anisotropy: 
     return g;
   };
   /** A flat picture that lights itself a little, for screens and boards. */
-  const screen = (w: number, h: number, px: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
+  const screen = (
+    w: number,
+    h: number,
+    px: number,
+    draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
+  ) => {
     const map = canvas(px, Math.round((px * h) / w), draw);
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
@@ -326,8 +343,24 @@ export function createKit(fonts: { stencil: string; text: string }, anisotropy: 
   };
 
   return {
-    paint, steel, mat, bake, model, sheet, shade, containerParts, container, named, canvas, font, fit, letters,
-    screen, label, personParts, instanced,
+    paint,
+    steel,
+    mat,
+    bake,
+    model,
+    sheet,
+    shade,
+    containerParts,
+    container,
+    named,
+    canvas,
+    font,
+    fit,
+    letters,
+    screen,
+    label,
+    personParts,
+    instanced,
   };
 }
 export type Label = ReturnType<Kit["label"]>;

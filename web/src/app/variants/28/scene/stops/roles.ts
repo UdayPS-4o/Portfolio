@@ -24,7 +24,9 @@ export const akin: Builder = (k) => {
       g.save();
       g.translate(w / 2, h / 2);
       g.rotate(0.3);
-      for (let a = -4; a < 4; a++) for (let b = -5; b < 5; b++) box(g, a * 86 + 6, b * 78 + 6, 72, 64, 8, (a + b * 2) % 3 ? "#d9f0ff" : "#a4d7fb");
+      for (let a = -4; a < 4; a++)
+        for (let b = -5; b < 5; b++)
+          box(g, a * 86 + 6, b * 78 + 6, 72, 64, 8, (a + b * 2) % 3 ? "#d9f0ff" : "#a4d7fb");
       box(g, -300, -14, 600, 22, 0, "#fff");
       box(g, 60, -400, 20, 800, 0, "#fff");
       g.restore();
@@ -47,7 +49,16 @@ export const akin: Builder = (k) => {
     (g, w, h) => {
       box(g, 0, 0, w, h, 0, "#3a5fd6");
       text(g, "Today", w / 2, 128, 60, "#fff", 800, "center");
-      for (let i = 0; i < 8; i++) box(g, 24 + (i % 4) * 63, h - 160 + (i >> 2) * 66, 52, 52, 14, ["#ff4a2c", "#ffc62b", "#8fd0ff", "#ffffff"][(i * 3) % 4]);
+      for (let i = 0; i < 8; i++)
+        box(
+          g,
+          24 + (i % 4) * 63,
+          h - 160 + (i >> 2) * 66,
+          52,
+          52,
+          14,
+          ["#ff4a2c", "#ffc62b", "#8fd0ff", "#ffffff"][(i * 3) % 4],
+        );
     },
     (g, w) => {
       head(g, "Update");
@@ -70,8 +81,22 @@ export const akin: Builder = (k) => {
     k.hit(m, () => (k.run.t = i * 1.15 + 0.15));
     return { holder, m, label, lit };
   });
-  const on = (i: number, m: THREE.Object3D, x: number, y: number, z = 0.36) => k.put(screens[i].holder, m, x, y + H / 2 + 0.2, z);
-  const code = [0, 1, 2, 3].map((i) => on(0, slab(0.52, 0.72, { color: C.tomato, d: 0.2, r: 0.12, ppu: 120, paint: (g, w, h) => text(g, "•", w / 2, h / 2 + 20, 60, C.white, 800, "center") }), -W / 2 + 0.51 + i * 0.63, 1.13));
+  const on = (i: number, m: THREE.Object3D, x: number, y: number, z = 0.36) =>
+    k.put(screens[i].holder, m, x, y + H / 2 + 0.2, z);
+  const code = [0, 1, 2, 3].map((i) =>
+    on(
+      0,
+      slab(0.52, 0.72, {
+        color: C.tomato,
+        d: 0.2,
+        r: 0.12,
+        ppu: 120,
+        paint: (g, w, h) => text(g, "•", w / 2, h / 2 + 20, 60, C.white, 800, "center"),
+      }),
+      -W / 2 + 0.51 + i * 0.63,
+      1.13,
+    ),
+  );
   const pins = [
     [-0.75, 0.9, C.tomato],
     [0.6, 1.3, C.ink],
@@ -83,21 +108,50 @@ export const akin: Builder = (k) => {
     on(1, m, x as number, y as number);
     return m;
   });
-  const button = on(2, slab(2.3, 0.78, { color: C.tomato, d: 0.34, r: 0.18, ppu: 120, paint: (g, w, h) => text(g, "Book", w / 2, h / 2 + 14, 40, C.white, 800, "center") }), 0, -1.75);
+  const button = on(
+    2,
+    slab(2.3, 0.78, {
+      color: C.tomato,
+      d: 0.34,
+      r: 0.18,
+      ppu: 120,
+      paint: (g, w, h) => text(g, "Book", w / 2, h / 2 + 14, 40, C.white, 800, "center"),
+    }),
+    0,
+    -1.75,
+  );
   const ticketFace: Paint = (g, w, h) => {
     text(g, "Admit one", w / 2, 60, 38, C.white, 850, "center");
     box(g, 26, 92, w - 52, w - 52, 12, "#fff");
     const n = 9,
       s = (w - 84) / n;
-    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) if ((a * 5 + b * 3 + a * b) % 3 === 0 || (a < 3 && b < 3) || (a > 5 && b < 3) || (a < 3 && b > 5)) box(g, 42 + a * s, 108 + b * s, s - 2, s - 2, 3, C.ink);
+    for (let a = 0; a < n; a++)
+      for (let b = 0; b < n; b++)
+        if ((a * 5 + b * 3 + a * b) % 3 === 0 || (a < 3 && b < 3) || (a > 5 && b < 3) || (a < 3 && b > 5))
+          box(g, 42 + a * s, 108 + b * s, s - 2, s - 2, 3, C.ink);
     text(g, "Mumbai", w / 2, h - 26, 32, C.white, 700, "center");
   };
-  const ticket = on(3, slab(2.2, 3.4, { color: C.tomato, d: 0.24, r: 0.22, ppu: 120, paint: ticketFace }), 0, -0.6);
-  const push = on(4, slab(3.3, 1.15, { d: 0.3, r: 0.26, ppu: 120, paint: (g, w, h) => {
-    box(g, 18, 22, 70, h - 44, 18, C.tomato);
-    text(g, "Akin", 104, 48, 29, C.ink, 850);
-    text(g, "Doors are open", 104, 84, 27, C.ink, 600, "left", w - 120);
-  } }), 0, 1.0);
+  const ticket = on(
+    3,
+    slab(2.2, 3.4, { color: C.tomato, d: 0.24, r: 0.22, ppu: 120, paint: ticketFace }),
+    0,
+    -0.6,
+  );
+  const push = on(
+    4,
+    slab(3.3, 1.15, {
+      d: 0.3,
+      r: 0.26,
+      ppu: 120,
+      paint: (g, w, h) => {
+        box(g, 18, 22, 70, h - 44, 18, C.tomato);
+        text(g, "Akin", 104, 48, 29, C.ink, 850);
+        text(g, "Doors are open", 104, 84, 27, C.ink, 600, "left", w - 120);
+      },
+    }),
+    0,
+    1.0,
+  );
   const bar = on(5, slab(2.4, 0.3, { color: C.tomato, d: 0.26, r: 0.14 }), 0, -0.25, 0.3);
   k.run.total = 7.2;
   const near = flow.map(() => 0);
@@ -118,7 +172,11 @@ export const akin: Builder = (k) => {
           out = Math.min(1, far),
           beyond = Math.max(0, far - 1);
         near[i] = far;
-        k.layers[i].base.set(Math.sign(o) * (out * 2.85 + beyond * 2.05) + (front - 2.5) * 1.1, 0, 2.2 - out * 2.2 - beyond * 0.9);
+        k.layers[i].base.set(
+          Math.sign(o) * (out * 2.85 + beyond * 2.05) + (front - 2.5) * 1.95,
+          0,
+          2.2 - out * 2.2 - beyond * 0.9,
+        );
         holder.rotation.y = -Math.sign(o) * out * 0.16;
         // every other label a storey higher, so that they never cover each other
         label.position.y = lit.position.y = H + 0.85 + (1 - Math.abs(1 - (beyond % 2))) * 0.95;
@@ -162,15 +220,33 @@ export const tradyon: Builder = (k) => {
     }),
   );
   const say = (lines: string[], color: string, ink: string, w: number) =>
-    slab(w, 0.62 * lines.length + 0.62, { color, d: 0.42, r: 0.32, ppu: 120, paint: (g) => lines.forEach((l, i) => text(g, l, 34, 68 + i * 58, 44, ink, 700)) });
+    slab(w, 0.62 * lines.length + 0.62, {
+      color,
+      d: 0.42,
+      r: 0.32,
+      ppu: 120,
+      paint: (g) => lines.forEach((l, i) => text(g, l, 34, 68 + i * 58, 44, ink, 700)),
+    });
   const ask = k.put(chat, say(["How is global", "trade moving?"], C.tomato, C.white, 3.9), 0.65, 2.55, 0.42);
-  const reply = k.put(chat, say(["Here is what the", "data says, with", "a chart."], C.sky, C.ink, 4.2), -0.45, -0.1, 0.42);
+  const reply = k.put(
+    chat,
+    say(["Here is what the", "data says, with", "a chart."], C.sky, C.ink, 4.2),
+    -0.45,
+    -0.1,
+    0.42,
+  );
   k.hit(ask, () => k.start());
   k.hit(reply);
 
   const flow = k.layer("Dify workflow", [2.9, 9.1, -1.6], [14, 5, 0], -0.5);
   const nodes = ["Split", "Look up", "Check"].map((s, i) => {
-    const m = slab(2.6, 1.25, { color: C.ink, d: 0.42, r: 0.24, ppu: 110, paint: (g, w, h) => text(g, s, w / 2, h / 2 + 17, 48, C.white, 750, "center") });
+    const m = slab(2.6, 1.25, {
+      color: C.ink,
+      d: 0.42,
+      r: 0.24,
+      ppu: 110,
+      paint: (g, w, h) => text(g, s, w / 2, h / 2 + 17, 48, C.white, 750, "center"),
+    });
     k.put(flow, m, -3.6 + i * 3.2, -0.2, 0);
     if (i) k.put(flow, slab(0.7, 0.16, { color: C.ink, d: 0.16 }), -3.6 + i * 3.2 - 1.6, -0.2, 0);
     k.hit(m);
@@ -187,7 +263,8 @@ export const tradyon: Builder = (k) => {
       r: 0.3,
       paint: (g, w) => {
         text(g, "BigQuery", 40, 88, 62, C.ink, 850);
-        for (let r = 0; r < 7; r++) for (let c = 0; c < 6; c++) box(g, 40 + c * 149, 128 + r * 80, 134, 62, 9, "#f0e2bd");
+        for (let r = 0; r < 7; r++)
+          for (let c = 0; c < 6; c++) box(g, 40 + c * 149, 128 + r * 80, 134, 62, 9, "#f0e2bd");
         void w;
       },
     }),
@@ -263,7 +340,9 @@ export const delivo: Builder = (k) => {
     r: 0.35,
     ppu: 80,
     paint: (g, w, h) => {
-      flow.forEach((_, i) => box(g, 31 + i * col * 100, 20, col * 100 - 12, h - 40, 18, i % 2 ? "#f3f1f9" : "#d9efff"));
+      flow.forEach((_, i) =>
+        box(g, 31 + i * col * 100, 20, col * 100 - 12, h - 40, 18, i % 2 ? "#f3f1f9" : "#d9efff"),
+      );
       void w;
       // every carrier has its own lane and colour
       ["Bluedart", "Bombino Exp", "Partners"].forEach((s, r) => {
@@ -314,9 +393,14 @@ export const delivo: Builder = (k) => {
     const size = [1.45, 1.75, 1.3][r];
     g.add(slab(size, size * 0.86, { color: "#e3a45f", edge: "#d08c45", d: size, r: 0.06 }));
     const tape = slab(size * 0.24, size * 0.88, { color: "#f4d3a0", d: size + 0.03, r: 0.04 });
-    const label = slab(size * 0.52, size * 0.34, { d: 0.05, r: 0.04, ppu: 140, paint: (p, w, h) => {
-      for (let i = 0; i < 9; i++) box(p, 8 + (i * (w - 16)) / 9, 8, i % 3 ? 3 : 5, h - 16, 0, C.ink);
-    } });
+    const label = slab(size * 0.52, size * 0.34, {
+      d: 0.05,
+      r: 0.04,
+      ppu: 140,
+      paint: (p, w, h) => {
+        for (let i = 0; i < 9; i++) box(p, 8 + (i * (w - 16)) / 9, 8, i % 3 ? 3 : 5, h - 16, 0, C.ink);
+      },
+    });
     label.position.set(size * 0.2, -size * 0.14, size / 2 + 0.03);
     const flag = slab(size * 0.8, size * 0.8, { color: c, d: 0.12, r: 0.1 });
     flag.rotation.x = -Math.PI / 2;
@@ -336,7 +420,12 @@ export const delivo: Builder = (k) => {
       move: (p) => (state.to = new THREE.Vector3(clamp(p.x, X(0), X(4)), 0, clamp(p.z, Z(0), Z(2)))),
       end: () => {
         state.held = false;
-        if (state.to) state.to.set(X(Math.round(state.to.x / col + 2)), 0, Z(clamp(Math.round((state.to.z - 1.8) / lane + 1), 0, 2)));
+        if (state.to)
+          state.to.set(
+            X(Math.round(state.to.x / col + 2)),
+            0,
+            Z(clamp(Math.round((state.to.z - 1.8) / lane + 1), 0, 2)),
+          );
         k.play("land", r);
       },
     });
@@ -351,7 +440,9 @@ export const delivo: Builder = (k) => {
       const r = k.run.t;
       if (live) k.step(k.at(r, [0.1, 1.3, 2.4, 3.5, 4.6]));
       const step = k.at(r, [0.1, 1.3, 2.4, 3.5, 4.6]);
-      titles.forEach((m, i) => (m.position.y = damp(m.position.y, live && r < 6.9 && i === step ? 1.4 : 0.95, 9, dt)));
+      titles.forEach(
+        (m, i) => (m.position.y = damp(m.position.y, live && r < 6.9 && i === step ? 1.4 : 0.95, 9, dt)),
+      );
       parcels.forEach((p, i) => {
         const s = r - i * 0.45;
         // four moves, one column each
@@ -363,7 +454,11 @@ export const delivo: Builder = (k) => {
         p.x = damp(p.x, x, 16, dt);
         p.z = damp(p.z, z, 16, dt);
         const at = p.x / col + 2;
-        p.g.position.set(p.x, damp(p.g.position.y, p.size * 0.43 + (p.held ? 0.9 : Math.sin(fly * Math.PI) * 0.5), 18, dt), p.z);
+        p.g.position.set(
+          p.x,
+          damp(p.g.position.y, p.size * 0.43 + (p.held ? 0.9 : Math.sin(fly * Math.PI) * 0.5), 18, dt),
+          p.z,
+        );
         p.flag.visible = at > 0.6;
         p.ok.visible = at > 1.7;
         const w = clamp((at + 0.35) / 4.35);

@@ -32,8 +32,20 @@ export const STOP_LIST: StopInfo[] = [
   { id: "intro", chapter: "intro", label: title("intro"), words: ["INTRO", "HOME"], side: "left" },
   { id: "about", chapter: "about", label: title("about"), words: ["ABOUT"], side: "right" },
   { id: "whatido", chapter: "about", label: "What I do", words: ["WHATIDO"], side: "left" },
-  { id: "experience", chapter: "experience", label: title("experience"), words: ["EXPERIENCE", "WORK"], side: "bottom" },
-  ...ROLES.map((r): StopInfo => ({ id: r.id, chapter: "experience", label: r.company, words: [plain(r.company)], side: "left" })),
+  {
+    id: "experience",
+    chapter: "experience",
+    label: title("experience"),
+    words: ["EXPERIENCE", "WORK"],
+    side: "bottom",
+  },
+  ...ROLES.map((r): StopInfo => ({
+    id: r.id,
+    chapter: "experience",
+    label: r.company,
+    words: [plain(r.company)],
+    side: "left",
+  })),
   { id: "projects", chapter: "projects", label: title("projects"), words: ["PROJECTS"], side: "bottom" },
   ...PROJECTS.map((p): StopInfo => ({
     id: p.id,

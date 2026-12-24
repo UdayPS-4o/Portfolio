@@ -86,7 +86,17 @@ const Stack = ({ list }: { list: readonly string[] }) => (
     <p>{list.join(", ")}</p>
   </>
 );
-const Choices = ({ list, picked, run, title }: { list: readonly string[]; picked: number; run: (i: number) => void; title: string }) => (
+const Choices = ({
+  list,
+  picked,
+  run,
+  title,
+}: {
+  list: readonly string[];
+  picked: number;
+  run: (i: number) => void;
+  title: string;
+}) => (
   <div className={s.choices} role="group" aria-label={title}>
     {list.map((c, i) => (
       <button key={c} type="button" aria-pressed={picked === i} onClick={() => run(i)}>

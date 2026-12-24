@@ -44,7 +44,9 @@ export const ehr: Build = (kit, root) => {
     bar.position.set(-11.6, y, 0);
     root.add(bar);
   }
-  root.add(place(kit.sign("Screens only", { bg: C.tomato, fg: C.white, size: 2.1, post: 0 }), -11.6, 9.4, 1.7, 0));
+  root.add(
+    place(kit.sign("Screens only", { bg: C.tomato, fg: C.white, size: 2.1, post: 0 }), -11.6, 9.4, 1.7, 0),
+  );
   /* the API line */
   root.add(kit.flat(kit.rrect(5, 44, 0.6, 17.7, 2), C.leaf));
   const arch = kit.block(9.4, 2.4, 3.4, C.leaf, 0.3);
@@ -63,7 +65,9 @@ export const ehr: Build = (kit, root) => {
   for (let j = 0; j < ROWS; j++)
     for (let i = 0; i < DAYS; i++) {
       const mesh = kit.slab(kit.rrect(CELL - 0.5, CELL - 0.5, 0.7), 0.7, C.white, 0.12),
-        mat = kit.keep(new THREE.MeshStandardMaterial({ color: C.white, roughness: 0.6, envMapIntensity: 0.35 }));
+        mat = kit.keep(
+          new THREE.MeshStandardMaterial({ color: C.white, roughness: 0.6, envMapIntensity: 0.35 }),
+        );
       mesh.material = mat;
       const x = x0 + (i - (DAYS - 1) / 2) * CELL,
         z = z0 - j * CELL * 0.95;
@@ -74,7 +78,15 @@ export const ehr: Build = (kit, root) => {
       day.position.set(-1.35, 0.73, -1.3);
       mesh.add(day);
     }
-  root.add(place(kit.sign("Appointments", { bg: C.white, size: 2.4, post: 2 }), x0, null, z0 - ROWS * CELL * 0.95 + 0.6, az));
+  root.add(
+    place(
+      kit.sign("Appointments", { bg: C.white, size: 2.4, post: 2 }),
+      x0,
+      null,
+      z0 - ROWS * CELL * 0.95 + 0.6,
+      az,
+    ),
+  );
   const lane = cells.map((c) =>
     route([
       [17.7, 18],

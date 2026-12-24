@@ -44,7 +44,8 @@ export const hero: Builder = (k) => {
         g.translate(w / 2, h / 2);
         g.rotate(-0.22);
         g.fillStyle = "#b9e2ff";
-        for (let a = -6; a < 6; a++) for (let b = -5; b < 5; b++) if ((a * 7 + b * 5) % 4) g.fillRect(a * 118 + 8, b * 96 + 8, 100, 78);
+        for (let a = -6; a < 6; a++)
+          for (let b = -5; b < 5; b++) if ((a * 7 + b * 5) % 4) g.fillRect(a * 118 + 8, b * 96 + 8, 100, 78);
         box(g, -700, -20, 1400, 34, 0, "#ffffff");
         box(g, 80, -600, 30, 1200, 0, "#ffffff");
         g.restore();
@@ -115,7 +116,18 @@ export const hero: Builder = (k) => {
   const slots = name.map((m) => m.position.x);
 
   const front = k.layer("Buttons", [0, 0, 2.5], [0, -7, 0], 1.7);
-  const button = k.put(front, slab(4.3, 1.15, { color: C.blue, d: 0.5, r: 0.3, paint: (g, w, h) => text(g, "See projects", w / 2, h / 2 + 18, 52, C.white, 750, "center") }), 1.4, 0.95, 0);
+  const button = k.put(
+    front,
+    slab(4.3, 1.15, {
+      color: C.blue,
+      d: 0.5,
+      r: 0.3,
+      paint: (g, w, h) => text(g, "See projects", w / 2, h / 2 + 18, 52, C.white, 750, "center"),
+    }),
+    1.4,
+    0.95,
+    0,
+  );
   const press = k.hit(button, () => k.go("projects"));
   let clicked = -1;
   const toast = k.put(
@@ -172,7 +184,9 @@ export const hero: Builder = (k) => {
         b.scale.y = h;
         b.position.y = 6.62 + h / 2;
       });
-      pins.forEach((m, i) => (m.position.y = [1.4, 0.3, 1, 1.9][i] + wide * 0.13 * Math.abs(Math.sin(t * 1.7 + i))));
+      pins.forEach(
+        (m, i) => (m.position.y = [1.4, 0.3, 1, 1.9][i] + wide * 0.13 * Math.abs(Math.sin(t * 1.7 + i))),
+      );
       // someone who points leads the cursor; otherwise it wanders between the button and the name
       if (on && (p.x || p.y)) goal.set(clamp(p.x * 9 - 3, -6, 6), clamp(p.y * 5.4 + 4.6, 2.3, 9.4));
       else {
@@ -194,7 +208,10 @@ export const hero: Builder = (k) => {
       cursor.position.y = damp(cursor.position.y, goal.y, 6, dt);
       cursor.rotation.z = clamp((goal.x - cursor.position.x) * -0.12, -0.4, 0.4);
       name.forEach((m, i) => {
-        const near = Math.abs(cursor.position.x - (slots[i] - 0.5)) < 1 && cursor.position.y < 5 && cursor.position.y > 1.4;
+        const near =
+          Math.abs(cursor.position.x - (slots[i] - 0.5)) < 1 &&
+          cursor.position.y < 5 &&
+          cursor.position.y > 1.4;
         m.position.y = damp(m.position.y, near && on ? 0.32 : 0, 8, dt);
         // the letters step aside for the visitor
         const gone = letters.position.y < 1.5 ? (1.55 - letters.position.y) * 9 : 0;
@@ -221,7 +238,8 @@ export const about: Builder = (k) => {
       paint: (p, w, h) => {
         if (cap.id === "product") {
           box(p, 40, 40, 250, h - 80, 26, "#efedf6");
-          for (let r = 0; r < 5; r++) box(p, 70, 80 + r * 90, 150 + ((r * 41) % 50), 26, 13, r ? "#cbc8dc" : C.ink);
+          for (let r = 0; r < 5; r++)
+            box(p, 70, 80 + r * 90, 150 + ((r * 41) % 50), 26, 13, r ? "#cbc8dc" : C.ink);
         } else if (cap.id === "automation") {
           for (let x = 1; x < 10; x++) box(p, x * 94 - 3, 20, 6, h - 40, 3, "#e63a1d");
         } else if (cap.id === "reverse") {
@@ -240,17 +258,43 @@ export const about: Builder = (k) => {
     plate.rotation.x = -Math.PI / 2;
     k.put(g, plate);
     // the name stands on the front edge, where it can be read
-    k.put(g, slab(W - 0.6, 0.72, { color: colors[i], d: 0.06, r: 0.1, ppu: 110, paint: (p, _, h) => text(p, cap.title, 12, h / 2 + 18, 52, ink[i], 750) }), 0, 0, D / 2 + 0.02);
+    k.put(
+      g,
+      slab(W - 0.6, 0.72, {
+        color: colors[i],
+        d: 0.06,
+        r: 0.1,
+        ppu: 110,
+        paint: (p, _, h) => text(p, cap.title, 12, h / 2 + 18, 52, ink[i], 750),
+      }),
+      0,
+      0,
+      D / 2 + 0.02,
+    );
     k.hit(plate, () => k.step(i));
     return g;
   });
-  const lay = (parent: THREE.Object3D, w: number, h: number, color: string, x: number, z: number, d = 0.3, y = 0.62) => {
+  const lay = (
+    parent: THREE.Object3D,
+    w: number,
+    h: number,
+    color: string,
+    x: number,
+    z: number,
+    d = 0.3,
+    y = 0.62,
+  ) => {
     const m = slab(w, h, { color, d });
     m.rotation.x = -Math.PI / 2;
     return k.put(parent, m, x, y, z);
   };
   // product: a screen being put together
-  const parts = [lay(floors[0], 2.6, 1.7, C.sky, 0.1, -1.7), lay(floors[0], 2.6, 1.7, C.sun, 3, -1.7), lay(floors[0], 5.5, 0.9, C.tomato, 1.55, 2.1, 0.45), lay(floors[0], 5.5, 1.3, C.ink, 1.55, 0.35)];
+  const parts = [
+    lay(floors[0], 2.6, 1.7, C.sky, 0.1, -1.7),
+    lay(floors[0], 2.6, 1.7, C.sun, 3, -1.7),
+    lay(floors[0], 5.5, 0.9, C.tomato, 1.55, 2.1, 0.45),
+    lay(floors[0], 5.5, 1.3, C.ink, 1.55, 0.35),
+  ];
   // automation: a crowd that moves together
   const crowd = new THREE.InstancedMesh(k.look.slabGeo(0.6, 0.6, 0.6, 0.1), k.look.plain(C.white), 54);
   crowd.castShadow = true;
@@ -285,16 +329,26 @@ export const about: Builder = (k) => {
       const r = k.run.t;
       wide = damp(wide, goal, 6, dt);
       if (on && r > 0 && r < 3.3) k.step(k.at(r, [0.2, 0.9, 1.6, 2.3]));
-      floors.forEach((g, i) => (k.layers[i].base.y = 1 + (3 - i) * (2.05 + wide * 0.75) + (k.reduced ? 0 : 0.06 * Math.sin(t * 1.2 + i))));
+      floors.forEach(
+        (g, i) =>
+          (k.layers[i].base.y =
+            1 + (3 - i) * (2.05 + wide * 0.75) + (k.reduced ? 0 : 0.06 * Math.sin(t * 1.2 + i))),
+      );
       parts.forEach((m, i) => (m.position.y = 0.62 + 1.1 * (1 - pop(r, i * 0.2, i * 0.2 + 0.6))));
       for (let i = 0; i < 54; i++) {
         const x = i % 9,
           z = Math.floor(i / 9);
-        m4.makeTranslation(-3.9 + x * 0.97, 0.78 + (k.reduced ? 0 : 0.34 * Math.max(0, Math.sin(t * 2.6 - x * 0.45))), -2.45 + z * 0.97);
+        m4.makeTranslation(
+          -3.9 + x * 0.97,
+          0.78 + (k.reduced ? 0 : 0.34 * Math.max(0, Math.sin(t * 2.6 - x * 0.45))),
+          -2.45 + z * 0.97,
+        );
         crowd.setMatrixAt(i, m4);
       }
       crowd.instanceMatrix.needsUpdate = true;
-      read.forEach((m, i) => (m.position.y = 0.6 + (k.reduced ? 0 : 0.18 * Math.max(0, Math.sin(t * 1.4 + i * 2)))));
+      read.forEach(
+        (m, i) => (m.position.y = 0.6 + (k.reduced ? 0 : 0.18 * Math.max(0, Math.sin(t * 1.4 + i * 2)))),
+      );
       bars.forEach((b, i) => {
         const h = Math.max(0.05, b.userData.h * ease(r, 1.4 + i * 0.15, 2.2 + i * 0.15));
         b.scale.y = h;

@@ -35,13 +35,7 @@ export const ehr: MakeBay = (c) => {
     g,
   );
   let open = false;
-  const sign = k.board(
-    size - 0.3,
-    1.55,
-    () => {},
-    [box[0], 4.42, front + 0.012],
-    g,
-  );
+  const sign = k.board(size - 0.3, 1.55, () => {}, [box[0], 4.42, front + 0.012], g);
   const paintSign = () =>
     sign.draw((q, w, h) => {
       q.fillStyle = open ? C.green : C.cobalt;
@@ -166,9 +160,14 @@ export const ehr: MakeBay = (c) => {
   /* the requests themselves: one block per part of the pattern, sliding from the box to the bench */
   const wireZ = 6.4;
   k.mesh(rbox(8.6, 0.14, 0.9, 0.05), C.ink, [2.9, 0.07, wireZ], g);
-  k.label("Requests", 3.4, 1.0, [-3.2, 0.02, wireZ], g, { fg: "#fff", size: 0.86, weight: 800 }).mesh.rotation.x =
-    -Math.PI / 2;
-  const parts = PATTERN.map((v) => k.mesh(rbox(0.5, v * 0.6, 0.5, 0.07).translate(0, v * 0.3, 0), C.sun, [0, 0.14, wireZ], g));
+  k.label("Requests", 3.4, 1.0, [-3.2, 0.02, wireZ], g, {
+    fg: "#fff",
+    size: 0.86,
+    weight: 800,
+  }).mesh.rotation.x = -Math.PI / 2;
+  const parts = PATTERN.map((v) =>
+    k.mesh(rbox(0.5, v * 0.6, 0.5, 0.07).translate(0, v * 0.3, 0), C.sun, [0, 0.14, wireZ], g),
+  );
   const waiting = (i: number) => 3.1 + i * 0.72,
     read = (i: number) => -0.95 + i * PITCH;
 

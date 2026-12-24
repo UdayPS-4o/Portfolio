@@ -64,7 +64,11 @@ export function experienceWord(s: Stage): SceneDef {
     keys = itemKeys(s, "experience", 4.6, 3.3, [M.sun, M.cream, M.mint]);
   return {
     foot: [21.4, 9.4],
-    inside: (dx, dz) => (Math.abs(dx) < 10.5 && dz > -2.4 && dz < 1.3) || (s.kit.portrait ? Math.abs(dx) < 10.6 && dz > 1 && dz < 5.3 : Math.abs(dx) < 7.4 && Math.abs(dz - 3.3) < 1),
+    inside: (dx, dz) =>
+      (Math.abs(dx) < 10.5 && dz > -2.4 && dz < 1.3) ||
+      (s.kit.portrait
+        ? Math.abs(dx) < 10.6 && dz > 1 && dz < 5.3
+        : Math.abs(dx) < 7.4 && Math.abs(dz - 3.3) < 1),
     land: (dx, dz) => (dz < -4.6 ? clamp((-dz - 4) * 0.22, 0, 1.6) : 0),
     run: () => s.host.wave(),
     frame(dt, t, _, calm) {

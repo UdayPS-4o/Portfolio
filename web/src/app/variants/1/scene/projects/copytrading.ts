@@ -2,8 +2,28 @@ import * as THREE from "three";
 import { project } from "../../../_shared/content";
 import { PROJECT_FLOW } from "../../../_shared/story";
 import {
-  BLUE, CREAM, INK, RED, YELLOW, box, clamp, extrude, facing, flow, group, grow, hop, mark, mesh, paint, pop, seg, sign,
-  touchable, words, type Ctx,
+  BLUE,
+  CREAM,
+  INK,
+  RED,
+  YELLOW,
+  box,
+  clamp,
+  extrude,
+  facing,
+  flow,
+  group,
+  grow,
+  hop,
+  mark,
+  mesh,
+  paint,
+  pop,
+  seg,
+  sign,
+  touchable,
+  words,
+  type Ctx,
 } from "../kit3d";
 import type { Part } from "./part";
 
@@ -26,7 +46,13 @@ export function copytrading(ctx: Ctx, root: THREE.Group, stop: number): Part {
       const lid = group(g, 0, 1.44, -0.875);
       lid.add(box(1.75, 0.3, 1.75, paint(dark, 0.4), 0, 0.14, 0.875, 0.12));
       // the link to the next block
-      const ring = mesh(new THREE.TorusGeometry(0.34, 0.11, 12, 28).scale(1.45, 1, 1), paint(YELLOW, 0.3, 0.3), GAP / 2, 0.72, 0);
+      const ring = mesh(
+        new THREE.TorusGeometry(0.34, 0.11, 12, 28).scale(1.45, 1, 1),
+        paint(YELLOW, 0.3, 0.3),
+        GAP / 2,
+        0.72,
+        0,
+      );
       g.add(ring);
       const w = words(ctx, "Block", 0.5, "#ffffff");
       w.position.set(0, 0.86, 0.882);
@@ -36,7 +62,7 @@ export function copytrading(ctx: Ctx, root: THREE.Group, stop: number): Part {
     const s = sign(ctx, name, { h: 0.46, bg: color, fg: "#ffffff" });
     s.position.set(-4.35, 1.95, 0.7);
     s.rotation.x = -0.5;
-        line.add(s);
+    line.add(s);
     return { blocks, line };
   });
 
@@ -45,17 +71,30 @@ export function copytrading(ctx: Ctx, root: THREE.Group, stop: number): Part {
       w = group(g);
     w.scale.setScalar(k);
     w.rotation.x = -0.25;
-    w.add(box(1.6, 1.1, 0.42, paint(color, 0.6), 0, 0.6, 0, 0.14), box(1.6, 0.42, 0.5, paint(color, 0.45), 0, 0.98, 0.0, 0.14), box(0.62, 0.36, 0.52, paint(CREAM, 0.6), 0.56, 0.6, 0.02, 0.1), mesh(new THREE.SphereGeometry(0.09, 16, 12), paint(INK), 0.46, 0.6, 0.29));
+    w.add(
+      box(1.6, 1.1, 0.42, paint(color, 0.6), 0, 0.6, 0, 0.14),
+      box(1.6, 0.42, 0.5, paint(color, 0.45), 0, 0.98, 0.0, 0.14),
+      box(0.62, 0.36, 0.52, paint(CREAM, 0.6), 0.56, 0.6, 0.02, 0.1),
+      mesh(new THREE.SphereGeometry(0.09, 16, 12), paint(INK), 0.46, 0.6, 0.29),
+    );
     return { g, w };
   };
   const target = wallet(-4.6, 2.5, "#ff6f3c", 1.1, 0, "Target wallet"),
-    copiers = [1.35, 3.15, 5.2].map((x, i) => wallet(x, 2.5, [BLUE, "#d94fa0", RED][i], [0.72, 0.92, 1.12][i], 2, "Copier wallet"));
+    copiers = [1.35, 3.15, 5.2].map((x, i) =>
+      wallet(x, 2.5, [BLUE, "#d94fa0", RED][i], [0.72, 0.92, 1.12][i], 2, "Copier wallet"),
+    );
 
   /** A swap: one coin for another, with the arrow between them. */
   const swap = () => {
     const g = group(root);
     const coin = (x: number, c: string) => {
-      const q = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.13, 32).rotateX(Math.PI / 2), paint(c, 0.3), x, 0, 0);
+      const q = mesh(
+        new THREE.CylinderGeometry(0.34, 0.34, 0.13, 32).rotateX(Math.PI / 2),
+        paint(c, 0.3),
+        x,
+        0,
+        0,
+      );
       q.add(mesh(new THREE.TorusGeometry(0.25, 0.03, 8, 32), paint("#ffffff", 0.4), 0, 0, 0.065));
       g.add(q);
       return q;
@@ -63,7 +102,15 @@ export function copytrading(ctx: Ctx, root: THREE.Group, stop: number): Part {
     const a = coin(-0.3, YELLOW),
       b = coin(0.3, "#2fc4b2"),
       s = new THREE.Shape();
-    [[-0.22, -0.05], [0.02, -0.05], [0.02, -0.16], [0.24, 0], [0.02, 0.16], [0.02, 0.05], [-0.22, 0.05]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+    [
+      [-0.22, -0.05],
+      [0.02, -0.05],
+      [0.02, -0.16],
+      [0.24, 0],
+      [0.02, 0.16],
+      [0.02, 0.05],
+      [-0.22, 0.05],
+    ].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
     const arrow = mesh(extrude(s, 0.05, 0.015), paint(INK));
     g.add(arrow);
     return { g, a, b, arrow };
@@ -73,14 +120,31 @@ export function copytrading(ctx: Ctx, root: THREE.Group, stop: number): Part {
 
   // the reader, where a swap is taken apart
   const reader = touchable(group(root, -1.55, 0, 2.6), () => run.start(1), NAMES[1]);
-  reader.add(box(2.3, 0.24, 1.2, paint(INK, 0.4), 0, 0.12, 0, 0.1), box(2.0, 0.06, 0.9, paint("#dff3b4", 0.6), 0, 0.25, 0, 0.03));
+  reader.add(
+    box(2.3, 0.24, 1.2, paint(INK, 0.4), 0, 0.12, 0, 0.1),
+    box(2.0, 0.06, 0.9, paint("#dff3b4", 0.6), 0, 0.25, 0, 0.03),
+  );
 
-  const next = sign(ctx, `${project("copytrading").metric.value} block`, { h: 0.62, bg: YELLOW, fg: INK, post: 0.35 });
+  const next = sign(ctx, `${project("copytrading").metric.value} block`, {
+    h: 0.62,
+    bg: YELLOW,
+    fg: INK,
+    post: 0.35,
+  });
   root.add(next);
   const tags = NAMES.map((n, i) => {
     const s = sign(ctx, n, { h: 0.44, bg: INK, fg: CREAM });
     s.rotation.x = -0.5;
-    s.position.set(...([[-4.2, 0.06, 3.75], [-1.55, 0.06, 3.75], [3.3, 0.06, 3.85], [1.45, 1.95, 0.7]] as [number, number, number][])[i]);
+    s.position.set(
+      ...(
+        [
+          [-4.2, 0.06, 3.75],
+          [-1.55, 0.06, 3.75],
+          [3.3, 0.06, 3.85],
+          [1.45, 1.95, 0.7],
+        ] as [number, number, number][]
+      )[i],
+    );
     root.add(s);
     return s;
   });
@@ -103,9 +167,17 @@ export function copytrading(ctx: Ctx, root: THREE.Group, stop: number): Part {
         c.blocks.forEach((b, i) => {
           b.g.position.x = (i - 2.5) * GAP - shift;
           const mine = c === on,
-            open = !mine ? 0 : i === 2 ? seg(u, 0.4, 0.7) * (1 - seg(u, 1.2, 1.5)) + seg(u, 1.7, 2) * (1 - seg(u, 2.5, 2.8)) : i === 3 ? seg(u, 4.7, 5) * (1 - seg(u, 5.8, 6.1)) : 0;
+            open = !mine
+              ? 0
+              : i === 2
+                ? seg(u, 0.4, 0.7) * (1 - seg(u, 1.2, 1.5)) + seg(u, 1.7, 2) * (1 - seg(u, 2.5, 2.8))
+                : i === 3
+                  ? seg(u, 4.7, 5) * (1 - seg(u, 5.8, 6.1))
+                  : 0;
           b.lid.rotation.x = -open * 1.25;
-          b.g.position.y = Math.max(0, Math.sin(t * 1.3 - i * 0.7 + k)) ** 10 * 0.06 + (mine && ((i === 2 && u > 1.4 && u < 1.7) || (i === 3 && u > 6.05 && u < 6.35)) ? 0.1 : 0);
+          b.g.position.y =
+            Math.max(0, Math.sin(t * 1.3 - i * 0.7 + k)) ** 10 * 0.06 +
+            (mine && ((i === 2 && u > 1.4 && u < 1.7) || (i === 3 && u > 6.05 && u < 6.35)) ? 0.1 : 0);
         }),
       );
       const N = [-GAP / 2, 1.2, z],

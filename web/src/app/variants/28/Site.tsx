@@ -1,7 +1,17 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CAPABILITIES, PERSON } from "../_shared/content";
-import { clamp, copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, smooth, span, startLoop } from "../_shared/kit";
+import {
+  clamp,
+  copyText,
+  createScrollTimeline,
+  createSound,
+  hasWebGL,
+  prefersReducedMotion,
+  smooth,
+  span,
+  startLoop,
+} from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { Back, Corner } from "./Back";
 import { Card, More, type Acts } from "./Cards";
@@ -78,7 +88,14 @@ export default function Site({ font }: { font: string }) {
   live.current = { go, copy };
 
   useEffect(() => {
-    const show = () => setClock(new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date()));
+    const show = () =>
+      setClock(
+        new Intl.DateTimeFormat("en-GB", {
+          timeZone: PERSON.timeZone,
+          hour: "2-digit",
+          minute: "2-digit",
+        }).format(new Date()),
+      );
     show();
     const t = setInterval(show, 5000);
     return () => clearInterval(t);
@@ -109,10 +126,21 @@ export default function Site({ font }: { font: string }) {
         const f = free[i],
           tab = tall && el.querySelector("[data-place]") ? 30 : 0,
           top = W < 1024 ? 60 : st.side === "below" ? 60 : st.id === "skills" ? 66 : 24; // the tall trays stay clear of the buttons above
-        if (tall || st.side === "below") Object.assign(f, { x: tall ? 10 : 50, y: top, w: W - (tall ? 20 : 100), h: Math.max(120, el.offsetTop - top - 14 - tab) });
+        if (tall || st.side === "below")
+          Object.assign(f, {
+            x: tall ? 10 : 50,
+            y: top,
+            w: W - (tall ? 20 : 100),
+            h: Math.max(120, el.offsetTop - top - 14 - tab),
+          });
         else {
           const x = st.side === "left" ? el.offsetLeft + el.offsetWidth + 26 : 26;
-          Object.assign(f, { x, y: top, w: (st.side === "left" ? W - 26 : el.offsetLeft - 26) - x, h: H - top - (W < 1024 ? 24 : 76) });
+          Object.assign(f, {
+            x,
+            y: top,
+            w: (st.side === "left" ? W - 26 : el.offsetLeft - 26) - x,
+            h: H - top - (W < 1024 ? 24 : 76),
+          });
         }
       });
       stage.current?.size();
@@ -121,7 +149,12 @@ export default function Site({ font }: { font: string }) {
       width = innerWidth;
     const resize = () => {
       // a phone's toolbar folding away is not a new layout
-      if (matchMedia("(pointer: coarse)").matches && innerWidth === width && Math.abs(innerHeight - height) < 120) return;
+      if (
+        matchMedia("(pointer: coarse)").matches &&
+        innerWidth === width &&
+        Math.abs(innerHeight - height) < 120
+      )
+        return;
       width = innerWidth;
       height = innerHeight;
       measure();
@@ -256,7 +289,14 @@ export default function Site({ font }: { font: string }) {
   });
 
   return (
-    <div ref={root} className={`${s.root} ${font}`} data-variant="28" data-ready={ready || undefined} data-turned={turned || undefined} style={{ ["--ground" as string]: STOPS[now].ground }}>
+    <div
+      ref={root}
+      className={`${s.root} ${font}`}
+      data-variant="28"
+      data-ready={ready || undefined}
+      data-turned={turned || undefined}
+      style={{ ["--ground" as string]: STOPS[now].ground }}
+    >
       <div className={s.track} style={{ height: `${STOPS.length * 100}vh` }} aria-hidden="true" />
       <div className={s.front}>
         <canvas ref={canvas} className={s.canvas} aria-hidden="true" data-flat={flat || undefined} />
@@ -284,7 +324,11 @@ export default function Site({ font }: { font: string }) {
         </main>
         {names &&
           tags.map((t) => (
-            <span key={t.name} className={s.tag} style={{ transform: `translate(${t.x}px, ${t.y}px) translate(-50%, -100%)` }}>
+            <span
+              key={t.name}
+              className={s.tag}
+              style={{ transform: `translate(${t.x}px, ${t.y}px) translate(-50%, -100%)` }}
+            >
               {t.name}
             </span>
           ))}
@@ -300,10 +344,33 @@ export default function Site({ font }: { font: string }) {
           </button>
         </div>
         <Tabs now={now} go={go} />
-        <PhoneBar now={now} open={menu} setOpen={setMenu} go={go} sound={noise} flip={flip} back={() => { setMenu(false); setTurned(true); }} />
+        <PhoneBar
+          now={now}
+          open={menu}
+          setOpen={setMenu}
+          go={go}
+          sound={noise}
+          flip={flip}
+          back={() => {
+            setMenu(false);
+            setTurned(true);
+          }}
+        />
         {sheet && (
-          <div className={s.veil} data-snap-pause="" onClick={(e) => e.target === e.currentTarget && setSheet(null)}>
-            <div ref={panel} className={s.sheet} role="dialog" aria-modal="true" aria-label={STOPS[indexOf(sheet)].title} tabIndex={-1} onKeyDown={keepFocus}>
+          <div
+            className={s.veil}
+            data-snap-pause=""
+            onClick={(e) => e.target === e.currentTarget && setSheet(null)}
+          >
+            <div
+              ref={panel}
+              className={s.sheet}
+              role="dialog"
+              aria-modal="true"
+              aria-label={STOPS[indexOf(sheet)].title}
+              tabIndex={-1}
+              onKeyDown={keepFocus}
+            >
               <button type="button" className={s.close} onClick={() => setSheet(null)}>
                 Close
               </button>

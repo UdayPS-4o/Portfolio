@@ -1,7 +1,8 @@
 import { PROJECTS, ROLES, type ProjectId, type Role } from "../_shared/content";
 import { CHAPTERS, type ChapterId } from "../_shared/story";
 
-export type StopKind = "intro" | "about" | "chapter" | "role" | "project" | "skills" | "education" | "contact";
+export type StopKind =
+  "intro" | "about" | "chapter" | "role" | "project" | "skills" | "education" | "contact";
 export type StopInfo = {
   id: string;
   kind: StopKind;
@@ -67,14 +68,30 @@ export const STOPS: StopInfo[] = CHAPTERS.flatMap((c): StopInfo[] => {
       return [
         make("experience", "chapter", c.id, c.title, c.title, ground.cobalt, "Scatter the letters"),
         ...ROLES.map((r, i) =>
-          make(r.id, "role", c.id, r.company, `${c.title}, ${i + 1} of ${ROLES.length}`, ROLE_GROUND[r.id], ROLE_ACT[r.id]),
+          make(
+            r.id,
+            "role",
+            c.id,
+            r.company,
+            `${c.title}, ${i + 1} of ${ROLES.length}`,
+            ROLE_GROUND[r.id],
+            ROLE_ACT[r.id],
+          ),
         ),
       ];
     case "projects":
       return [
         make("projects", "chapter", c.id, c.title, c.title, ground.butter, "Toss the letters"),
         ...PROJECTS.map((p, i) =>
-          make(p.id, "project", c.id, p.short, `${c.title}, ${i + 1} of ${PROJECTS.length}`, PROJECT_GROUND[p.id], PROJECT_ACT[p.id]),
+          make(
+            p.id,
+            "project",
+            c.id,
+            p.short,
+            `${c.title}, ${i + 1} of ${PROJECTS.length}`,
+            PROJECT_GROUND[p.id],
+            PROJECT_ACT[p.id],
+          ),
         ),
       ];
     case "skills":

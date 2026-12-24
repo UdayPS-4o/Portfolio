@@ -86,7 +86,11 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 18px;
-  background: repeating-linear-gradient(135deg, var(--tint) 0 5px, color-mix(in srgb, var(--tint) 62%, #fff) 5px 9px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--tint) 0 5px,
+    color-mix(in srgb, var(--tint) 62%, #fff) 5px 9px
+  );
 }
 .body p,
 .body h1,
@@ -252,7 +256,9 @@
 .body button,
 .pair a,
 .close {
-  font: 700 16px/1 var(--text), sans-serif;
+  font:
+    700 16px/1 var(--text),
+    sans-serif;
   cursor: pointer;
   min-height: 44px;
   border: 0;
@@ -377,7 +383,9 @@
   border-color: var(--tint);
 }
 .skills dt {
-  font: 700 17px/1.2 var(--signs), sans-serif;
+  font:
+    700 17px/1.2 var(--signs),
+    sans-serif;
 }
 .skills dd {
   font-size: 15px;
@@ -390,7 +398,9 @@
   gap: 12px;
 }
 .mail a {
-  font: 800 22px/1.2 var(--signs), sans-serif;
+  font:
+    800 22px/1.2 var(--signs),
+    sans-serif;
   color: var(--ink);
   text-underline-offset: 4px;
 }
@@ -438,7 +448,9 @@
   border-top: 2px solid #ece6d6;
 }
 .directory button {
-  font: 700 17px/1 var(--signs), sans-serif;
+  font:
+    700 17px/1 var(--signs),
+    sans-serif;
   color: var(--ink);
   background: none;
   border: 0;
@@ -460,7 +472,9 @@
   padding: 4px 0;
 }
 .directory ol ol button {
-  font: 600 15px/1 var(--text), sans-serif;
+  font:
+    600 15px/1 var(--text),
+    sans-serif;
   min-height: 30px;
   padding-left: 22px;
 }
@@ -482,7 +496,9 @@
   border: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 600 14px/1 var(--text), sans-serif;
+  font:
+    600 14px/1 var(--text),
+    sans-serif;
   cursor: pointer;
 }
 
@@ -662,7 +678,9 @@
     min-height: 44px !important;
   }
   .where b {
-    font: 600 15px/1 var(--text), sans-serif;
+    font:
+      600 15px/1 var(--text),
+      sans-serif;
     text-decoration: underline;
     text-underline-offset: 4px;
   }

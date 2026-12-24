@@ -26,17 +26,55 @@ export function contact({ kit, sfx, burst, say, calm }: Ctx): Station {
     return s;
   };
   const shell = prof(2.5, 2.4);
-  shell.holes.push(new THREE.Path(prof(2.2, 2.35).getPoints(24).map((p) => new THREE.Vector2(p.x, p.y + 0.28))));
+  shell.holes.push(
+    new THREE.Path(
+      prof(2.2, 2.35)
+        .getPoints(24)
+        .map((p) => new THREE.Vector2(p.x, p.y + 0.28)),
+    ),
+  );
   const cobalt = kit.paint(C.cobalt, 0.28),
-    body = mesh(new THREE.ExtrudeGeometry(shell, { depth: 6, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 2, curveSegments: 36 }), cobalt);
+    body = mesh(
+      new THREE.ExtrudeGeometry(shell, {
+        depth: 6,
+        bevelEnabled: true,
+        bevelSize: 0.07,
+        bevelThickness: 0.07,
+        bevelSegments: 2,
+        curveSegments: 36,
+      }),
+      cobalt,
+    );
   const box3 = new THREE.Group();
   add(box3, g, MX, MY, -0.5);
   box3.rotation.y = -0.42;
   add(body, box3, 0, 0, -3.2);
-  add(mesh(new THREE.ExtrudeGeometry(prof(2.4, 2.4), { depth: 0.2, bevelEnabled: false, curveSegments: 36 }), mats.steel), box3, 0, 0.02, -3.1);
+  add(
+    mesh(
+      new THREE.ExtrudeGeometry(prof(2.4, 2.4), { depth: 0.2, bevelEnabled: false, curveSegments: 36 }),
+      mats.steel,
+    ),
+    box3,
+    0,
+    0.02,
+    -3.1,
+  );
   const door = new THREE.Group();
   add(door, box3, 0, 0.05, 2.9);
-  add(mesh(new THREE.ExtrudeGeometry(prof(2.42, 2.4), { depth: 0.24, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 36 }), cobalt), door);
+  add(
+    mesh(
+      new THREE.ExtrudeGeometry(prof(2.42, 2.4), {
+        depth: 0.24,
+        bevelEnabled: true,
+        bevelSize: 0.05,
+        bevelThickness: 0.05,
+        bevelSegments: 2,
+        curveSegments: 36,
+      }),
+      cobalt,
+    ),
+    door,
+  );
   add(kit.label("Uday", 3, 1.1, { bg: C.cobalt, fg: "#fff8ea" }), door, 0, 2.5, 0.31);
   add(box(1.1, 0.26, 0.3, mats.sun, 0.1), door, 0, 4.1, 0.35);
   const flag = new THREE.Group();
@@ -109,7 +147,12 @@ export function contact({ kit, sfx, burst, say, calm }: Ctx): Station {
   for (const y of [0.98, 1.6]) add(kit.ball(0.17, mats.steel), g, -5.15, y, 1.2);
   const place = kit.tag("Time in Indore", { h: 0.95, w: 4.6 });
   add(place.g, g, -5.15, 2.2, 0.5);
-  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", hour12: false });
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: PERSON.timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
   let check = 9;
   const clock = () => {
     const s = fmt.format(new Date()).replace(/\D/g, "").padStart(4, "0");
@@ -182,8 +225,12 @@ export function contact({ kit, sfx, burst, say, calm }: Ctx): Station {
         const f = clamp((l.t - 0.15) / 1.1),
           e = smooth(f);
         home(a);
-        b.set(0, 1.9, 5).applyAxisAngle(V(0, 1, 0), box3.rotation.y).add(box3.position);
-        c3.set(0, 1.9, -0.4).applyAxisAngle(V(0, 1, 0), box3.rotation.y).add(box3.position);
+        b.set(0, 1.9, 5)
+          .applyAxisAngle(V(0, 1, 0), box3.rotation.y)
+          .add(box3.position);
+        c3.set(0, 1.9, -0.4)
+          .applyAxisAngle(V(0, 1, 0), box3.rotation.y)
+          .add(box3.position);
         l.o.position.lerpVectors(a, b, e);
         l.o.position.y += Math.sin(e * PI) * 2.6 + (idle && !calm ? Math.sin(t * 2) * 0.06 : 0);
         const slide = smooth(span(l.t, 1.25, 1.6));

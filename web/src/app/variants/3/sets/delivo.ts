@@ -41,8 +41,36 @@ export function delivoStage(w: Workshop): Stage {
   const metrics = ROLES.find((r) => r.id === "delivo")!.metrics;
   const g = w.group();
   // the antenna: one wide bent strip of copper on a white carrier film
-  const film = w.lane([[-7, 2.7], [-3.4, 2.7], [-1.2, 1.3], [-1.2, -0.7], [0.8, -2.2], [3.2, -1.2], [4.0, 1.4], [6.2, 2.5]], 2.5, w.mat("#fff6e2", 0.6), 0.02);
-  const road = w.lane([[-7, 2.7], [-3.4, 2.7], [-1.2, 1.3], [-1.2, -0.7], [0.8, -2.2], [3.2, -1.2], [4.0, 1.4], [6.2, 2.5]], 1.75, w.metal("#e88a50", 0.38), 0.05);
+  const film = w.lane(
+    [
+      [-7, 2.7],
+      [-3.4, 2.7],
+      [-1.2, 1.3],
+      [-1.2, -0.7],
+      [0.8, -2.2],
+      [3.2, -1.2],
+      [4.0, 1.4],
+      [6.2, 2.5],
+    ],
+    2.5,
+    w.mat("#fff6e2", 0.6),
+    0.02,
+  );
+  const road = w.lane(
+    [
+      [-7, 2.7],
+      [-3.4, 2.7],
+      [-1.2, 1.3],
+      [-1.2, -0.7],
+      [0.8, -2.2],
+      [3.2, -1.2],
+      [4.0, 1.4],
+      [6.2, 2.5],
+    ],
+    1.75,
+    w.metal("#e88a50", 0.38),
+    0.05,
+  );
   g.add(film.mesh, road.mesh);
   const path = road.curve;
 
@@ -224,8 +252,7 @@ export function delivoStage(w: Workshop): Stage {
       which = 1 - which;
     },
     pose: (s, t) => {
-      const go =
-        0.17 + ease(s, 1.05, 2) * 0.2 + ease(s, 2, 2.95) * 0.27 + ease(s, 3, 3.95) * 0.3;
+      const go = 0.17 + ease(s, 1.05, 2) * 0.2 + ease(s, 2, 2.95) * 0.27 + ease(s, 3, 3.95) * 0.3;
       vans.forEach((v, i) => {
         if (i === which) {
           place(v, go, 0.06 + (s > 1 && s < 4 ? Math.abs(Math.sin(t * 16)) * 0.025 : 0));
@@ -236,7 +263,10 @@ export function delivoStage(w: Workshop): Stage {
       });
       const v = vans[which];
       const load = ease(s, 0.35, 0.95);
-      off.set(-0.42, 0.82 + 0.36, 0).applyEuler(v.rotation).add(v.position);
+      off
+        .set(-0.42, 0.82 + 0.36, 0)
+        .applyEuler(v.rotation)
+        .add(v.position);
       box.position.set(
         THREE.MathUtils.lerp(-6.3, off.x, load),
         THREE.MathUtils.lerp(1.0, off.y, load) + hump(s, 0.35, 0.95) * 1.3,

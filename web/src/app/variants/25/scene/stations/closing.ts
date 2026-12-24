@@ -2,18 +2,7 @@ import * as THREE from "three";
 import { EDUCATION, PERSON, SKILLS } from "../../../_shared/content";
 import { clamp, damp } from "../../../_shared/kit";
 import { TIMELINE } from "../../../_shared/story";
-import {
-  BLUE,
-  GREEN,
-  INK,
-  MAGENTA,
-  ORANGE,
-  RED,
-  VIOLET,
-  YELLOW,
-  type Builder,
-  type Pick,
-} from "../kit";
+import { BLUE, GREEN, INK, MAGENTA, ORANGE, RED, VIOLET, YELLOW, type Builder, type Pick } from "../kit";
 import { createCat, createTrain } from "../train";
 import { cityClock, ease, rails } from "./parts";
 

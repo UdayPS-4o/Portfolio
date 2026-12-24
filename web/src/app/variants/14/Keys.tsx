@@ -1,7 +1,16 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PERSON } from "../_shared/content";
-import { copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, smooth, span, startLoop } from "../_shared/kit";
+import {
+  copyText,
+  createScrollTimeline,
+  createSound,
+  hasWebGL,
+  prefersReducedMotion,
+  smooth,
+  span,
+  startLoop,
+} from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { RUN, cards } from "./Cards";
 import Menu from "./Menu";
@@ -42,21 +51,23 @@ export default function Keys({ font }: { font: string }) {
     },
     [later],
   );
-  const go = useCallback((id: string, focus = true) => {
-    const i = stopIndex(id);
-    setSheet(-1);
-    if (timeline.current) {
-      // on a slow machine the flight can pause for a moment; the snap points must not take that for an arrival
-      const mark = track.current;
-      if (mark && Math.abs(timeline.current.target * LAST - i) > 0.02) {
-        mark.dataset.snapPause = String(i);
-        later("flight", 3000, () => delete mark.dataset.snapPause);
-      }
-      timeline.current.goTo(i / LAST);
-    }
-    else secs.current[i]?.scrollIntoView();
-    if (focus) secs.current[i]?.focus({ preventScroll: true });
-  }, [later]);
+  const go = useCallback(
+    (id: string, focus = true) => {
+      const i = stopIndex(id);
+      setSheet(-1);
+      if (timeline.current) {
+        // on a slow machine the flight can pause for a moment; the snap points must not take that for an arrival
+        const mark = track.current;
+        if (mark && Math.abs(timeline.current.target * LAST - i) > 0.02) {
+          mark.dataset.snapPause = String(i);
+          later("flight", 3000, () => delete mark.dataset.snapPause);
+        }
+        timeline.current.goTo(i / LAST);
+      } else secs.current[i]?.scrollIntoView();
+      if (focus) secs.current[i]?.focus({ preventScroll: true });
+    },
+    [later],
+  );
   const closeSheet = useCallback(() => {
     setSheet((i) => {
       if (i >= 0) secs.current[i]?.querySelector<HTMLElement>("[data-more]")?.focus({ preventScroll: true });
@@ -73,7 +84,12 @@ export default function Keys({ font }: { font: string }) {
         buffer.current = "";
         setTyped({ text: m.word, rest: "" });
         later("fly", 220, () => go(STOP_LIST[m.stop].id, false));
-      } else setTyped(m ? { text: m.word.slice(0, got), rest: m.word.slice(got) } : { text: buffer.current.slice(-8), rest: "" });
+      } else
+        setTyped(
+          m
+            ? { text: m.word.slice(0, got), rest: m.word.slice(got) }
+            : { text: buffer.current.slice(-8), rest: "" },
+        );
       later("typed", 3600, () => {
         buffer.current = "";
         setTyped({ text: "", rest: "" });
@@ -109,7 +125,8 @@ export default function Keys({ font }: { font: string }) {
         el.toggleAttribute("data-on", k < 0.5);
       });
       const goal = track.current?.dataset.snapPause;
-      if (goal && Math.abs(line.target * LAST - Number(goal)) < 0.004) delete track.current!.dataset.snapPause;
+      if (goal && Math.abs(line.target * LAST - Number(goal)) < 0.004)
+        delete track.current!.dataset.snapPause;
       const n = Math.round(step);
       if (n !== cur) setNow((cur = n));
       engine.current?.frame(step, dt, t);
@@ -131,7 +148,9 @@ export default function Keys({ font }: { font: string }) {
         const { createEngine } = await import("./engine");
         if (dead || !root.current || !canvas.current) return;
         const fam = getComputedStyle(root.current).getPropertyValue("--mplus");
-        await Promise.all([800, 900].map((w) => document.fonts.load(`${w} 40px ${fam}`, "UDAY123").catch(() => null)));
+        await Promise.all(
+          [800, 900].map((w) => document.fonts.load(`${w} 40px ${fam}`, "UDAY123").catch(() => null)),
+        );
         if (dead) return;
         const made = await createEngine(canvas.current, {
           font: fam,
@@ -258,7 +277,8 @@ export default function Keys({ font }: { font: string }) {
                 data-on={i ? undefined : ""}
                 style={{ opacity: i ? 0 : 1 }}
                 onFocusCapture={(e) => {
-                  if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat) go(stop.id, false);
+                  if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat)
+                    go(stop.id, false);
                 }}
               >
                 <div className={s.card}>
@@ -271,7 +291,13 @@ export default function Keys({ font }: { font: string }) {
                         </button>
                       )}
                       {c.more && (
-                        <button type="button" data-more="" className={`${s.alt} ${c.moreOnPhone ? s.small : ""}`} aria-haspopup="dialog" onClick={() => setSheet(i)}>
+                        <button
+                          type="button"
+                          data-more=""
+                          className={`${s.alt} ${c.moreOnPhone ? s.small : ""}`}
+                          aria-haspopup="dialog"
+                          onClick={() => setSheet(i)}
+                        >
                           {c.moreLabel}
                         </button>
                       )}
@@ -315,12 +341,23 @@ export default function Keys({ font }: { font: string }) {
 
 /** How many letters of `word` are still missing after what has been typed. */
 function remainder(typed: string, word: string) {
-  for (let n = Math.min(word.length, typed.length); n > 0; n--) if (typed.endsWith(word.slice(0, n))) return word.length - n;
+  for (let n = Math.min(word.length, typed.length); n > 0; n--)
+    if (typed.endsWith(word.slice(0, n))) return word.length - n;
   return word.length;
 }
 
 /** The long version of a card. Closes with its button, with Escape, or by pressing beside it. */
-function Sheet({ open, label, close, children }: { open: boolean; label: string; close: () => void; children: React.ReactNode }) {
+function Sheet({
+  open,
+  label,
+  close,
+  children,
+}: {
+  open: boolean;
+  label: string;
+  close: () => void;
+  children: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -339,7 +376,12 @@ function Sheet({ open, label, close, children }: { open: boolean; label: string;
     return () => removeEventListener("keydown", key);
   }, [open, close]);
   return (
-    <div className={s.sheet} hidden={!open} data-snap-pause={open ? "" : undefined} onPointerDown={(e) => e.target === e.currentTarget && close()}>
+    <div
+      className={s.sheet}
+      hidden={!open}
+      data-snap-pause={open ? "" : undefined}
+      onPointerDown={(e) => e.target === e.currentTarget && close()}
+    >
       <div ref={box} role="dialog" aria-modal="true" aria-label={label}>
         <button type="button" onClick={close}>
           Close

@@ -488,10 +488,10 @@ export const tradyon: Builder = ({ kit, sfx, step, reduced }) => {
           chart >= 0 && s > 3.15 + x * 0.045 + y * 0.05
             ? colorAt(x, y, chart)
             : s >= LEN || s < 0
-                ? shown[i]
-                : (Math.floor(s * 7) + x * 3 + y * 5) % 17 === 0 && s < 3
-                  ? "#3f5f8c"
-                  : "#24324f";
+              ? shown[i]
+              : (Math.floor(s * 7) + x * 3 + y * 5) % 17 === 0 && s < 3
+                ? "#3f5f8c"
+                : "#24324f";
         if (want !== shown[i]) {
           shown[i] = want;
           cells.color(i, want);

@@ -29,21 +29,27 @@ export function akin(s: Stage): SceneDef {
   ];
   // the ground is a map, with roads and parks
   const ground0 = s.deck(15, 8.6, M.white, 0.8, 0.5),
-    map = picture(14.2, 7.8, (c, W, H) => {
-      rr(c, 0, 0, W, H, 0.4, "#ffe2b0");
-      for (const [x, y, w, h] of [
-        [5.1, 0.3, 2.6, 1.7],
-        [0.3, 5.9, 3.2, 1.6],
-        [9.6, 5.7, 1.5, 1.8],
-      ])
-        rr(c, x, y, w, h, 0.4, C.mint);
-      c.strokeStyle = C.white;
-      c.lineWidth = 0.42;
-      c.beginPath();
-      for (const y of [2.5, 5.5]) c.moveTo(0, y), c.bezierCurveTo(W * 0.3, y + 0.9, W * 0.6, y - 0.9, W, y + 0.3);
-      for (const x of [4.6, 8.9]) c.moveTo(x, 0), c.lineTo(x - 0.5, H);
-      c.stroke();
-    }, 70);
+    map = picture(
+      14.2,
+      7.8,
+      (c, W, H) => {
+        rr(c, 0, 0, W, H, 0.4, "#ffe2b0");
+        for (const [x, y, w, h] of [
+          [5.1, 0.3, 2.6, 1.7],
+          [0.3, 5.9, 3.2, 1.6],
+          [9.6, 5.7, 1.5, 1.8],
+        ])
+          rr(c, x, y, w, h, 0.4, C.mint);
+        c.strokeStyle = C.white;
+        c.lineWidth = 0.42;
+        c.beginPath();
+        for (const y of [2.5, 5.5])
+          (c.moveTo(0, y), c.bezierCurveTo(W * 0.3, y + 0.9, W * 0.6, y - 0.9, W, y + 0.3));
+        for (const x of [4.6, 8.9]) (c.moveTo(x, 0), c.lineTo(x - 0.5, H));
+        c.stroke();
+      },
+      70,
+    );
   map.rotation.x = -Math.PI / 2;
   map.position.y = 0.79;
   ground0.add(map);
@@ -137,8 +143,8 @@ export function akin(s: Stage): SceneDef {
         c.strokeStyle = C.white;
         c.lineWidth = 0.13;
         c.beginPath();
-        for (const y of [1.6, 2.6, 3.7]) c.moveTo(0.14, y), c.lineTo(W - 0.14, y + 0.35);
-        for (const x of [0.8, 1.6]) c.moveTo(x, 0.9), c.lineTo(x + 0.3, H - 0.15);
+        for (const y of [1.6, 2.6, 3.7]) (c.moveTo(0.14, y), c.lineTo(W - 0.14, y + 0.35));
+        for (const x of [0.8, 1.6]) (c.moveTo(x, 0.9), c.lineTo(x + 0.3, H - 0.15));
         c.stroke();
         people.forEach(([x, y], i) => {
           c.fillStyle = [C.coral, C.violet, C.sun][i % 3];
@@ -170,7 +176,8 @@ export function akin(s: Stage): SceneDef {
         write(c, cities[city], mid, 1.85, 0.32, C.plum, { max: W - 0.7 });
         for (let y = 0; y < 4; y++)
           for (let x = 0; x < 4; x++)
-            if ((x * 5 + y * 3 + x * y) % 3 !== 1) rr(c, 0.78 + x * 0.23, 2.3 + y * 0.23, 0.2, 0.2, 0.03, C.plum);
+            if ((x * 5 + y * 3 + x * y) % 3 !== 1)
+              rr(c, 0.78 + x * 0.23, 2.3 + y * 0.23, 0.2, 0.2, 0.03, C.plum);
         rr(c, 0.2, 3.75, W - 0.4, 0.78, 0.18, k >= 5 ? C.violet : C.lilac);
         write(c, k >= 5 ? "Updated" : "See you there", mid, 4.15, 0.28, C.plum, { max: W - 0.6 });
       }
@@ -201,7 +208,10 @@ export function akin(s: Stage): SceneDef {
   return {
     foot: [15.6, 9.4],
     // four blocks of taller keys, one behind each city
-    land: (dx, dz) => (dz < -4.2 && Math.abs(Math.abs(dx) - 5) < 3 ? 0.9 + ((Math.round(dx * 1.7) + Math.round(dz)) & 1) * 0.5 : 0),
+    land: (dx, dz) =>
+      dz < -4.2 && Math.abs(Math.abs(dx) - 5) < 3
+        ? 0.9 + ((Math.round(dx * 1.7) + Math.round(dz)) & 1) * 0.5
+        : 0,
     flow,
     run: () => book((city + 1) % 4),
     pick: book,
@@ -218,7 +228,8 @@ export function akin(s: Stage): SceneDef {
       blocks.forEach((b, i) => {
         const y = Math.max(-0.3, b.spr.tick(dt));
         b.g.position.y = y;
-        const mine = i === city ? flow.at(1.4 + i * 0.05, 0.6) : flow.at(1 + i * 0.15, 0.5) * (1 - flow.at(2, 0.5));
+        const mine =
+          i === city ? flow.at(1.4 + i * 0.05, 0.6) : flow.at(1 + i * 0.15, 0.5) * (1 - flow.at(2, 0.5));
         b.mark.scale.setScalar(Math.max(0.001, mine * 1.25));
         b.mark.position.y = b.high + y + (1 - mine) * 1.5 + calm * Math.abs(Math.sin(t * 2.4 + i)) * 0.16;
       });
@@ -317,7 +328,12 @@ export function tradyon(s: Stage): SceneDef {
   return {
     foot: [15, 7.4],
     // a bar chart of keys along the horizon
-    land: (dx, dz) => (dz < -3.6 ? [0.3, 1.5, 0.8, 2.3, 1.2, 3, 2][((Math.floor((dx + 60) / 2) % 7) + 7) % 7] * smooth(span(-dz, 3.6, 5.6)) * 0.8 : 0),
+    land: (dx, dz) =>
+      dz < -3.6
+        ? [0.3, 1.5, 0.8, 2.3, 1.2, 3, 2][((Math.floor((dx + 60) / 2) % 7) + 7) % 7] *
+          smooth(span(-dz, 3.6, 5.6)) *
+          0.8
+        : 0,
     flow,
     run,
     frame(dt, t, on, calm) {
@@ -352,7 +368,10 @@ export function tradyon(s: Stage): SceneDef {
       said.scale.setScalar(Math.max(0.001, flow.at(3, 0.5)));
       for (let b = 0; b < COUNT; b++) {
         const old = charts[(chart + 2) % 3][b],
-          want = flow.running && u < 3.6 ? old * (1 - flow.at(0, 0.6)) : charts[chart][b] * back(clamp((u - 3.6 - b * 0.12) / 0.5));
+          want =
+            flow.running && u < 3.6
+              ? old * (1 - flow.at(0, 0.6))
+              : charts[chart][b] * back(clamp((u - 3.6 - b * 0.12) / 0.5));
         high[b] = calm ? damp(high[b], want, 14, dt || 1) : want;
         for (let k = 0; k < MAX; k++) {
           const r = clamp(high[b] - k);
@@ -475,7 +494,8 @@ export function delivo(s: Stage): SceneDef {
   return {
     foot: [16.2, 9.8],
     // stacked parcels all around: square blocks of keys at different heights
-    land: (dx, dz) => (dz < -4 ? 0.5 + 0.75 * ((Math.floor((dx + 60) / 3) * 5 + Math.floor((dz + 60) / 3) * 3) % 4) * 0.7 : 0),
+    land: (dx, dz) =>
+      dz < -4 ? 0.5 + 0.75 * ((Math.floor((dx + 60) / 3) * 5 + Math.floor((dz + 60) / 3) * 3) % 4) * 0.7 : 0,
     flow,
     run,
     frame(dt, t, on, calm) {
@@ -486,7 +506,11 @@ export function delivo(s: Stage): SceneDef {
         draw(k);
       }
       order.position.y = clamp(push.tick(dt), -0.5, 0.3);
-      slats.forEach((b, i) => (b.position.x = (((i / 16) * 9 + (flow.running && u < 3 ? t * 2.2 : t * 0.5 * calm)) % 9) - 4.5 + 0.18));
+      slats.forEach(
+        (b, i) =>
+          (b.position.x =
+            (((i / 16) * 9 + (flow.running && u < 3 ? t * 2.2 : t * 0.5 * calm)) % 9) - 4.5 + 0.18),
+      );
       slats.forEach((b) => (b.visible = Math.abs(b.position.x) < 4.25));
       const v = vans[van],
         ride = smooth(span(u, 0.7, 1.9)),
@@ -513,8 +537,10 @@ export function delivo(s: Stage): SceneDef {
       }
       vans.forEach((x, i) => {
         const y = x.spr.tick(dt);
-        x.v.position.y = Math.max(0, y) + (x === v && drive > 0 && drive < 1 ? Math.abs(Math.sin(t * 20)) * 0.04 : 0);
-        x.v.position.x = x === v ? (drive < 0.6 ? smooth(drive / 0.6) * 9 : lerp(-0.1, 0, smooth((drive - 0.6) / 0.4))) : 0;
+        x.v.position.y =
+          Math.max(0, y) + (x === v && drive > 0 && drive < 1 ? Math.abs(Math.sin(t * 20)) * 0.04 : 0);
+        x.v.position.x =
+          x === v ? (drive < 0.6 ? smooth(drive / 0.6) * 9 : lerp(-0.1, 0, smooth((drive - 0.6) / 0.4))) : 0;
         x.v.visible = !(x === v && drive > 0.52 && drive < 0.62);
         x.mark.scale.setScalar(Math.max(0.001, i === van ? 1.1 * flow.at(0.9, 0.4) : 0));
         x.mark.position.y = 2.3 + calm * Math.abs(Math.sin(t * 2.4)) * 0.15;

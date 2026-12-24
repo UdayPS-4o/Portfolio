@@ -15,7 +15,10 @@
   --wob: 255px 18px 225px 16px / 16px 225px 18px 255px;
   position: relative;
   color: var(--ink);
-  font: 400 16px/1.42 var(--text), system-ui, sans-serif;
+  font:
+    400 16px/1.42 var(--text),
+    system-ui,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .root ::selection {
@@ -111,7 +114,9 @@
   align-items: center;
   gap: 9px;
   min-height: 34px;
-  font: 400 25px/1 var(--hand), cursive;
+  font:
+    400 25px/1 var(--hand),
+    cursive;
   text-align: left;
 }
 .menu button > span,
@@ -236,7 +241,9 @@
 }
 .card h2 {
   margin: 4px 0 2px;
-  font: 400 42px/0.98 var(--hand), cursive;
+  font:
+    400 42px/0.98 var(--hand),
+    cursive;
 }
 .role {
   font-size: 16px;
@@ -249,7 +256,9 @@
 }
 .tabs button {
   min-height: 38px;
-  font: 400 22px/1 var(--hand), cursive;
+  font:
+    400 22px/1 var(--hand),
+    cursive;
   color: #55637e;
   border-bottom: 4px solid transparent;
   margin-bottom: -3px;
@@ -278,7 +287,9 @@
   position: absolute;
   left: 11px;
   top: 3px;
-  font: 700 16px/1.25 var(--text), sans-serif;
+  font:
+    700 16px/1.25 var(--text),
+    sans-serif;
   color: var(--blue);
 }
 .flow b {
@@ -301,7 +312,9 @@
   gap: 6px;
 }
 .numbers b {
-  font: 700 27px/1.1 var(--text), sans-serif;
+  font:
+    700 27px/1.1 var(--text),
+    sans-serif;
   color: var(--red);
 }
 .actions {
@@ -318,7 +331,9 @@
   padding: 0 18px !important;
   border: 3px solid var(--ink) !important;
   border-radius: 14px 30px 12px 26px / 26px 12px 30px 14px;
-  font: 700 16px/1 var(--text), sans-serif !important;
+  font:
+    700 16px/1 var(--text),
+    sans-serif !important;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -353,7 +368,9 @@
   transition: background 0.3s;
 }
 .can b {
-  font: 400 23px/1.1 var(--hand), cursive;
+  font:
+    400 23px/1.1 var(--hand),
+    cursive;
 }
 .can p {
   font-size: 15px;
@@ -368,7 +385,9 @@
 }
 .sub {
   margin-top: 14px !important;
-  font: 400 25px/1.1 var(--hand), cursive;
+  font:
+    400 25px/1.1 var(--hand),
+    cursive;
 }
 .keys {
   display: flex;
@@ -434,11 +453,15 @@
   border-bottom: 2px solid #dde4ee;
 }
 .sheet h3 {
-  font: 400 34px/1 var(--hand), cursive;
+  font:
+    400 34px/1 var(--hand),
+    cursive;
 }
 .sheet h4 {
   margin: 6px 0 -4px;
-  font: 400 24px/1 var(--hand), cursive;
+  font:
+    400 24px/1 var(--hand),
+    cursive;
   color: var(--blue);
 }
 .sheet header button {
@@ -542,7 +565,9 @@
   transform: none;
 }
 .hero h1 {
-  font: 400 clamp(54px, 7.15vw, 112px) / 0.95 var(--hand), cursive;
+  font:
+    400 clamp(54px, 7.15vw, 112px) / 0.95 var(--hand),
+    cursive;
   white-space: nowrap;
 }
 .heroRow {
@@ -587,7 +612,9 @@
   clip-path: inset(50%);
 }
 .chapter h2 {
-  font: 400 110px/1 var(--hand), cursive;
+  font:
+    400 110px/1 var(--hand),
+    cursive;
 }
 .chapter > p {
   max-width: 960px;
@@ -621,7 +648,9 @@
 }
 .chapter li b {
   display: block;
-  font: 400 31px/1 var(--hand), cursive;
+  font:
+    400 31px/1 var(--hand),
+    cursive;
 }
 .chapter li span {
   font-size: 15px;
@@ -646,7 +675,9 @@
     transform 0.4s;
 }
 .wall h2 {
-  font: 400 62px/1 var(--hand), cursive;
+  font:
+    400 62px/1 var(--hand),
+    cursive;
 }
 .wall p {
   flex: 1;
@@ -698,7 +729,9 @@
   margin-top: 10px !important;
 }
 .time b {
-  font: 700 28px/1.1 var(--text), sans-serif;
+  font:
+    700 28px/1.1 var(--text),
+    sans-serif;
   font-variant-numeric: tabular-nums;
   color: var(--red);
   margin-right: 4px;
@@ -717,7 +750,9 @@
   font-size: 15px;
 }
 .toolsWord {
-  font: 400 21px/1 var(--hand), cursive;
+  font:
+    400 21px/1 var(--hand),
+    cursive;
 }
 .pens {
   display: flex;
@@ -846,7 +881,9 @@
     line-height: 46px !important;
   }
   .barButton b {
-    font: 400 26px/46px var(--hand), cursive;
+    font:
+      400 26px/46px var(--hand),
+      cursive;
   }
   .barButton span {
     font-size: 17px;
@@ -889,7 +926,9 @@
     grid-template-columns: 1fr 1fr;
   }
   .barList ul ul button {
-    font: 400 17px/1.1 var(--text), sans-serif;
+    font:
+      400 17px/1.1 var(--text),
+      sans-serif;
   }
   .barList ul ul button[aria-current] {
     font-weight: 700;
@@ -902,7 +941,9 @@
     box-shadow: inset 0 -0.35em #ffe48f;
   }
   .barList .barSound {
-    font: 700 16px/1 var(--text), sans-serif;
+    font:
+      700 16px/1 var(--text),
+      sans-serif;
   }
   .tools {
     left: 14px;

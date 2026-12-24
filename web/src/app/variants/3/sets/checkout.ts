@@ -21,7 +21,11 @@ export function checkoutStage(w: Workshop): Stage {
   const g = mod.group;
 
   // five hundred order slips
-  const tiles = w.many(new THREE.BoxGeometry(0.38, 0.1, 0.2), new THREE.MeshStandardMaterial({ roughness: 0.45 }), NX * NZ);
+  const tiles = w.many(
+    new THREE.BoxGeometry(0.38, 0.1, 0.2),
+    new THREE.MeshStandardMaterial({ roughness: 0.45 }),
+    NX * NZ,
+  );
   g.add(tiles);
   const at = (i: number) => {
     const x = i % NX,
@@ -71,7 +75,11 @@ export function checkoutStage(w: Workshop): Stage {
     if (back) f.mesh.rotation.x = Math.PI;
     return f.mesh;
   };
-  sign.add(w.slab(3.45, 1.2, 0.18, 0.24, w.mat("#fff", 0.4), 0.04), front("Sold out", "#14203b"), front("In stock", "#12936a", true));
+  sign.add(
+    w.slab(3.45, 1.2, 0.18, 0.24, w.mat("#fff", 0.4), 0.04),
+    front("Sold out", "#14203b"),
+    front("In stock", "#12936a", true),
+  );
   sign.position.set(-3.7, 4.75, -3.6);
   g.add(sign);
 

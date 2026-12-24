@@ -55,7 +55,12 @@ export function copytradingStage(w: Workshop): Stage {
     SIZE = 1.18;
   const blocks = Array.from({ length: 4 }, (_, i) => {
     const b = w.group();
-    const mt = new THREE.MeshStandardMaterial({ color: C.ink, roughness: 0.3, emissive: "#12936a", emissiveIntensity: 0 });
+    const mt = new THREE.MeshStandardMaterial({
+      color: C.ink,
+      roughness: 0.3,
+      emissive: "#12936a",
+      emissiveIntensity: 0,
+    });
     const c = w.box(2.1, 2.1, 2.1, mt, 0.24);
     const slot = w.box(1.3, 0.1, 0.42, w.mat("#05070d", 0.6), 0.04);
     slot.position.y = 1.03;

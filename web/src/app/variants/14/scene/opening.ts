@@ -54,7 +54,11 @@ export function hero(s: Stage): SceneDef {
     lid.add(l);
     const spr = new Spring(210, 9);
     const it = { spring, stem, collar, lid, spr, want: 0, ch };
-    s.touch(body, () => hit(i), (on) => (it.want = on ? -0.3 : 0));
+    s.touch(
+      body,
+      () => hit(i),
+      (on) => (it.want = on ? -0.3 : 0),
+    );
     return it;
   });
   // the rest of the name, on ordinary caps in front
@@ -123,7 +127,8 @@ export function about(s: Stage): SceneDef {
     [M.coral, C.plum, C.plum],
   ];
   // two lines, or three when the words are long, so that every caption can be large
-  const split = (text: string) => wrap(text, text.length > 28 ? 14 : Math.max(11, Math.ceil(text.length / 2) + 1));
+  const split = (text: string) =>
+    wrap(text, text.length > 28 ? 14 : Math.max(11, Math.ceil(text.length / 2) + 1));
   const rows = [
     [0, 1, 2, 3],
     [4, 5, 6],
@@ -141,8 +146,18 @@ export function about(s: Stage): SceneDef {
         face = picture(w - 0.7, d - 0.65, (c, W, H) => {
           const lines = portrait ? [] : split(m.label),
             long = lines.length > 2;
-          write(c, m.value, W / 2, portrait ? H * 0.5 : H * (long ? 0.25 : 0.32), portrait ? 1.3 : long ? 0.82 : 0.98, looks[n][2], { max: W * 0.96, weight: 900 });
-          lines.forEach((line, k) => write(c, line, W / 2, H * (long ? 0.55 : 0.67) + k * 0.31, 0.32, looks[n][1], { max: W }));
+          write(
+            c,
+            m.value,
+            W / 2,
+            portrait ? H * 0.5 : H * (long ? 0.25 : 0.32),
+            portrait ? 1.3 : long ? 0.82 : 0.98,
+            looks[n][2],
+            { max: W * 0.96, weight: 900 },
+          );
+          lines.forEach((line, k) =>
+            write(c, line, W / 2, H * (long ? 0.55 : 0.67) + k * 0.31, 0.32, looks[n][1], { max: W }),
+          );
         });
       face.rotation.x = -Math.PI / 2;
       face.position.y = 0.79;
@@ -168,7 +183,8 @@ export function about(s: Stage): SceneDef {
   s.touch(space.body, run);
   return {
     foot: [12, 8],
-    land: (dx, dz) => (Math.abs(dx) > 6 && dz < 3 ? clamp((Math.abs(dx) - 5) * 0.28, 0, 1.5) : dz < -4 ? 1.1 : 0),
+    land: (dx, dz) =>
+      Math.abs(dx) > 6 && dz < 3 ? clamp((Math.abs(dx) - 5) * 0.28, 0, 1.5) : dz < -4 ? 1.1 : 0,
     run,
     frame(dt, t, on, calm) {
       space.position.y = clamp(push.tick(dt), -0.5, 0.3);
@@ -231,16 +247,29 @@ export function whatIDo(s: Stage): SceneDef {
   pad.rotation.x = 1.18;
   mesh(box(3, 0.24, 2.2, 0.1), M.plum, pad, 0, -0.1, 0);
   const bots = Array.from({ length: 12 }, (_, i) =>
-    mesh(cap(0.66, 0.62, 0.34), ((i % 4) + ((i / 4) | 0)) % 2 ? M.white : M.coral, pad, ((i % 4) - 1.5) * 0.7, 0, (((i / 4) | 0) - 1) * 0.67),
+    mesh(
+      cap(0.66, 0.62, 0.34),
+      ((i % 4) + ((i / 4) | 0)) % 2 ? M.white : M.coral,
+      pad,
+      ((i % 4) - 1.5) * 0.7,
+      0,
+      (((i / 4) | 0) - 1) * 0.67,
+    ),
   );
   // reverse engineering: a lens that turns raw bytes into words
   const strip = group(keys[2].top, 0, 0.35, 0);
   mesh(box(3, 0.9, 0.14, 0.06), M.plum, strip, 0, 0.5, -0.1);
-  const bytes = picture(2.9, 0.8, (c, W, H) => write(c, "7b 22 69 64 22", W / 2, H / 2, 0.44, C.mint, { max: W * 0.92 }));
+  const bytes = picture(2.9, 0.8, (c, W, H) =>
+    write(c, "7b 22 69 64 22", W / 2, H / 2, 0.44, C.mint, { max: W * 0.92 }),
+  );
   bytes.position.set(0, 0.5, -0.02);
   strip.add(bytes);
   const lens = group(keys[2].top, 0, 0.9, 0.2);
-  mesh(geo("rim", () => new THREE.TorusGeometry(0.62, 0.1, 14, 40)), M.coral, lens);
+  mesh(
+    geo("rim", () => new THREE.TorusGeometry(0.62, 0.1, 14, 40)),
+    M.coral,
+    lens,
+  );
   const handle = mesh(cyl(0.1, 0.85, 16), M.coral, lens, 0.75, -0.62, 0);
   handle.rotation.z = 0.86;
   const seen = picture(1.16, 1.16, (c, W, H) => {
@@ -256,7 +285,14 @@ export function whatIDo(s: Stage): SceneDef {
   const talk = group(keys[3].top, 0, 0.5, 0);
   mesh(bubble(2.5, 1.5, -1, 0.16), M.white, talk, 0, 0, -0.1);
   const bars = [0.4, 0.7, 0.55, 1].map((h, i) => {
-    const b = mesh(box(0.34, 1, 0.12, 0.05), [M.mint, M.sun, M.violet, M.coral][i], talk, (i - 1.5) * 0.48, 0, 0.2);
+    const b = mesh(
+      box(0.34, 1, 0.12, 0.05),
+      [M.mint, M.sun, M.violet, M.coral][i],
+      talk,
+      (i - 1.5) * 0.48,
+      0,
+      0.2,
+    );
     return { b, h };
   });
   mesh(ball(0.1), M.coral, talk, -0.95, 1.22, 0.16);
@@ -285,7 +321,9 @@ export function whatIDo(s: Stage): SceneDef {
       phone.position.y = 0.05 + Math.abs(Math.sin(t * 2.2)) * 0.12 * life(0);
       web.rotation.y = Math.sin(t * 0.8) * 0.08 * life(0);
       const n = Math.floor(t * 6) % bots.length;
-      bots.forEach((b, i) => (b.position.y = damp(b.position.y, i === n && life(1) > 0.1 ? -0.14 : 0.06, 18, dt)));
+      bots.forEach(
+        (b, i) => (b.position.y = damp(b.position.y, i === n && life(1) > 0.1 ? -0.14 : 0.06, 18, dt)),
+      );
       lens.position.x = Math.sin(t * 0.9) * 0.95 * Math.min(1, life(2) + 0.001);
       bars.forEach(({ b, h }, i) => {
         const y = h * (0.75 + 0.25 * Math.sin(t * 2 + i * 1.4) * Math.min(1, life(3)));

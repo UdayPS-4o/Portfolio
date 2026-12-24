@@ -74,7 +74,12 @@ export const delivo: Build = (kit, root) => {
   kit.shadowed(pallets);
   pallets.frustumCulled = false;
   root.add(pallets);
-  const tally = kit.sign("100 pallets of 1,000 = 100k parcels", { size: 1.55, post: 3.6, bg: C.navy, fg: C.white });
+  const tally = kit.sign("100 pallets of 1,000 = 100k parcels", {
+    size: 1.55,
+    post: 3.6,
+    bg: C.navy,
+    fg: C.white,
+  });
   root.add(place(tally, -16, 0.1, -39, az * 0.5));
 
   /* dashboard */
@@ -140,13 +145,16 @@ export const delivo: Build = (kit, root) => {
         crowd.z[k] = z;
         crowd.s[k] = Math.min(1, s * 0.5, (LONG - s) * 0.7);
         crowd.arm[k] =
-          crowd.item[k] || (k % 3 === lane && a < 1 && Math.abs(z - zBig) < 5 && Math.abs(dx[k] - laneX[lane]) < 5) ? 1 : 0;
+          crowd.item[k] ||
+          (k % 3 === lane && a < 1 && Math.abs(z - zBig) < 5 && Math.abs(dx[k] - laneX[lane]) < 5)
+            ? 1
+            : 0;
       }
       const e = Math.min(1, Math.max(0, a));
       big.visible = a < 1.12;
       big.position.set(
         laneX[lane] + Math.sin(e * 9) * 0.7,
-        1.35 + Math.sin(t * 7) * 0.16 ,
+        1.35 + Math.sin(t * 7) * 0.16,
         Math.max(-19, zBig),
       );
       if (zBig < -2 && zBig > -12) big.position.y = 1.25;
@@ -161,6 +169,7 @@ export const delivo: Build = (kit, root) => {
       send();
       return `One order, on its way to ${names[lane]}.`;
     },
-    who: (k) => `One of 9,000+ users. ${crowd.item[k] ? "Carrying a parcel to" : "Walking to"} ${names[k % 3]}.`,
+    who: (k) =>
+      `One of 9,000+ users. ${crowd.item[k] ? "Carrying a parcel to" : "Walking to"} ${names[k % 3]}.`,
   };
 };

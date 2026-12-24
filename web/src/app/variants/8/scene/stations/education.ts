@@ -45,8 +45,23 @@ export function education({ kit, sfx, burst, say, step, calm }: Ctx): Station {
   /* the beams */
   const now = new Date(),
     today = clamp(now.getFullYear() + now.getMonth() / 12, 2024, 2027.95);
-  const rows: Record<string, number> = { "IPS Academy": 0, Delivo: 1, "E-commerce Automation": 2, "High-Concurrency Ticketing": 3, "Real-Time Copy Trading": 2, "EHR Automation": 3, Tradyon: 2, Akin: 1 };
-  const short: Record<string, string> = { "E-commerce Automation": "Checkout", "High-Concurrency Ticketing": "Ticketing", "Real-Time Copy Trading": "Copy Trading", "EHR Automation": "EHR", "IPS Academy": "IPS Academy, B.Tech" };
+  const rows: Record<string, number> = {
+    "IPS Academy": 0,
+    Delivo: 1,
+    "E-commerce Automation": 2,
+    "High-Concurrency Ticketing": 3,
+    "Real-Time Copy Trading": 2,
+    "EHR Automation": 3,
+    Tradyon: 2,
+    Akin: 1,
+  };
+  const short: Record<string, string> = {
+    "E-commerce Automation": "Checkout",
+    "High-Concurrency Ticketing": "Ticketing",
+    "Real-Time Copy Trading": "Copy Trading",
+    "EHR Automation": "EHR",
+    "IPS Academy": "IPS Academy, B.Tech",
+  };
   const beams = TIMELINE.map((it) => {
     const x0 = at(when(it.at)),
       ongoing = it.kind === "work" && !it.to,
@@ -71,8 +86,7 @@ export function education({ kit, sfx, burst, say, step, calm }: Ctx): Station {
       (front.material as THREE.MeshStandardMaterial).roughness = mat.roughness; // the same sheen as the beam
       add(front, o, lw / 2 + 0.1, 0, 0.42);
       add(kit.label(name, lw, 0.8, { bg: pale, fg: "#3a3f4a", px: 74 }), g, x0 + 0.18 + lw / 2, y, -0.04);
-    }
-    else {
+    } else {
       // too short for its own name: a plate after it
       const t = kit.tag(name, { h: 0.86, w: need });
       add(t.g, o, w + need / 2 + 0.1, -0.43, 0.1);
@@ -96,7 +110,13 @@ export function education({ kit, sfx, burst, say, step, calm }: Ctx): Station {
   const hat = new Spring(0, 0, 60, 4);
 
   const STEP = 1.25,
-    cyc = new Cycle(STEP * 5, [0, 1, 2, 3, 4].map((k) => k * STEP), step, calm, 6);
+    cyc = new Cycle(
+      STEP * 5,
+      [0, 1, 2, 3, 4].map((k) => k * STEP),
+      step,
+      calm,
+      6,
+    );
   const picks: Pick[] = beams.map((b) => ({
     obj: b.o,
     cursor: "pointer",

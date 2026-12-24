@@ -20,14 +20,30 @@ export const copyTrading: Build = (kit, root) => {
     laneZ = [4.5, -3.2, -12, -22.6],
     laneD = [5.2, 6.4, 8.2, 10],
     leaderZ = 14.5;
-  const tiles: { m: THREE.Mesh; mat: THREE.MeshStandardMaterial; lane: number; b: number; on: THREE.Color; off: THREE.Color }[] = [];
+  const tiles: {
+    m: THREE.Mesh;
+    mat: THREE.MeshStandardMaterial;
+    lane: number;
+    b: number;
+    on: THREE.Color;
+    off: THREE.Color;
+  }[] = [];
   const tile = (lane: number, b: number, z: number, d: number, color: string) => {
     const m = kit.slab(kit.rrect(9.6, d, 1), 1.3, C.white, 0.2),
-      mat = kit.keep(new THREE.MeshStandardMaterial({ color: C.white, roughness: 0.55, envMapIntensity: 0.35 }));
+      mat = kit.keep(
+        new THREE.MeshStandardMaterial({ color: C.white, roughness: 0.55, envMapIntensity: 0.35 }),
+      );
     m.material = mat;
     m.position.set((b - (BLOCKS - 1) / 2) * gap, 0, z);
     root.add(m);
-    tiles.push({ m, mat, lane, b, on: new THREE.Color(color), off: new THREE.Color(color).lerp(WHITE, 0.72) });
+    tiles.push({
+      m,
+      mat,
+      lane,
+      b,
+      on: new THREE.Color(color),
+      off: new THREE.Color(color).lerp(WHITE, 0.72),
+    });
     if (b) {
       const link = kit.block(2.6, 0.5, 1.1, C.navy, 0.12);
       link.position.set(m.position.x - gap / 2, 0.5, z);
@@ -54,7 +70,10 @@ export const copyTrading: Build = (kit, root) => {
     const side = Math.sqrt(n);
     for (let q = 0; q < n; q++) {
       lane.push(i);
-      off.push([((q % side) - (side - 1) / 2) * 0.92 + (r() - 0.5) * 0.1, (Math.floor(q / side) - (side - 1) / 2) * 0.92]);
+      off.push([
+        ((q % side) - (side - 1) / 2) * 0.92 + (r() - 0.5) * 0.1,
+        (Math.floor(q / side) - (side - 1) / 2) * 0.92,
+      ]);
       paint(crowd, lane.length, colors[i]);
     }
   });
@@ -77,7 +96,10 @@ export const copyTrading: Build = (kit, root) => {
         f = (clock / BEAT) % 1,
         step = (n: number, late: number) => {
           const u = smooth((f - late) / 0.42);
-          return { x: xOf(block(n - 1)) + (xOf(block(n)) - xOf(block(n - 1))) * u, hop: bump((f - late) / 0.42) };
+          return {
+            x: xOf(block(n - 1)) + (xOf(block(n)) - xOf(block(n - 1))) * u,
+            hop: bump((f - late) / 0.42),
+          };
         };
       const lead = step(beat, 0);
       crowd.x[0] = lead.x;

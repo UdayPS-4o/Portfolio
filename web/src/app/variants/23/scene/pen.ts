@@ -15,16 +15,29 @@ export function through(p: P[], per = 14): P[] {
   };
   const out: P[] = [];
   for (let i = 0; i < p.length - 1; i++) {
-    const b = at(i), c = at(i + 1);
-    const a = i ? at(i - 1) : ([2 * b[0] - c[0], 2 * b[1] - c[1], 2 * b[2] - c[2]] as [number, number, number]);
-    const d = i < p.length - 2 ? at(i + 2) : ([2 * c[0] - b[0], 2 * c[1] - b[1], 2 * c[2] - b[2]] as [number, number, number]);
-    const gap = (m: number[], n: number[]) => Math.max(1e-3, Math.hypot(m[0] - n[0], m[1] - n[1], m[2] - n[2]) ** 0.5);
-    const t1 = gap(a, b), t2 = t1 + gap(b, c), t3 = t2 + gap(c, d);
+    const b = at(i),
+      c = at(i + 1);
+    const a = i
+      ? at(i - 1)
+      : ([2 * b[0] - c[0], 2 * b[1] - c[1], 2 * b[2] - c[2]] as [number, number, number]);
+    const d =
+      i < p.length - 2
+        ? at(i + 2)
+        : ([2 * c[0] - b[0], 2 * c[1] - b[1], 2 * c[2] - b[2]] as [number, number, number]);
+    const gap = (m: number[], n: number[]) =>
+      Math.max(1e-3, Math.hypot(m[0] - n[0], m[1] - n[1], m[2] - n[2]) ** 0.5);
+    const t1 = gap(a, b),
+      t2 = t1 + gap(b, c),
+      t3 = t2 + gap(c, d);
     for (let k = 0; k < per; k++) {
-      const t = t1 + ((t2 - t1) * k) / per, q: number[] = [];
+      const t = t1 + ((t2 - t1) * k) / per,
+        q: number[] = [];
       for (let m = 0; m < 3; m++) {
-        const A1 = ((t1 - t) * a[m] + t * b[m]) / t1, A2 = ((t2 - t) * b[m] + (t - t1) * c[m]) / (t2 - t1), A3 = ((t3 - t) * c[m] + (t - t2) * d[m]) / (t3 - t2);
-        const B1 = ((t2 - t) * A1 + t * A2) / t2, B2 = ((t3 - t) * A2 + (t - t1) * A3) / (t3 - t1);
+        const A1 = ((t1 - t) * a[m] + t * b[m]) / t1,
+          A2 = ((t2 - t) * b[m] + (t - t1) * c[m]) / (t2 - t1),
+          A3 = ((t3 - t) * c[m] + (t - t2) * d[m]) / (t3 - t2);
+        const B1 = ((t2 - t) * A1 + t * A2) / t2,
+          B2 = ((t3 - t) * A2 + (t - t1) * A3) / (t3 - t1);
         q.push(((t2 - t) * B1 + (t - t1) * B2) / (t2 - t1));
       }
       out.push(q as P);
@@ -35,13 +48,22 @@ export function through(p: P[], per = 14): P[] {
 }
 
 export type Label = { at: number; text: string; dx: number; dy: number };
-export type Part = { name: string; weight: Float32Array; pivot: [number, number, number]; from: number; to: number; alt?: Float32Array };
+export type Part = {
+  name: string;
+  weight: Float32Array;
+  pivot: [number, number, number];
+  from: number;
+  to: number;
+  alt?: Float32Array;
+};
 export type Drawing = { n: number; pos: Float32Array; parts: Part[]; labels: Label[]; length: number };
 
 export class Pen {
   private p: P[] = [];
   private tag: number[] = [];
-  private names: { name: string; pivot: [number, number, number]; alt?: P[] }[] = [{ name: "", pivot: [0, 0, 0] }];
+  private names: { name: string; pivot: [number, number, number]; alt?: P[] }[] = [
+    { name: "", pivot: [0, 0, 0] },
+  ];
   private cur = 0;
   private marks: { i: number; text: string; dx: number; dy: number }[] = [];
 
@@ -60,7 +82,8 @@ export class Pen {
   }
   /** Part of an ellipse, angles in turns. `dz` moves the pen towards the viewer on the way. */
   arc(cx: number, cy: number, rx: number, ry: number, from: number, to: number, z0 = 0, z1 = z0) {
-    const n = Math.max(6, Math.ceil(Math.abs(to - from) * 40)), out: P[] = [];
+    const n = Math.max(6, Math.ceil(Math.abs(to - from) * 40)),
+      out: P[] = [];
     for (let k = 0; k <= n; k++) {
       const a = (from + ((to - from) * k) / n) * Math.PI * 2;
       out.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, z0 + ((z1 - z0) * k) / n]);
@@ -100,9 +123,13 @@ export class Pen {
   }
   /** Samples at even distances. `soft` is the length over which corners are rounded, `apart` keeps crossings apart in depth. */
   finish(n: number, soft: number, apart: number): Drawing {
-    const { p, tag } = this, len = [0];
+    const { p, tag } = this,
+      len = [0];
     for (let i = 1; i < p.length; i++)
-      len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1], (p[i][2] ?? 0) - (p[i - 1][2] ?? 0)));
+      len.push(
+        len[i - 1] +
+          Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1], (p[i][2] ?? 0) - (p[i - 1][2] ?? 0)),
+      );
     const total = len[len.length - 1];
     let pos = new Float32Array(n * 3);
     const own = new Uint8Array(n);
@@ -118,7 +145,9 @@ export class Pen {
     const parts: Part[] = [];
     this.names.forEach((q, k) => {
       if (!k) return;
-      let w: Float32Array = new Float32Array(n), from = n, to = 0;
+      let w: Float32Array = new Float32Array(n),
+        from = n,
+        to = 0;
       for (let i = 0; i < n; i++)
         if (own[i] === k) {
           w[i] = 1;
@@ -138,7 +167,12 @@ export class Pen {
       }
       parts.push(part);
     });
-    const labels = this.marks.map((m) => ({ at: Math.round((len[m.i] / total) * (n - 1)), text: m.text, dx: m.dx, dy: m.dy }));
+    const labels = this.marks.map((m) => ({
+      at: Math.round((len[m.i] / total) * (n - 1)),
+      text: m.text,
+      dx: m.dx,
+      dy: m.dy,
+    }));
     return { n, pos, parts, labels, length: total };
   }
 }
@@ -164,17 +198,25 @@ function blur(a: Float32Array, size: number, w: number): Float32Array<ArrayBuffe
 
 /** Where the line crosses itself, the later stroke moves to the front, so nothing cuts through anything. */
 function separate(pos: Float32Array, n: number, step: number, gap: number) {
-  const m = Math.min(n, 420), at = (k: number) => Math.round((k / (m - 1)) * (n - 1)), near = Math.ceil((gap * 2.4) / ((step * n) / m));
-  const z = new Float32Array(m), pairs: number[] = [];
+  const m = Math.min(n, 420),
+    at = (k: number) => Math.round((k / (m - 1)) * (n - 1)),
+    near = Math.ceil((gap * 2.4) / ((step * n) / m));
+  const z = new Float32Array(m),
+    pairs: number[] = [];
   for (let a = 0; a < m; a++) {
     z[a] = pos[at(a) * 3 + 2];
-    for (let b = a + near; b < m; b++) if (Math.hypot(pos[at(a) * 3] - pos[at(b) * 3], pos[at(a) * 3 + 1] - pos[at(b) * 3 + 1]) < gap * 0.9) pairs.push(a, b);
+    for (let b = a + near; b < m; b++)
+      if (Math.hypot(pos[at(a) * 3] - pos[at(b) * 3], pos[at(a) * 3 + 1] - pos[at(b) * 3 + 1]) < gap * 0.9)
+        pairs.push(a, b);
   }
   if (!pairs.length) return;
   const base = z.slice();
   for (let it = 0; it < 40; it++) {
     for (let k = 0; k < pairs.length; k += 2) {
-      const a = pairs[k], b = pairs[k + 1], d = z[b] - z[a], front = base[b] >= base[a] - 0.05 ? 1 : -1;
+      const a = pairs[k],
+        b = pairs[k + 1],
+        d = z[b] - z[a],
+        front = base[b] >= base[a] - 0.05 ? 1 : -1;
       if (d * front < gap) {
         const push = (gap - d * front) * 0.25 * front;
         z[a] -= push;
@@ -184,18 +226,31 @@ function separate(pos: Float32Array, n: number, step: number, gap: number) {
     for (let k = 1; k < m - 1; k++) z[k] = z[k] * 0.5 + (z[k - 1] + z[k + 1]) * 0.25;
   }
   for (let i = 0; i < n; i++) {
-    const f = (i / (n - 1)) * (m - 1), k = Math.min(m - 2, Math.floor(f));
+    const f = (i / (n - 1)) * (m - 1),
+      k = Math.min(m - 2, Math.floor(f));
     pos[i * 3 + 2] = z[k] + (z[k + 1] - z[k]) * (f - k);
   }
 }
 
 /** The way in and out: along the bottom, with a loop where one colour ends and the next begins. */
 export function leadIn(pen: Pen) {
-  pen.line([-SPACING / 2, LEAD_Y]).curve([-25.2, LEAD_Y], [-23, LEAD_Y + 0.7], [-22, LEAD_Y + 2.6, 0.3], [-23.4, LEAD_Y + 3.6, 0.6], [-24.8, LEAD_Y + 2.5, 0.9], [-23.2, LEAD_Y + 0.5, 1], [-19.8, LEAD_Y, 0.6], [-10, LEAD_Y]);
+  pen
+    .line([-SPACING / 2, LEAD_Y])
+    .curve(
+      [-25.2, LEAD_Y],
+      [-23, LEAD_Y + 0.7],
+      [-22, LEAD_Y + 2.6, 0.3],
+      [-23.4, LEAD_Y + 3.6, 0.6],
+      [-24.8, LEAD_Y + 2.5, 0.9],
+      [-23.2, LEAD_Y + 0.5, 1],
+      [-19.8, LEAD_Y, 0.6],
+      [-10, LEAD_Y],
+    );
 }
 export function leadOut(pen: Pen) {
   pen.line([SPACING / 2, LEAD_Y]);
 }
 export const ease = (t: number) => smooth(clamp(t));
 /** 0 to 1 with a springy overshoot at the end. */
-export const spring = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6 * t) * Math.cos(11 * t) * (1 - t));
+export const spring = (t: number) =>
+  t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6 * t) * Math.cos(11 * t) * (1 - t);

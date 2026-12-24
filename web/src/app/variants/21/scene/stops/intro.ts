@@ -53,7 +53,14 @@ export const intro: Build = (kit, root) => {
         const w = bump((head - crowd.x[k] + crowd.z[k] * 0.2) / 7);
         crowd.arm[k] = w > 0.15 ? 1 : 0;
         const l = crowd.x[k];
-        const base = l < word[0].x + word[0].w / 2 + 0.6 ? 0 : l < word[1].x + word[1].w / 2 + 0.6 ? 1 : l < word[2].x + word[2].w / 2 - 0.4 ? 2 : 3;
+        const base =
+          l < word[0].x + word[0].w / 2 + 0.6
+            ? 0
+            : l < word[1].x + word[1].w / 2 + 0.6
+              ? 1
+              : l < word[2].x + word[2].w / 2 - 0.4
+                ? 2
+                : 3;
         crowd.y[k] = tops[base] + w * 0.75;
       }
       walk.forEach((w, i) => {

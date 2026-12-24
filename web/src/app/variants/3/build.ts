@@ -40,7 +40,12 @@ export const pop = (s: number, a: number, b: number) => {
 /** 0, up to 1 in the middle, 0 again. */
 export const hump = (s: number, a: number, b: number) => Math.sin(span(s, a, b) * Math.PI);
 
-export function roundedShape(w: number, h: number, r: number, into: THREE.Shape | THREE.Path = new THREE.Shape()) {
+export function roundedShape(
+  w: number,
+  h: number,
+  r: number,
+  into: THREE.Shape | THREE.Path = new THREE.Shape(),
+) {
   const x = -w / 2,
     y = -h / 2;
   into.moveTo(x + r, y);
@@ -128,7 +133,13 @@ export function createWorkshop(sans: string) {
   };
   const type = (px: number, weight = 700) => `${weight} ${px}px ${sans}`;
   /** Printed words, `size` world units tall. Lines are split with \n. */
-  const words = (text: string, size: number, color: string, weight = 700, align: "center" | "left" = "center") => {
+  const words = (
+    text: string,
+    size: number,
+    color: string,
+    weight = 700,
+    align: "center" | "left" = "center",
+  ) => {
     const lines = text.split("\n"),
       px = 64;
     const probe = document.createElement("canvas").getContext("2d")!;
@@ -224,12 +235,35 @@ export function createWorkshop(sans: string) {
     o.position.y = y;
     return { mesh: o, curve };
   };
-  return { sans, type, mat, metal, mesh, box, cut, slab, cylinder, print, words, letters, group, many, parcel, lane };
+  return {
+    sans,
+    type,
+    mat,
+    metal,
+    mesh,
+    box,
+    cut,
+    slab,
+    cylinder,
+    print,
+    words,
+    letters,
+    group,
+    many,
+    parcel,
+    lane,
+  };
 }
 export type Workshop = ReturnType<typeof createWorkshop>;
 
 /** A name shown beside a part. `step` lights it up while that step runs. */
-export type Label = { text: string; on: THREE.Object3D; at?: [number, number, number]; step?: number; wide?: boolean };
+export type Label = {
+  text: string;
+  on: THREE.Object3D;
+  at?: [number, number, number];
+  step?: number;
+  wide?: boolean;
+};
 
 /** One stop of the journey: its objects, how the camera looks at them, and how they act. */
 export type Stage = {

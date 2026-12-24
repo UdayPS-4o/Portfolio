@@ -20,22 +20,52 @@ export const fieldops: Builder = (k) => {
         box(g, 14, 14, w - 28, 74, 0, "#1f3f8f");
         text(g, "Desktop ERP", 40, 66, 44, "#fff", 700);
         for (let i = 0; i < 3; i++) box(g, w - 80 - i * 62, 26, 50, 50, 0, "#c9ccd8");
-        ["File", "Invoices", "Stock", "Reports"].forEach((s, i) => text(g, s, 40 + [0, 110, 290, 420][i], 136, 34, C.ink, 550));
+        ["File", "Invoices", "Stock", "Reports"].forEach((s, i) =>
+          text(g, s, 40 + [0, 110, 290, 420][i], 136, 34, C.ink, 550),
+        );
         box(g, 26, 162, w - 52, h - 190, 0, "#ffffff");
         for (let c = 0; c < 4; c++) box(g, 26 + (c * (w - 52)) / 4, 162, (w - 60) / 4, 58, 0, "#dfe1ea");
-        ["Party", "Item", "Qty", "Invoice"].forEach((s, c) => text(g, s, 46 + (c * (w - 52)) / 4, 202, 34, C.ink, 700));
+        ["Party", "Item", "Qty", "Invoice"].forEach((s, c) =>
+          text(g, s, 46 + (c * (w - 52)) / 4, 202, 34, C.ink, 700),
+        );
         for (let r = 0; r < 6; r++) {
           box(g, 26, 276 + r * 66, w - 52, 3, 0, "#d2d5e0");
-          for (let c = 0; c < 4; c++) if (r < 5) box(g, 46 + (c * (w - 52)) / 4, 242 + r * 66, 90 + ((r * 37 + c * 61) % 90), 16, 3, "#8c90a8");
+          for (let c = 0; c < 4; c++)
+            if (r < 5)
+              box(g, 46 + (c * (w - 52)) / 4, 242 + r * 66, 90 + ((r * 37 + c * 61) % 90), 16, 3, "#8c90a8");
         }
       },
     }),
   );
   k.put(erp, sign("Unchanged", { size: 50, color: C.white, d: 0.3 }), 4, 4.05, 0.1);
-  const row = k.put(erp, slab(10.6, 0.62, { color: C.tomato, d: 0.24, r: 0.06, ppu: 90, paint: (g) => ["WhatsApp", "Cartons", "10", "New"].forEach((s, c) => text(g, s, 24 + c * 272, 45, 40, C.ink, 800)) }), 0, -2.25, 0.3);
+  const row = k.put(
+    erp,
+    slab(10.6, 0.62, {
+      color: C.tomato,
+      d: 0.24,
+      r: 0.06,
+      ppu: 90,
+      paint: (g) =>
+        ["WhatsApp", "Cartons", "10", "New"].forEach((s, c) => text(g, s, 24 + c * 272, 45, 40, C.ink, 800)),
+    }),
+    0,
+    -2.25,
+    0.3,
+  );
 
   const orm = k.layer("DBF ORM", [-0.6, 1.05, 0.2], [0, -8, 0], 0.3);
-  k.hit(k.put(orm, slab(5, 1.5, { color: C.ink, d: 1.3, r: 0.26, ppu: 100, paint: (g, w, h) => text(g, "DBF ORM", w / 2, h / 2 + 24, 68, C.sun, 850, "center") })));
+  k.hit(
+    k.put(
+      orm,
+      slab(5, 1.5, {
+        color: C.ink,
+        d: 1.3,
+        r: 0.26,
+        ppu: 100,
+        paint: (g, w, h) => text(g, "DBF ORM", w / 2, h / 2 + 24, 68, C.sun, 850, "center"),
+      }),
+    ),
+  );
 
   const chat = k.layer("WhatsApp", [-6.6, 2.7, 1.7], [-12, 0, 4], 1.5);
   const bubble = k.put(
@@ -52,7 +82,19 @@ export const fieldops: Builder = (k) => {
     }),
   );
   k.hit(bubble, () => k.start());
-  const agent = k.put(chat, slab(4.3, 1.1, { color: C.blue, d: 0.5, r: 0.28, ppu: 110, paint: (g, w, h) => text(g, "Gemini agent", w / 2, h / 2 + 17, 50, C.white, 800, "center") }), 0, -1.95, 0.3);
+  const agent = k.put(
+    chat,
+    slab(4.3, 1.1, {
+      color: C.blue,
+      d: 0.5,
+      r: 0.28,
+      ppu: 110,
+      paint: (g, w, h) => text(g, "Gemini agent", w / 2, h / 2 + 17, 50, C.white, 800, "center"),
+    }),
+    0,
+    -1.95,
+    0.3,
+  );
   k.hit(agent);
 
   const line = (g: CanvasRenderingContext2D, n: number, w: number, y0: number) => {
@@ -77,7 +119,19 @@ export const fieldops: Builder = (k) => {
       }),
     ),
   );
-  const webRow = k.put(web, slab(5.1, 0.6, { color: C.tomato, d: 0.24, r: 0.12, ppu: 110, paint: (g) => text(g, "New order", 24, 44, 38, C.white, 750) }), 0, 1.1, 0.32);
+  const webRow = k.put(
+    web,
+    slab(5.1, 0.6, {
+      color: C.tomato,
+      d: 0.24,
+      r: 0.12,
+      ppu: 110,
+      paint: (g) => text(g, "New order", 24, 44, 38, C.white, 750),
+    }),
+    0,
+    1.1,
+    0.32,
+  );
   const phone = k.layer("Mobile app", [7.1, 2.75, 1.7], [15, 0, 3], 1.4);
   k.hit(
     k.put(
@@ -94,17 +148,31 @@ export const fieldops: Builder = (k) => {
       }),
     ),
   );
-  const phoneRow = k.put(phone, slab(2.3, 0.58, { color: C.tomato, d: 0.24, r: 0.12, ppu: 110, paint: (g, w) => text(g, "New order", 18, 42, 35, C.white, 750, "left", w - 30) }), 0, 1.15, 0.3);
+  const phoneRow = k.put(
+    phone,
+    slab(2.3, 0.58, {
+      color: C.tomato,
+      d: 0.24,
+      r: 0.12,
+      ppu: 110,
+      paint: (g, w) => text(g, "New order", 18, 42, 35, C.white, 750, "left", w - 30),
+    }),
+    0,
+    1.15,
+    0.3,
+  );
 
   const parcel = slab(0.75, 0.75, { color: C.tomato, d: 0.75, r: 0.16 });
   k.group.add(parcel);
-  const path = new THREE.CatmullRomCurve3([
-    [-5.4, 3.6, 2.4],
-    [-5.2, 0.9, 2.8],
-    [-2.6, 0.9, 1.8],
-    [-0.6, 2.4, 0.9],
-    [-1.4, 3.4, -2.6],
-  ].map((p) => new THREE.Vector3(...(p as [number, number, number]))));
+  const path = new THREE.CatmullRomCurve3(
+    [
+      [-5.4, 3.6, 2.4],
+      [-5.2, 0.9, 2.8],
+      [-2.6, 0.9, 1.8],
+      [-0.6, 2.4, 0.9],
+      [-1.4, 3.4, -2.6],
+    ].map((p) => new THREE.Vector3(...(p as [number, number, number]))),
+  );
   const out = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.6, 2.4, 0.9),
     new THREE.Vector3(2.4, 3.2, 1),
@@ -185,8 +253,20 @@ export const ehr: Builder = (k) => {
     let code = "";
     for (let c = 0; c < 6; c++) code += hex[(i * 7 + c * 11 + 3) % 16] + hex[(i * 3 + c * 5 + 9) % 16] + " ";
     const g = new THREE.Group();
-    const front = slab(OUT, 1.08, { color: C.sky, d: 0.26, r: 0.16, ppu: 110, paint: (p, w, h) => text(p, code.trim(), w - 40, h / 2 + 21, 60, "#154a7c", 750, "right", w - 60) });
-    const back = slab(OUT, 1.08, { color: C.sun, d: 0.26, r: 0.16, ppu: 110, paint: (p, w, h) => text(p, s, w - 50, h / 2 + 20, 56, C.ink, 800, "right", w - 90) });
+    const front = slab(OUT, 1.08, {
+      color: C.sky,
+      d: 0.26,
+      r: 0.16,
+      ppu: 110,
+      paint: (p, w, h) => text(p, code.trim(), w - 40, h / 2 + 21, 60, "#154a7c", 750, "right", w - 60),
+    });
+    const back = slab(OUT, 1.08, {
+      color: C.sun,
+      d: 0.26,
+      r: 0.16,
+      ppu: 110,
+      paint: (p, w, h) => text(p, s, w - 50, h / 2 + 20, 56, C.ink, 800, "right", w - 90),
+    });
     front.position.z = 0.14;
     back.position.z = -0.14;
     back.rotation.x = Math.PI;
@@ -199,7 +279,13 @@ export const ehr: Builder = (k) => {
     return g;
   });
   const words = names.map((s, i) => {
-    const m = slab(4.2, 1.08, { color: i > 1 ? C.tomato : C.white, d: 0.5, r: 0.16, ppu: 110, paint: (p, w, h) => text(p, s, w / 2 + 20, h / 2 + 20, 54, C.ink, 800, "center", w - 60) });
+    const m = slab(4.2, 1.08, {
+      color: i > 1 ? C.tomato : C.white,
+      d: 0.5,
+      r: 0.16,
+      ppu: 110,
+      paint: (p, w, h) => text(p, s, w / 2 + 20, h / 2 + 20, 54, C.ink, 800, "center", w - 60),
+    });
     return k.put(calls, m, 4, rowY[i], 0);
   });
 
@@ -281,7 +367,10 @@ export const ehr: Builder = (k) => {
       if (live) k.step(k.at(r, [0.1, 1.1, 2, 3, 4]));
       raws.forEach((g, i) => {
         // out from behind the screen and into the wrapper
-        g.position.x = -6 + 3.8 * ease(r, 0.15 + i * 0.16, 0.9 + i * 0.16) + (k.reduced || r < 5.5 ? 0 : 0.1 * Math.sin(t * 1.4 + i * 1.3));
+        g.position.x =
+          -6 +
+          3.8 * ease(r, 0.15 + i * 0.16, 0.9 + i * 0.16) +
+          (k.reduced || r < 5.5 ? 0 : 0.1 * Math.sin(t * 1.4 + i * 1.3));
         turn[i] = damp(turn[i], Math.PI * 2 * ease(r, 1.1 + i * 0.16, 1.8 + i * 0.16) + extra[i], 14, dt);
         g.rotation.x = turn[i];
       });
@@ -290,7 +379,8 @@ export const ehr: Builder = (k) => {
         m.position.x = 0.3 + 3.9 * ease(r, outAt[i], outAt[i] + 0.55);
         m.visible = r > outAt[i];
       });
-      tower.scale.x = tower.scale.z = 1 + 0.05 * outAt.reduce((sum, a) => sum + hop(r, a - 0.25, a + 0.25), 0);
+      tower.scale.x = tower.scale.z =
+        1 + 0.05 * outAt.reduce((sum, a) => sum + hop(r, a - 0.25, a + 0.25), 0);
       record.scale.setScalar(Math.max(0.001, pop(r, 3.4, 3.9)));
       const fall = ease(r, 4.5, 5.1);
       fallen = fall;
@@ -311,8 +401,18 @@ export const ecommerce: Builder = (k) => {
     dx = 0.62,
     dy = 0.45;
   const wall = k.layer("500 orders", [1, 0.3, -2.4], [0, 0, 0], -1.4);
-  k.put(wall, slab(COLS * dx + 0.7, ROWS * dy + 0.6, { color: C.ink, d: 0.4, r: 0.24 }), 0, (ROWS * dy + 0.6) / 2, -0.4);
-  const orders = new THREE.InstancedMesh(k.look.slabGeo(dx - 0.09, dy - 0.09, 0.3, 0.08), new THREE.MeshStandardMaterial({ roughness: 0.5 }), N);
+  k.put(
+    wall,
+    slab(COLS * dx + 0.7, ROWS * dy + 0.6, { color: C.ink, d: 0.4, r: 0.24 }),
+    0,
+    (ROWS * dy + 0.6) / 2,
+    -0.4,
+  );
+  const orders = new THREE.InstancedMesh(
+    k.look.slabGeo(dx - 0.09, dy - 0.09, 0.3, 0.08),
+    new THREE.MeshStandardMaterial({ roughness: 0.5 }),
+    N,
+  );
   k.look.own.push(orders.material as THREE.Material);
   orders.castShadow = orders.receiveShadow = true;
   orders.frustumCulled = false;
@@ -356,7 +456,17 @@ export const ecommerce: Builder = (k) => {
     (n: number): Paint =>
     (g, w) => {
       text(g, String(n), 34, 118, 124, C.ink, 850);
-      text(g, n >= N ? "orders at once, under 2s each" : "orders placed", 36, 178, 38, C.ink, 650, "left", w - 60);
+      text(
+        g,
+        n >= N ? "orders at once, under 2s each" : "orders placed",
+        36,
+        178,
+        38,
+        C.ink,
+        650,
+        "left",
+        w - 60,
+      );
     };
   const counter = k.put(board, slab(5.6, 2.2, { color: C.sun, d: 0.5, r: 0.3, ppu: 90, paint: count(0) }));
   k.put(wall, sign("500+ at a time", { size: 58, color: C.white, d: 0.3 }), 4.9, ROWS * dy + 1.15, -0.3);
@@ -384,7 +494,11 @@ export const ecommerce: Builder = (k) => {
           const a = 1.1 + Math.hypot(x * dx + 2, (y - 6) * dy) * 0.095 + ((i * 37) % 17) * 0.012,
             v = ease(r, a, a + 0.22);
           if (v > 0.5) n++;
-          m4.makeTranslation((x - (COLS - 1) / 2) * dx, 0.55 + y * dy, 0.7 * hop(r, a, a + 0.5) + v * (UNDER_TWO[ROWS - 5 - y]?.[x - 1] === "#" ? 0.3 : 0.1));
+          m4.makeTranslation(
+            (x - (COLS - 1) / 2) * dx,
+            0.55 + y * dy,
+            0.7 * hop(r, a, a + 0.5) + v * (UNDER_TWO[ROWS - 5 - y]?.[x - 1] === "#" ? 0.3 : 0.1),
+          );
           orders.setMatrixAt(i, m4);
           const bright = UNDER_TWO[ROWS - 5 - y]?.[x - 1] === "#";
           orders.setColorAt(i, c.lerpColors(idle, bright ? spelled : paid, v));
@@ -461,15 +575,46 @@ export const ticketing: Builder = (k) => {
     s3 = new THREE.Vector3();
 
   const front = k.layer("Controller", [-4.6, 1.2, 5.3], [-13, 0, 2], 1.4);
-  k.put(front, slab(6.2, 2, { color: C.ink, d: 0.7, r: 0.32, ppu: 90, paint: (g) => text(g, "Controller", 34, 122, 62, C.white, 850) }));
-  const start = k.put(front, slab(2.2, 1.2, { color: C.tomato, d: 0.5, r: 0.26, ppu: 110, paint: (g, W, H) => text(g, "Start", W / 2, H / 2 + 19, 56, C.white, 850, "center") }), 1.75, 0, 0.45);
+  k.put(
+    front,
+    slab(6.2, 2, {
+      color: C.ink,
+      d: 0.7,
+      r: 0.32,
+      ppu: 90,
+      paint: (g) => text(g, "Controller", 34, 122, 62, C.white, 850),
+    }),
+  );
+  const start = k.put(
+    front,
+    slab(2.2, 1.2, {
+      color: C.tomato,
+      d: 0.5,
+      r: 0.26,
+      ppu: 110,
+      paint: (g, W, H) => text(g, "Start", W / 2, H / 2 + 19, 56, C.white, 850, "center"),
+    }),
+    1.75,
+    0,
+    0.45,
+  );
   k.hit(start, () => k.start());
   const monitor = k.layer("Monitor", [0, 5.5, -7], [0, 13, 0], -2);
-  k.put(monitor, slab(13, 4.6, { color: C.blue, d: 0.5, r: 0.36, ppu: 80, paint: (g, W) => {
-    text(g, "Queue, live", 44, 100, 74, C.white, 850);
-    text(g, "1M+ arriving at once", W - 44, 96, 50, "#dbe8ff", 650, "right");
-    for (let i = 0; i < N; i++) box(g, 44 + (i % 25) * 48.8, 150 + Math.floor(i / 25) * 138, 38, 118, 8, "#1c4ec4");
-  } }));
+  k.put(
+    monitor,
+    slab(13, 4.6, {
+      color: C.blue,
+      d: 0.5,
+      r: 0.36,
+      ppu: 80,
+      paint: (g, W) => {
+        text(g, "Queue, live", 44, 100, 74, C.white, 850);
+        text(g, "1M+ arriving at once", W - 44, 96, 50, "#dbe8ff", 650, "right");
+        for (let i = 0; i < N; i++)
+          box(g, 44 + (i % 25) * 48.8, 150 + Math.floor(i / 25) * 138, 38, 118, 8, "#1c4ec4");
+      },
+    }),
+  );
   const levels = new THREE.InstancedMesh(slabGeo(0.38, 1.18, 0.14, 0.08), plain(C.sun), N);
   levels.frustumCulled = false;
   monitor.add(levels);
@@ -498,12 +643,22 @@ export const ticketing: Builder = (k) => {
         windows.setMatrixAt(i, parent);
         const f = clamp(ease(r, 1.3, 3.6 + ((i * 7) % 11) * 0.05));
         if (f >= 1) done++;
-        child.compose(v3.set(-0.63 * (1 - f), -0.24, 0.13), q.identity(), s3.set(Math.max(0.001, f), 1, 1)).premultiply(parent);
+        child
+          .compose(v3.set(-0.63 * (1 - f), -0.24, 0.13), q.identity(), s3.set(Math.max(0.001, f), 1, 1))
+          .premultiply(parent);
         fills.setMatrixAt(i, child);
         const ok = Math.max(0.001, pop(r, 3.7 + row * 0.05, 4.2 + row * 0.05));
         child.compose(v3.set(0.5, 0.32, 0.16), q, s3.setScalar(ok)).premultiply(parent);
         seats.setMatrixAt(i, child);
-        child.compose(v3.set(-6.5 + 0.63 + (i % 25) * 0.488, 2.3 - 1.5 - 1.18 / 2 - Math.floor(i / 25) * 1.38 - 0.59 * (1 - f), 0.28), q, s3.set(1, Math.max(0.001, f), 1));
+        child.compose(
+          v3.set(
+            -6.5 + 0.63 + (i % 25) * 0.488,
+            2.3 - 1.5 - 1.18 / 2 - Math.floor(i / 25) * 1.38 - 0.59 * (1 - f),
+            0.28,
+          ),
+          q,
+          s3.set(1, Math.max(0.001, f), 1),
+        );
         levels.setMatrixAt(i, child);
       }
       for (const m of [windows, fills, seats, levels]) m.instanceMatrix.needsUpdate = true;
@@ -548,7 +703,18 @@ export const copytrading: Builder = (k) => {
       d: 1.3,
       r: 0.18,
       ppu: 100,
-      paint: (g, w) => text(g, i === 2 ? "Trade" : i === 3 ? "Next block" : "Block", w / 2, 92, 46, C.ink, 800, "center", w - 24),
+      paint: (g, w) =>
+        text(
+          g,
+          i === 2 ? "Trade" : i === 3 ? "Next block" : "Block",
+          w / 2,
+          92,
+          46,
+          C.ink,
+          800,
+          "center",
+          w - 24,
+        ),
     });
     k.put(chain, m, -3.9 + i * 2.9, 0.75, 0);
     if (i) k.put(chain, slab(0.66, 0.24, { color: C.ink, d: 0.24, r: 0.08 }), -3.9 + i * 2.9 - 1.45, 0.75, 0);

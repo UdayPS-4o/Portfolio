@@ -73,7 +73,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       .replace("#include <common>", "#include <common>\nvarying vec2 vG;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvG=(modelMatrix*vec4(position,1.)).xz;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vG; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC;")
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec2 vG; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC;",
+      )
       .replace(
         "#include <color_fragment>",
         "#include <color_fragment>\nfloat gd=distance(vG,uC.xy); diffuseColor.rgb=mix(uB,uA,smoothstep(uC.z-.25,uC.z+.25,gd));",
@@ -87,7 +90,9 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   let W = innerWidth,
     H = innerHeight;
   const portrait = W < 1024 && H > W * 0.9;
-  const pops = { pop: (f: number) => o.sound.tone(f, { dur: 0.16, type: "triangle", gain: 0.12, to: f * 1.4 }) };
+  const pops = {
+    pop: (f: number) => o.sound.tone(f, { dur: 0.16, type: "triangle", gain: 0.12, to: f * 1.4 }),
+  };
   const kit = createKit(o.font, portrait, pops);
   const origins = STOP_BUILDERS.map((_, i) => new THREE.Vector3(i * APART, 0, Math.sin(i * 1.7) * 34));
   const stops: Stop[] = [],
@@ -182,8 +187,7 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       e = smooth((f - 0.04) / 0.92),
       hop = Math.sin(e * Math.PI);
     roots.forEach((g, k) => (g.visible = Math.abs(step - k) < 0.93));
-    for (const k of i === j ? [i] : [i, j])
-      if (Math.abs(step - k) < 0.93) stops[k].update?.({ t, dt });
+    for (const k of i === j ? [i] : [i, j]) if (Math.abs(step - k) < 0.93) stops[k].update?.({ t, dt });
     const A = poseOf(i, poseA),
       B = poseOf(j, poseB);
     const k = 1 - Math.exp(-5 * dt);

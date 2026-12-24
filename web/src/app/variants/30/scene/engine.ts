@@ -61,8 +61,21 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     renderer,
     (pmrem) => {
       const room = new THREE.Scene();
-      const put = (w: number, h: number, d: number, x: number, y: number, z: number, c: string, i = 1, side: THREE.Side = THREE.FrontSide) => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side }));
+      const put = (
+        w: number,
+        h: number,
+        d: number,
+        x: number,
+        y: number,
+        z: number,
+        c: string,
+        i = 1,
+        side: THREE.Side = THREE.FrontSide,
+      ) => {
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side }),
+        );
         b.position.set(x, y, z);
         room.add(b);
       };
@@ -92,12 +105,42 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   const packs = createPacks(kit);
   await breathe();
   const red = createMachine(kit, {
-    w: 11, h: 18.2, d: 7, color: "#e8301f", dark: "#8f1710", trim: "#fff3dc", header: "UDAY", headerColor: "#e8301f",
+    w: 11,
+    h: 18.2,
+    d: 7,
+    color: "#e8301f",
+    dark: "#8f1710",
+    trim: "#fff3dc",
+    header: "UDAY",
+    headerColor: "#e8301f",
     win: [-4.9, 1.9, 4.3, 14.3],
     rows: [
-      { y: 11.1, title: "", big: true, slots: EXPERIENCE.map((id, i) => ({ x: (i - 1) * 2.15, pack: packs.make(id), scale: 0.98, tag: id })) },
-      { y: 7.75, title: "SKILLS", slots: ["Front", "Back", "Data", "Cloud", "AI"].map((n, i) => ({ x: (i - 2) * 1.28, pack: packs.flavour(i, n, FLAVOURS[i]), scale: 1.08, tag: "skills" })) },
-      { y: 5.05, title: "ABOUT", slots: ["Product", "Automate", "Reverse", "LLM"].map((n, i) => ({ x: (i - 1.5) * 1.6, pack: packs.flavour([1, 2, 1, 4][i], n, ["#ffd23e", "#19c6b0", "#ff7ab8", "#5b77ff"][i]), scale: 1.12, tag: "about" })) },
+      {
+        y: 11.1,
+        title: "",
+        big: true,
+        slots: EXPERIENCE.map((id, i) => ({ x: (i - 1) * 2.15, pack: packs.make(id), scale: 0.98, tag: id })),
+      },
+      {
+        y: 7.75,
+        title: "SKILLS",
+        slots: ["Front", "Back", "Data", "Cloud", "AI"].map((n, i) => ({
+          x: (i - 2) * 1.28,
+          pack: packs.flavour(i, n, FLAVOURS[i]),
+          scale: 1.08,
+          tag: "skills",
+        })),
+      },
+      {
+        y: 5.05,
+        title: "ABOUT",
+        slots: ["Product", "Automate", "Reverse", "LLM"].map((n, i) => ({
+          x: (i - 1.5) * 1.6,
+          pack: packs.flavour([1, 2, 1, 4][i], n, ["#ffd23e", "#19c6b0", "#ff7ab8", "#5b77ff"][i]),
+          scale: 1.12,
+          tag: "about",
+        })),
+      },
     ],
     keys: [
       { label: "About", color: "#fff3dc" },
@@ -116,19 +159,51 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   red.group.add(experience);
   await breathe();
   const yellow = createMachine(kit, {
-    w: 20, h: 14.8, d: 7, color: "#ffc516", dark: "#a86a00", trim: "#ffffff", header: "PROJECTS", headerColor: "#2b4bff", headerSize: 0.66, screen: 0.6,
+    w: 20,
+    h: 14.8,
+    d: 7,
+    color: "#ffc516",
+    dark: "#a86a00",
+    trim: "#ffffff",
+    header: "PROJECTS",
+    headerColor: "#2b4bff",
+    headerSize: 0.66,
+    screen: 0.6,
     win: [-9.1, 6.1, 4.6, 10.7],
-    rows: [{ y: 5.9, title: "", big: true, slots: [...PROJECTS.map((id, i) => ({ x: -6.05 + i * 2.72, pack: packs.make(id), scale: PROJECT_SCALE, tag: id as string })), { x: 6.75, pack: new THREE.Group(), tag: "empty" }] }],
-    keys: PROJECTS.map((id, i) => ({ label: STOPS[stopIndex(id)].label, color: i % 2 ? "#ffffff" : "#ffe48a" })),
+    rows: [
+      {
+        y: 5.9,
+        title: "",
+        big: true,
+        slots: [
+          ...PROJECTS.map((id, i) => ({
+            x: -6.05 + i * 2.72,
+            pack: packs.make(id),
+            scale: PROJECT_SCALE,
+            tag: id as string,
+          })),
+          { x: 6.75, pack: new THREE.Group(), tag: "empty" },
+        ],
+      },
+    ],
+    keys: PROJECTS.map((id, i) => ({
+      label: STOPS[stopIndex(id)].label,
+      color: i % 2 ? "#ffffff" : "#ffe48a",
+    })),
   });
   // a price tag with the name under every project
   for (const p of yellow.packs) {
     if (p.tag === "empty") continue;
     const name = STOPS[stopIndex(p.tag)].label;
-    const label = kit.print(2.5, 0.72, (c, w, h) => {
-      kit.round(c, 0, 0, w, h, 14, "#ffffff");
-      kit.words(c, name, w / 2, h * 0.54, h * 0.52, "#1b1a2e", { align: "center", max: w * 0.9 });
-    }, 120).mesh;
+    const label = kit.print(
+      2.5,
+      0.72,
+      (c, w, h) => {
+        kit.round(c, 0, 0, w, h, 14, "#ffffff");
+        kit.words(c, name, w / 2, h * 0.54, h * 0.52, "#1b1a2e", { align: "center", max: w * 0.9 });
+      },
+      120,
+    ).mesh;
     label.position.set(p.home.x, p.home.y - 0.56, -0.28);
     yellow.group.add(label);
   }
@@ -142,19 +217,26 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     p.scale.setScalar([1.75, 1.7, 1.75][i]);
     p.position.set([7.2, -7.7, 10][i], 0, [0.2, -2.2, 1.2][i]);
     p.rotation.y = [-0.2, 0.12, -0.35][i];
-    p.userData.act = () => { hopAt[i] = 0; o.sound.tone(420 + i * 120, { dur: 0.15 }); };
+    p.userData.act = () => {
+      hopAt[i] = 0;
+      o.sound.tone(420 + i * 120, { dur: 0.15 });
+    };
     scene.add(p);
     return p;
   });
   const hopAt = [9, 9, 9];
   const hopping = (step: number, dt: number, t: number) => {
-    const near = step < 0.6, stay = 1 - smooth(span(step, 0.25, 0.6));
+    const near = step < 0.6,
+      stay = 1 - smooth(span(step, 0.25, 0.6));
     bought.forEach((p, i) => {
       p.visible = near;
       if (!near) return;
-      if (!o.reduced && Math.floor((t - dt) / 1.5) !== Math.floor(t / 1.5) && Math.floor(t / 1.5) % 3 === i) hopAt[i] = 0;
+      if (!o.reduced && Math.floor((t - dt) / 1.5) !== Math.floor(t / 1.5) && Math.floor(t / 1.5) % 3 === i)
+        hopAt[i] = 0;
       hopAt[i] += dt;
-      const k = clamp(hopAt[i] / 0.55), land = Math.max(0, 1 - Math.abs(hopAt[i] - 0.62) / 0.12), s = [1.75, 1.7, 1.75][i] * Math.max(0.001, stay);
+      const k = clamp(hopAt[i] / 0.55),
+        land = Math.max(0, 1 - Math.abs(hopAt[i] - 0.62) / 0.12),
+        s = [1.75, 1.7, 1.75][i] * Math.max(0.001, stay);
       p.position.y = arc(k) * 1.1;
       p.rotation.z = Math.sin(k * Math.PI * 2) * 0.12;
       p.scale.set(s * (1 + land * 0.07), s * (1 - land * 0.1), s * (1 + land * 0.07));
@@ -180,16 +262,42 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   ];
   const sets: (StageSet | undefined)[] = STOPS.map(() => undefined);
   const poses: Pose[] = STOPS.map(() => ({ at: [0, 0, 0], az: 0, el: 0, w: 1, h: 1 }));
-  poses[0] = { at: [PLACE.red + 0.4, 9.2, 0], az: -0.3, el: 0.07, w: 14.6, h: 19.1, phone: { at: [PLACE.red, 9.2, 0], w: 12, h: 18.9, az: -0.36 } };
-  poses[stopIndex("experience")] = { at: [PLACE.red - 1.5, 11.75, 0], az: 0.2, el: 0.04, w: 7.9, h: 5.4, phone: { w: 7.6, h: 5 } };
-  poses[stopIndex("projects")] = { at: [PLACE.yellow + 0.1, 7.4, 0], az: -0.26, el: 0.07, w: 21.6, h: 15.8, phone: { w: 20.6, h: 15.6, at: [PLACE.yellow, 7.4, 0] } };
+  poses[0] = {
+    at: [PLACE.red + 0.4, 9.2, 0],
+    az: -0.3,
+    el: 0.07,
+    w: 14.6,
+    h: 19.1,
+    phone: { at: [PLACE.red, 9.2, 0], w: 12, h: 18.9, az: -0.36 },
+  };
+  poses[stopIndex("experience")] = {
+    at: [PLACE.red - 1.5, 11.75, 0],
+    az: 0.2,
+    el: 0.04,
+    w: 7.9,
+    h: 5.4,
+    phone: { w: 7.6, h: 5 },
+  };
+  poses[stopIndex("projects")] = {
+    at: [PLACE.yellow + 0.1, 7.4, 0],
+    az: -0.26,
+    el: 0.07,
+    w: 21.6,
+    h: 15.8,
+    phone: { w: 20.6, h: 15.6, at: [PLACE.yellow, 7.4, 0] },
+  };
   for (const [id, make, at] of makers) {
     const i = stopIndex(id);
     const set = make({ kit, sound: o.sound, step: (n) => o.onStep(id, n) });
     if (at) {
       set.group.position.set(...at);
-      const move = (p?: [number, number, number]): [number, number, number] | undefined => p && [p[0] + at[0], p[1] + at[1], p[2] + at[2]];
-      poses[i] = { ...set.pose, at: move(set.pose.at)!, phone: set.pose.phone && { ...set.pose.phone, at: move(set.pose.phone.at) } };
+      const move = (p?: [number, number, number]): [number, number, number] | undefined =>
+        p && [p[0] + at[0], p[1] + at[1], p[2] + at[2]];
+      poses[i] = {
+        ...set.pose,
+        at: move(set.pose.at)!,
+        phone: set.pose.phone && { ...set.pose.phone, at: move(set.pose.phone.at) },
+      };
     } else poses[i] = set.pose;
     sets[i] = set;
     scene.add(set.group);
@@ -197,14 +305,30 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   }
 
   /* -------------------------------------------------------------- camera */
-  let W = 1, H = 1, upright = false;
+  let W = 1,
+    H = 1,
+    upright = false;
   const view = (p: Pose, f: Free): View => {
-    const q = upright && p.phone ? { ...p, ...Object.fromEntries(Object.entries(p.phone).filter(([, v]) => v !== undefined)) } : p;
-    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 2, perPx = t / H;
+    const q =
+      upright && p.phone
+        ? { ...p, ...Object.fromEntries(Object.entries(p.phone).filter(([, v]) => v !== undefined)) }
+        : p;
+    const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 2,
+      perPx = t / H;
     const d = Math.max(q.w / (f.w * perPx), q.h / (f.h * perPx));
-    return { x: q.at[0], y: q.at[1], z: q.at[2], az: q.az, el: q.el, d, ox: f.x + f.w / 2 - W / 2, oy: f.y + f.h / 2 - H / 2 };
+    return {
+      x: q.at[0],
+      y: q.at[1],
+      z: q.at[2],
+      az: q.az,
+      el: q.el,
+      d,
+      ox: f.x + f.w / 2 - W / 2,
+      oy: f.y + f.h / 2 - H / 2,
+    };
   };
-  let rest: View[] = [], via: (View | null)[] = [];
+  let rest: View[] = [],
+    via: (View | null)[] = [];
   /** For every stop with a product: its machine and the number of its slot. */
   const slots = STOPS.map((s): [Machine, number] | null => {
     if (!s.place) return null;
@@ -217,15 +341,29 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     via = STOPS.map((_, i) => {
       const hit = slots[i];
       if (!hit) return null;
-      const [m, k] = hit, home = m.packs[k].home;
-      return view({ at: [m.group.position.x + home.x * 0.7, home.y - 1.2, 0], az: k % 2 ? 0.22 : -0.22, el: 0.05, w: 9, h: 9 }, o.free(i));
+      const [m, k] = hit,
+        home = m.packs[k].home;
+      return view(
+        {
+          at: [m.group.position.x + home.x * 0.7, home.y - 1.2, 0],
+          az: k % 2 ? 0.22 : -0.22,
+          el: 0.05,
+          w: 9,
+          h: 9,
+        },
+        o.free(i),
+      );
     });
     fitWords();
   };
   const cam: View = { x: 0, y: 0, z: 0, az: 0, el: 0, d: 30, ox: 0, oy: 0 };
   const KEYS = Object.keys(cam) as (keyof View)[];
   const aim = (step: number) => {
-    const i = Math.min(LAST - 1, Math.floor(step)), t = step - i, a = rest[i], b = rest[i + 1], q = via[i + 1];
+    const i = Math.min(LAST - 1, Math.floor(step)),
+      t = step - i,
+      a = rest[i],
+      b = rest[i + 1],
+      q = via[i + 1];
     for (const k of KEYS) {
       if (q) {
         const c = 2 * q[k] - (a[k] + b[k]) / 2;
@@ -241,66 +379,115 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
 
   /** Puts the camera where a view asks for it. */
   const shoot = (v: View, az: number, el: number) => {
-    camera.position.set(v.x + Math.sin(az) * Math.cos(el) * v.d, v.y + Math.sin(el) * v.d, v.z + Math.cos(az) * Math.cos(el) * v.d);
+    camera.position.set(
+      v.x + Math.sin(az) * Math.cos(el) * v.d,
+      v.y + Math.sin(el) * v.d,
+      v.z + Math.cos(az) * Math.cos(el) * v.d,
+    );
     camera.lookAt(v.x, v.y, v.z);
     camera.setViewOffset(W, H, -v.ox, -v.oy, W, H);
   };
   /** Prints the names on the walls exactly into the free part of the window, so no card or edge cuts them. */
   const fitWords = () => {
-    const eye = new THREE.Raycaster(), wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), FLOOR.back - STAGE_Z);
+    const eye = new THREE.Raycaster(),
+      wall = new THREE.Plane(new THREE.Vector3(0, 0, 1), FLOOR.back - STAGE_Z);
     const hit = (x: number, y: number) => {
       eye.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), camera);
       return eye.ray.intersectPlane(wall, new THREE.Vector3());
     };
     sets.forEach((s, i) => {
       if (!s?.word) return;
-      const { mesh, tall, span: part } = s.word, f = o.free(i), y = f.y + f.h * 0.035;
+      const { mesh, tall, span: part } = s.word,
+        f = o.free(i),
+        y = f.y + f.h * 0.035;
       shoot(rest[i], rest[i].az, rest[i].el);
       camera.updateMatrixWorld();
-      const x0 = f.x + f.w * part[0], x1 = f.x + f.w * part[1], a = hit(x0, y), b = hit(x1, y);
+      const x0 = f.x + f.w * part[0],
+        x1 = f.x + f.w * part[1],
+        a = hit(x0, y),
+        b = hit(x1, y);
       if (!a || !b) return;
-      const wide = b.x - a.x, most = (f.h * 0.2 * wide) / (x1 - x0), k = Math.min(wide, most / tall);
+      const wide = b.x - a.x,
+        most = (f.h * 0.2 * wide) / (x1 - x0),
+        k = Math.min(wide, most / tall);
       mesh.scale.set(k, k, 1);
-      mesh.position.set((a.x + b.x) / 2 - s.group.position.x, Math.min(a.y, b.y) - (k * tall) / 2 - 0.06, 0.05);
+      mesh.position.set(
+        (a.x + b.x) / 2 - s.group.position.x,
+        Math.min(a.y, b.y) - (k * tall) / 2 - 0.06,
+        0.05,
+      );
     });
   };
 
   /* -------------------------------------------------------------- size */
   const size = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
     if (!w || !h) return;
-    W = w; H = h;
+    W = w;
+    H = h;
     upright = W / H < 0.85;
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
     compose();
   };
-  const gov = createDprGovernor((d) => { renderer.setPixelRatio(d); }, { min: 0.75, max: 1.75 });
+  const gov = createDprGovernor(
+    (d) => {
+      renderer.setPixelRatio(d);
+    },
+    { min: 0.75, max: 1.75 },
+  );
   size();
-  let lastW = W, lastH = H;
+  let lastW = W,
+    lastH = H;
   const resize = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
     const touch = matchMedia("(pointer: coarse)").matches;
     if (w === lastW && touch && Math.abs(h - lastH) < 120) return compose();
-    lastW = w; lastH = h;
+    lastW = w;
+    lastH = h;
     size();
   };
   const watch = new ResizeObserver(resize);
   watch.observe(canvas);
 
   /* ------------------------------------------------------ pointer & picks */
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), look = { x: 0, y: 0, tx: 0, ty: 0 };
-  let turn = 0, turnTo = 0;
+  const ray = new THREE.Raycaster(),
+    ndc = new THREE.Vector2(),
+    look = { x: 0, y: 0, tx: 0, ty: 0 };
+  let turn = 0,
+    turnTo = 0;
   red.group.userData.act = () => red.bump();
-  red.keys.forEach((k, i) => (k.userData.act = () => { k.position.z = -0.16; o.sound.tone(500 + i * 60, { dur: 0.08 }); o.onPick((["about", "experience", "projects", "skills", "contact"] as StopId[])[i]); }));
+  red.keys.forEach(
+    (k, i) =>
+      (k.userData.act = () => {
+        k.position.z = -0.16;
+        o.sound.tone(500 + i * 60, { dur: 0.08 });
+        o.onPick((["about", "experience", "projects", "skills", "contact"] as StopId[])[i]);
+      }),
+  );
   yellow.group.userData.act = () => yellow.bump(0.8);
-  yellow.keys.forEach((k, i) => (k.userData.act = () => { k.position.z = -0.16; o.onPick(PROJECTS[i]); }));
+  yellow.keys.forEach(
+    (k, i) =>
+      (k.userData.act = () => {
+        k.position.z = -0.16;
+        o.onPick(PROJECTS[i]);
+      }),
+  );
   for (const m of [red, yellow])
     m.packs.forEach((p, i) => {
       if (p.tag === "empty") p.coil.userData.act = egg;
-      else p.obj.userData.act = () => { m.nudge(i); o.onPick(p.tag as StopId); };
+      else
+        p.obj.userData.act = () => {
+          m.nudge(i);
+          o.onPick(p.tag as StopId);
+        };
     });
-  const emptyBox = new THREE.Mesh(kit.keep(new THREE.BoxGeometry(2.1, 3.4, 2.4)), kit.keep(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })));
+  const emptyBox = new THREE.Mesh(
+    kit.keep(new THREE.BoxGeometry(2.1, 3.4, 2.4)),
+    kit.keep(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })),
+  );
   emptyBox.position.copy(yellow.packs[5].home).y += 1.7;
   emptyBox.userData.act = egg;
   yellow.group.add(emptyBox);
@@ -315,9 +502,15 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     const r = canvas.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const roots = [sets[here]?.group.visible ? sets[here]!.group : null, red.group, yellow.group, ...bought].filter(Boolean) as THREE.Object3D[];
+    const roots = [
+      sets[here]?.group.visible ? sets[here]!.group : null,
+      red.group,
+      yellow.group,
+      ...bought,
+    ].filter(Boolean) as THREE.Object3D[];
     for (const hit of ray.intersectObjects(roots, true)) {
-      let n: THREE.Object3D | null = hit.object, seen = true;
+      let n: THREE.Object3D | null = hit.object,
+        seen = true;
       for (let p: THREE.Object3D | null = n; p; p = p.parent) if (!p.visible) seen = false;
       if (!seen) continue;
       while (n && !n.userData.act) n = n.parent;
@@ -327,8 +520,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
   };
 
   /* --------------------------------------------------------------- frame */
-  let here = 0, met = new Set<number>(), stay = 0, view0 = 0;
-  let awake = 0, settled = -1; // with reduced motion a scene only moves for some seconds after it was pressed
+  let here = 0,
+    met = new Set<number>(),
+    stay = 0,
+    view0 = 0;
+  let awake = 0,
+    settled = -1; // with reduced motion a scene only moves for some seconds after it was pressed
   const amountOf = (i: number, step: number) => {
     const d = step - i;
     if (o.reduced) return Math.abs(d) < 0.5 ? 1 : 0;
@@ -339,14 +536,32 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
     STOPS.forEach((s, i) => {
       const hit = slots[i];
       if (!hit) return;
-      const [m, k] = hit, p = m.packs[k], t = clamp(step - (i - 1)), g = p.obj, h = m.hatch, big = s.chapter === "projects" ? PROJECT_SCALE : 0.98;
+      const [m, k] = hit,
+        p = m.packs[k],
+        t = clamp(step - (i - 1)),
+        g = p.obj,
+        h = m.hatch,
+        big = s.chapter === "projects" ? PROJECT_SCALE : 0.98;
       // out of the coil, down behind the glass, through the hatch, onto the stage
-      const push = smooth(span(t, 0.08, 0.3)), fall = span(t, 0.3, 0.46), hop = span(t, 0.5, 0.74), gone = span(t, 0.74, 0.82);
+      const push = smooth(span(t, 0.08, 0.3)),
+        fall = span(t, 0.3, 0.46),
+        hop = span(t, 0.5, 0.74),
+        gone = span(t, 0.74, 0.82);
       g.visible = t < 0.82;
       if (!g.visible) return;
-      if (t <= 0) { g.position.copy(p.home); g.scale.setScalar(big); g.rotation.x = 0; return; }
-      const y0 = p.home.y, y1 = h.y + 0.1;
-      g.position.set(lerp(p.home.x, h.x, fall * fall), lerp(y0, y1, fall * fall), p.home.z + push * 0.55 - fall * 1.2);
+      if (t <= 0) {
+        g.position.copy(p.home);
+        g.scale.setScalar(big);
+        g.rotation.x = 0;
+        return;
+      }
+      const y0 = p.home.y,
+        y1 = h.y + 0.1;
+      g.position.set(
+        lerp(p.home.x, h.x, fall * fall),
+        lerp(y0, y1, fall * fall),
+        p.home.z + push * 0.55 - fall * 1.2,
+      );
       g.rotation.x = fall * 1.1 * (1 - hop);
       g.scale.setScalar(big * (1 + hop * 1.1) * (1 - gone * 0.999));
       if (hop > 0) {
@@ -362,7 +577,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
       watch.disconnect();
       env.dispose();
       kit.dispose();
-      scene.traverse((x) => { const m = x as THREE.InstancedMesh; if (m.isInstancedMesh) m.dispose(); });
+      scene.traverse((x) => {
+        const m = x as THREE.InstancedMesh;
+        if (m.isInstancedMesh) m.dispose();
+      });
       sun.shadow.dispose();
       renderer.dispose();
     },
@@ -373,11 +591,23 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
       else if (i === stopIndex("projects")) yellow.bump();
       else red.bump(i ? 0.7 : 1.2);
     },
-    point(x: number, y: number) { look.tx = (x / W) * 2 - 1; look.ty = (y / H) * 2 - 1; },
+    point(x: number, y: number) {
+      look.tx = (x / W) * 2 - 1;
+      look.ty = (y / H) * 2 - 1;
+    },
     hover: (x: number, y: number) => !!pick(x, y),
-    press(x: number, y: number) { const f = pick(x, y); if (f) awake = 7; f?.(); return !!f; },
-    turn(dx: number) { turnTo = clamp(turnTo - dx * 0.006, -0.5, 0.5); },
-    release() { turnTo = 0; },
+    press(x: number, y: number) {
+      const f = pick(x, y);
+      if (f) awake = 7;
+      f?.();
+      return !!f;
+    },
+    turn(dx: number) {
+      turnTo = clamp(turnTo - dx * 0.006, -0.5, 0.5);
+    },
+    release() {
+      turnTo = 0;
+    },
     frame(raw: number, dt: number, t: number) {
       gov.sample(dt);
       const step = o.reduced ? Math.round(raw) : raw;
@@ -397,8 +627,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
       hopping(step, dt, t);
       sets.forEach((s, i) => {
         if (!s) return;
-        const a = amountOf(i, step), id = STOPS[i].id;
-        if (id === "skills" || id === "education") s.group.visible = !covered && (Math.abs(step - i) < 1.4 || (i > step && step > i - 3 && step > 10.2) || step > LAST - 1);
+        const a = amountOf(i, step),
+          id = STOPS[i].id;
+        if (id === "skills" || id === "education")
+          s.group.visible =
+            !covered &&
+            (Math.abs(step - i) < 1.4 || (i > step && step > i - 3 && step > 10.2) || step > LAST - 1);
         else s.unfold(a);
         if (!s.group.visible) return;
         if (!o.reduced) return s.update(Math.min(dt, 0.066), t);
@@ -419,9 +653,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: EngineOptions) 
 
       aim(step);
       const k = o.reduced ? 1 : 1 - Math.exp(-5 * dt);
-      look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k;
+      look.x += (look.tx - look.x) * k;
+      look.y += (look.ty - look.y) * k;
       turn = damp(turn, turnTo, turnTo ? 12 : 5, dt);
-      const az = cam.az + turn + (o.reduced ? 0 : look.x * 0.035), el = Math.max(0.01, cam.el + (o.reduced ? 0 : look.y * 0.02));
+      const az = cam.az + turn + (o.reduced ? 0 : look.x * 0.035),
+        el = Math.max(0.01, cam.el + (o.reduced ? 0 : look.y * 0.02));
       shoot(cam, az, el);
       // tags always face the visitor
       const s = sets[here];

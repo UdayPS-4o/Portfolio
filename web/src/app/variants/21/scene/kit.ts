@@ -17,7 +17,16 @@ export const C = {
   sky: "#8fd0ff",
   ink: "#17162b",
 } as const;
-export const PEOPLE = ["#ffffff", "#ffc736", "#ff6a48", "#2348e6", "#17a05a", "#ffb7c9", "#8fd0ff", "#17162b"];
+export const PEOPLE = [
+  "#ffffff",
+  "#ffc736",
+  "#ff6a48",
+  "#2348e6",
+  "#17a05a",
+  "#ffb7c9",
+  "#8fd0ff",
+  "#17162b",
+];
 
 export type Cam = {
   /** what it looks at */ at: [number, number, number];
@@ -52,7 +61,13 @@ export function createKit(font: string, portrait: boolean, sound: { pop: (f: num
   const mat = (color: string, rough = 0.55) => {
     const key = color + rough;
     let m = mats.get(key);
-    if (!m) mats.set(key, (m = keep(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, envMapIntensity: 0.35 }))));
+    if (!m)
+      mats.set(
+        key,
+        (m = keep(
+          new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, envMapIntensity: 0.35 }),
+        )),
+      );
     return m;
   };
   const shadowed = <T extends THREE.Mesh>(m: T, cast = true) => {
@@ -63,13 +78,22 @@ export function createKit(font: string, portrait: boolean, sound: { pop: (f: num
 
   const block = (w: number, h: number, d: number, color: string, bevel = 0.18) => {
     const m = shadowed(
-      new THREE.Mesh(keep(new RoundedBoxGeometry(w, h, d, 3, Math.min(bevel, w / 2.1, h / 2.1, d / 2.1))), mat(color)),
+      new THREE.Mesh(
+        keep(new RoundedBoxGeometry(w, h, d, 3, Math.min(bevel, w / 2.1, h / 2.1, d / 2.1))),
+        mat(color),
+      ),
     );
     m.position.y = h / 2;
     return m;
   };
   /** A flat outline pulled up into a solid that lies on the ground. */
-  const slab = (shapes: THREE.Shape | THREE.Shape[], height: number, color: string, bevel = 0.16, side = color) => {
+  const slab = (
+    shapes: THREE.Shape | THREE.Shape[],
+    height: number,
+    color: string,
+    bevel = 0.16,
+    side = color,
+  ) => {
     const g = keep(
       new THREE.ExtrudeGeometry(shapes, {
         depth: height - bevel * 2,
@@ -158,7 +182,9 @@ export function createKit(font: string, portrait: boolean, sound: { pop: (f: num
     if (!standing) g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(
       g,
-      keep(new THREE.MeshBasicMaterial({ map: c.t, transparent: true, depthWrite: false, toneMapped: false })),
+      keep(
+        new THREE.MeshBasicMaterial({ map: c.t, transparent: true, depthWrite: false, toneMapped: false }),
+      ),
     );
     m.position.y = 0.05;
     m.renderOrder = 1;

@@ -16,18 +16,30 @@ export class Parts {
   add(g: THREE.BufferGeometry, x: number, y: number, z: number, color: string, turn: Turn = {}) {
     const geo = g.index ? g.toNonIndexed() : g;
     if (geo !== g) g.dispose();
-    for (const k of Object.keys(geo.attributes)) if (k !== "position" && k !== "normal") geo.deleteAttribute(k);
+    for (const k of Object.keys(geo.attributes))
+      if (k !== "position" && k !== "normal") geo.deleteAttribute(k);
     const c = new THREE.Color(color),
       n = geo.attributes.position.count,
       a = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
     geo.setAttribute("color", new THREE.BufferAttribute(a, 3));
-    geo.applyMatrix4(M.compose(P.set(x, y, z), Q.setFromEuler(E.set(turn.rx ?? 0, turn.ry ?? 0, turn.rz ?? 0)), ONE));
+    geo.applyMatrix4(
+      M.compose(P.set(x, y, z), Q.setFromEuler(E.set(turn.rx ?? 0, turn.ry ?? 0, turn.rz ?? 0)), ONE),
+    );
     this.list.push(geo);
     return this;
   }
   /** a block with softened edges */
-  box(w: number, h: number, d: number, x: number, y: number, z: number, color: string, turn?: Turn & { r?: number }) {
+  box(
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    color: string,
+    turn?: Turn & { r?: number },
+  ) {
     const r = Math.min(turn?.r ?? 0.06, w / 2.2, h / 2.2, d / 2.2);
     return this.add(new RoundedBoxGeometry(w, h, d, 1, r), x, y + h / 2, z, color, turn);
   }
@@ -35,7 +47,16 @@ export class Parts {
   slab(w: number, h: number, d: number, x: number, y: number, z: number, color: string, turn?: Turn) {
     return this.add(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, color, turn);
   }
-  tube(r1: number, r2: number, h: number, x: number, y: number, z: number, color: string, turn?: Turn & { seg?: number }) {
+  tube(
+    r1: number,
+    r2: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    color: string,
+    turn?: Turn & { seg?: number },
+  ) {
     return this.add(new THREE.CylinderGeometry(r2, r1, h, turn?.seg ?? 16), x, y + h / 2, z, color, turn);
   }
   ball(r: number, x: number, y: number, z: number, color: string, squash = 1) {
@@ -61,7 +82,14 @@ export class Parts {
   }
 }
 
-export type Look = { shirt?: string; skin?: string; hair?: string; pants?: string; ry?: number; reach?: number };
+export type Look = {
+  shirt?: string;
+  skin?: string;
+  hair?: string;
+  pants?: string;
+  ry?: number;
+  reach?: number;
+};
 const SKIN = ["#c98a5e", "#a96b43", "#e2ab80", "#8a5535"],
   HAIR = ["#2b211d", "#43291c", "#1d1c22"];
 let nth = 0;
@@ -86,7 +114,14 @@ function personParts(look: Look) {
     put(arm(), 0.44, 1.25, 0.12 * reach * 2, shirt, -reach, 0.12),
     put(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 10), 0, 1.7, 0, skin),
     put(new THREE.SphereGeometry(0.31, 16, 12), 0, 2.0, 0, skin),
-    put(new THREE.SphereGeometry(0.34, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), 0, 2.05, -0.05, hair, -0.35),
+    put(
+      new THREE.SphereGeometry(0.34, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      0,
+      2.05,
+      -0.05,
+      hair,
+      -0.35,
+    ),
     put(new RoundedBoxGeometry(0.62, 0.12, 0.34, 1, 0.05), 0, 0.06, 0.06, "#2a2422"),
   ];
 }
@@ -103,7 +138,11 @@ export function createKit(signFont: string, textFont: string) {
   const trash: { dispose(): void }[] = [paint, gloss];
   const keep = <T extends { dispose(): void }>(x: T) => (trash.push(x), x);
 
-  const texture = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
+  const texture = (
+    w: number,
+    h: number,
+    draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
+  ) => {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
@@ -117,7 +156,15 @@ export function createKit(signFont: string, textFont: string) {
   /** A name plate: solid little board with text. `size` is the letter size in world units. Origin at its middle. */
   const plate = (
     text: string,
-    o: { size?: number; bg?: string; fg?: string; w?: number; edge?: string; flat?: boolean; bare?: boolean } = {},
+    o: {
+      size?: number;
+      bg?: string;
+      fg?: string;
+      w?: number;
+      edge?: string;
+      flat?: boolean;
+      bare?: boolean;
+    } = {},
   ) => {
     const size = o.size ?? 0.42,
       px = 72,
@@ -137,14 +184,25 @@ export function createKit(signFont: string, textFont: string) {
       g.font = font;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      lines.forEach((l, i) => g.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * px * 1.06 + px * 0.04, cw - 16));
+      lines.forEach((l, i) =>
+        g.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * px * 1.06 + px * 0.04, cw - 16),
+      );
     });
     const w = (cw / px) * size,
       h = (ch / px) * size,
       group = new THREE.Group();
     const face = new THREE.Mesh(
       keep(new THREE.PlaneGeometry(w, h)),
-      keep(new THREE.MeshStandardMaterial({ map, roughness: 0.8, transparent: !!o.bare, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.22 })),
+      keep(
+        new THREE.MeshStandardMaterial({
+          map,
+          roughness: 0.8,
+          transparent: !!o.bare,
+          emissive: "#ffffff",
+          emissiveMap: map,
+          emissiveIntensity: 0.22,
+        }),
+      ),
     );
     if (!o.bare) {
       const back = new THREE.Mesh(
@@ -160,13 +218,27 @@ export function createKit(signFont: string, textFont: string) {
   };
 
   /** A surface that can be repainted: dashboards, phones, blackboards. */
-  const screen = (w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number, v: number) => void, res = 110, glow = 0.55) => {
+  const screen = (
+    w: number,
+    h: number,
+    draw: (g: CanvasRenderingContext2D, W: number, H: number, v: number) => void,
+    res = 110,
+    glow = 0.55,
+  ) => {
     const W = Math.round(w * res),
       H = Math.round(h * res);
     const map = texture(W, H, (g) => draw(g, W, H, 0));
     const mesh = new THREE.Mesh(
       keep(new THREE.PlaneGeometry(w, h)),
-      keep(new THREE.MeshStandardMaterial({ map, roughness: 0.5, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: glow })),
+      keep(
+        new THREE.MeshStandardMaterial({
+          map,
+          roughness: 0.5,
+          emissive: "#ffffff",
+          emissiveMap: map,
+          emissiveIntensity: glow,
+        }),
+      ),
     );
     let was = 0;
     const g = (map.image as HTMLCanvasElement).getContext("2d")!;
@@ -218,12 +290,40 @@ export function createKit(signFont: string, textFont: string) {
       }
       return id;
     };
-    const table = ["", "LT", "TR", "LR", "RB", "LTRB", "TB", "LB", "BL", "BT", "TRBL", "BR", "RL", "RT", "TL", ""];
+    const table = [
+      "",
+      "LT",
+      "TR",
+      "LR",
+      "RB",
+      "LTRB",
+      "TB",
+      "LB",
+      "BL",
+      "BT",
+      "TRBL",
+      "BR",
+      "RL",
+      "RT",
+      "TL",
+      "",
+    ];
     for (let y = 0; y < H - 1; y++)
       for (let x = 0; x < W - 1; x++) {
-        const code = (at(x, y) > 0.5 ? 1 : 0) | (at(x + 1, y) > 0.5 ? 2 : 0) | (at(x + 1, y + 1) > 0.5 ? 4 : 0) | (at(x, y + 1) > 0.5 ? 8 : 0);
+        const code =
+          (at(x, y) > 0.5 ? 1 : 0) |
+          (at(x + 1, y) > 0.5 ? 2 : 0) |
+          (at(x + 1, y + 1) > 0.5 ? 4 : 0) |
+          (at(x, y + 1) > 0.5 ? 8 : 0);
         const s = table[code];
-        const id = (e: string) => (e === "T" ? cross(x, y, 0) : e === "L" ? cross(x, y, 1) : e === "B" ? cross(x, y + 1, 0) : cross(x + 1, y, 1));
+        const id = (e: string) =>
+          e === "T"
+            ? cross(x, y, 0)
+            : e === "L"
+              ? cross(x, y, 1)
+              : e === "B"
+                ? cross(x, y + 1, 0)
+                : cross(x + 1, y, 1);
         for (let k = 0; k < s.length; k += 2) next.set(id(s[k]), id(s[k + 1]));
       }
     const loops: THREE.Vector2[][] = [];
@@ -246,7 +346,16 @@ export function createKit(signFont: string, textFont: string) {
       o?.holes.push(new THREE.Path(hole));
     }
     const b = height * 0.022,
-      geo = keep(new THREE.ExtrudeGeometry(outer, { depth: depth - b * 2, bevelEnabled: true, bevelSize: b * 0.6, bevelThickness: b, bevelSegments: 2, curveSegments: 1 }));
+      geo = keep(
+        new THREE.ExtrudeGeometry(outer, {
+          depth: depth - b * 2,
+          bevelEnabled: true,
+          bevelSize: b * 0.6,
+          bevelThickness: b,
+          bevelSegments: 2,
+          curveSegments: 1,
+        }),
+      );
     geo.translate((-adv * scale) / 2, 0, b);
     const made = { geo, w: adv * scale };
     glyphs.set(key, made);
@@ -283,7 +392,8 @@ export function createKit(signFont: string, textFont: string) {
     keep,
     signFont,
     textFont,
-    solid: (color: string, o: THREE.MeshStandardMaterialParameters = {}) => keep(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })),
+    solid: (color: string, o: THREE.MeshStandardMaterialParameters = {}) =>
+      keep(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o })),
     dispose: () => trash.forEach((t) => t.dispose()),
   };
 }
@@ -312,6 +422,10 @@ function thin(l: THREE.Vector2[], eps: number): THREE.Vector2[] {
 function inside(p: THREE.Vector2, poly: THREE.Vector2[]) {
   let on = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++)
-    if (poly[i].y > p.y !== poly[j].y > p.y && p.x < ((poly[j].x - poly[i].x) * (p.y - poly[i].y)) / (poly[j].y - poly[i].y) + poly[i].x) on = !on;
+    if (
+      poly[i].y > p.y !== poly[j].y > p.y &&
+      p.x < ((poly[j].x - poly[i].x) * (p.y - poly[i].y)) / (poly[j].y - poly[i].y) + poly[i].x
+    )
+      on = !on;
   return on;
 }

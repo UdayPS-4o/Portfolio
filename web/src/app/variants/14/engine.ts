@@ -10,7 +10,11 @@ import { LAST, STOP_LIST } from "./stops";
 
 export type Engine = Awaited<ReturnType<typeof createEngine>>;
 type Room = { low: THREE.Color; high: THREE.Color; desk: THREE.Color };
-const room = ([low, high, desk]: string[]): Room => ({ low: new THREE.Color(low), high: new THREE.Color(high), desk: new THREE.Color(desk) });
+const room = ([low, high, desk]: string[]): Room => ({
+  low: new THREE.Color(low),
+  high: new THREE.Color(high),
+  desk: new THREE.Color(desk),
+});
 type Free = { x: number; y: number; fw: number; fh: number };
 /** Scenes stand on the tops of the keys, not on the plate below them. */
 const FLOOR = 0.85;
@@ -35,7 +39,11 @@ export async function createEngine(
   renderer.shadowMap.autoUpdate = false;
   // without a graphics card everything is drawn by the processor: harder shadows, redrawn less often
   const info = renderer.getContext().getExtension("WEBGL_debug_renderer_info"),
-    slow = !!info && /swiftshader|llvmpipe|software/i.test(String(renderer.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)));
+    slow =
+      !!info &&
+      /swiftshader|llvmpipe|software/i.test(
+        String(renderer.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)),
+      );
   renderer.shadowMap.type = slow ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(),
@@ -72,7 +80,8 @@ export async function createEngine(
     depthWrite: false,
     fog: false,
     uniforms: { low: { value: skyLow }, high: { value: skyHigh } },
-    vertexShader: "varying float h; void main(){ h = position.y / 150.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    vertexShader:
+      "varying float h; void main(){ h = position.y / 150.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader:
       "uniform vec3 low; uniform vec3 high; varying float h; void main(){ gl_FragColor = vec4(mix(low, high, smoothstep(0.0, 0.42, h)), 1.0);\n#include <colorspace_fragment>\n}",
   });
@@ -108,7 +117,8 @@ export async function createEngine(
       o.sound.noise({ dur: 0.035, freq: 1900 * pitch, q: 1.4, gain: 0.5 });
       o.sound.tone(260 * pitch, { dur: 0.05, type: "triangle", gain: 0.22, to: 156 * pitch });
     },
-    chime = (notes: number[], gap = 0.12) => notes.forEach((n, i) => o.sound.tone(n, { dur: 0.6, gain: 0.13, delay: i * gap })),
+    chime = (notes: number[], gap = 0.12) =>
+      notes.forEach((n, i) => o.sound.tone(n, { dur: 0.6, gain: 0.13, delay: i * gap })),
     doWave = (msg = "") => {
       wave = 0;
       chime([262, 330, 392]);
@@ -126,14 +136,24 @@ export async function createEngine(
   const host: Host = {
     click,
     chime,
-    whoosh: (up = false) => o.sound.noise({ dur: 0.35, freq: up ? 500 : 1400, to: up ? 2400 : 400, gain: 0.3 }),
+    whoosh: (up = false) =>
+      o.sound.noise({ dur: 0.35, freq: up ? 500 : 1400, to: up ? 2400 : 400, gain: 0.3 }),
     say: o.say,
     go: o.go,
     wave: () => doWave(),
     type,
     picked: o.picked,
   };
-  const stages: { stage: Stage; def: SceneDef; x: number; z: number; board: number; pose: Pose; tall: Pose; room: Room }[] = [];
+  const stages: {
+    stage: Stage;
+    def: SceneDef;
+    x: number;
+    z: number;
+    board: number;
+    pose: Pose;
+    tall: Pose;
+    room: Room;
+  }[] = [];
   for (const info of STOP_LIST) {
     const site = SITES[info.id],
       stage = new Stage(kit, host, site.pose.az),
@@ -142,7 +162,16 @@ export async function createEngine(
       z = BOARDS[site.board][1] + site.at[1];
     stage.root.position.set(x, FLOOR, z);
     scene.add(stage.root);
-    stages.push({ stage, def, x, z, board: site.board, pose: site.pose, tall: { ...site.pose, ...site.tall }, room: room(site.sky ?? [LOOKS[site.board].low, LOOKS[site.board].high, LOOKS[site.board].desk]) });
+    stages.push({
+      stage,
+      def,
+      x,
+      z,
+      board: site.board,
+      pose: site.pose,
+      tall: { ...site.pose, ...site.tall },
+      room: room(site.sky ?? [LOOKS[site.board].low, LOOKS[site.board].high, LOOKS[site.board].desk]),
+    });
     await pause();
     if (o.cancelled()) break;
   }
@@ -179,7 +208,9 @@ export async function createEngine(
       frees.left = frees.right = frees.bottom = f;
     } else {
       const low = H < 520;
-      frees.left = low ? { x: -0.24, y: -0.02, fw: 0.5, fh: 0.82 } : { x: -0.19, y: -0.035, fw: 0.59, fh: 0.8 };
+      frees.left = low
+        ? { x: -0.24, y: -0.02, fw: 0.5, fh: 0.82 }
+        : { x: -0.19, y: -0.035, fw: 0.59, fh: 0.8 };
       frees.right = { ...frees.left, x: -frees.left.x };
       frees.bottom = { x: 0, y: 0.115, fw: 0.92, fh: 0.6 };
     }
@@ -215,7 +246,8 @@ export async function createEngine(
       for (const t of s.stage.hits) {
         if (t.mesh === h.object) return { hit: t, board: s.board, i: -1 };
         let n: THREE.Object3D | null = h.object.parent;
-        for (let k = 0; n && k < 2; k++, n = n.parent) if (n === t.mesh.parent && n !== s.stage.root) return { hit: t, board: s.board, i: -1 };
+        for (let k = 0; n && k < 2; k++, n = n.parent)
+          if (n === t.mesh.parent && n !== s.stage.root) return { hit: t, board: s.board, i: -1 };
       }
       return null;
     }
@@ -257,7 +289,8 @@ export async function createEngine(
     if (!got.hit) boards[got.board].hold(got.i, true);
   };
   const move = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") lean.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+    if (e.pointerType === "mouse")
+      lean.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
     if (!drag) {
       if (e.pointerType === "mouse") {
         aim(e);
@@ -293,7 +326,13 @@ export async function createEngine(
   const up = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
     const { got } = drag;
-    if (e.type === "pointerup" && e.pointerType === "touch" && !drag.cap && got && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 12)
+    if (
+      e.type === "pointerup" &&
+      e.pointerType === "touch" &&
+      !drag.cap &&
+      got &&
+      Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 12
+    )
       act(got);
     if (got && !got.hit) {
       boards[got.board].hold(got.i, false);
@@ -306,7 +345,14 @@ export async function createEngine(
     setHover(null);
     lean.set(0, 0);
   };
-  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, lostpointercapture: up, pointerleave: leave };
+  const events = {
+    pointerdown: down,
+    pointermove: move,
+    pointerup: up,
+    pointercancel: up,
+    lostpointercapture: up,
+    pointerleave: leave,
+  };
   for (const [k, f] of Object.entries(events)) canvas.addEventListener(k, f as EventListener);
 
   /* --- one picture --- */
@@ -345,7 +391,11 @@ export async function createEngine(
     const dist = lerp(fit(a, fa), fit(b, fb), u) * (1 + arch * (b.pull ?? 0.04)),
       el = clamp(lerp(a.el, b.el, u) + arch * (b.lift ?? 0) + eye.y * 0.05, 0.14, 1.35),
       az = lerp(a.az, b.az, u) + calm * Math.sin(t * 0.3) * 0.018 + eye.x * 0.09;
-    cam.position.set(look.x + Math.sin(az) * Math.cos(el) * dist, look.y + Math.sin(el) * dist, look.z + Math.cos(az) * Math.cos(el) * dist);
+    cam.position.set(
+      look.x + Math.sin(az) * Math.cos(el) * dist,
+      look.y + Math.sin(el) * dist,
+      look.z + Math.cos(az) * Math.cos(el) * dist,
+    );
     cam.lookAt(look);
     sky.position.copy(cam.position);
     // the subject sits in the part of the window that the card leaves free
@@ -418,7 +468,12 @@ export async function createEngine(
         const f = stages[here].def.flow;
         if (f) f.u = u;
       },
-      state: () => ({ here, flow: stages[here].def.flow?.u ?? -1, wave, pulled: Math.max(...boards.map((b) => (b.grab.i >= 0 ? b.grab.y : -1))) }),
+      state: () => ({
+        here,
+        flow: stages[here].def.flow?.u ?? -1,
+        wave,
+        pulled: Math.max(...boards.map((b) => (b.grab.i >= 0 ? b.grab.y : -1))),
+      }),
     },
   });
   // hand the painted labels to the graphics card now, a few at a time, so that no stop stutters when it first appears
@@ -432,7 +487,10 @@ export async function createEngine(
     frame,
     run: (i: number) => stages[i].def.run(),
     pick: (i: number, n: number) => stages[i].def.pick?.(n),
-    pressSkill: (name: string) => (stages[STOP_LIST.findIndex((s) => s.id === "skills")].def as { press?: (n: string) => void }).press?.(name),
+    pressSkill: (name: string) =>
+      (stages[STOP_LIST.findIndex((s) => s.id === "skills")].def as { press?: (n: string) => void }).press?.(
+        name,
+      ),
     release: () => boards.forEach((b) => b.releaseAll()),
     type(ch: string) {
       const b = boards[stages[here].board],
@@ -447,7 +505,9 @@ export async function createEngine(
     dispose() {
       for (const [k, f] of Object.entries(events)) canvas.removeEventListener(k, f as EventListener);
       removeEventListener("resize", rs);
-      scene.traverse((n) => (n as THREE.InstancedMesh).isInstancedMesh && (n as THREE.InstancedMesh).dispose());
+      scene.traverse(
+        (n) => (n as THREE.InstancedMesh).isInstancedMesh && (n as THREE.InstancedMesh).dispose(),
+      );
       kit.dispose();
       refl.dispose();
       renderer.dispose();

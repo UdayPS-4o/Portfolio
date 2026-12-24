@@ -26,7 +26,11 @@ export const tradyon: Build = (kit, root) => {
   const bubble = new THREE.Shape(kit.rrect(17, 11, 2.6).getPoints(12));
   const say = kit.slab(bubble, 1.4, C.white, 0.3);
   say.position.set(-17, 0, 12);
-  const tail = new THREE.Shape([new THREE.Vector2(-6, -4.6), new THREE.Vector2(-7.6, -8.6), new THREE.Vector2(-1.6, -5)]);
+  const tail = new THREE.Shape([
+    new THREE.Vector2(-6, -4.6),
+    new THREE.Vector2(-7.6, -8.6),
+    new THREE.Vector2(-1.6, -5),
+  ]);
   const tailM = kit.slab(tail, 1.4, C.white, 0.2);
   tailM.position.copy(say.position);
   root.add(say, tailM);
@@ -51,9 +55,13 @@ export const tradyon: Build = (kit, root) => {
   ];
   root.add(kit.flat(band(way, 3), C.butter));
   const walk = route(way);
-  root.add(place(kit.sign("Dify workflow", { bg: C.coral, fg: C.white, size: 1.9, post: 3 }), 2, null, 19.6, az));
+  root.add(
+    place(kit.sign("Dify workflow", { bg: C.coral, fg: C.white, size: 1.9, post: 3 }), 2, null, 19.6, az),
+  );
   root.add(kit.flat(kit.rrect(15.5, 12, 1, 21, -6), C.leaf));
-  root.add(place(kit.sign("BigQuery", { bg: C.leaf, fg: C.white, size: 1.9, post: 5.4 }), 21, null, -0.4, az));
+  root.add(
+    place(kit.sign("BigQuery", { bg: C.leaf, fg: C.white, size: 1.9, post: 5.4 }), 21, null, -0.4, az),
+  );
   /* the chart: columns that push people up */
   const colors = [C.butter, C.coral, C.white, C.sky, C.pink],
     cols = colors.map((c, i) => {
@@ -116,7 +124,9 @@ export const tradyon: Build = (kit, root) => {
           crowd.arm[k] = shown && a > 3.4 && a < 4.6 ? 1 : 0;
         }
       });
-      dots.forEach((d, i) => (d.position.y = 1.42 + Math.max(0, Math.sin(t * 6 - i * 0.9)) * (a < 2.6 ? 0.9 : 0.1)));
+      dots.forEach(
+        (d, i) => (d.position.y = 1.42 + Math.max(0, Math.sin(t * 6 - i * 0.9)) * (a < 2.6 ? 0.9 : 0.1)),
+      );
       crowd.arm[0] = a < 1.2 ? 1 : 0;
       const row = Math.floor(((a - 1.2) / 1.5) * 12);
       for (let q = 0; q < table; q++) {

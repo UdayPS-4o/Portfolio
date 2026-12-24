@@ -20,11 +20,21 @@ export type World = {
   sun: THREE.DirectionalLight;
   /** Half the width of the ground that gets shadows. */ shade: number;
   poses: Pose[];
-  /** The same poses for a phone held upright, where they need to differ. */ tall?: (Partial<Pose> | undefined)[];
+  /** The same poses for a phone held upright, where they need to differ. */ tall?: (
+    Partial<Pose> | undefined
+  )[];
   /** The point the camera falls into on its way to the next world. */ exit?: [number, number, number];
-  /** `local` is the depth counted from this world's first stop. */ update(dt: number, t: number, local: number, cam: THREE.Camera): void;
+  /** `local` is the depth counted from this world's first stop. */ update(
+    dt: number,
+    t: number,
+    local: number,
+    cam: THREE.Camera,
+  ): void;
   /** Rearrange for a phone held upright, or back. */ layout?(tall: boolean): void;
-  /** Run the system of a stop, from one of its steps on. */ act?(local: number, step?: number | string): void;
+  /** Run the system of a stop, from one of its steps on. */ act?(
+    local: number,
+    step?: number | string,
+  ): void;
   /** Things to press at a stop. */ hits(local: number): THREE.Object3D[];
   grab?: {
     down(local: number, ray: THREE.Raycaster): boolean;
@@ -57,7 +67,14 @@ export const own = (color: string, o: THREE.MeshStandardMaterialParameters = {})
   new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o });
 
 /* --------------------------------------------------------------- shapes --- */
-export const mesh = (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, cast = true) => {
+export const mesh = (
+  g: THREE.BufferGeometry,
+  m: THREE.Material | THREE.Material[],
+  x = 0,
+  y = 0,
+  z = 0,
+  cast = true,
+) => {
   const o = new THREE.Mesh(g, m);
   o.position.set(x, y, z);
   o.castShadow = cast;
@@ -114,7 +131,11 @@ export const tube = (points: [number, number, number][], r: number, m: THREE.Mat
   );
 
 /* ------------------------------------------------------------- pictures --- */
-export const canvasTexture = (w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) => {
+export const canvasTexture = (
+  w: number,
+  h: number,
+  draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
+) => {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -240,7 +261,13 @@ export function blob(w: number, d: number, strength = 0.3, color = "#1b1030") {
   });
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(w, d),
-    new THREE.MeshBasicMaterial({ color, map: blobTex, transparent: true, opacity: strength, depthWrite: false }),
+    new THREE.MeshBasicMaterial({
+      color,
+      map: blobTex,
+      transparent: true,
+      opacity: strength,
+      depthWrite: false,
+    }),
   );
   m.rotation.x = -Math.PI / 2;
   return m;
@@ -249,7 +276,14 @@ export function blob(w: number, d: number, strength = 0.3, color = "#1b1030") {
 /* ---------------------------------------------------------------- light --- */
 export function light(
   s: THREE.Scene,
-  o: { sky?: string; ground?: string; hemi?: number; sun?: string; power?: number; pos?: [number, number, number] } = {},
+  o: {
+    sky?: string;
+    ground?: string;
+    hemi?: number;
+    sun?: string;
+    power?: number;
+    pos?: [number, number, number];
+  } = {},
 ) {
   s.add(new THREE.HemisphereLight(o.sky ?? "#ffffff", o.ground ?? "#c9b8a0", (o.hemi ?? 1.5) * 0.86));
   const d = new THREE.DirectionalLight(o.sun ?? "#fff1d6", (o.power ?? 2.5) * 0.86);
@@ -300,7 +334,7 @@ export function flow(ctx: Ctx, stop: number, starts: number[], end: number, paus
       return u;
     },
     start(k = 0) {
-      u = ctx.reduced ? (starts[k + 1] ?? end) - 0.01 : starts[k] ?? 0;
+      u = ctx.reduced ? (starts[k + 1] ?? end) - 0.01 : (starts[k] ?? 0);
       step = -1;
       ctx.sfx.whoosh();
     },

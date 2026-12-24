@@ -6,7 +6,12 @@ import { PERSON } from "../_shared/content";
 export function Clock() {
   const [now, setNow] = useState("");
   useEffect(() => {
-    const f = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    const f = new Intl.DateTimeFormat("en-GB", {
+        timeZone: PERSON.timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
       tick = () => setNow(f.format(new Date()));
     tick();
     const id = setInterval(tick, 1000);

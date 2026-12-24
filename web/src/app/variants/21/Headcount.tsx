@@ -129,7 +129,9 @@ export default function Headcount({ font }: { font: string }) {
         const [{ createEngine }] = await Promise.all([import("./scene/engine"), document.fonts.ready]);
         if (gone || !root.current || !canvas.current) return;
         const family = getComputedStyle(root.current).getPropertyValue("--bricolage");
-        await Promise.all([600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${family}`).catch(() => null)));
+        await Promise.all(
+          [600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${family}`).catch(() => null)),
+        );
         if (gone) return;
         const made = await createEngine(canvas.current, {
           font: family,

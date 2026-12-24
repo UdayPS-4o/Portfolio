@@ -4,8 +4,26 @@ import { clamp, lerp, rng, smooth } from "../../_shared/kit";
 import { createCrane } from "./crane";
 import { createWord, WORD_COLOURS } from "./letters";
 import {
-  C, ease, creases, group, paper, part, popped, pressable, prism, print, rect, roundRect, sheet, spring, stand, tag, waves, write,
-  type Pt, type StopScene,
+  C,
+  ease,
+  creases,
+  group,
+  paper,
+  part,
+  popped,
+  pressable,
+  prism,
+  print,
+  rect,
+  roundRect,
+  sheet,
+  spring,
+  stand,
+  tag,
+  waves,
+  write,
+  type Pt,
+  type StopScene,
 } from "./paper";
 
 const HALF = Math.PI / 2;
@@ -19,18 +37,33 @@ export function projects(): StopScene {
   root.add(pressable(word.root, "word"));
   // the bigger sheet is folded into steps, the word stands on the middle one
   const steps = [0, 1, 2].map((i) => {
-    const m = prism([[-5.7, 0], [5.7, 0], [5.7, 0.34], [-5.7, 0.34]], 1.5, paper(["#8aa8ff", "#7897fb", "#6687f2"][i]), paper(["#a4bcff", "#8aa8ff", "#7897fb"][i]));
+    const m = prism(
+      [
+        [-5.7, 0],
+        [5.7, 0],
+        [5.7, 0.34],
+        [-5.7, 0.34],
+      ],
+      1.5,
+      paper(["#8aa8ff", "#7897fb", "#6687f2"][i]),
+      paper(["#a4bcff", "#8aa8ff", "#7897fb"][i]),
+    );
     root.add(m);
     return m;
   });
   return {
     root,
     back: "#2f5bdc",
-    mat: { color: "#6687f2", size: 13, ink: C.white, draw: (g, w, h) => {
-      g.globalAlpha = 0.2;
-      waves(g, w, h, 90, C.white, 5);
-      g.globalAlpha = 1;
-    } },
+    mat: {
+      color: "#6687f2",
+      size: 13,
+      ink: C.white,
+      draw: (g, w, h) => {
+        g.globalAlpha = 0.2;
+        waves(g, w, h, 90, C.white, 5);
+        g.globalAlpha = 1;
+      },
+    },
     look: { az: 12, el: 15, y: 1.6 },
     update({ fold, run, t, still }) {
       steps.forEach((m, i) => {
@@ -80,7 +113,20 @@ export function fieldops(): StopScene {
         g.fillRect(170, y, 20 + r() * 22, 10);
       }
     });
-  const block = prism([[-2.35, 0], [2.35, 0], [2.35, 0.3], [0.1, 0.34], [0, 0.27], [-0.1, 0.34], [-2.35, 0.3]], 3.1, paper("#c9ab68"), paper("#f2e5c2"));
+  const block = prism(
+    [
+      [-2.35, 0],
+      [2.35, 0],
+      [2.35, 0.3],
+      [0.1, 0.34],
+      [0, 0.27],
+      [-0.1, 0.34],
+      [-2.35, 0.3],
+    ],
+    3.1,
+    paper("#c9ab68"),
+    paper("#f2e5c2"),
+  );
   const cover = sheet(rect(5, 3.4, -2.5, -1.7), paper("#7c3f2c"), paper("#7c3f2c"), 0.08);
   cover.rotation.x = -HALF;
   const ledger = group(-0.55, 0.05, 0.35, block, cover);
@@ -91,7 +137,12 @@ export function fieldops(): StopScene {
     ledger.add(p);
   }
   root.add(ledger);
-  const row = sheet(rect(2, 0.2, -1, -0.1), print(2, 0.2, C.leaf, (g) => write(g, "New order", 14, 15.5, 15, { color: C.white })), paper(C.leaf), 0.03);
+  const row = sheet(
+    rect(2, 0.2, -1, -0.1),
+    print(2, 0.2, C.leaf, (g) => write(g, "New order", 14, 15.5, 15, { color: C.white })),
+    paper(C.leaf),
+    0.03,
+  );
   row.rotation.x = -HALF;
   ledger.add(row);
   // the phone grows out of the right page in two folds
@@ -180,19 +231,38 @@ export function fieldops(): StopScene {
   root.add(pressable(bubble, "order"));
   const star = new THREE.Group();
   const blue = [paper("#4f7df0"), paper("#8fb0ff")];
-  const pos = [[0, 1], [0.24, 0.24], [1, 0], [0.24, -0.24], [0, -1], [-0.24, -0.24], [-1, 0], [-0.24, 0.24]] as Pt[];
+  const pos = [
+    [0, 1],
+    [0.24, 0.24],
+    [1, 0],
+    [0.24, -0.24],
+    [0, -1],
+    [-0.24, -0.24],
+    [-1, 0],
+    [-0.24, 0.24],
+  ] as Pt[];
   for (const z of [1, -1])
     for (let half = 0; half < 2; half++) {
       const v: number[] = [];
       pos.forEach((p, i) => {
         if (i % 2 !== half) return;
         const q = pos[(i + 1) % 8],
-          tri = [[0, 0, 0.22 * z], [q[0], q[1], 0], [p[0], p[1], 0]];
+          tri = [
+            [0, 0, 0.22 * z],
+            [q[0], q[1], 0],
+            [p[0], p[1], 0],
+          ];
         for (const c of z > 0 ? [tri[0], tri[1], tri[2]] : [tri[0], tri[2], tri[1]]) v.push(...c);
       });
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-      g.setAttribute("uv", new THREE.Float32BufferAttribute(v.flatMap((_, i) => (i % 3 === 2 ? [] : [v[i]])), 2));
+      g.setAttribute(
+        "uv",
+        new THREE.Float32BufferAttribute(
+          v.flatMap((_, i) => (i % 3 === 2 ? [] : [v[i]])),
+          2,
+        ),
+      );
       g.computeVertexNormals();
       const m = new THREE.Mesh(g, blue[half]);
       m.castShadow = true;
@@ -210,9 +280,19 @@ export function fieldops(): StopScene {
   return {
     root,
     back: "#4fae79",
-    mat: { color: "#fdf3dc", size: 7.8, draw: (g, w) => {
-      creases(g, w, "rgba(63,157,104,.6)", [[-3.9, -1.4, 3.9, -1.4], [-3.9, 2.2, 3.9, 2.2], [-0.55, -3.9, -0.55, 3.4], [-3.9, -3.9, -0.55, -1.4], [3.9, -3.9, -0.55, -1.4]]);
-    } },
+    mat: {
+      color: "#fdf3dc",
+      size: 7.8,
+      draw: (g, w) => {
+        creases(g, w, "rgba(63,157,104,.6)", [
+          [-3.9, -1.4, 3.9, -1.4],
+          [-3.9, 2.2, 3.9, 2.2],
+          [-0.55, -3.9, -0.55, 3.4],
+          [-3.9, -3.9, -0.55, -1.4],
+          [3.9, -3.9, -0.55, -1.4],
+        ]);
+      },
+    },
     look: { az: -20, el: 34, y: 1.15 },
     steps: [0, 0.8, 1.7, 2.2, 2.6],
     update({ fold, run, t, still, narrow }) {
@@ -228,13 +308,21 @@ export function fieldops(): StopScene {
       // message in, read by the star, row written, phone hops
       const inn = part(run, 0, 0.75),
         away = part(run, 1.25, 1.75);
-      bubble.position.set(lerp(-6, -3.6, inn), 0.75 + (still ? 0 : Math.sin(t * 1.3) * 0.05) + (1 - inn) * 1.5, lerp(2.6, 1.55, inn));
+      bubble.position.set(
+        lerp(-6, -3.6, inn),
+        0.75 + (still ? 0 : Math.sin(t * 1.3) * 0.05) + (1 - inn) * 1.5,
+        lerp(2.6, 1.55, inn),
+      );
       bubble.rotation.set(-0.12, 0.25, (1 - inn) * -0.7);
       bubble.scale.setScalar(Math.max(0.001, on * 1.02));
       const read = Math.sin(clamp((run - 0.75) / 0.95) * Math.PI);
       star.position.set(-3.5, 2.75 + read * 0.25 + (still ? 0 : Math.sin(t * 1.7) * 0.04), 0.9);
       star.scale.setScalar(Math.max(0.001, 0.78 * popped(fold, 0.6, 0.95) * (1 + read * 0.35)));
-      star.rotation.set(0, -0.3 + (still ? 0 : Math.sin(t * 0.9) * 0.45) + part(run, 0.75, 1.7) * Math.PI * 4, 0);
+      star.rotation.set(
+        0,
+        -0.3 + (still ? 0 : Math.sin(t * 0.9) * 0.45) + part(run, 0.75, 1.7) * Math.PI * 4,
+        0,
+      );
       row.position.set(-1.22, lerp(2.2, 0.36, away), lerp(-0.4, 0.72, away));
       row.scale.setScalar(Math.max(0.001, away));
       phone.position.y = 0.36 + Math.sin(clamp((run - 2.2) / 0.45) * Math.PI) * 0.28;
@@ -270,9 +358,18 @@ export function checkout(): StopScene {
     uv.push(u0, 0, m, 0, m, 1, u0, 0, m, 1, u0, 1);
   };
   // the front uses the left half of the picture (waiting), the back the right half (ordered)
-  const low = [[-w, -h, z], [w, -h, z]],
-    top = [[-w, 0, 0], [w, 0, 0]],
-    far = [[-w, h, z], [w, h, z]];
+  const low = [
+      [-w, -h, z],
+      [w, -h, z],
+    ],
+    top = [
+      [-w, 0, 0],
+      [w, 0, 0],
+    ],
+    far = [
+      [-w, h, z],
+      [w, h, z],
+    ];
   const part2 = (u0: number, flip: boolean) => {
     const q = (a: number[], b: number[], c: number[], d: number[], v0: number, v1: number) => {
       const s = uv.length;
@@ -289,26 +386,47 @@ export function checkout(): StopScene {
   geo.setAttribute("position", new THREE.Float32BufferAttribute(shape, 3));
   geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   geo.computeVertexNormals();
-  const face = print(1.2, 0.8, C.white, (g, W, H) => {
-    g.fillStyle = "#b9b09c";
-    for (let y = 10; y < H - 12; y += 12) g.fillRect(8, y, 24 + ((y * 7) % 20), 5);
-    g.fillStyle = C.leaf;
-    g.fillRect(W / 2, 0, W / 2, H);
-    g.strokeStyle = C.white;
-    g.lineWidth = 9;
-    g.beginPath();
-    g.moveTo(W * 0.61, H * 0.5);
-    g.lineTo(W * 0.71, H * 0.68);
-    g.lineTo(W * 0.89, H * 0.3);
-    g.stroke();
-  }, 2);
+  const face = print(
+    1.2,
+    0.8,
+    C.white,
+    (g, W, H) => {
+      g.fillStyle = "#b9b09c";
+      for (let y = 10; y < H - 12; y += 12) g.fillRect(8, y, 24 + ((y * 7) % 20), 5);
+      g.fillStyle = C.leaf;
+      g.fillRect(W / 2, 0, W / 2, H);
+      g.strokeStyle = C.white;
+      g.lineWidth = 9;
+      g.beginPath();
+      g.moveTo(W * 0.61, H * 0.5);
+      g.lineTo(W * 0.71, H * 0.68);
+      g.lineTo(W * 0.89, H * 0.3);
+      g.stroke();
+    },
+    2,
+  );
   const many = new THREE.InstancedMesh(geo, face, N);
   many.castShadow = many.receiveShadow = true;
   many.frustumCulled = false;
   root.add(pressable(many, "sale"));
   const item = group(0, 0, 0);
   const tee = sheet(
-    [[-0.42, 0], [0.42, 0], [0.42, 0.78], [0.62, 0.66], [0.82, 0.96], [0.36, 1.3], [0.16, 1.3], [0.08, 1.2], [-0.08, 1.2], [-0.16, 1.3], [-0.36, 1.3], [-0.82, 0.96], [-0.62, 0.66], [-0.42, 0.78]],
+    [
+      [-0.42, 0],
+      [0.42, 0],
+      [0.42, 0.78],
+      [0.62, 0.66],
+      [0.82, 0.96],
+      [0.36, 1.3],
+      [0.16, 1.3],
+      [0.08, 1.2],
+      [-0.08, 1.2],
+      [-0.16, 1.3],
+      [-0.36, 1.3],
+      [-0.82, 0.96],
+      [-0.62, 0.66],
+      [-0.42, 0.78],
+    ],
     print(1.64, 1.3, C.indigo, (g, W, H) => {
       g.fillStyle = C.mustard;
       g.fillRect(40, H - 62, W - 80, 13);
@@ -388,28 +506,44 @@ export function ticketing(): StopScene {
   }
   // one controller at the front, one monitor at the back
   const pad = group(0, 0.03, 3.5);
-  const key = prism(roundRect(2.6, 0.95, 0.12, -1.3, 0), 0.34, print(2.6, 0.95, C.vermilion, (g, w, h) => {
-    write(g, "Controller", w / 2 + 14, 62, 44, { color: C.white, align: "center", font: "head", max: 200 });
-    g.fillStyle = C.white;
-    g.beginPath();
-    g.moveTo(20, h / 2 - 18);
-    g.lineTo(46, h / 2);
-    g.lineTo(20, h / 2 + 18);
-    g.fill();
-  }), paper("#b93b27"));
+  const key = prism(
+    roundRect(2.6, 0.95, 0.12, -1.3, 0),
+    0.34,
+    print(2.6, 0.95, C.vermilion, (g, w, h) => {
+      write(g, "Controller", w / 2 + 14, 62, 44, { color: C.white, align: "center", font: "head", max: 200 });
+      g.fillStyle = C.white;
+      g.beginPath();
+      g.moveTo(20, h / 2 - 18);
+      g.lineTo(46, h / 2);
+      g.lineTo(20, h / 2 + 18);
+      g.fill();
+    }),
+    paper("#b93b27"),
+  );
   pad.add(key);
   root.add(pressable(pad, "start"));
   const monitor = group(0, 0.03, -3.3),
     bw = 5.6,
     bh = 2.9;
-  monitor.add(sheet(rect(bw, bh), print(bw, bh, C.white, (g, w) => {
-    g.fillStyle = C.ink;
-    g.fillRect(0, 0, w, 46);
-    write(g, "Monitor: queue and seats, all 50 sessions", w / 2, 33, 27, { color: C.white, align: "center", max: w - 40 });
-    g.fillStyle = C.ink;
-    g.fillRect(w / 2 - 110, 60, 220, 24);
-    write(g, "Stage", w / 2, 79, 20, { color: C.white, align: "center" });
-  }), paper(C.ink), 0.08));
+  monitor.add(
+    sheet(
+      rect(bw, bh),
+      print(bw, bh, C.white, (g, w) => {
+        g.fillStyle = C.ink;
+        g.fillRect(0, 0, w, 46);
+        write(g, "Monitor: queue and seats, all 50 sessions", w / 2, 33, 27, {
+          color: C.white,
+          align: "center",
+          max: w - 40,
+        });
+        g.fillStyle = C.ink;
+        g.fillRect(w / 2 - 110, 60, 220, 24);
+        write(g, "Stage", w / 2, 79, 20, { color: C.white, align: "center" });
+      }),
+      paper(C.ink),
+      0.08,
+    ),
+  );
   // it stands on two legs, above the flock
   monitor.children[0].position.y = 1.15;
   for (const x of [-2, 2]) {
@@ -435,12 +569,16 @@ export function ticketing(): StopScene {
   return {
     root,
     back: "#6d92e4",
-    mat: { color: "#dfe8fb", size: 9.4, draw: (g, w, h) => {
-      // the crowd in the queue
-      const r = rng(50);
-      g.fillStyle = "rgba(49,69,159,.34)";
-      for (let i = 0; i < 3600; i++) g.fillRect(r() * w, r() * h, 5, 5);
-    } },
+    mat: {
+      color: "#dfe8fb",
+      size: 9.4,
+      draw: (g, w, h) => {
+        // the crowd in the queue
+        const r = rng(50);
+        g.fillStyle = "rgba(49,69,159,.34)";
+        for (let i = 0; i < 3600; i++) g.fillRect(r() * w, r() * h, 5, 5);
+      },
+    },
     look: { az: 0, el: 29, y: 1.35 },
     steps: [0, 0.35, 1.2, 1.9, 2.6],
     update({ fold, run, t, still, narrow }) {
@@ -448,7 +586,10 @@ export function ticketing(): StopScene {
       pad.scale.set(1, Math.max(0.01, popped(fold, 0.1, 0.6)) * (1 - press * 0.45), 1);
       stand(monitor, popped(fold, 0.15, 0.65), -0.1);
       // everything in one move: flat squares, crane, up
-      const k = Math.min(part(fold, 0.35, 1), run < 0.3 ? 1 - part(run, 0, 0.3) * 0.98 : 0.02 + part(run, 0.35, 1.75) * 0.98);
+      const k = Math.min(
+        part(fold, 0.35, 1),
+        run < 0.3 ? 1 - part(run, 0, 0.3) * 0.98 : 0.02 + part(run, 0.35, 1.75) * 0.98,
+      );
       const fly = part(run, 1.55, 2.4) * part(fold, 0.8, 1),
         beat = still ? 0 : Math.sin(t * 4.6);
       crane.pose(k * 3, fly * beat * 0.75);
@@ -460,7 +601,11 @@ export function ticketing(): StopScene {
           zz = (r - 2) * 0.98 + 0.35;
         // in the air they close up into one wide arrow
         const bank = Math.abs(c - 4.5);
-        p.set(lerp(x, x * 0.98, fly), 0.05 + fly * (1.15 + (4 - r) * 0.2 - bank * 0.05 + beat * -0.05), lerp(zz, zz * 0.86 + bank * 0.14 - 0.3, fly));
+        p.set(
+          lerp(x, x * 0.98, fly),
+          0.05 + fly * (1.15 + (4 - r) * 0.2 - bank * 0.05 + beat * -0.05),
+          lerp(zz, zz * 0.86 + bank * 0.14 - 0.3, fly),
+        );
         e.set(0, 2.36 - HALF + 0.12, 0);
         q.setFromEuler(e);
         s.setScalar(lerp(0.34, 0.47, part(k, 0.3, 1)) * Math.min(1, fold * 5));
@@ -482,7 +627,10 @@ export function ticketing(): StopScene {
         for (let i = 0; i < N; i++) seats.setColorAt(i, (i * 17) % N < n ? got : free);
         seats.instanceColor!.needsUpdate = true;
       }
-      top.instanceMatrix.needsUpdate = under.instanceMatrix.needsUpdate = seats.instanceMatrix.needsUpdate = true;
+      top.instanceMatrix.needsUpdate =
+        under.instanceMatrix.needsUpdate =
+        seats.instanceMatrix.needsUpdate =
+          true;
       labels.a.position.set(-2.1, 0.55 + fly * 0.2, 2.6);
       labels.a.userData.k = narrow ? 0 : part(fold, 0.8, 1);
     },
@@ -497,15 +645,53 @@ function wallet(color: string, shade: string, size: number) {
     h = 1.05,
     body = new THREE.Group();
   const back = sheet(rect(w, h), paper(shade), paper(color), 0.05),
-    pocket = sheet([[-w / 2, 0], [w / 2, 0], [w / 2, h * 0.8], [w * 0.2, h * 0.8], [0, h * 0.68], [-w * 0.2, h * 0.8], [-w / 2, h * 0.8]], paper(color), paper(shade), 0.05);
+    pocket = sheet(
+      [
+        [-w / 2, 0],
+        [w / 2, 0],
+        [w / 2, h * 0.8],
+        [w * 0.2, h * 0.8],
+        [0, h * 0.68],
+        [-w * 0.2, h * 0.8],
+        [-w / 2, h * 0.8],
+      ],
+      paper(color),
+      paper(shade),
+      0.05,
+    );
   pocket.position.z = 0.16;
-  const flap = group(0, h, 0, sheet([[-w / 2, 0], [w / 2, 0], [w / 2 - 0.1, h * 0.55], [-w / 2 + 0.1, h * 0.55]], paper(shade), paper(color), 0.05));
-  const note = group(0, 0, 0.08, sheet(rect(1.4, 0.85), print(1.4, 0.85, "#eaf6e6", (c, W, H) => {
-    c.strokeStyle = C.leaf;
-    c.lineWidth = 4;
-    c.strokeRect(7, 7, W - 14, H - 14);
-    write(c, "Swap", W / 2, 47, 34, { color: "#1f6b43", align: "center", font: "head" });
-  }), paper("#cfe8cf"), 0.03));
+  const flap = group(
+    0,
+    h,
+    0,
+    sheet(
+      [
+        [-w / 2, 0],
+        [w / 2, 0],
+        [w / 2 - 0.1, h * 0.55],
+        [-w / 2 + 0.1, h * 0.55],
+      ],
+      paper(shade),
+      paper(color),
+      0.05,
+    ),
+  );
+  const note = group(
+    0,
+    0,
+    0.08,
+    sheet(
+      rect(1.4, 0.85),
+      print(1.4, 0.85, "#eaf6e6", (c, W, H) => {
+        c.strokeStyle = C.leaf;
+        c.lineWidth = 4;
+        c.strokeRect(7, 7, W - 14, H - 14);
+        write(c, "Swap", W / 2, 47, 34, { color: "#1f6b43", align: "center", font: "head" });
+      }),
+      paper("#cfe8cf"),
+      0.03,
+    ),
+  );
   body.add(back, pocket, flap, note);
   body.scale.setScalar(size);
   g.add(body);
@@ -556,7 +742,12 @@ export function copytrading(): StopScene {
   root.add(...Object.values(labels));
   // the decoded trade travels as small slips
   const slips = copiers.map((c) => {
-    const s = group(0, 0, 0, sheet(roundRect(0.6, 0.36, 0.06, -0.3, 0), paper("#eaf6e6"), paper(C.leaf), 0.04));
+    const s = group(
+      0,
+      0,
+      0,
+      sheet(roundRect(0.6, 0.36, 0.06, -0.3, 0), paper("#eaf6e6"), paper(C.leaf), 0.04),
+    );
     root.add(s);
     void c;
     return s;
@@ -564,18 +755,27 @@ export function copytrading(): StopScene {
   return {
     root,
     back: "#b9a8ea",
-    mat: { color: "#fff6e0", size: 8.8, draw: (g, w, h) => {
-      g.strokeStyle = C.leaf;
-      g.lineWidth = 6;
-      g.setLineDash([18, 12]);
-      for (const [x, z] of [[0.7, 2.25], [2.75, 1.65], [0.95, -0.7], [2.95, -1.05]]) {
-        g.beginPath();
-        g.moveTo(w / 2 - 275, h / 2 + 75);
-        g.quadraticCurveTo(w / 2 - 60, h / 2 + z * 100, w / 2 + x * 100, h / 2 + z * 100);
-        g.stroke();
-      }
-      g.setLineDash([]);
-    } },
+    mat: {
+      color: "#fff6e0",
+      size: 8.8,
+      draw: (g, w, h) => {
+        g.strokeStyle = C.leaf;
+        g.lineWidth = 6;
+        g.setLineDash([18, 12]);
+        for (const [x, z] of [
+          [0.7, 2.25],
+          [2.75, 1.65],
+          [0.95, -0.7],
+          [2.95, -1.05],
+        ]) {
+          g.beginPath();
+          g.moveTo(w / 2 - 275, h / 2 + 75);
+          g.quadraticCurveTo(w / 2 - 60, h / 2 + z * 100, w / 2 + x * 100, h / 2 + z * 100);
+          g.stroke();
+        }
+        g.setLineDash([]);
+      },
+    },
     look: { az: 19, el: 36, y: 0.7 },
     steps: [0, 0.9, 1.5, 2.1],
     update({ fold, run, t, still }) {
@@ -593,7 +793,11 @@ export function copytrading(): StopScene {
         const s = slips[i],
           f = part(run, 1.0 + i * 0.06, 1.75 + i * 0.06);
         s.visible = f > 0 && f < 1;
-        s.position.set(lerp(-2.75, c.g.position.x, f), 1.3 + Math.sin(f * Math.PI) * 1.2, lerp(0.75, c.g.position.z, f));
+        s.position.set(
+          lerp(-2.75, c.g.position.x, f),
+          1.3 + Math.sin(f * Math.PI) * 1.2,
+          lerp(0.75, c.g.position.z, f),
+        );
         s.rotation.y = f * Math.PI * 2;
       });
       // the chain moves one block to the left
@@ -601,7 +805,9 @@ export function copytrading(): StopScene {
       blocks.forEach((b, i) => {
         const x = (i - 1.5 - shift) * 1.4;
         b.g.position.x = x;
-        b.g.scale.setScalar(Math.max(0.001, popped(fold, 0.2 + i * 0.08, 0.6 + i * 0.08) * smooth((x + 3.6) / 0.5)));
+        b.g.scale.setScalar(
+          Math.max(0.001, popped(fold, 0.2 + i * 0.08, 0.6 + i * 0.08) * smooth((x + 3.6) / 0.5)),
+        );
         b.done.visible = i < 2 || (i === 2 && run > 0.55) || (i === 3 && run > 2.2);
       });
       labels.target.position.set(-2.75, 2.5, 0.75);

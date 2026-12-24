@@ -19,7 +19,12 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
       // panelled walls, a picture rail, shelves of files: untouched for years
       { box: [L - 0.4, H - 0.4, 0.08], at: [0, H / 2, -W / 2 + 0.24], col: "#efe0b4" },
       { box: [L - 0.4, 1.3, 0.12], at: [0, 0.82, -W / 2 + 0.3], col: wood },
-      ...Array.from({ length: 10 }, (_, i): Part => ({ box: [0.05, 1.2, 0.05], at: [-4.3 + i * 0.96, 0.82, -W / 2 + 0.38], col: "#8a5129", r: 0.01 })),
+      ...Array.from({ length: 10 }, (_, i): Part => ({
+        box: [0.05, 1.2, 0.05],
+        at: [-4.3 + i * 0.96, 0.82, -W / 2 + 0.38],
+        col: "#8a5129",
+        r: 0.01,
+      })),
       { box: [3.2, 0.12, 0.6], at: [2.9, 3.05, -2], col: wood },
       ...Array.from({ length: 11 }, (_, i): Part => ({
         box: [0.22, 0.62 + (i % 3) * 0.06, 0.42],
@@ -68,7 +73,8 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
     g.font = kit.font(30, false, 700);
     g.fillText("FoxPro ERP", 14, 33);
     g.fillStyle = "#ffe07a";
-    for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) g.fillRect(16 + k * 100, 68 + i * 33, [70, 52, 80, 40][(i + k) % 4], 13);
+    for (let i = 0; i < 6; i++)
+      for (let k = 0; k < 4; k++) g.fillRect(16 + k * 100, 68 + i * 33, [70, 52, 80, 40][(i + k) % 4], 13);
   });
   erp.position.set(2, 2.3, -0.87);
   group.add(erp);
@@ -77,7 +83,11 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
       { box: [1.9, 0.82, 1.1], at: [0, 0, 0], col: "#86947f", r: 0.05 },
       { box: [0.7, 0.1, 0.12], at: [0, 0.16, 0.6], col: "#e4dfcc", r: 0.03 },
     ]);
-    const t = kit.letters([".DBF", ".DBF", ".DBF"][i], 0.9, 0.34, { folds: false, stencil: false, col: "#26352b" });
+    const t = kit.letters([".DBF", ".DBF", ".DBF"][i], 0.9, 0.34, {
+      folds: false,
+      stencil: false,
+      col: "#26352b",
+    });
     t.position.set(0, -0.14, 0.56);
     d.add(t);
     d.position.set(-2.5, 0.75 + i * 0.92, -1.22);
@@ -116,7 +126,9 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
     g.font = kit.font(38, false, 650);
     g.fillText("Catalog", 84, 173);
     bubble(18, 224, 232, 296, "#ffffff");
-    ["#ff8a3c", "#1f4fdb", "#ffc21a", "#0fa69c"].forEach((col, i) => bubble(36 + (i % 2) * 102, 242 + Math.floor(i / 2) * 102, 92, 92, col));
+    ["#ff8a3c", "#1f4fdb", "#ffc21a", "#0fa69c"].forEach((col, i) =>
+      bubble(36 + (i % 2) * 102, 242 + Math.floor(i / 2) * 102, 92, 92, col),
+    );
     bubble(36, 456, 150, 18, "#c4ced6");
     bubble(36, 486, 104, 18, "#dbe2e8");
   });
@@ -159,7 +171,9 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
   app.rotation.y = -0.3;
   laptop.add(web, app);
   const live = [0.6, 1, 0.8, 1.3].map((h, i) => {
-    const m = kit.model([{ box: [0.24, h, 0.08], at: [0, h / 2, 0], col: [C.red, C.cobalt, C.yellow, "#17c964"][i], r: 0.03 }]);
+    const m = kit.model([
+      { box: [0.24, h, 0.08], at: [0, h / 2, 0], col: [C.red, C.cobalt, C.yellow, "#17c964"][i], r: 0.03 },
+    ]);
     m.position.set(0.1 + i * 0.32, 0.92, 0.15);
     laptop.add(m);
     return m;
@@ -168,7 +182,12 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
   const message = kit.model([
     { box: [1.05, 0.72, 0.4], col: "#23c55e", r: 0.14 },
     { box: [0.3, 0.3, 0.3], at: [-0.3, -0.34, 0], rot: [0, 0, 0.78], col: "#23c55e", r: 0.03 },
-    ...[-0.2, 0, 0.2].map((y): Part => ({ box: [0.6, 0.09, 0.04], at: [0, y * 0.9, 0.21], col: "#ffffff", r: 0.02 })),
+    ...[-0.2, 0, 0.2].map((y): Part => ({
+      box: [0.6, 0.09, 0.04],
+      at: [0, y * 0.9, 0.21],
+      col: "#ffffff",
+      r: 0.02,
+    })),
   ]);
   const order = kit.model([
     { box: [0.8, 1, 0.08], col: "#ffffff", r: 0.03 },
@@ -185,7 +204,11 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
   }
   const agent = kit.model([
     { box: [1.1, 0.95, 0.8], col: "#ffffff", r: 0.24 },
-    { geo: new THREE.ExtrudeGeometry(star, { depth: 0.08, bevelEnabled: false }), at: [0, 0, 0.4], col: C.cobalt },
+    {
+      geo: new THREE.ExtrudeGeometry(star, { depth: 0.08, bevelEnabled: false }),
+      at: [0, 0, 0.4],
+      col: C.cobalt,
+    },
     { cyl: [0.3, 0.14, 0.24], at: [0, -0.58, 0], col: C.cobalt },
     { box: [0.18, 0.5, 0.2], at: [-0.64, -0.1, 0.1], col: C.cobalt, r: 0.07 },
     { box: [0.18, 0.5, 0.2], at: [0.64, -0.1, 0.1], col: C.cobalt, r: 0.07 },
@@ -208,11 +231,19 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
     update({ u, time, dt }) {
       const a = ease(u, 0.4, 1.8);
       message.visible = u > 0.3 && u < 2.5;
-      message.position.set(lerp(-5.4, -1.2, a) - Math.sin(a * Math.PI) * 0.9, 2.3 + Math.sin(a * Math.PI) * 0.4, lerp(4.2, 1.1, a));
+      message.position.set(
+        lerp(-5.4, -1.2, a) - Math.sin(a * Math.PI) * 0.9,
+        2.3 + Math.sin(a * Math.PI) * 0.4,
+        lerp(4.2, 1.1, a),
+      );
       message.scale.setScalar(Math.max(0.01, spring(u, 0.3, 0.8) * (1 - ease(u, 2, 2.5))));
       const w = ease(u, 2.9, 3.7);
       agent.position.set(lerp(-0.4, -1.1, w), 2.1 + Math.sin(time * 2) * 0.08, lerp(1.1, 0.7, w));
-      agent.rotation.set(0, u > 1.9 && u < 2.9 ? Math.sin((u - 1.9) * 6.28) * 0.35 : -w * 0.5 * (1 - ease(u, 4.4, 5)), 0);
+      agent.rotation.set(
+        0,
+        u > 1.9 && u < 2.9 ? Math.sin((u - 1.9) * 6.28) * 0.35 : -w * 0.5 * (1 - ease(u, 4.4, 5)),
+        0,
+      );
       labels[1].position.y = agent.position.y + 0.75;
       const p = ease(u, 3.1, 4),
         down = ease(u, 4, 4.5);
@@ -221,7 +252,8 @@ export const buildFieldOps: Build = ({ kit, replay }) => {
       order.position.set(lerp(-1.2, -2.5, p), lerp(2.1, 2.9, p) - down * 1.1, lerp(1.7, -0.3, p));
       const open = ease(u, 3, 3.4) * (1 - ease(u, 4.6, 5));
       drawers.forEach((d, i) => (d.position.z = -1.22 + (i === 1 ? open * 0.95 : 0)));
-      (erp.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.3 + (u > 5 && u < 6 ? Math.abs(Math.sin(u * 9)) * 0.45 : 0);
+      (erp.material as THREE.MeshStandardMaterial).emissiveIntensity =
+        0.3 + (u > 5 && u < 6 ? Math.abs(Math.sin(u * 9)) * 0.45 : 0);
       live.forEach((m, i) => {
         const t = 0.25 + ease(u, 6.1 + i * 0.16, 6.7 + i * 0.16) * 0.75;
         m.scale.y = damp(m.scale.y, t, 14, dt);
@@ -251,7 +283,14 @@ export const buildClinic: Build = ({ kit, replay }) => {
       { box: [w + 0.3, 0.34, d], at: [0, h, 0], col: white },
       { box: [w, 0.3, d], at: [0, 0.15, 0], col: mint },
       { box: [w, h, 0.2], at: [0, h / 2, -d / 2], col: "#d8f3ec" },
-      ...[-1, 1].flatMap((x) => [0.2, h].map((y): Part => ({ box: [0.56, 0.5, 0.5], at: [x * (w / 2), y, d / 2 - 0.1], col: mint, r: 0.07 }))),
+      ...[-1, 1].flatMap((x) =>
+        [0.2, h].map((y): Part => ({
+          box: [0.56, 0.5, 0.5],
+          at: [x * (w / 2), y, d / 2 - 0.1],
+          col: mint,
+          r: 0.07,
+        })),
+      ),
       { box: [w + 0.4, 0.8, 0.3], at: [0, h + 0.55, d / 2 - 0.2], col: C.red, r: 0.06 },
     ]),
   );
@@ -278,7 +317,9 @@ export const buildClinic: Build = ({ kit, replay }) => {
       { box: [2.6, 0.3, 1.5], at: [1.35, 1.1, 0], col: "#ffffff", r: 0.12 },
       { box: [2.7, 0.18, 1.6], at: [1.35, 0.9, 0], col: mint, r: 0.05 },
       { box: [0.6, 0.26, 1.1], at: [2.25, 1.36, 0], col: "#bfe8df", r: 0.1 },
-      ...[0.3, 2.4].flatMap((x) => [-0.6, 0.6].map((z): Part => ({ box: [0.12, 0.7, 0.12], at: [x, 0.6, z], col: C.steel }))),
+      ...[0.3, 2.4].flatMap((x) =>
+        [-0.6, 0.6].map((z): Part => ({ box: [0.12, 0.7, 0.12], at: [x, 0.6, z], col: C.steel })),
+      ),
       { box: [5.5, 3.7, 0.12], at: [0, 4.2, -2.5], col: C.navy, r: 0.05 },
     ]),
   );
@@ -313,7 +354,11 @@ export const buildClinic: Build = ({ kit, replay }) => {
   (calendar.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.6;
   calendar.position.set(0, 4.2, -2.42);
   group.add(lamp, calendar);
-  const booked = kit.model([{ box: [0.98, 0.74, 0.2], col: C.green, r: 0.06 }, { box: [0.12, 0.3, 0.05], at: [0.06, 0.02, 0.12], rot: [0, 0, -0.6], col: "#fff", r: 0.01 }, { box: [0.12, 0.18, 0.05], at: [-0.12, -0.05, 0.12], rot: [0, 0, 0.7], col: "#fff", r: 0.01 }]);
+  const booked = kit.model([
+    { box: [0.98, 0.74, 0.2], col: C.green, r: 0.06 },
+    { box: [0.12, 0.3, 0.05], at: [0.06, 0.02, 0.12], rot: [0, 0, -0.6], col: "#fff", r: 0.01 },
+    { box: [0.12, 0.18, 0.05], at: [-0.12, -0.05, 0.12], rot: [0, 0, 0.7], col: "#fff", r: 0.01 },
+  ]);
   group.add(booked);
   const patient = kit.model(kit.personParts(C.orange));
   patient.scale.setScalar(1.75);
@@ -347,7 +392,12 @@ export const buildClinic: Build = ({ kit, replay }) => {
   app.add(appText);
   const wrapper = kit.model([
     { box: [2.9, 4.6, 0.7], at: [0, 2.7, 0], col: C.teal, r: 0.12 },
-    ...code.map((_, i): Part => ({ box: [0.86, 0.86, 0.06], at: [i % 2 ? 0.62 : -0.62, 3 - Math.floor(i / 2) * 1.16, 0.34], col: "#075b56", r: 0.05 })),
+    ...code.map((_, i): Part => ({
+      box: [0.86, 0.86, 0.06],
+      at: [i % 2 ? 0.62 : -0.62, 3 - Math.floor(i / 2) * 1.16, 0.34],
+      col: "#075b56",
+      r: 0.05,
+    })),
     { box: [1.8, 0.4, 1.4], at: [0, 0.2, 0], col: "#075b56" },
   ]);
   wrapper.position.set(4.9, 0, 3.9);
@@ -369,7 +419,9 @@ export const buildClinic: Build = ({ kit, replay }) => {
   });
   const from = originals.map((m) => m.position.clone().applyEuler(app.rotation).add(app.position)),
     to = code.map((_, i) =>
-      new THREE.Vector3(i % 2 ? 0.62 : -0.62, 3 - Math.floor(i / 2) * 1.16, 0.55).applyEuler(wrapper.rotation).add(wrapper.position),
+      new THREE.Vector3(i % 2 ? 0.62 : -0.62, 3 - Math.floor(i / 2) * 1.16, 0.55)
+        .applyEuler(wrapper.rotation)
+        .add(wrapper.position),
     );
   const f = PROJECT_FLOW.ehr;
   const labels = [
@@ -389,7 +441,11 @@ export const buildClinic: Build = ({ kit, replay }) => {
     update({ u, time, dt }) {
       originals.forEach((m, i) => {
         const beat = Math.max(0, Math.sin(time * 3 - i * 0.9));
-        m.scale.setScalar(1 + beat * 0.14 + ease(u, 0.3 + i * 0.22, 0.5 + i * 0.22) * (1 - ease(u, 0.6 + i * 0.22, 1 + i * 0.22)) * 0.35);
+        m.scale.setScalar(
+          1 +
+            beat * 0.14 +
+            ease(u, 0.3 + i * 0.22, 0.5 + i * 0.22) * (1 - ease(u, 0.6 + i * 0.22, 1 + i * 0.22)) * 0.35,
+        );
       });
       copies.forEach((m, i) => {
         const t = ease(u, 1.4 + i * 0.36, 2.5 + i * 0.36);
@@ -401,13 +457,19 @@ export const buildClinic: Build = ({ kit, replay }) => {
       });
       wrapper.position.y = Math.sin(ease(u, 3.5, 4) * Math.PI) * 0.35;
       const open = ease(u, 3.9, 4.7);
-      doors.forEach((g, i) => (g.position.x = damp(g.position.x, (i ? 1 : -1) * ((w - 0.36) / 2 + open * 2.7), 10, dt)));
+      doors.forEach(
+        (g, i) => (g.position.x = damp(g.position.x, (i ? 1 : -1) * ((w - 0.36) / 2 + open * 2.7), 10, dt)),
+      );
       patient.scale.setScalar(Math.max(0.01, spring(u, 4.6, 5.2) * 1.75 * (u > 4.6 ? 1 : 0)));
       patient.position.set(-1.4, 0.3, 0.9);
       labels[1].visible = labels[1].visible && u < 3.6;
       const b = ease(u, 5.9, 6.7);
       booked.visible = u > 5.9;
-      booked.position.set(lerp(-1.4, 1.02, b), lerp(2.6, 2.94, b) + Math.sin(b * Math.PI) * 0.9, lerp(1.4, -2.3, b));
+      booked.position.set(
+        lerp(-1.4, 1.02, b),
+        lerp(2.6, 2.94, b) + Math.sin(b * Math.PI) * 0.9,
+        lerp(1.4, -2.3, b),
+      );
       booked.scale.setScalar(1.7 - b * 0.7);
       booked.rotation.y = (1 - b) * 3;
     },
@@ -463,8 +525,18 @@ export const buildCheckout: Build = ({ kit, replay }) => {
       { box: [0.45, H + 1, 1.7], at: [-W / 2 - 0.22, H / 2, -0.4], col: C.yellow },
       { box: [0.45, H + 1, 1.7], at: [W / 2 + 0.22, H / 2, -0.4], col: C.yellow },
       { box: [W, H, 0.1], at: [0, H / 2, -1], col: "#8f1247" },
-      ...Array.from({ length: cols - 1 }, (_, i): Part => ({ box: [0.05, H, 0.9], at: [(i + 1) * s - W / 2, H / 2, -0.5], col: C.yellow, r: 0.01 })),
-      ...Array.from({ length: rows - 1 }, (_, i): Part => ({ box: [W, 0.05, 0.9], at: [0, (i + 1) * s, -0.5], col: C.yellow, r: 0.01 })),
+      ...Array.from({ length: cols - 1 }, (_, i): Part => ({
+        box: [0.05, H, 0.9],
+        at: [(i + 1) * s - W / 2, H / 2, -0.5],
+        col: C.yellow,
+        r: 0.01,
+      })),
+      ...Array.from({ length: rows - 1 }, (_, i): Part => ({
+        box: [W, 0.05, 0.9],
+        at: [0, (i + 1) * s, -0.5],
+        col: C.yellow,
+        r: 0.01,
+      })),
     ]),
   );
   const door = kit.instanced(
@@ -489,8 +561,13 @@ export const buildCheckout: Build = ({ kit, replay }) => {
   // the doors spell what the shop says: sold out until the restock, in stock once they spring open
   const before = pixels(["SOLD", "OUT"], cols, rows),
     after = pixels(["IN", "STOCK"], cols, rows, 1); // an open door stands one place to the left
-  const shut = Array.from({ length: n }, (_, i) => new THREE.Color(before[i] ? "#e01f63" : r() < 0.5 ? "#ffffff" : "#ffe6ee")),
-    sprung = Array.from({ length: n }, (_, i) => new THREE.Color(after[i] ? "#ffffff" : "#16a85e").multiplyScalar(1.5)); // open doors face away from the sun
+  const shut = Array.from(
+      { length: n },
+      (_, i) => new THREE.Color(before[i] ? "#e01f63" : r() < 0.5 ? "#ffffff" : "#ffe6ee"),
+    ),
+    sprung = Array.from({ length: n }, (_, i) =>
+      new THREE.Color(after[i] ? "#ffffff" : "#16a85e").multiplyScalar(1.5),
+    ); // open doors face away from the sun
   const seed = Array.from({ length: n }, (_, i) => {
     door.setColorAt(i, shut[i]);
     goods.setColorAt(i, c.set(tones[Math.floor(r() * 5)]));
@@ -567,7 +644,11 @@ export const buildCheckout: Build = ({ kit, replay }) => {
           lx = x + (k.b - 0.5) * 5,
           lz = 2.2 + k.a * 7.4,
           ly = 0.17 - 0.5 + Math.floor(k.d * 2.4) * 0.36;
-        o.position.set(lerp(x, lx, t), t < 1 ? lerp(yy, ly, t * t) + Math.sin(t * Math.PI) * 1.1 : ly, lerp(-0.4, lz, t));
+        o.position.set(
+          lerp(x, lx, t),
+          t < 1 ? lerp(yy, ly, t * t) + Math.sin(t * Math.PI) * 1.1 : ly,
+          lerp(-0.4, lz, t),
+        );
         o.rotation.set(t * 6.28 * (k.a > 0.5 ? 1 : -1), t * 3 + k.b * t * 3, 0);
         if (t >= 1) o.rotation.x = 0;
         o.scale.setScalar(u < t1 && u < 1.7 ? 0.9 : 1.15);

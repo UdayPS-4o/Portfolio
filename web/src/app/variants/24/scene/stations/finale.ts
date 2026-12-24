@@ -20,11 +20,22 @@ export const buildSkills: Build = ({ kit, sound, say }) => {
     h = 0.98,
     d = 1.7,
     gap = 2.92;
-  type Crate = { g: THREE.Group; col: number; row: number; home: THREE.Vector3; mix: THREE.Vector3; to: THREE.Vector3; held: boolean; pad: number };
+  type Crate = {
+    g: THREE.Group;
+    col: number;
+    row: number;
+    home: THREE.Vector3;
+    mix: THREE.Vector3;
+    to: THREE.Vector3;
+    held: boolean;
+    pad: number;
+  };
   const crates: Crate[] = [];
   const r = rng(12);
   const spots: THREE.Vector3[] = [];
-  SKILLS.forEach((s, c) => s.items.forEach((_, k) => spots.push(new THREE.Vector3((c - 2) * gap, 0.32 + k * (h + 0.02), 0))));
+  SKILLS.forEach((s, c) =>
+    s.items.forEach((_, k) => spots.push(new THREE.Vector3((c - 2) * gap, 0.32 + k * (h + 0.02), 0))),
+  );
   const mixed = [...spots].sort(() => r() - 0.5);
   let n = 0;
   SKILLS.forEach((s, c) => {
@@ -39,19 +50,43 @@ export const buildSkills: Build = ({ kit, sound, say }) => {
     s.items.forEach((item, k) => {
       const g = new THREE.Group(),
         m = new THREE.Mesh(body, kit.paint),
-        t = kit.letters(item.length > 15 ? item.replace(/^(\S+(?: reverse)?) /, "$1\n") : item, w - 0.34, h - 0.3, { folds: false, stencil: false, col: ink, pad: 0.98 });
+        t = kit.letters(
+          item.length > 15 ? item.replace(/^(\S+(?: reverse)?) /, "$1\n") : item,
+          w - 0.34,
+          h - 0.3,
+          { folds: false, stencil: false, col: ink, pad: 0.98 },
+        );
       m.castShadow = m.receiveShadow = true;
       t.position.set(0, h / 2, d / 2 + 0.03);
       g.add(m, t);
       group.add(g);
-      crates.push({ g, col: c, row: k, home: spots[n].clone(), mix: mixed[n].clone(), to: new THREE.Vector3(), held: false, pad: -1 });
+      crates.push({
+        g,
+        col: c,
+        row: k,
+        home: spots[n].clone(),
+        mix: mixed[n].clone(),
+        to: new THREE.Vector3(),
+        held: false,
+        pad: -1,
+      });
       n++;
     });
   });
   // a pallet for each group and one in front for the visitor
   const pallet = (x: number, z: number, pw: number, pd: number, col: string): Part[] => [
-    ...[-0.4, -0.13, 0.13, 0.4].map((f): Part => ({ box: [pw, 0.1, pd * 0.2], at: [x, 0.26, z + f * pd], col, r: 0.02 })),
-    ...[-0.44, 0, 0.44].map((f): Part => ({ box: [0.16, 0.2, pd], at: [x + f * pw, 0.1, z], col: "#a9743f", r: 0.02 })),
+    ...[-0.4, -0.13, 0.13, 0.4].map((f): Part => ({
+      box: [pw, 0.1, pd * 0.2],
+      at: [x, 0.26, z + f * pd],
+      col,
+      r: 0.02,
+    })),
+    ...[-0.44, 0, 0.44].map((f): Part => ({
+      box: [0.16, 0.2, pd],
+      at: [x + f * pw, 0.1, z],
+      col: "#a9743f",
+      r: 0.02,
+    })),
   ];
   group.add(kit.model(SKILLS.flatMap((_, c) => pallet((c - 2) * gap, 0, w + 0.1, d + 0.2, C.ply))));
   const PAD = new THREE.Vector3(0, 0.32, 4.3);
@@ -93,7 +128,9 @@ export const buildSkills: Build = ({ kit, sound, say }) => {
         if (pile.every((x) => x.col === pile[0].col)) {
           party = 0;
           say(`Three of a kind: ${SKILLS[pile[0].col].title}`);
-          [196, 247, 294].forEach((f, i) => sound.tone(f, { dur: 1.2, type: "sawtooth", gain: 0.1, delay: i * 0.05 }));
+          [196, 247, 294].forEach((f, i) =>
+            sound.tone(f, { dur: 1.2, type: "sawtooth", gain: 0.1, delay: i * 0.05 }),
+          );
         } else say("Three colours. Try three of the same.");
         letGo = 3.4;
       }
@@ -125,10 +162,16 @@ export const buildSkills: Build = ({ kit, sound, say }) => {
           c.to.lerpVectors(c.mix, c.home, t);
           c.to.z += Math.sin(t * Math.PI) * (2 + (i % 4) * 0.7);
           // a gap closes when its crate is on the pallet
-          if (sorted) for (const x of crates) if (x.col === c.col && x.row < c.row && (x.pad >= 0 || x.held)) c.to.y -= h + 0.02;
+          if (sorted)
+            for (const x of crates)
+              if (x.col === c.col && x.row < c.row && (x.pad >= 0 || x.held)) c.to.y -= h + 0.02;
         }
         const k = sorted ? 9 : 40;
-        c.g.position.set(damp(c.g.position.x, c.to.x, k, dt), damp(c.g.position.y, c.to.y, k, dt), damp(c.g.position.z, c.to.z, k, dt));
+        c.g.position.set(
+          damp(c.g.position.x, c.to.x, k, dt),
+          damp(c.g.position.y, c.to.y, k, dt),
+          damp(c.g.position.z, c.to.z, k, dt),
+        );
         c.g.rotation.z = damp(c.g.rotation.z, 0, 8, dt);
       });
       heads.forEach((l) => (l.visible = l.visible && (u > 3 || reduced)));
@@ -136,7 +179,11 @@ export const buildSkills: Build = ({ kit, sound, say }) => {
       bits.visible = party < 2.6 && !reduced;
       if (bits.visible) {
         fly.forEach(([x, y, z, s], i) => {
-          o.position.set(PAD.x + x * party * 0.6, 3 + y * party - 6.4 * party * party, PAD.z + z * party * 0.6);
+          o.position.set(
+            PAD.x + x * party * 0.6,
+            3 + y * party - 6.4 * party * party,
+            PAD.z + z * party * 0.6,
+          );
           o.rotation.set(party * 5 + s, party * 4 + s, 0);
           o.updateMatrix();
           bits.setMatrixAt(i, o.matrix);
@@ -176,7 +223,8 @@ export const buildEducation: Build = ({ kit, go }) => {
     S = 3.5,
     X = (y: number) => (y - (Y0 + Y1) / 2) * S;
   const marks: Part[] = [];
-  for (let y = Y0; y <= Y1; y++) marks.push({ box: [0.14, 0.02, 10.4], at: [X(y), 0.012, 0], col: "#ffffff", r: 0.005 });
+  for (let y = Y0; y <= Y1; y++)
+    marks.push({ box: [0.14, 0.02, 10.4], at: [X(y), 0.012, 0], col: "#ffffff", r: 0.005 });
   group.add(kit.model(marks));
   for (let y = Y0; y < Y1; y++) {
     const t = kit.letters(String(y), 3, 1.5, { folds: false, stencil: false, col: C.yellow });
@@ -195,7 +243,12 @@ export const buildEducation: Build = ({ kit, go }) => {
     copytrading: ["#22b8dd", C.navy],
     ehr: [C.green, "#fff"],
   };
-  const short: Record<string, string> = { ecommerce: "Checkout", ticketing: "Ticketing", copytrading: "Copy Trading", ehr: "EHR" };
+  const short: Record<string, string> = {
+    ecommerce: "Checkout",
+    ticketing: "Ticketing",
+    copytrading: "Copy Trading",
+    ehr: "EHR",
+  };
   const stacked: Record<string, number> = {};
   const boxes = TIMELINE.map((t) => {
     const study = t.kind === "study",
@@ -214,7 +267,11 @@ export const buildEducation: Build = ({ kit, go }) => {
     g.add(kit.container({ L, W, H, col }));
     const name = study ? "IPS ACADEMY" : (short[t.id!] ?? t.label);
     if (L > 1.6) {
-      const top = kit.letters(name, study ? L * 0.7 : L - 0.5, W - 0.6, { col: ink, pad: 0.96, folds: false });
+      const top = kit.letters(name, study ? L * 0.7 : L - 0.5, W - 0.6, {
+        col: ink,
+        pad: 0.96,
+        folds: false,
+      });
       top.rotation.x = -Math.PI / 2;
       top.position.y = H + 0.005;
       if (study) top.position.x = -L * 0.12; // the cap sits on the other end
@@ -308,7 +365,11 @@ export const buildContact: Build = ({ kit, sound, replay }) => {
   const hello = kit.letters("Open to work", L - 2.4, 1.5, { folds: false, col: C.teal });
   hello.position.set(0, 2.75, -W / 2 + 0.32);
   box.add(hello);
-  const mail = kit.letters("Remote contract or full-time", L - 2.4, 0.7, { folds: false, stencil: false, col: C.navy });
+  const mail = kit.letters("Remote contract or full-time", L - 2.4, 0.7, {
+    folds: false,
+    stencil: false,
+    col: C.navy,
+  });
   mail.position.set(0, 1.55, -W / 2 + 0.32);
   box.add(mail);
   // the long side is a pair of doors with the word across them
@@ -353,7 +414,10 @@ export const buildContact: Build = ({ kit, sound, replay }) => {
     way = Array.from({ length: N }, () => [r() * 2 - 1, r(), r(), r() * 0.9]);
   group.add(post);
   // the evening harbour behind: a big low sun and a row of resting cranes
-  const sunset = new THREE.Mesh(new THREE.CircleGeometry(17, 64), new THREE.MeshBasicMaterial({ color: "#ffe9a6", fog: false, toneMapped: false }));
+  const sunset = new THREE.Mesh(
+    new THREE.CircleGeometry(17, 64),
+    new THREE.MeshBasicMaterial({ color: "#ffe9a6", fog: false, toneMapped: false }),
+  );
   sunset.position.set(-19, 15, -84);
   group.add(sunset);
   const cranes: Part[] = [];
@@ -365,7 +429,12 @@ export const buildContact: Build = ({ kit, sound, replay }) => {
       { box: [0.8, 14, 0.8], at: [x + 3, 5, -58], col },
       { box: [7, 0.9, 1], at: [x, 11.6, -58], col },
       { box: [0.7, 6, 0.7], at: [x + 2.6, 14.6, -58], col },
-      { box: [15, 0.8, 0.8], at: [x + 3 + Math.cos(up) * 7, 12 + Math.sin(up) * 7, -58], rot: [0, 0, up], col },
+      {
+        box: [15, 0.8, 0.8],
+        at: [x + 3 + Math.cos(up) * 7, 12 + Math.sin(up) * 7, -58],
+        rot: [0, 0, up],
+        col,
+      },
     );
   });
   cranes.push({ box: [150, 2.4, 12], at: [0, -1.2, -58], col: "#cf6f56" });
@@ -383,7 +452,14 @@ export const buildContact: Build = ({ kit, sound, replay }) => {
     since = 9;
   return {
     group,
-    view: { at: [0, 6.6, 0], az: 0.3, el: -0.03, w: 14.6, h: 11.4, phone: { w: 12.8, h: 9.2, at: [0, 7.4, 0] } },
+    view: {
+      at: [0, 6.6, 0],
+      az: 0.3,
+      el: -0.03,
+      w: 14.6,
+      h: 11.4,
+      phone: { w: 12.8, h: 9.2, at: [0, 7.4, 0] },
+    },
     steps: [],
     dur: 3,
     rest: Infinity,
@@ -419,7 +495,11 @@ export const buildContact: Build = ({ kit, sound, replay }) => {
       for (let i = 0; i < N; i++) {
         const [a, b, c, late] = way[i],
           t = open && !reduced ? clamp((since - 0.35 - late) / 2.6) : 0;
-        o.position.set(a * 4 * (1 + t * 1.6), 6.9 + b * 1.6 + Math.sin(t * Math.PI) * (2 + c * 3) - t * 2, lerp(-0.6, 16, t * t * 0.8 + t * 0.2));
+        o.position.set(
+          a * 4 * (1 + t * 1.6),
+          6.9 + b * 1.6 + Math.sin(t * Math.PI) * (2 + c * 3) - t * 2,
+          lerp(-0.6, 16, t * t * 0.8 + t * 0.2),
+        );
         o.rotation.set(t * 5 * c, t * 4 * a, t * 6 * (b - 0.5));
         o.scale.setScalar(t > 0 && t < 1 ? 1 : 0);
         o.updateMatrix();

@@ -50,10 +50,7 @@ export const checkout: Build = (kit, root) => {
   bag.add(paper);
   for (const z of [-2.6, 2.6]) {
     const handle = kit.shadowed(
-      new THREE.Mesh(
-        kit.keep(new THREE.TorusGeometry(3.3, 0.36, 10, 28, Math.PI)),
-        kit.mat(C.white),
-      ),
+      new THREE.Mesh(kit.keep(new THREE.TorusGeometry(3.3, 0.36, 10, 28, Math.PI)), kit.mat(C.white)),
     );
     handle.position.set(0, 15.2, z);
     bag.add(handle);

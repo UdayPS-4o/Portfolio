@@ -9,7 +9,8 @@ export function createSky() {
     depthWrite: false,
     toneMapped: false,
     uniforms: { low: { value: new THREE.Color() }, high: { value: new THREE.Color() }, stars: { value: 0 } },
-    vertexShader: "varying vec2 p; void main() { p = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }",
+    vertexShader:
+      "varying vec2 p; void main() { p = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }",
     fragmentShader: `varying vec2 p; uniform vec3 low, high; uniform float stars;
       float h(vec2 q) { return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); }
       void main() {

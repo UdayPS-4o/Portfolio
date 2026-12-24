@@ -24,7 +24,11 @@ export const projects: Build = (kit, root) => {
       },
       { gap: 1.02, seed: 60 + i },
     ).forEach((p) => {
-      spots.push({ x: p.x + l.x, z: p.z, c: [C.white, C.cream, C.pink, C.coral, C.sky][Math.floor(Math.abs(p.x * 7.7)) % 5] });
+      spots.push({
+        x: p.x + l.x,
+        z: p.z,
+        c: [C.white, C.cream, C.pink, C.coral, C.sky][Math.floor(Math.abs(p.x * 7.7)) % 5],
+      });
       owner.push(i);
     });
     return g;
@@ -48,7 +52,11 @@ export const projects: Build = (kit, root) => {
           land = a > 1.25 && a < 1.7 ? -Math.sin(((a - 1.25) / 0.45) * Math.PI) * 0.3 : 0;
         b.position.x = word[i].x + drift + Math.sin(t * 0.8 + i) * 0.2;
         b.position.y = 1.36 + Math.abs(Math.sin(t * 3.4 + i * 0.7)) * 0.16 + up * 7.5 + land;
-        b.rotation.set(up ? (a / 1.25) * -Math.PI * 2 : Math.sin(t * 1.7 + i) * 0.035, 0, Math.sin(t * 2.1 + i * 2) * 0.03);
+        b.rotation.set(
+          up ? (a / 1.25) * -Math.PI * 2 : Math.sin(t * 1.7 + i) * 0.035,
+          0,
+          Math.sin(t * 2.1 + i * 2) * 0.03,
+        );
       });
       for (let k = 0; k < crowd.n; k++) crowd.x[k] = home[k] + drift + Math.sin(t * 0.8 + owner[k]) * 0.2;
     },

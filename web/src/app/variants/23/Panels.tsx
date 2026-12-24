@@ -1,6 +1,18 @@
 /* The words of every stop. All facts come from _shared/content.ts and _shared/story.ts. */
 import type { ReactNode } from "react";
-import { ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, SKILLS, project, role, type Metric, type ProjectId, type Role } from "../_shared/content";
+import {
+  ABOUT,
+  CAPABILITIES,
+  EDUCATION,
+  HEADLINE_METRICS,
+  PERSON,
+  SKILLS,
+  project,
+  role,
+  type Metric,
+  type ProjectId,
+  type Role,
+} from "../_shared/content";
 import { PROJECT_FLOW, ROLE_FLOW, TIMELINE, chapter, type Step } from "../_shared/story";
 import type { Stop } from "./stops";
 import s from "./oneline.module.css";
@@ -18,7 +30,9 @@ export type Help = {
 };
 
 /** A number; its +, < sits in the text face, where the serif would draw it hair thin. */
-const Figure = ({ value }: { value: string }) => <b>{value.split(/([+<])/).map((q, i) => (i % 2 ? <i key={i}>{q}</i> : q))}</b>;
+const Figure = ({ value }: { value: string }) => (
+  <b>{value.split(/([+<])/).map((q, i) => (i % 2 ? <i key={i}>{q}</i> : q))}</b>
+);
 
 const Numbers = ({ list }: { list: Metric[] }) => (
   <ul className={s.numbers}>
@@ -84,8 +98,12 @@ export function Panel({ stop, help }: { stop: Stop; help: Help }): ReactNode {
             <p className={s.lead}>{PERSON.headline}</p>
             <p>{PERSON.availability}</p>
             <div className={s.row}>
-              <a className={s.solid} href="#projects" onClick={(e) => (e.preventDefault(), go("projects"))}>See the projects</a>
-              <a className={s.open} href="#contact" onClick={(e) => (e.preventDefault(), go("contact"))}>Contact</a>
+              <a className={s.solid} href="#projects" onClick={(e) => (e.preventDefault(), go("projects"))}>
+                See the projects
+              </a>
+              <a className={s.open} href="#contact" onClick={(e) => (e.preventDefault(), go("contact"))}>
+                Contact
+              </a>
               {help.word}
             </div>
             <p className={s.cue}>Scroll to follow the line. Pull it, or draw your own.</p>
@@ -160,7 +178,12 @@ export function Panel({ stop, help }: { stop: Stop; help: Help }): ReactNode {
                 <ul>
                   {g.items.map((q, k) => (
                     <li key={q}>
-                      <button type="button" onClick={() => help.pickSkill(q, row, (k + 1.5) / (g.items.length + 1.5))}>{q}</button>
+                      <button
+                        type="button"
+                        onClick={() => help.pickSkill(q, row, (k + 1.5) / (g.items.length + 1.5))}
+                      >
+                        {q}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -194,17 +217,35 @@ export function Panel({ stop, help }: { stop: Stop; help: Help }): ReactNode {
             <a href={PERSON.emailHref}>{PERSON.email}</a>
           </p>
           <div className={s.row}>
-            <button type="button" className={s.solid} onClick={help.copy}>{help.copied ? "Copied" : "Copy email"}</button>
-            <a className={s.open} href={PERSON.resume} target="_blank" rel="noreferrer">Résumé (PDF)</a>
+            <button type="button" className={s.solid} onClick={help.copy}>
+              {help.copied ? "Copied" : "Copy email"}
+            </button>
+            <a className={s.open} href={PERSON.resume} target="_blank" rel="noreferrer">
+              Résumé (PDF)
+            </a>
           </div>
           <ul className={s.links}>
-            <li><a href={PERSON.phoneHref}>{PERSON.phone}</a></li>
-            <li><a href={PERSON.github} target="_blank" rel="noreferrer">GitHub</a></li>
-            <li><a href={PERSON.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li>
+            <li>
+              <a href={PERSON.phoneHref}>{PERSON.phone}</a>
+            </li>
+            <li>
+              <a href={PERSON.github} target="_blank" rel="noreferrer">
+                GitHub
+              </a>
+            </li>
+            <li>
+              <a href={PERSON.linkedin} target="_blank" rel="noreferrer">
+                LinkedIn
+              </a>
+            </li>
           </ul>
           <p className={s.meta}>
             {PERSON.location}
-            {help.clock && <>, <time>{help.clock}</time> there now</>}
+            {help.clock && (
+              <>
+                , <time>{help.clock}</time> there now
+              </>
+            )}
           </p>
         </>
       );
@@ -249,7 +290,9 @@ export function More({ stop }: { stop: Stop }): ReactNode {
       const r = role(stop.id);
       return (
         <>
-          <p className={s.meta}>{r.title}, {when(r)}. {r.place}, {r.mode.toLowerCase()}.</p>
+          <p className={s.meta}>
+            {r.title}, {when(r)}. {r.place}, {r.mode.toLowerCase()}.
+          </p>
           <ul className={s.points}>
             {r.points.map((t) => (
               <li key={t}>{t}</li>
@@ -263,7 +306,9 @@ export function More({ stop }: { stop: Stop }): ReactNode {
     case "education":
       return (
         <>
-          <p>{EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}.</p>
+          <p>
+            {EDUCATION.degree}, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}.
+          </p>
           <h3>The years</h3>
           <Years />
         </>
@@ -286,7 +331,8 @@ export function More({ stop }: { stop: Stop }): ReactNode {
     }
   }
 }
-export const hasMore = (stop: Stop) => !["intro", "experience", "projects", "skills", "contact"].includes(stop.id);
+export const hasMore = (stop: Stop) =>
+  !["intro", "experience", "projects", "skills", "contact"].includes(stop.id);
 /** The steps read out under the picture while a run goes on. */
 export const stepsOf = (id: string): Step[] =>
   id in ROLE_FLOW ? ROLE_FLOW[id as Role["id"]] : id in PROJECT_FLOW ? PROJECT_FLOW[id as ProjectId] : [];

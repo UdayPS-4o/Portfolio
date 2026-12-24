@@ -18,7 +18,15 @@ export function copytrading({ kit, sfx, burst, step, calm }: Ctx): Station {
   g.position.y = 2.2;
   all.add(g);
 
-  type Wallet = { x: number; z: number; r: number; coins: THREE.Group[]; s: Spring; pad: THREE.Group; top: number };
+  type Wallet = {
+    x: number;
+    z: number;
+    r: number;
+    coins: THREE.Group[];
+    s: Spring;
+    pad: THREE.Group;
+    top: number;
+  };
   const paints = [mats.cobalt, mats.tomato, mats.sun, mats.green],
     names = ["Target wallet", "Copier 1", "Copier 2", "Copier 3"];
   const wallets: Wallet[] = [
@@ -31,7 +39,13 @@ export function copytrading({ kit, sfx, burst, step, calm }: Ctx): Station {
     add(pad, g, x, 0, z);
     const w = k ? 2.95 : 4.2;
     add(box(w, 1.7, 3.2, paints[k], 0.24), pad, 0, 1, 0);
-    add(box(w + 0.12, 0.5, 3.3, kit.paint(["#1b459f", "#b8301d", "#d79c00", "#2f7a5e"][k], 0.4), 0.2), pad, 0, 1.75, 0);
+    add(
+      box(w + 0.12, 0.5, 3.3, kit.paint(["#1b459f", "#b8301d", "#d79c00", "#2f7a5e"][k], 0.4), 0.2),
+      pad,
+      0,
+      1.75,
+      0,
+    );
     const l = kit.label(names[k], w - 0.35, 0.74, { bg: "#fffaf0", font: `800 1px ${kit.text}`, px: 62 });
     add(box(w - 0.2, 0.86, 0.12, mats.cream, 0.05), pad, 0, 0.85, 1.62);
     add(l, pad, 0, 0.85, 1.7);
@@ -101,7 +115,16 @@ export function copytrading({ kit, sfx, burst, step, calm }: Ctx): Station {
     tex.needsUpdate = true;
   };
   add(box(19.6, 2.2, 5.4, mats.birch, 0.12), all, 0.2, 1.1, -0.2);
-  add(new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 })), all, 0.2, 1.52, 2.53);
+  add(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(9.6, 1.2),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }),
+    ),
+    all,
+    0.2,
+    1.52,
+    2.53,
+  );
 
   let n = 3,
     dir = 1;

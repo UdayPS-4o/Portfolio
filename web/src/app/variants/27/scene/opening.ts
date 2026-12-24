@@ -3,7 +3,22 @@ import * as THREE from "three";
 import { lerp, smooth } from "../../_shared/kit";
 import { CAPABILITIES } from "../../_shared/content";
 import { CREASES, createCrane } from "./crane";
-import { C, ease, foldable, group, paper, part, popped, pressable, print, tag, waves, write, type Paper, type StopScene } from "./paper";
+import {
+  C,
+  ease,
+  foldable,
+  group,
+  paper,
+  part,
+  popped,
+  pressable,
+  print,
+  tag,
+  waves,
+  write,
+  type Paper,
+  type StopScene,
+} from "./paper";
 
 export function drawCreases(g: CanvasRenderingContext2D, w: number, h: number, color: string, inset = 0.12) {
   const r = (w / 2) * (1 - inset),
@@ -24,7 +39,10 @@ export function drawCreases(g: CanvasRenderingContext2D, w: number, h: number, c
 }
 
 export type Intro = StopScene & {
-  /** 0 a flat square, 1 a finished crane; set while the visitor folds it by hand */ hand: { on: boolean; k: number };
+  /** 0 a flat square, 1 a finished crane; set while the visitor folds it by hand */ hand: {
+    on: boolean;
+    k: number;
+  };
   flyOff(): void;
   readonly folded: number;
 };
@@ -66,7 +84,12 @@ export function intro(): Intro {
       if (away < 0) away = 0;
     },
     back: C.vermilion,
-    mat: { color: C.indigo, size: 4.3, turn: 45, draw: (g, w, h) => drawCreases(g, w, h, "rgba(255,250,240,.62)") },
+    mat: {
+      color: C.indigo,
+      size: 4.3,
+      turn: 45,
+      draw: (g, w, h) => drawCreases(g, w, h, "rgba(255,250,240,.62)"),
+    },
     look: { az: 16, el: 24, y: 1.45, mat: 0.5, phoneMat: 0.98 },
     update({ fold, run, t, dt, still }) {
       let k = fold;
@@ -85,7 +108,11 @@ export function intro(): Intro {
       // flies off along its beak, a new sheet drops in from above
       const gone = out < 0.6 ? smooth(out / 0.6) : 0,
         back = out >= 0.6 ? 1 - smooth((out - 0.6) / 0.4) : 0;
-      bird.position.set(-gone * 6.5, up * 0.42 + calm * Math.sin(t * 1.9 - 1) * 0.07 + gone * 6 + back * 7, gone * -4);
+      bird.position.set(
+        -gone * 6.5,
+        up * 0.42 + calm * Math.sin(t * 1.9 - 1) * 0.07 + gone * 6 + back * 7,
+        gone * -4,
+      );
       bird.rotation.set(0, -gone * 0.5 + calm * Math.sin(t * 0.55) * 0.12, gone * -0.35);
     },
   };
@@ -141,7 +168,9 @@ export function about(): StopScene {
   ];
   // one petal: 0 inner middle, 1 outer base, 2 tip, 3 left valley, 4 right valley (inner), 5, 6 the same outside
   const petals = colours.map((col, i) => {
-    const face: Paper = print(3, 3, col, (g, w, h) => patterns[i](g, w, h, i === 2 ? "rgba(32,38,79,.55)" : "rgba(255,250,240,.6)"));
+    const face: Paper = print(3, 3, col, (g, w, h) =>
+      patterns[i](g, w, h, i === 2 ? "rgba(32,38,79,.55)" : "rgba(255,250,240,.6)"),
+    );
     const inside = foldable(
       [
         [0, 2, 1],
@@ -176,23 +205,35 @@ export function about(): StopScene {
     toy.add(g, label);
     return { inside, outside, label, open: 0 };
   });
-  const put = (v: THREE.Vector3, az: number, r: number, y: number) => v.set(Math.cos(az) * r, y, Math.sin(az) * r);
+  const put = (v: THREE.Vector3, az: number, r: number, y: number) =>
+    v.set(Math.cos(az) * r, y, Math.sin(az) * r);
   let chosen = 0;
   return {
     root,
     back: "#bfe3c8",
-    mat: { color: C.white, size: 4.7, draw: (g, w, h) => {
-      g.strokeStyle = "rgba(63,157,104,.75)";
-      g.lineWidth = 3;
-      g.setLineDash([12, 8]);
-      for (const [a, b, c2, d] of [[0, 0, 1, 1], [0, 1, 1, 0], [0.5, 0, 1, 0.5], [1, 0.5, 0.5, 1], [0.5, 1, 0, 0.5], [0, 0.5, 0.5, 0]]) {
-        g.beginPath();
-        g.moveTo(a * w, b * h);
-        g.lineTo(c2 * w, d * h);
-        g.stroke();
-      }
-      g.setLineDash([]);
-    } },
+    mat: {
+      color: C.white,
+      size: 4.7,
+      draw: (g, w, h) => {
+        g.strokeStyle = "rgba(63,157,104,.75)";
+        g.lineWidth = 3;
+        g.setLineDash([12, 8]);
+        for (const [a, b, c2, d] of [
+          [0, 0, 1, 1],
+          [0, 1, 1, 0],
+          [0.5, 0, 1, 0.5],
+          [1, 0.5, 0.5, 1],
+          [0.5, 1, 0, 0.5],
+          [0, 0.5, 0.5, 0],
+        ]) {
+          g.beginPath();
+          g.moveTo(a * w, b * h);
+          g.lineTo(c2 * w, d * h);
+          g.stroke();
+        }
+        g.setLineDash([]);
+      },
+    },
     look: { az: -24, el: 46, y: 1, mat: 0.3 },
     phone: { el: 38, phoneMat: 0 },
     update({ fold, run, t, dt, still, pick, narrow }) {

@@ -25,7 +25,11 @@ export const CREASES: [number, number, number, number, boolean][] = (() => {
     [-1, -1],
     [1, -1],
   ]) {
-    out.push([cx, cy, cx * P_AT, 0, false], [cx, cy, 0, cy * P_AT, false], [cx * P_AT, 0, 0, cy * P_AT, true]);
+    out.push(
+      [cx, cy, cx * P_AT, 0, false],
+      [cx, cy, 0, cy * P_AT, false],
+      [cx * P_AT, 0, 0, cy * P_AT, true],
+    );
   }
   return out;
 })();
@@ -33,7 +37,10 @@ export const CREASES: [number, number, number, number, boolean][] = (() => {
 export function createCrane(front: Paper, back: Paper = paper(C.white)) {
   const flat: Pt[] = [],
     add = (x: number, y: number) => flat.push([x, y]) - 1;
-  const mid = [0, 1, 2, 3].map((j): Pt => [Math.round(Math.cos(rad(j * 90))), Math.round(Math.sin(rad(j * 90)))]);
+  const mid = [0, 1, 2, 3].map((j): Pt => [
+    Math.round(Math.cos(rad(j * 90))),
+    Math.round(Math.sin(rad(j * 90))),
+  ]);
   const O = add(0, 0),
     P = mid.map(([x, y]) => add(x * P_AT, y * P_AT)),
     M = mid.map(([x, y]) => add(x, y));
@@ -113,7 +120,8 @@ export function createCrane(front: Paper, back: Paper = paper(C.white)) {
       for (let j = 0; j < 4; j++) {
         const d = left.includes(j) ? 1 : -1,
           side = j === 0 || j === 1 ? 1 : -1;
-        if (petal > 0) V[M[j]].lerp(at(pt, d * 0.012, -0.414, side * (0.03 + 0.34 * Math.sin(petal * Math.PI))), petal);
+        if (petal > 0)
+          V[M[j]].lerp(at(pt, d * 0.012, -0.414, side * (0.03 + 0.34 * Math.sin(petal * Math.PI))), petal);
         if (form > 0) V[P[j]].lerp(at(pt, d * 0.4, -0.39, side * 0.075), form);
       }
       for (let q = 0; q < 4; q++) {
@@ -181,7 +189,10 @@ export function createCrane(front: Paper, back: Paper = paper(C.white)) {
                 const j = s2 ? (q + 1) % 4 : q,
                   side = j === 0 || j === 1 ? 1 : -1;
                 V[leg.p[s2][i]].lerp(at(pt, d * (x - nx * wide), y - ny * wide, side * 0.055), form);
-                V[leg.m[s2][i]].lerp(at(pt, d * (x + nx * wide * 0.5), y + ny * wide * 0.5, side * 0.016), form);
+                V[leg.m[s2][i]].lerp(
+                  at(pt, d * (x + nx * wide * 0.5), y + ny * wide * 0.5, side * 0.016),
+                  form,
+                );
               }
             }
           }

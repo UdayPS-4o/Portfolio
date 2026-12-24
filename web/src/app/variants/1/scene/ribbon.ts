@@ -1,7 +1,22 @@
 import * as THREE from "three";
 import { SKILLS } from "../../_shared/content";
 import {
-  INK, RED, TEAL, YELLOW, BLUE, box, clamp, damp, group, light, mesh, own, paint, sign, touchable, type Ctx,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  BLUE,
+  box,
+  clamp,
+  damp,
+  group,
+  light,
+  mesh,
+  own,
+  paint,
+  sign,
+  touchable,
+  type Ctx,
   type World,
 } from "./kit3d";
 
@@ -68,15 +83,20 @@ export function ribbon(ctx: Ctx): World {
           v = b / PROFILE;
         uv[n * 2] = ((a / SEG) * LEN) / units;
         uv[n * 2 + 1] = (1 - v - 0.5) * (WIDE / TALL) + 0.5;
-        if (a < SEG && b < PROFILE) idx.push(n, n + 1, n + PROFILE + 1, n + 1, n + PROFILE + 2, n + PROFILE + 1);
+        if (a < SEG && b < PROFILE)
+          idx.push(n, n + 1, n + PROFILE + 1, n + 1, n + PROFILE + 2, n + PROFILE + 1);
       }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     geo.setIndex(idx);
-    const m = touchable(mesh(geo, own("#ffffff", { map: tex, roughness: 0.42, side: THREE.DoubleSide })), () => {
-      world.act!(0, g.id);
-    }, g.title);
+    const m = touchable(
+      mesh(geo, own("#ffffff", { map: tex, roughness: 0.42, side: THREE.DoubleSide })),
+      () => {
+        world.act!(0, g.id);
+      },
+      g.title,
+    );
     m.frustumCulled = false;
     scene.add(m);
     const s = sign(ctx, g.title, { h: 0.5, bg: COLORS[i], fg: TEXT[i] });
@@ -86,10 +106,21 @@ export function ribbon(ctx: Ctx): World {
   });
   // the plug the five wires come out of, and the copper under them
   const plug = group(scene, -6.4, 0.2, 0);
-  plug.add(box(1.5, 1.35, 7.5, paint(INK, 0.45), 0, 0, 0, 0.24), box(0.5, 0.9, 6.9, paint("#ff8f5a", 0.45), 0.72, 0, 0, 0.14));
+  plug.add(
+    box(1.5, 1.35, 7.5, paint(INK, 0.45), 0, 0, 0, 0.24),
+    box(0.5, 0.9, 6.9, paint("#ff8f5a", 0.45), 0.72, 0, 0, 0.14),
+  );
   const copper = own("#e88a45", { metalness: 0.7, roughness: 0.32 });
   for (let i = 0; i < 8; i++)
-    scene.add(mesh(new THREE.CylinderGeometry(0.17, 0.17, 26, 16).rotateZ(Math.PI / 2), copper, 0, -1.12, -3.6 + i * 0.95));
+    scene.add(
+      mesh(
+        new THREE.CylinderGeometry(0.17, 0.17, 26, 16).rotateZ(Math.PI / 2),
+        copper,
+        0,
+        -1.12,
+        -3.6 + i * 0.95,
+      ),
+    );
 
   let picked = "",
     hold = 0,
@@ -108,7 +139,10 @@ export function ribbon(ctx: Ctx): World {
     exit: [2.4, 0.4, 0],
     hits: () => wires.map((w) => w.m),
     act(_l, id) {
-      picked = typeof id === "string" ? id : SKILLS[(SKILLS.findIndex((g) => g.id === picked) + 1) % SKILLS.length].id;
+      picked =
+        typeof id === "string"
+          ? id
+          : SKILLS[(SKILLS.findIndex((g) => g.id === picked) + 1) % SKILLS.length].id;
       hold = 5;
       const w = wires.find((x) => x.id === picked);
       if (w) w.kick = 7;

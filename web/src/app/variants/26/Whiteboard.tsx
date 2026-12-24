@@ -1,6 +1,13 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, startLoop } from "../_shared/kit";
+import {
+  copyText,
+  createScrollTimeline,
+  createSound,
+  hasWebGL,
+  prefersReducedMotion,
+  startLoop,
+} from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { PERSON } from "../_shared/content";
 import { PhoneBar, SideMenu } from "./Menu";
@@ -97,7 +104,10 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
         if (dead || !el || !canvas.current) return;
         const css = getComputedStyle(el),
           f = { hand: css.getPropertyValue("--hand").trim(), text: css.getPropertyValue("--text").trim() };
-        await Promise.all([document.fonts.load(`400 60px ${f.hand}`), document.fonts.load(`700 60px ${f.text}`)]).catch(() => null);
+        await Promise.all([
+          document.fonts.load(`400 60px ${f.hand}`),
+          document.fonts.load(`700 60px ${f.text}`),
+        ]).catch(() => null);
         if (dead) return;
         const made = await createEngine(canvas.current, {
           fonts: f,
@@ -112,7 +122,9 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
           onDrag: setDrag,
           visibleHeight: () => probe.current?.offsetHeight ?? innerHeight,
           cardTop: (i) => {
-            const box = el.querySelectorAll<HTMLElement>("main > section")[i]?.querySelector<HTMLElement>("[data-panel]");
+            const box = el
+              .querySelectorAll<HTMLElement>("main > section")
+              [i]?.querySelector<HTMLElement>("[data-panel]");
             return box?.offsetTop ?? 0;
           },
         });
@@ -193,7 +205,17 @@ export default function Whiteboard({ fonts }: { fonts: string }) {
       <div ref={probe} className={s.probe} aria-hidden="true" />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
       <SideMenu now={now} go={go} />
-      <PhoneBar now={now} go={go} open={menu} setOpen={setMenu} loud={loud} setLoud={(v) => { sound.current?.setOn(v); setLoud(v); }} />
+      <PhoneBar
+        now={now}
+        go={go}
+        open={menu}
+        setOpen={setMenu}
+        loud={loud}
+        setLoud={(v) => {
+          sound.current?.setOn(v);
+          setLoud(v);
+        }}
+      />
       <main className={s.stage}>
         {JOURNEY.map((stop, i) => (
           <StopView

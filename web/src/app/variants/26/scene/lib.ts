@@ -60,7 +60,8 @@ function dress(g: THREE.BufferGeometry, color: string) {
 export class Geo {
   private list: THREE.BufferGeometry[] = [];
   put(g: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-    if (rx || ry || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)));
+    if (rx || ry || rz)
+      g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)));
     g.translate(x, y, z);
     this.list.push(dress(g, color));
     return this;
@@ -71,7 +72,16 @@ export class Geo {
     return this.put(new RoundedBoxGeometry(w, h, d, 2, rad), c, x, y + h / 2, z, 0, ry, rz);
   }
   cyl(rt: number, rb: number, h: number, c: string, x = 0, y = 0, z = 0, seg = 28, rx = 0, rz = 0) {
-    return this.put(new THREE.CylinderGeometry(rt, rb, h, seg), c, x, y + (rx || rz ? 0 : h / 2), z, rx, 0, rz);
+    return this.put(
+      new THREE.CylinderGeometry(rt, rb, h, seg),
+      c,
+      x,
+      y + (rx || rz ? 0 : h / 2),
+      z,
+      rx,
+      0,
+      rz,
+    );
   }
   ball(r: number, c: string, x = 0, y = 0, z = 0) {
     return this.put(new THREE.SphereGeometry(r, 18, 12), c, x, y, z);
@@ -187,14 +197,27 @@ export function createMats(board: string, ink: string): Mats {
     return m;
   };
   const solid = patch(
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.35 }),
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.62,
+      metalness: 0,
+      envMapIntensity: 0.35,
+    }),
     false,
   ) as THREE.MeshStandardMaterial;
   const gloss = patch(
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0, envMapIntensity: 0.9 }),
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.16,
+      metalness: 0,
+      envMapIntensity: 0.9,
+    }),
     false,
   ) as THREE.MeshStandardMaterial;
-  const line = patch(new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide }), true) as THREE.MeshBasicMaterial;
+  const line = patch(
+    new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide }),
+    true,
+  ) as THREE.MeshBasicMaterial;
   return {
     solid,
     gloss,
@@ -250,7 +273,13 @@ export class Ink {
     this.total = idx.length;
     this.mesh = new THREE.Mesh(
       g,
-      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      new THREE.MeshBasicMaterial({
+        color,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
     );
     this.mesh.frustumCulled = false;
   }
@@ -294,7 +323,7 @@ export class Ink {
     return this;
   }
   draw(k: number) {
-    const n = k >= 1 ? this.total : Math.floor((k * this.n)) * 6;
+    const n = k >= 1 ? this.total : Math.floor(k * this.n) * 6;
     this.mesh.geometry.setDrawRange(0, Math.max(0, n));
     this.mesh.visible = n > 0;
   }
@@ -318,7 +347,14 @@ export function panel(w: number, h: number, ppu: number, paint: Paint): Panel {
   tex.anisotropy = 8;
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    }),
   ) as unknown as Panel;
   m.repaint = (p) => {
     c.clearRect(0, 0, cv.width, cv.height);
@@ -328,7 +364,15 @@ export function panel(w: number, h: number, ppu: number, paint: Paint): Panel {
   return m;
 }
 /** Writes hand lettering, but every number in the text font: the marker's digits look too much like letters. */
-export function lettered(c: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, f: Fonts, align: "left" | "center" = "center") {
+export function lettered(
+  c: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  px: number,
+  f: Fonts,
+  align: "left" | "center" = "center",
+) {
   const runs = text.split(/([<+]?\d[\d,.]*[k+%]*)/).filter(Boolean),
     set = (t: string) => (c.font = /\d/.test(t) ? `700 ${px * 0.86}px ${f.text}` : `400 ${px}px ${f.hand}`),
     wide = runs.map((t) => (set(t), c.measureText(t).width)),
@@ -359,7 +403,13 @@ export function words(text: string, size: number, color: string, f: Fonts, stret
   return m;
 }
 /** A wobbly marker stroke through points, for painted screens. */
-export function stroke(c: CanvasRenderingContext2D, pts: [number, number][], color: string, w: number, seed = 1) {
+export function stroke(
+  c: CanvasRenderingContext2D,
+  pts: [number, number][],
+  color: string,
+  w: number,
+  seed = 1,
+) {
   const r = rng(seed);
   c.strokeStyle = color;
   c.lineWidth = w;

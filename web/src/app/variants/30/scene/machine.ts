@@ -21,7 +21,14 @@ export type MachineOptions = {
   keys: { label: string; color: string }[];
 };
 
-const roundedRect = (p: THREE.Path | THREE.Shape, x0: number, y0: number, x1: number, y1: number, r: number) => {
+const roundedRect = (
+  p: THREE.Path | THREE.Shape,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  r: number,
+) => {
   p.moveTo(x0 + r, y0);
   p.lineTo(x1 - r, y0);
   p.quadraticCurveTo(x1, y0, x1, y0 + r);
@@ -51,7 +58,17 @@ export function createMachine(kit: Kit, o: MachineOptions) {
     roundedRect(new THREE.Path(), l, b, r, top, 0.4) as THREE.Path,
     roundedRect(new THREE.Path(), hatch[0], hatch[2], hatch[1], hatch[3], 0.35) as THREE.Path,
   ];
-  const shell = keep(new THREE.ExtrudeGeometry(s, { depth: d - 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.22, bevelOffset: -0.22, bevelSegments: 5, curveSegments: 10 }));
+  const shell = keep(
+    new THREE.ExtrudeGeometry(s, {
+      depth: d - 0.5,
+      bevelEnabled: true,
+      bevelThickness: 0.25,
+      bevelSize: 0.22,
+      bevelOffset: -0.22,
+      bevelSegments: 5,
+      curveSegments: 10,
+    }),
+  );
   shell.translate(0, 0, -d + 0.25);
   group.add(mesh(shell, paint));
   group.add(box(w - 1.2, foot, d - 1, dark, 0, 0, -d / 2, 0.05));
@@ -59,7 +76,15 @@ export function createMachine(kit: Kit, o: MachineOptions) {
   const f = new THREE.Shape();
   roundedRect(f, l - 0.22, b - 0.22, r + 0.22, top + 0.22, 0.6);
   f.holes = [roundedRect(new THREE.Path(), l, b, r, top, 0.4) as THREE.Path];
-  const frame = keep(new THREE.ExtrudeGeometry(f, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }));
+  const frame = keep(
+    new THREE.ExtrudeGeometry(f, {
+      depth: 0.12,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.05,
+      bevelSegments: 2,
+    }),
+  );
   group.add(mesh(frame, mat(o.trim, 0.3), 0, 0, 0.02));
 
   // inside: a white, lit box
@@ -70,10 +95,17 @@ export function createMachine(kit: Kit, o: MachineOptions) {
   const back = mesh(kit.boxGeo(ww + 0.6, wh + 0.6, 0.2, 0), glow, cx, (b + top) / 2, -d + 1.1);
   back.castShadow = false;
   group.add(back);
-  for (const x of [l - 0.05, r + 0.05]) group.add(mesh(kit.boxGeo(0.2, wh, d - 1.3, 0), glow, x, (b + top) / 2, -d / 2 + 0.1));
+  for (const x of [l - 0.05, r + 0.05])
+    group.add(mesh(kit.boxGeo(0.2, wh, d - 1.3, 0), glow, x, (b + top) / 2, -d / 2 + 0.1));
   group.add(mesh(kit.boxGeo(ww, 0.2, d - 1.3, 0), glow, cx, top + 0.05, -d / 2 + 0.1));
   group.add(mesh(kit.boxGeo(ww + 0.5, 0.2, d - 1.3, 0), mat("#f3ead9", 0.6), cx, b - 0.05, -d / 2 + 0.1));
-  const lamp = mesh(kit.boxGeo(ww - 0.6, 0.14, 0.3, 0.05), keep(new THREE.MeshBasicMaterial({ color: "#fffdf4" })), cx, top - 0.16, -0.6);
+  const lamp = mesh(
+    kit.boxGeo(ww - 0.6, 0.14, 0.3, 0.05),
+    keep(new THREE.MeshBasicMaterial({ color: "#fffdf4" })),
+    cx,
+    top - 0.16,
+    -0.6,
+  );
   lamp.castShadow = false;
   group.add(lamp);
 
@@ -85,14 +117,38 @@ export function createMachine(kit: Kit, o: MachineOptions) {
   const coil = keep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 110, 0.035, 5));
   const steel = mat("#c4ccd6", 0.22, 0.9);
   const front = -0.6;
-  const packs: { obj: THREE.Object3D; home: THREE.Vector3; tilt: number; v: number; coil: THREE.Object3D; tag: string }[] = [];
+  const packs: {
+    obj: THREE.Object3D;
+    home: THREE.Vector3;
+    tilt: number;
+    v: number;
+    coil: THREE.Object3D;
+    tag: string;
+  }[] = [];
   const signs: THREE.Mesh[] = [];
   for (const row of o.rows) {
     group.add(box(ww, 0.14, d - 2.2, mat("#ffffff", 0.4), cx, row.y - 0.14, -d / 2 + 0.05, 0.04));
     const railH = row.big ? 1.15 : 0.56;
-    group.add(box(ww, railH, 0.12, mat(row.big ? o.color : o.trim, 0.35), cx, row.y - railH + 0.02, front + 0.24, 0.05));
+    group.add(
+      box(
+        ww,
+        railH,
+        0.12,
+        mat(row.big ? o.color : o.trim, 0.35),
+        cx,
+        row.y - railH + 0.02,
+        front + 0.24,
+        0.05,
+      ),
+    );
     if (!row.big) {
-      const sign = print(Math.min(ww * 0.9, 5.4), 0.5, (c, W, H) => words(c, row.title, W / 2, H * 0.54, H * 0.82, o.dark, { align: "center", max: W }), 130, false).mesh;
+      const sign = print(
+        Math.min(ww * 0.9, 5.4),
+        0.5,
+        (c, W, H) => words(c, row.title, W / 2, H * 0.54, H * 0.82, o.dark, { align: "center", max: W }),
+        130,
+        false,
+      ).mesh;
       sign.position.set(cx, row.y - railH / 2 + 0.02, front + 0.32);
       group.add(sign);
       signs.push(sign);
@@ -105,14 +161,31 @@ export function createMachine(kit: Kit, o: MachineOptions) {
       slot.pack.position.set(cx + slot.x, row.y, front - 0.35);
       if (slot.scale) slot.pack.scale.setScalar(slot.scale);
       group.add(slot.pack);
-      packs.push({ obj: slot.pack, home: slot.pack.position.clone(), tilt: 0, v: 0, coil: spring, tag: slot.tag });
+      packs.push({
+        obj: slot.pack,
+        home: slot.pack.position.clone(),
+        tilt: 0,
+        v: 0,
+        coil: spring,
+        tag: slot.tag,
+      });
     }
   }
 
   // the glass: only its reflections are drawn
   const glass = new THREE.Mesh(
     kit.boxGeo(ww + 0.1, wh + 0.1, 0.05, 0),
-    keep(new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.04, metalness: 0, transparent: true, opacity: 0.07, envMapIntensity: 2.4, depthWrite: false })),
+    keep(
+      new THREE.MeshStandardMaterial({
+        color: "#ffffff",
+        roughness: 0.04,
+        metalness: 0,
+        transparent: true,
+        opacity: 0.07,
+        envMapIntensity: 2.4,
+        depthWrite: false,
+      }),
+    ),
   );
   glass.position.set(cx, (b + top) / 2, -0.06);
   glass.renderOrder = 4;
@@ -120,13 +193,22 @@ export function createMachine(kit: Kit, o: MachineOptions) {
   const shineTex = kit.texture(256, 256, (c, W, H) => {
     c.fillStyle = "rgba(255,255,255,.22)";
     c.beginPath();
-    c.moveTo(W * 0.62, 0); c.lineTo(W * 0.86, 0); c.lineTo(W * 0.4, H); c.lineTo(W * 0.16, H);
+    c.moveTo(W * 0.62, 0);
+    c.lineTo(W * 0.86, 0);
+    c.lineTo(W * 0.4, H);
+    c.lineTo(W * 0.16, H);
     c.fill();
     c.beginPath();
-    c.moveTo(W * 0.92, 0); c.lineTo(W * 0.96, 0); c.lineTo(W * 0.5, H); c.lineTo(W * 0.46, H);
+    c.moveTo(W * 0.92, 0);
+    c.lineTo(W * 0.96, 0);
+    c.lineTo(W * 0.5, H);
+    c.lineTo(W * 0.46, H);
     c.fill();
   });
-  const shine = new THREE.Mesh(keep(new THREE.PlaneGeometry(ww, wh)), keep(new THREE.MeshBasicMaterial({ map: shineTex.tex, transparent: true, depthWrite: false })));
+  const shine = new THREE.Mesh(
+    keep(new THREE.PlaneGeometry(ww, wh)),
+    keep(new THREE.MeshBasicMaterial({ map: shineTex.tex, transparent: true, depthWrite: false })),
+  );
   shine.position.set(cx, (b + top) / 2, 0);
   shine.renderOrder = 5;
   glass.raycast = shine.raycast = () => {}; // presses go through the glass to the packs
@@ -144,11 +226,33 @@ export function createMachine(kit: Kit, o: MachineOptions) {
   group.add(title);
 
   // hatch with a flap, and the panel with flat square keys
-  group.add(mesh(kit.boxGeo(hatch[1] - hatch[0] + 0.4, hatch[3] - hatch[2] + 0.4, 0.2, 0), mat("#2a1a22", 0.8), (hatch[0] + hatch[1]) / 2, (hatch[2] + hatch[3]) / 2, -2.6));
+  group.add(
+    mesh(
+      kit.boxGeo(hatch[1] - hatch[0] + 0.4, hatch[3] - hatch[2] + 0.4, 0.2, 0),
+      mat("#2a1a22", 0.8),
+      (hatch[0] + hatch[1]) / 2,
+      (hatch[2] + hatch[3]) / 2,
+      -2.6,
+    ),
+  );
   const flap = new THREE.Group();
   flap.position.set((hatch[0] + hatch[1]) / 2, hatch[3] - 0.05, -0.1);
-  const flapFace = box(hatch[1] - hatch[0] - 0.12, hatch[3] - hatch[2] - 0.12, 0.12, dark, 0, -(hatch[3] - hatch[2]) + 0.08, 0, 0.2);
-  const push = print(2.2, 0.6, (c, W, H) => words(c, "PUSH", W / 2, H * 0.55, H * 0.8, o.trim, { align: "center" }), 100).mesh;
+  const flapFace = box(
+    hatch[1] - hatch[0] - 0.12,
+    hatch[3] - hatch[2] - 0.12,
+    0.12,
+    dark,
+    0,
+    -(hatch[3] - hatch[2]) + 0.08,
+    0,
+    0.2,
+  );
+  const push = print(
+    2.2,
+    0.6,
+    (c, W, H) => words(c, "PUSH", W / 2, H * 0.55, H * 0.8, o.trim, { align: "center" }),
+    100,
+  ).mesh;
   push.position.set(0, -(hatch[3] - hatch[2]) / 2, 0.08);
   flap.add(flapFace, push);
   group.add(flap);
@@ -168,7 +272,13 @@ export function createMachine(kit: Kit, o: MachineOptions) {
     const key = new THREE.Group();
     key.position.set(px, screenY - sh / 2 - gap - (i + 0.5) * (kh + 0.14), 0.02);
     key.add(box(pw, kh, 0.26, k.color, 0, -kh / 2, 0.02, 0.1));
-    const face = print(pw * 0.94, kh * 0.9, (c, W, H) => words(c, k.label, W / 2, H * 0.54, H * 0.56, "#1b1a2e", { align: "center", max: W * 0.94 }), 170).mesh;
+    const face = print(
+      pw * 0.94,
+      kh * 0.9,
+      (c, W, H) =>
+        words(c, k.label, W / 2, H * 0.54, H * 0.56, "#1b1a2e", { align: "center", max: W * 0.94 }),
+      170,
+    ).mesh;
     face.position.z = 0.16;
     key.add(face);
     group.add(key);
@@ -182,7 +292,15 @@ export function createMachine(kit: Kit, o: MachineOptions) {
     shakeV = 0,
     flapV = 0;
   return {
-    group, packs, keys, title, flap, screen, px, pw, slotY,
+    group,
+    packs,
+    keys,
+    title,
+    flap,
+    screen,
+    px,
+    pw,
+    slotY,
     hatch: new THREE.Vector3((hatch[0] + hatch[1]) / 2, hatch[2], 0.2),
     bump(power = 1) {
       shakeV += 2.4 * power;
@@ -213,12 +331,20 @@ export type Machine = ReturnType<typeof createMachine>;
 
 export function paintPanel(kit: Kit, c: CanvasRenderingContext2D, W: number, H: number) {
   kit.round(c, 0, 0, W, H, 18, "#fff6dc");
-  const finger = isTouch() ? "Tap" : "Press", wide = W > H * 1.3;
-  kit.words(c, finger, W / 2, H * (wide ? 0.27 : 0.24), W * (wide ? 0.15 : 0.19), "#1b1a2e", { align: "center" });
-  kit.words(c, "a pack", W / 2, H * (wide ? 0.62 : 0.46), W * (wide ? 0.15 : 0.19), "#e2301f", { align: "center", max: W * 0.9 });
+  const finger = isTouch() ? "Tap" : "Press",
+    wide = W > H * 1.3;
+  kit.words(c, finger, W / 2, H * (wide ? 0.27 : 0.24), W * (wide ? 0.15 : 0.19), "#1b1a2e", {
+    align: "center",
+  });
+  kit.words(c, "a pack", W / 2, H * (wide ? 0.62 : 0.46), W * (wide ? 0.15 : 0.19), "#e2301f", {
+    align: "center",
+    max: W * 0.9,
+  });
   if (wide) return;
   c.fillStyle = "#1b1a2e";
   c.beginPath();
-  c.moveTo(W * 0.62, H * 0.64); c.lineTo(W * 0.62, H * 0.88); c.lineTo(W * 0.36, H * 0.76); // towards the window
+  c.moveTo(W * 0.62, H * 0.64);
+  c.lineTo(W * 0.62, H * 0.88);
+  c.lineTo(W * 0.36, H * 0.76); // towards the window
   c.fill();
 }

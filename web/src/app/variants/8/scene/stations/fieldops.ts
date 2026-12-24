@@ -53,7 +53,10 @@ export function fieldops({ kit, sfx, burst, step, calm }: Ctx): Station {
     };
   };
   const show = (s: Screen, w: number, h: number) =>
-    new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: s.tex, roughness: 0.45 }));
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: s.tex, roughness: 0.45 }),
+    );
 
   /* the cabinet with the original files */
   const cab = new THREE.Group();
@@ -66,7 +69,14 @@ export function fieldops({ kit, sfx, burst, step, calm }: Ctx): Station {
     add(box(4.5, 1.6, 0.3, mats.birch, 0.1), o);
     add(box(4.1, 0.14, 3, mats.pale, 0.03), o, 0, -0.6, -1.5);
     for (const x of [-2, 2]) add(box(0.14, 1.1, 3, mats.pale, 0.03), o, x, -0.1, -1.5);
-    for (let j = 0; j < 9; j++) add(box(3.7, 0.95, 0.07, [mats.cream, mats.sun, mats.cream][j % 3], 0.02), o, 0, -0.05 + (j % 2) * 0.08, -0.35 - j * 0.28);
+    for (let j = 0; j < 9; j++)
+      add(
+        box(3.7, 0.95, 0.07, [mats.cream, mats.sun, mats.cream][j % 3], 0.02),
+        o,
+        0,
+        -0.05 + (j % 2) * 0.08,
+        -0.35 - j * 0.28,
+      );
     add(kit.label(n, 2.4, 0.66, { bg: "#fffaf0", font: `800 1px ${kit.text}`, px: 58 }), o, 0, 0.22, 0.16);
     add(box(1.5, 0.2, 0.26, mats.steel, 0.08), o, 0, -0.42, 0.26);
     return { o, s: new Spring(0, 0, 120, 12) };
@@ -100,7 +110,13 @@ export function fieldops({ kit, sfx, burst, step, calm }: Ctx): Station {
   add(tags[4].g, side, 0, 0.9, 1.55);
 
   /* the wire that joins them */
-  const wire = new THREE.CatmullRomCurve3([V(3.4, 4.8, -0.6), V(4.3, 5.6, -0.6), V(5.2, 6.9, 0), V(6.3, 6.4, 0.3), V(6.35, 5, 0.2)]);
+  const wire = new THREE.CatmullRomCurve3([
+    V(3.4, 4.8, -0.6),
+    V(4.3, 5.6, -0.6),
+    V(5.2, 6.9, 0),
+    V(6.3, 6.4, 0.3),
+    V(6.35, 5, 0.2),
+  ]);
   g.add(mesh(new THREE.TubeGeometry(wire, 40, 0.13, 10), mats.sun));
   const pulses = [0, 1, 2].map(() => add(ball(0.28, mats.tomato), g));
 
@@ -136,7 +152,16 @@ export function fieldops({ kit, sfx, burst, step, calm }: Ctx): Station {
     s.lineTo(0, 0.6);
     s.lineTo(-0.6, 0);
     s.closePath();
-    const b = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.4, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 2 }), kit.paint("#38b26a", 0.35));
+    const b = mesh(
+      new THREE.ExtrudeGeometry(s, {
+        depth: 0.4,
+        bevelEnabled: true,
+        bevelSize: 0.06,
+        bevelThickness: 0.06,
+        bevelSegments: 2,
+      }),
+      kit.paint("#38b26a", 0.35),
+    );
     add(b, msg, -1.6, -1, -0.2);
     add(box(2.5, 0.26, 0.1, mats.cream, 0.05), msg, 0.15, 0.45, 0.3);
     add(box(1.9, 0.26, 0.1, mats.cream, 0.05), msg, -0.15, -0.1, 0.3);

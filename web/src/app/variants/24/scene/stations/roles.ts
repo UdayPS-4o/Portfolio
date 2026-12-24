@@ -19,7 +19,14 @@ function appScreen(kit: Kit, step: number) {
       g.roundRect(x, y, a, b, r);
       g.fill();
     };
-    const say = (t: string, x: number, y: number, px: number, c: string, align: CanvasTextAlign = "center") => {
+    const say = (
+      t: string,
+      x: number,
+      y: number,
+      px: number,
+      c: string,
+      align: CanvasTextAlign = "center",
+    ) => {
       g.fillStyle = c;
       g.font = kit.font(px, false, 700);
       g.textAlign = align;
@@ -42,13 +49,23 @@ function appScreen(kit: Kit, step: number) {
     } else if (step === 1) {
       g.strokeStyle = "#ffffff";
       g.lineWidth = 22;
-      for (const [a, b, c, d] of [[0, 130, w, 210], [0, 390, w, 300], [70, 0, 110, h], [200, 0, 170, h]]) {
+      for (const [a, b, c, d] of [
+        [0, 130, w, 210],
+        [0, 390, w, 300],
+        [70, 0, 110, h],
+        [200, 0, 170, h],
+      ]) {
         g.beginPath();
         g.moveTo(a, b);
         g.lineTo(c, d);
         g.stroke();
       }
-      for (const [x, y, c] of [[70, 110, C.pink], [180, 180, C.cobalt], [110, 290, C.orange], [205, 380, C.teal]] as [number, number, string][]) {
+      for (const [x, y, c] of [
+        [70, 110, C.pink],
+        [180, 180, C.cobalt],
+        [110, 290, C.orange],
+        [205, 380, C.teal],
+      ] as [number, number, string][]) {
         g.fillStyle = c;
         g.beginPath();
         g.arc(x, y, 26, 0, 7);
@@ -76,7 +93,9 @@ function appScreen(kit: Kit, step: number) {
       say("Ticket", w / 2, 146, 38, "#fff");
       const r = rng(8);
       g.fillStyle = C.navy;
-      for (let a = 0; a < 9; a++) for (let b = 0; b < 9; b++) if (r() < 0.5 || (a < 3 && b < 3)) g.fillRect(67 + a * 14, 216 + b * 14, 13, 13);
+      for (let a = 0; a < 9; a++)
+        for (let b = 0; b < 9; b++)
+          if (r() < 0.5 || (a < 3 && b < 3)) g.fillRect(67 + a * 14, 216 + b * 14, 13, 13);
     } else if (step === 4) {
       for (let i = 0; i < 3; i++) {
         round(18, 90 + i * 104, w - 36, 86, 16, "#ffffff");
@@ -116,7 +135,11 @@ const SKYLINE: Part[][] = [
     { box: [0.62, 1.2, 0.34], at: [0.72, 0.6, 0], col: "#ffd58a" },
     { box: [2.1, 0.3, 0.36], at: [0, 1.33, 0], col: "#ffd58a" },
     { ball: 0.36, at: [0, 1.5, 0], col: "#eab65a" },
-    ...[-0.94, -0.46, 0.46, 0.94].map((x): Part => ({ cyl: [0.03, 0.11, 0.62], at: [x, 1.76, 0], col: "#eab65a" })),
+    ...[-0.94, -0.46, 0.46, 0.94].map((x): Part => ({
+      cyl: [0.03, 0.11, 0.62],
+      at: [x, 1.76, 0],
+      col: "#eab65a",
+    })),
   ],
   // New York: stepped towers
   [
@@ -148,12 +171,27 @@ export const buildAkin: Build = ({ kit, sound, replay }) => {
   group.add(
     kit.container({ L, H, W, col: C.pink, open: "f", floor: "#ffd9a6" }),
     kit.model([
-      ...inner.map((col, i): Part => ({ box: [bay - 0.06, H - 0.5, 0.08], at: [(i - 1.5) * bay, H / 2, -W / 2 + 0.3], col, r: 0.02 })),
-      ...[-1, 0, 1].map((k): Part => ({ box: [0.14, H - 0.4, W - 0.5], at: [k * bay, H / 2, -0.1], col: "#ffffff", r: 0.03 })),
+      ...inner.map((col, i): Part => ({
+        box: [bay - 0.06, H - 0.5, 0.08],
+        at: [(i - 1.5) * bay, H / 2, -W / 2 + 0.3],
+        col,
+        r: 0.02,
+      })),
+      ...[-1, 0, 1].map((k): Part => ({
+        box: [0.14, H - 0.4, W - 0.5],
+        at: [k * bay, H / 2, -0.1],
+        col: "#ffffff",
+        r: 0.03,
+      })),
       { box: [L, 0.66, 0.26], at: [0, H - 0.36, W / 2], col: C.white, r: 0.05 },
       // the folded-down side is the terrace
       { box: [L - 0.2, 0.14, 2.6], at: [0, 0.08, W / 2 + 1.3], col: C.pink },
-      ...inner.map((col, i): Part => ({ box: [1.2, 0.03, 2.3], at: [(i - 1.5) * bay, 0.17, W / 2 + 1.3], col, r: 0.01 })),
+      ...inner.map((col, i): Part => ({
+        box: [1.2, 0.03, 2.3],
+        at: [(i - 1.5) * bay, 0.17, W / 2 + 1.3],
+        col,
+        r: 0.01,
+      })),
     ]),
   );
   const signs = cities.map((c, i) => {
@@ -169,7 +207,11 @@ export const buildAkin: Build = ({ kit, sound, replay }) => {
   const guests = cities.flatMap((_, i) =>
     [0, 1, 2, 3].map((k) => {
       const m = kit.model(
-        kit.personParts([C.yellow, C.white, C.teal, C.orange][(i + k) % 4], [0, 0, 0], ["#b9774a", "#8d5a3a", "#d9a37c"][(i + k * 2) % 3]),
+        kit.personParts(
+          [C.yellow, C.white, C.teal, C.orange][(i + k) % 4],
+          [0, 0, 0],
+          ["#b9774a", "#8d5a3a", "#d9a37c"][(i + k * 2) % 3],
+        ),
       );
       m.position.set((i - 1.5) * bay + (k - 1.5) * 0.66, 0.2, 0.25 + (k % 2) * 0.72);
       group.add(m);
@@ -182,7 +224,12 @@ export const buildAkin: Build = ({ kit, sound, replay }) => {
   group.add(wall);
   const phones = Array.from({ length: PHONES }, (_, i) => {
     const g = new THREE.Group();
-    g.add(kit.model([{ box: [1.86, 3.36, 0.24], col: C.navy, r: 0.17 }, { box: [0.5, 0.07, 0.02], at: [0, 1.52, 0.128], col: "#ffffff", r: 0.01 }]));
+    g.add(
+      kit.model([
+        { box: [1.86, 3.36, 0.24], col: C.navy, r: 0.17 },
+        { box: [0.5, 0.07, 0.02], at: [0, 1.52, 0.128], col: "#ffffff", r: 0.01 },
+      ]),
+    );
     const s = appScreen(kit, i);
     s.position.z = 0.127;
     g.add(s);
@@ -206,7 +253,14 @@ export const buildAkin: Build = ({ kit, sound, replay }) => {
   };
   return {
     group,
-    view: { at: [0, 4.3, 0.6], az: -0.27, el: 0.13, w: 14.6, h: 11, phone: { w: 13.6, h: 9.4, az: -0.12, at: [0, 4, 0.6] } },
+    view: {
+      at: [0, 4.3, 0.6],
+      az: -0.27,
+      el: 0.13,
+      w: 14.6,
+      h: 11,
+      phone: { w: 13.6, h: 9.4, az: -0.12, at: [0, 4, 0.6] },
+    },
     steps: TURN.slice(0, PHONES),
     dur: 8.4,
     labels,
@@ -226,10 +280,18 @@ export const buildAkin: Build = ({ kit, sound, replay }) => {
       const t = ease(u, 3.9, 5.1),
         px = 0.5 * 2.16;
       ticket.visible = u > 3.85;
-      ticket.position.set(lerp(px, x + 0.62, t), lerp(H + 2, 1.35, t) + Math.sin(t * Math.PI) * 1, lerp(1.2, 4.2, t));
+      ticket.position.set(
+        lerp(px, x + 0.62, t),
+        lerp(H + 2, 1.35, t) + Math.sin(t * Math.PI) * 1,
+        lerp(1.2, 4.2, t),
+      );
       ticket.rotation.set(0, t * Math.PI * 2, 0);
       const inside = ease(u, 5.2, 6.4);
-      walker.position.set(lerp(-9, x, ease(u, 0.4, 4.6)), 0.16 + Math.abs(Math.sin(u * 9)) * 0.12 * (u < 4.6 ? 1 : 1 - inside), lerp(4.3, 1.9, inside));
+      walker.position.set(
+        lerp(-9, x, ease(u, 0.4, 4.6)),
+        0.16 + Math.abs(Math.sin(u * 9)) * 0.12 * (u < 4.6 ? 1 : 1 - inside),
+        lerp(4.3, 1.9, inside),
+      );
       ticket.position.z -= inside * 2.3;
       const party = ease(u, 6, 6.6);
       guests.forEach((g, i) => {
@@ -283,7 +345,12 @@ export const buildTradyon: Build = ({ kit, replay }) => {
     { box: [4.2, 1.5, 0.34], col: C.yellow, r: 0.17 },
     { box: [0.6, 0.6, 0.3], at: [1.3, -0.75, 0], rot: [0, 0, Math.PI / 4], col: C.yellow, r: 0.04 },
   ]);
-  const askText = kit.letters("How is trade moving?", 3.8, 0.9, { folds: false, stencil: false, col: C.navy, pad: 0.96 });
+  const askText = kit.letters("How is trade moving?", 3.8, 0.9, {
+    folds: false,
+    stencil: false,
+    col: C.navy,
+    pad: 0.96,
+  });
   askText.position.z = 0.18;
   ask.add(askText);
   const packet = kit.model([{ box: [0.7, 0.44, 0.3], col: C.yellow, r: 0.08 }]);
@@ -306,7 +373,11 @@ export const buildTradyon: Build = ({ kit, replay }) => {
   beam.position.set(0, 1.2, 1.6);
   bridge.add(beam);
   const cube = kit.bake([{ box: [0.52, 0.52, 0.52], col: "#ffffff", r: 0.06 }]);
-  const cubes = kit.instanced(cube, n, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }));
+  const cubes = kit.instanced(
+    cube,
+    n,
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }),
+  );
   cubes.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
   group.add(cubes);
   // which cubes become the chart: six bars
@@ -319,7 +390,9 @@ export const buildTradyon: Build = ({ kit, replay }) => {
     for (let k = 0; k < h; k++)
       goal[free.pop()!] = { to: [0.6 + (b - 2.5) * 1.3, 4.4 - 1.66 + k * 0.54, -3.5], bar: b, k };
   });
-  const tone = Array.from({ length: n }, () => new THREE.Color().setHSL(0.55 + r() * 0.05, 0.75, 0.62 + r() * 0.24)),
+  const tone = Array.from({ length: n }, () =>
+      new THREE.Color().setHSL(0.55 + r() * 0.05, 0.75, 0.62 + r() * 0.24),
+    ),
     found = new THREE.Color(C.yellow),
     col = new THREE.Color(),
     o = new THREE.Object3D(),
@@ -345,7 +418,11 @@ export const buildTradyon: Build = ({ kit, replay }) => {
       ask.position.set(-5, 4.1, 2.6);
       ask.scale.setScalar(u < 0.2 ? 0.001 : a);
       packet.visible = u > 1 && u < 1.8;
-      packet.position.set(lerp(-4.6, -5.4, fly), lerp(4, 2.8, fly) + Math.sin(fly * Math.PI) * 0.5, lerp(3, 1.6, fly));
+      packet.position.set(
+        lerp(-4.6, -5.4, fly),
+        lerp(4, 2.8, fly) + Math.sin(fly * Math.PI) * 0.5,
+        lerp(3, 1.6, fly),
+      );
       packet.rotation.y = fly * 3;
       const go = ease(u, 1.5, 2.2),
         scan = ease(u, 2.2, 4.2),
@@ -371,7 +448,11 @@ export const buildTradyon: Build = ({ kit, replay }) => {
           y += hit * 0.7;
           col.lerp(found, hit);
           col.lerp(barCol[g.bar], f);
-          o.position.set(lerp(x, g.to[0], f), lerp(y, g.to[1], f) + Math.sin(f * Math.PI) * 2, lerp(z, g.to[2], f));
+          o.position.set(
+            lerp(x, g.to[0], f),
+            lerp(y, g.to[1], f) + Math.sin(f * Math.PI) * 2,
+            lerp(z, g.to[2], f),
+          );
           o.rotation.y = f * Math.PI;
         } else o.position.set(x, y, z);
         o.updateMatrix();
@@ -401,16 +482,30 @@ function boxTruck(kit: Kit, name: string, col: string) {
       { box: [0.5, 0.66, 1.5], at: [2.2, 1.62, 0], rot: [0, 0, 0.12], col: "#24506e", r: 0.06 },
       { box: [0.7, 0.5, 1.83], at: [1.9, 1.58, 0], col: "#24506e", r: 0.05 },
       { box: [4.9, 0.24, 1.5], at: [0, 0.5, 0], col: C.dark },
-      ...[-0.6, 0.6].map((z): Part => ({ box: [0.06, 0.18, 0.32], at: [2.37, 0.86, z], col: "#fff6cf", r: 0.02 })),
+      ...[-0.6, 0.6].map((z): Part => ({
+        box: [0.06, 0.18, 0.32],
+        at: [2.37, 0.86, z],
+        col: "#fff6cf",
+        r: 0.02,
+      })),
       ...[-1.5, 1.6].flatMap((x) =>
-        [-0.82, 0.82].map((z): Part => ({ cyl: [0.4, 0.4, 0.3], at: [x, 0.4, z], rot: [Math.PI / 2, 0, 0], col: "#101a24" })),
+        [-0.82, 0.82].map((z): Part => ({
+          cyl: [0.4, 0.4, 0.3],
+          at: [x, 0.4, z],
+          rot: [Math.PI / 2, 0, 0],
+          col: "#101a24",
+        })),
       ),
     ]),
   );
   const t = kit.letters(name, 3, 0.9, { folds: false, stencil: false, col: col === C.yellow ? C.navy : col });
   t.position.set(-0.7, 1.75, 0.945);
   g.add(t);
-  const top = kit.letters(name, 3, 1.1, { folds: false, stencil: false, col: col === C.yellow ? C.navy : col });
+  const top = kit.letters(name, 3, 1.1, {
+    folds: false,
+    stencil: false,
+    col: col === C.yellow ? C.navy : col,
+  });
   top.rotation.x = -Math.PI / 2;
   top.position.set(-0.7, 2.64, 0);
   g.add(top);
@@ -421,7 +516,12 @@ export const buildDelivo: Build = ({ kit, replay }) => {
   const road: Part[] = [
     { box: [18, 0.04, 11.6], at: [0, 0.02, 0], col: "#5b6b7b", r: 0.01 },
     ...[-1.8, 1.8].flatMap((z) =>
-      Array.from({ length: 9 }, (_, i): Part => ({ box: [1.1, 0.02, 0.14], at: [-8 + i * 2, 0.05, z], col: "#ffffff", r: 0.005 })),
+      Array.from({ length: 9 }, (_, i): Part => ({
+        box: [1.1, 0.02, 0.14],
+        at: [-8 + i * 2, 0.05, z],
+        col: "#ffffff",
+        r: 0.005,
+      })),
     ),
   ];
   group.add(kit.model(road));
@@ -450,7 +550,12 @@ export const buildDelivo: Build = ({ kit, replay }) => {
   // customs: one gate over all lanes, a barrier for each
   group.add(
     kit.model([
-      ...[-5.5, -1.8, 1.8, 5.5].map((z): Part => ({ box: [0.5, 3.7, 0.5], at: [3, 1.85, z], col: C.green, r: 0.06 })),
+      ...[-5.5, -1.8, 1.8, 5.5].map((z): Part => ({
+        box: [0.5, 3.7, 0.5],
+        at: [3, 1.85, z],
+        col: C.green,
+        r: 0.06,
+      })),
       { box: [1.1, 0.9, 11.7], at: [3, 3.9, 0], col: C.green, r: 0.1 },
     ]),
   );
@@ -466,7 +571,12 @@ export const buildDelivo: Build = ({ kit, replay }) => {
     const b = new THREE.Group();
     b.add(
       kit.model(
-        Array.from({ length: 6 }, (_, i): Part => ({ box: [0.14, 0.2, 0.46], at: [0, 0, 0.3 + i * 0.46], col: i % 2 ? "#ffffff" : C.red, r: 0.02 })),
+        Array.from({ length: 6 }, (_, i): Part => ({
+          box: [0.14, 0.2, 0.46],
+          at: [0, 0, 0.3 + i * 0.46],
+          col: i % 2 ? "#ffffff" : C.red,
+          r: 0.02,
+        })),
       ),
     );
     b.position.set(2.7, 1.3, l.z - 1.5);
@@ -543,7 +653,14 @@ export const buildDelivo: Build = ({ kit, replay }) => {
   };
   return {
     group,
-    view: { at: [0.7, 2.2, -0.6], az: 0.5, el: 0.56, w: 18, h: 14.4, phone: { w: 18, h: 15.4, at: [0.7, 2.6, -0.6] } },
+    view: {
+      at: [0.7, 2.2, -0.6],
+      az: 0.5,
+      el: 0.56,
+      w: 18,
+      h: 14.4,
+      phone: { w: 18, h: 15.4, at: [0.7, 2.6, -0.6] },
+    },
     late: [3],
     steps: [0.3, 2, 3.6, 4.8, 6.4],
     dur: 7.6,
@@ -559,14 +676,19 @@ export const buildDelivo: Build = ({ kit, replay }) => {
         b = ease(u, 0.9, 1.7),
         c = ease(u, 1.8, 2.5);
       parcel.visible = u < 2.5;
-      parcel.position.set(lerp(-8, -6.2, a) + c * 1.6, 0.98 + Math.sin(a * Math.PI) * 0.6 + c * 0.4 + Math.sin(c * Math.PI) * 0.7, b * z);
+      parcel.position.set(
+        lerp(-8, -6.2, a) + c * 1.6,
+        0.98 + Math.sin(a * Math.PI) * 0.6 + c * 0.4 + Math.sin(c * Math.PI) * 0.7,
+        b * z,
+      );
       const go = ease(u, 2.7, 3.9),
         on = ease(u, 4.5, 6.4);
       trucks.forEach((t, i) => {
         const me = i === lane,
           x = me ? -2.4 + go * 2.6 + on * 6.6 : -2.4;
         t.position.x = x;
-        t.position.y = 0.04 + (me && (go < 1 || (on > 0 && on < 1)) && u > 2.7 ? Math.abs(Math.sin(time * 18)) * 0.03 : 0);
+        t.position.y =
+          0.04 + (me && (go < 1 || (on > 0 && on < 1)) && u > 2.7 ? Math.abs(Math.sin(time * 18)) * 0.03 : 0);
         t.rotation.z = me ? (c > 0 && c < 1 ? -0.03 * Math.sin(c * Math.PI) : 0) : 0;
       });
       barriers.forEach((br, i) => {

@@ -38,7 +38,13 @@ export function intro({ kit, sfx, burst }: Ctx): Station {
       n = 4 - k;
     for (let j = 0; j < n; j++) {
       const h = low / n;
-      const plank = add(box(SIZE - 0.35, h - 0.05, SIZE - 0.35, j % 2 ? mats.birch : drums[(k + j) % 4], 0.1), g, X(k), h * (j + 0.5), 0);
+      const plank = add(
+        box(SIZE - 0.35, h - 0.05, SIZE - 0.35, j % 2 ? mats.birch : drums[(k + j) % 4], 0.1),
+        g,
+        X(k),
+        h * (j + 0.5),
+        0,
+      );
       plank.rotation.y = ((k * 5 + j * 3) % 5) * 0.02 - 0.04;
     }
     const s = new Spring(0, 0, 190, 9),
@@ -113,12 +119,17 @@ export function intro({ kit, sfx, burst }: Ctx): Station {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    g.add(mesh(geo, new THREE.MeshStandardMaterial({ color: C.cobalt, roughness: 0.32, side: THREE.DoubleSide })));
+    g.add(
+      mesh(geo, new THREE.MeshStandardMaterial({ color: C.cobalt, roughness: 0.32, side: THREE.DoubleSide })),
+    );
   }
   // a small bridge from the slide to the first letter
   // and the tray at the foot of the stairs, with a dark mouth that leads back to the tower
   add(box(2.6, 0.5, 2.6, mats.cobalt, 0.12), g, X(3) + 3.4, 0.25, 0.2);
-  const cup = mesh(new THREE.CylinderGeometry(1.05, 0.85, 1.3, 36, 1, true), new THREE.MeshStandardMaterial({ color: C.sun, roughness: 0.35, side: THREE.DoubleSide }));
+  const cup = mesh(
+    new THREE.CylinderGeometry(1.05, 0.85, 1.3, 36, 1, true),
+    new THREE.MeshStandardMaterial({ color: C.sun, roughness: 0.35, side: THREE.DoubleSide }),
+  );
   add(cup, g, X(3) + 3.4, 1.1, 0.2);
 
   /* the marbles that never stop */
@@ -199,7 +210,9 @@ export function intro({ kit, sfx, burst }: Ctx): Station {
         b.m.position.copy(p);
         b.m.rotation.z = -t * 5;
         b.m.rotation.x = t * 2;
-        b.m.scale.setScalar(clamp(t * 3, 0.01, 1) * (t > SLIDE + HOP * 5 ? clamp(1 - (t - SLIDE - HOP * 5) * 2, 0.01, 1) : 1));
+        b.m.scale.setScalar(
+          clamp(t * 3, 0.01, 1) * (t > SLIDE + HOP * 5 ? clamp(1 - (t - SLIDE - HOP * 5) * 2, 0.01, 1) : 1),
+        );
         if (k !== b.hit) {
           b.hit = k;
           if (k >= 0 && k < 4) {

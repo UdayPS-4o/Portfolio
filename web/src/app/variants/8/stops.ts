@@ -1,7 +1,8 @@
 import { CHAPTERS, PROJECT_FLOW, ROLE_FLOW, TIMELINE, chapter, type Step } from "../_shared/story";
 import { CAPABILITIES, type ProjectId, type Role } from "../_shared/content";
 
-export type StopKind = "intro" | "about" | "chapter" | "role" | "project" | "skills" | "education" | "contact";
+export type StopKind =
+  "intro" | "about" | "chapter" | "role" | "project" | "skills" | "education" | "contact";
 export type Stop = {
   id: string;
   kind: StopKind;

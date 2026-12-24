@@ -10,7 +10,13 @@ export type Pose = {
   el: number;
   w: number;
   h: number;
-  /** upright phones */ phone?: { at?: [number, number, number]; w?: number; h?: number; az?: number; el?: number };
+  /** upright phones */ phone?: {
+    at?: [number, number, number];
+    w?: number;
+    h?: number;
+    az?: number;
+    el?: number;
+  };
 };
 export type Sound = ReturnType<typeof createSound>;
 export type Ctx = { kit: Kit; sound: Sound; step: (n: number) => void };

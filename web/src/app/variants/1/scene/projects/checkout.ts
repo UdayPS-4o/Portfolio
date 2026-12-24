@@ -2,8 +2,33 @@ import * as THREE from "three";
 import { project } from "../../../_shared/content";
 import { PROJECT_FLOW } from "../../../_shared/story";
 import {
-  CREAM, INK, RED, TEAL, YELLOW, box, canvasTexture, clamp, extrude, facing, flow, group, lerp, mark, mesh, own, paint, picture, pop, rng,
-  rounded, seg, sign, smooth, touchable, words, type Ctx,
+  CREAM,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  box,
+  canvasTexture,
+  clamp,
+  extrude,
+  facing,
+  flow,
+  group,
+  lerp,
+  mark,
+  mesh,
+  own,
+  paint,
+  picture,
+  pop,
+  rng,
+  rounded,
+  seg,
+  sign,
+  smooth,
+  touchable,
+  words,
+  type Ctx,
 } from "../kit3d";
 import type { Part } from "./part";
 
@@ -24,9 +49,21 @@ export function checkout(ctx: Ctx, root: THREE.Group, stop: number): Part {
   const shop = touchable(group(root, SHOP[0], 0, SHOP[1]), () => run.start(0), NAMES[0]),
     front = group(shop);
   front.scale.setScalar(1.42);
-  front.add(box(3.9, 3.0, 0.3, paint(CREAM, 0.7), 0, 1.5, -0.7, 0.08), box(0.3, 3.0, 1.6, paint(CREAM, 0.7), -1.85, 1.5, 0, 0.08), box(0.3, 3.0, 1.6, paint(CREAM, 0.7), 1.85, 1.5, 0, 0.08), box(3.6, 0.16, 1.4, paint("#ffd9c4"), 0, 1.05, 0, 0.04), box(3.9, 0.3, 1.7, paint("#ffd9c4"), 0, 0.15, 0, 0.05));
+  front.add(
+    box(3.9, 3.0, 0.3, paint(CREAM, 0.7), 0, 1.5, -0.7, 0.08),
+    box(0.3, 3.0, 1.6, paint(CREAM, 0.7), -1.85, 1.5, 0, 0.08),
+    box(0.3, 3.0, 1.6, paint(CREAM, 0.7), 1.85, 1.5, 0, 0.08),
+    box(3.6, 0.16, 1.4, paint("#ffd9c4"), 0, 1.05, 0, 0.04),
+    box(3.9, 0.3, 1.7, paint("#ffd9c4"), 0, 0.15, 0, 0.05),
+  );
   for (let i = 0; i < 9; i++) {
-    const s = mesh(extrude(rounded(0.46, 1.25, 0.2), 0.05, 0.02), paint(i % 2 ? CREAM : RED, 0.6), -1.84 + i * 0.46, 2.62, 1.0);
+    const s = mesh(
+      extrude(rounded(0.46, 1.25, 0.2), 0.05, 0.02),
+      paint(i % 2 ? CREAM : RED, 0.6),
+      -1.84 + i * 0.46,
+      2.62,
+      1.0,
+    );
     s.rotation.x = -0.72;
     front.add(s);
   }
@@ -42,7 +79,11 @@ export function checkout(ctx: Ctx, root: THREE.Group, stop: number): Part {
     s.lineTo(-0.56, 0.62);
     s.quadraticCurveTo(-0.7, 0.3, -0.62, 0);
     const g = group(goods, x, 0.1, z);
-    g.add(mesh(extrude(s, 0.26, 0.06), paint("#3f6df0", 0.45), 0, 0, -0.13), box(1.42, 0.14, 0.44, paint("#ffffff"), 0, -0.03, 0, 0.06), box(0.42, 0.09, 0.43, paint(YELLOW), 0.02, 0.24, 0, 0.03));
+    g.add(
+      mesh(extrude(s, 0.26, 0.06), paint("#3f6df0", 0.45), 0, 0, -0.13),
+      box(1.42, 0.14, 0.44, paint("#ffffff"), 0, -0.03, 0, 0.06),
+      box(0.42, 0.09, 0.43, paint(YELLOW), 0.02, 0.24, 0, 0.03),
+    );
   };
   shoe(-0.62, 0.25);
   shoe(0.85, 0.05);
@@ -55,10 +96,18 @@ export function checkout(ctx: Ctx, root: THREE.Group, stop: number): Part {
   // the gate
   const gate = touchable(group(root, GATE[0], 0, GATE[1]), () => run.start(2), NAMES[2]);
   gate.rotation.y = 0.3;
-  gate.add(box(0.5, 2.7, 0.5, paint(TEAL, 0.45), 0, 1.35, -1.6, 0.12), box(0.5, 2.7, 0.5, paint(TEAL, 0.45), 0, 1.35, 1.6, 0.12), box(0.6, 0.7, 3.9, paint("#14665a", 0.45), 0, 2.75, 0, 0.14));
+  gate.add(
+    box(0.5, 2.7, 0.5, paint(TEAL, 0.45), 0, 1.35, -1.6, 0.12),
+    box(0.5, 2.7, 0.5, paint(TEAL, 0.45), 0, 1.35, 1.6, 0.12),
+    box(0.6, 0.7, 3.9, paint("#14665a", 0.45), 0, 2.75, 0, 0.14),
+  );
 
   // the orders
-  const boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.33, 0.33, 0.33), own("#ffffff", { roughness: 0.6 }), COUNT),
+  const boxes = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.33, 0.33, 0.33),
+      own("#ffffff", { roughness: 0.6 }),
+      COUNT,
+    ),
     o = new THREE.Object3D(),
     c = new THREE.Color(),
     r = rng(3);
@@ -90,7 +139,10 @@ export function checkout(ctx: Ctx, root: THREE.Group, stop: number): Part {
   const dash = touchable(group(root, 1.75, 0, -2.75), () => run.start(4), NAMES[4]);
   dash.rotation.y = -0.1;
   const m = project("ecommerce").metric;
-  dash.add(box(3.9, 2.5, 0.16, paint(INK, 0.35), 0, BOARD, 0, 0.08), box(0.3, 3.2, 0.2, paint(INK), 0, 1.6, -0.1, 0.05));
+  dash.add(
+    box(3.9, 2.5, 0.16, paint(INK, 0.35), 0, BOARD, 0, 0.08),
+    box(0.3, 3.2, 0.2, paint(INK), 0, 1.6, -0.1, 0.05),
+  );
   const face = picture(
     3.72,
     2.32,
@@ -118,7 +170,17 @@ export function checkout(ctx: Ctx, root: THREE.Group, stop: number): Part {
   const tags = NAMES.map((n, i) => {
     const s = sign(ctx, n, { h: 0.46, bg: INK, fg: CREAM });
     s.rotation.x = -0.45;
-    s.position.set(...([[-4.1, 0.06, 0.85], [-1.6, 0.06, 0.85], [GATE[0], 3.15, GATE[1]], [PALLET[0], 0.06, 2.75], [3.0, BOARD + 1.3, -2.7]] as [number, number, number][])[i]);
+    s.position.set(
+      ...(
+        [
+          [-4.1, 0.06, 0.85],
+          [-1.6, 0.06, 0.85],
+          [GATE[0], 3.15, GATE[1]],
+          [PALLET[0], 0.06, 2.75],
+          [3.0, BOARD + 1.3, -2.7],
+        ] as [number, number, number][]
+      )[i],
+    );
     root.add(s);
     return s;
   });

@@ -23,7 +23,14 @@ export function fieldops(s: Stage): SceneDef {
   const hinge = group(well, 0, 0.95, -2.3),
     lid = mesh(cap(5.6, 4.4, 1.1), M.cream, hinge, 0, 0, 2.2);
   // the inside of the lid faces the visitor, so that is where the name stands
-  mesh(box(5, 0.3, 3.8, 0.12), s.kit.mat("#ffd884", 0.6, { emissive: "#ffae42", emissiveIntensity: 0.42 }), lid, 0, 0.12, 0);
+  mesh(
+    box(5, 0.3, 3.8, 0.12),
+    s.kit.mat("#ffd884", 0.6, { emissive: "#ffae42", emissiveIntensity: 0.42 }),
+    lid,
+    0,
+    0.12,
+    0,
+  );
   const name = lettering(["Field", "Ops"], 4.4, 3.4, C.plum, 0.86);
   name.rotation.x = Math.PI / 2;
   name.position.y = -0.04;
@@ -43,7 +50,9 @@ export function fieldops(s: Stage): SceneDef {
     talk = group(chat);
   talk.rotation.y = s.yaw;
   const talkBody = mesh(bubble(2.8, 1.35, 1), M.leaf, talk);
-  const words = picture(2.6, 1.2, (c, W, H) => write(c, "WhatsApp", W / 2, H / 2, 0.52, C.white, { max: W * 0.94 }));
+  const words = picture(2.6, 1.2, (c, W, H) =>
+    write(c, "WhatsApp", W / 2, H / 2, 0.52, C.white, { max: W * 0.94 }),
+  );
   words.position.set(0, 0.68, 0.34);
   talk.add(words);
   s.touch(talkBody, () => run());
@@ -77,7 +86,8 @@ export function fieldops(s: Stage): SceneDef {
     rr(c, 0, 0, W, H, 0.1, C.white);
     rr(c, 0, 0, W, 0.5, 0.1, C.violet);
     write(c, head, W / 2, 0.28, 0.4, C.plum, { max: W * 0.92 });
-    for (let i = 0; i < 4; i++) rr(c, 0.12, 0.64 + i * 0.33, W - 0.24, 0.22, 0.05, fresh && i === 1 ? C.coral : C.lilac);
+    for (let i = 0; i < 4; i++)
+      rr(c, 0.12, 0.64 + i * 0.33, W - 0.24, 0.22, 0.05, fresh && i === 1 ? C.coral : C.lilac);
   };
   const web = picture(2.85, 1.95, (c, W, H) => table(c, W, H, false, "Web")),
     mob = picture(1.05, 2.05, (c, W, H) => table(c, W, H, false, "Mobile"));
@@ -140,7 +150,8 @@ export function fieldops(s: Stage): SceneDef {
       if (e > 0) note.position.lerpVectors(D, E, e);
       else if (b > 0) note.position.lerpVectors(B, D, b);
       else note.position.lerpVectors(A, B, a);
-      note.position.y += Math.sin((e || b || a) * Math.PI) * 1.4 + Math.sin(clamp(u - 1.1, 0, 0.6) * 5) * 0.12;
+      note.position.y +=
+        Math.sin((e || b || a) * Math.PI) * 1.4 + Math.sin(clamp(u - 1.1, 0, 0.6) * 5) * 0.12;
       note.rotation.set(-0.5 * b, s.yaw, 0);
       note.visible = flow.running && u > 0.3 && e < 0.98 && !(b > 0.98 && e < 0.02) && on > 0.9;
       pop = clamp((u - 2.45) / 0.6);
@@ -201,7 +212,9 @@ export function ehr(s: Stage): SceneDef {
     const g = group(s.root),
       a = mesh(box(0.86, 0.86, 0.86, 0.14), i % 2 ? M.violet : M.mint, g, 0, 0.43, 0);
     const back1 = picture(0.76, 0.76, (c, W, H) => write(c, h, W / 2, H / 2, 0.5, C.plum)),
-      front = picture(0.76, 0.76, (c, W, H) => write(c, plain[i], W / 2, H / 2, 0.5, C.plum, { max: W * 0.98 }));
+      front = picture(0.76, 0.76, (c, W, H) =>
+        write(c, plain[i], W / 2, H / 2, 0.5, C.plum, { max: W * 0.98 }),
+      );
     back1.position.set(0, 0.43, 0.44);
     front.position.set(0, 0.87, 0);
     front.rotation.x = -Math.PI / 2;
@@ -226,7 +239,9 @@ export function ehr(s: Stage): SceneDef {
   leaf.rotation.x = -0.16;
   mesh(box(4.6, 4.5, 0.36, 0.24), M.white, leaf, 0, 2.3, 0);
   mesh(box(4.62, 0.95, 0.42, 0.2), M.plum, leaf, 0, 4.1, 0);
-  const title = picture(3.8, 0.7, (c, W, H) => write(c, "Appointments", W / 2, H / 2, 0.52, C.cream, { max: W }));
+  const title = picture(3.8, 0.7, (c, W, H) =>
+    write(c, "Appointments", W / 2, H / 2, 0.52, C.cream, { max: W }),
+  );
   title.position.set(0, 4.08, 0.23);
   leaf.add(title);
   for (const x of [-1.4, 1.4]) mesh(cyl(0.12, 0.6, 14), M.steel, leaf, x, 4.62, 0);
@@ -256,7 +271,8 @@ export function ehr(s: Stage): SceneDef {
   mesh(box(1.7, 1.15, 0.16, 0.14), M.mint, who);
   mesh(ball(0.2), M.plum, who, -0.48, 0.16, 0.14);
   mesh(box(0.56, 0.3, 0.16, 0.12), M.plum, who, -0.48, -0.24, 0.14);
-  for (const y of [0.2, -0.08]) mesh(box(y > 0 ? 0.72 : 0.5, 0.12, 0.05, 0.02), M.plum, who, y > 0 ? 0.36 : 0.25, y, 0.1);
+  for (const y of [0.2, -0.08])
+    mesh(box(y > 0 ? 0.72 : 0.5, 0.12, 0.05, 0.02), M.plum, who, y > 0 ? 0.36 : 0.25, y, 0.1);
   const tag = sign("Patient", who, [0, 0.62, 0], { size: 0.4, bg: M.plum });
   let day = 7,
     last = -9;
@@ -294,7 +310,11 @@ export function ehr(s: Stage): SceneDef {
           go = smooth(span(u, 1.75 + (4 - i) * 0.1, 2.5 + (4 - i) * 0.1)),
           dec = smooth(span(u, 0.95 + i * 0.12, 1.35 + i * 0.12));
         const rest = -4.9 + i * 0.98;
-        g.position.set(lerp(lerp(-5.4, rest, out), 0.7, go), 0.18 + Math.sin(dec * Math.PI) * 0.7, lerp(-0.6, 1.5, out));
+        g.position.set(
+          lerp(lerp(-5.4, rest, out), 0.7, go),
+          0.18 + Math.sin(dec * Math.PI) * 0.7,
+          lerp(-0.6, 1.5, out),
+        );
         const idle = !flow.running;
         if (idle) g.position.set(rest, 0.18 + calm * Math.max(0, Math.sin(t * 2 - i * 0.7)) * 0.12, 1.5);
         spin.rotation.x = idle ? Math.PI / 2 : dec * (Math.PI / 2);
@@ -349,7 +369,8 @@ export function ecommerce(s: Stage): SceneDef {
     col = new THREE.Color();
   pack.castShadow = true;
   pack.frustumCulled = false;
-  for (let i = 0; i < NP; i++) pack.setColorAt(i, col.set([C.coral, C.sun, C.mint, C.cream][(i * 7 + ((i / LANES) | 0)) % 4]));
+  for (let i = 0; i < NP; i++)
+    pack.setColorAt(i, col.set([C.coral, C.sun, C.mint, C.cream][(i * 7 + ((i / LANES) | 0)) % 4]));
   tilt.add(pack);
   // the shelf that is watched
   const shelf = s.part(-5.7, 0, -0.2, 2);
@@ -358,12 +379,34 @@ export function ecommerce(s: Stage): SceneDef {
   for (const y of [1.15, 2.6]) mesh(box(2.8, 0.18, 1.2, 0.07), M.sun, shelf, 0, y, 0);
   const shirt = geo("shirt", () => {
     const q = new THREE.Shape();
-    q.moveTo(-0.3, 0.55).quadraticCurveTo(0, 0.35, 0.3, 0.55).lineTo(0.72, 0.3).lineTo(0.55, -0.02).lineTo(0.36, 0.08);
-    q.lineTo(0.36, -0.6).lineTo(-0.36, -0.6).lineTo(-0.36, 0.08).lineTo(-0.55, -0.02).lineTo(-0.72, 0.3).lineTo(-0.3, 0.55);
-    return new THREE.ExtrudeGeometry(q, { depth: 0.12, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3, curveSegments: 8 });
+    q.moveTo(-0.3, 0.55)
+      .quadraticCurveTo(0, 0.35, 0.3, 0.55)
+      .lineTo(0.72, 0.3)
+      .lineTo(0.55, -0.02)
+      .lineTo(0.36, 0.08);
+    q.lineTo(0.36, -0.6)
+      .lineTo(-0.36, -0.6)
+      .lineTo(-0.36, 0.08)
+      .lineTo(-0.55, -0.02)
+      .lineTo(-0.72, 0.3)
+      .lineTo(-0.3, 0.55);
+    return new THREE.ExtrudeGeometry(q, {
+      depth: 0.12,
+      bevelSize: 0.05,
+      bevelThickness: 0.05,
+      bevelSegments: 3,
+      curveSegments: 8,
+    });
   });
   const goods = [0, 1, 2, 3].map((i) =>
-    mesh(shirt, [M.coral, M.mint, M.violet, M.sun][i], shelf, (i % 2 ? 1 : -1) * 0.72, i < 2 ? 1.9 : 3.35, 0.15),
+    mesh(
+      shirt,
+      [M.coral, M.mint, M.violet, M.sun][i],
+      shelf,
+      (i % 2 ? 1 : -1) * 0.72,
+      i < 2 ? 1.9 : 3.35,
+      0.15,
+    ),
   );
   const flip = group(shelf, 0, 4.75, 0.1);
   mesh(box(2.9, 0.95, 0.2, 0.12), M.plum, flip);
@@ -404,11 +447,24 @@ export function ecommerce(s: Stage): SceneDef {
   orders.position.set(0, 1.35, 1.6);
   sack.add(orders);
   const pile = [0, 1, 2, 3, 4, 5, 6].map((i) =>
-    mesh(box(0.8, 0.62, 0.8, 0.08), [M.sun, M.mint, M.cream, M.violet][i % 4], sack, ((i * 3) % 3) * 0.8 - 0.75, 0, ((i / 3) | 0) * 0.85 - 0.8),
+    mesh(
+      box(0.8, 0.62, 0.8, 0.08),
+      [M.sun, M.mint, M.cream, M.violet][i % 4],
+      sack,
+      ((i * 3) % 3) * 0.8 - 0.75,
+      0,
+      ((i / 3) | 0) * 0.85 - 0.8,
+    ),
   );
   pile.forEach((q, i) => (q.position.x = ((i % 3) - 1) * 0.84));
   // what each order takes
-  const plaque = sign(`${p0.metric.value} ${"per order"}`, s.part(1.4, 0, -3.1, 4), [0, 3.1, 0], { yaw: s.yaw, size: 0.62, post: 0, bg: M.sun, ink: C.plum });
+  const plaque = sign(`${p0.metric.value} ${"per order"}`, s.part(1.4, 0, -3.1, 4), [0, 3.1, 0], {
+    yaw: s.yaw,
+    size: 0.62,
+    post: 0,
+    bg: M.sun,
+    ink: C.plum,
+  });
   mesh(box(0.14, 3.3, 0.14, 0.04), M.steel, plaque, 0, -1.5, 0);
   sign("500+ at a time", s.part(0.6, 0, 3.75, 4), [0, 0, 0], { yaw: s.yaw, pitch: -0.35, size: 0.5 });
   let swing = 0;
@@ -452,7 +508,7 @@ export function ecommerce(s: Stage): SceneDef {
             r = span(u, start, start + 1.35);
           x = u < 1.2 ? 99 : lerp(-4.9 - (50 - n) * 0.02, 5.2, r * r);
           if (x < -4.7) x = 99;
-        } else x = ((((n / 50) * 9.4 + t * 0.55 * calm) % 9.4) + 9.4) % 9.4 - 4.7;
+        } else x = (((((n / 50) * 9.4 + t * 0.55 * calm) % 9.4) + 9.4) % 9.4) - 4.7;
         const vis = x < 4.95 && (flow.running || (i * 13) % 5 < 2);
         m4.makeScale(vis ? 1 : 0, vis ? 1 : 0, vis ? 1 : 0);
         m4.setPosition(vis ? x : 0, 0.37, (lane - 4.5) * 0.6);
@@ -485,7 +541,14 @@ export function ticketing(s: Stage): SceneDef {
       high = 0.35 + r * 0.72;
     for (let i = 0; i < PER; i++) {
       const a = ((i - (PER - 1) / 2) / PER) * 2.75;
-      const step = mesh(box(((R + 0.55) * 2.75) / PER + 0.06, high, 1.2, 0.08), r % 2 ? M.violet : M.deep, p, Math.sin(a) * R, high / 2, -Math.cos(a) * R);
+      const step = mesh(
+        box(((R + 0.55) * 2.75) / PER + 0.06, high, 1.2, 0.08),
+        r % 2 ? M.violet : M.deep,
+        p,
+        Math.sin(a) * R,
+        high / 2,
+        -Math.cos(a) * R,
+      );
       step.rotation.y = -a;
       seats.push({ x: Math.sin(a) * R, y: high, z: 1.6 - Math.cos(a) * R, a, n: seats.length });
     }
@@ -523,9 +586,25 @@ export function ticketing(s: Stage): SceneDef {
     view.redraw((c, W, H) => {
       rr(c, 0, 0, W, H, 0.1, C.white);
       write(c, "50 sessions", 0.25, 0.4, 0.5, C.plum, { align: "left" });
-      write(c, ["Ready", "Open", "In queue", "Timing", "Seats"][k < 0 ? 4 : k], W - 0.25, 0.4, 0.44, "#b23a26", { align: "right" });
+      write(
+        c,
+        ["Ready", "Open", "In queue", "Timing", "Seats"][k < 0 ? 4 : k],
+        W - 0.25,
+        0.4,
+        0.44,
+        "#b23a26",
+        { align: "right" },
+      );
       for (let i = 0; i < NS; i++)
-        rr(c, 0.25 + (i % 25) * 0.247, 0.85 + ((i / 25) | 0) * 0.68, 0.2, 0.56, 0.05, i < n ? C.leaf : k >= 1 ? C.coral : C.lilac);
+        rr(
+          c,
+          0.25 + (i % 25) * 0.247,
+          0.85 + ((i / 25) | 0) * 0.68,
+          0.2,
+          0.56,
+          0.05,
+          i < n ? C.leaf : k >= 1 ? C.coral : C.lilac,
+        );
     });
   // the crowd that arrives in the same second
   const FILE = 32,
@@ -533,9 +612,17 @@ export function ticketing(s: Stage): SceneDef {
     crowd = new THREE.InstancedMesh(s.kit.cap(0.36, 0.36, 0.36), s.kit.mat("#ffffff"), CROWD);
   crowd.frustumCulled = false;
   crowd.castShadow = true;
-  for (let i = 0; i < CROWD; i++) crowd.setColorAt(i, col.set([C.sun, C.cream, C.violet, C.mint][(i * 11) % 4]));
+  for (let i = 0; i < CROWD; i++)
+    crowd.setColorAt(i, col.set([C.sun, C.cream, C.violet, C.mint][(i * 11) % 4]));
   s.root.add(crowd);
-  sign("1M+ in the queue", s.part(-4.6, 0, 4.3, 6), [0, 0, 0], { yaw: s.yaw, pitch: -0.2, size: 0.52, post: 0.75, bg: M.sun, ink: C.plum });
+  sign("1M+ in the queue", s.part(-4.6, 0, 4.3, 6), [0, 0, 0], {
+    yaw: s.yaw,
+    pitch: -0.2,
+    size: 0.52,
+    post: 0.75,
+    bg: M.sun,
+    ink: C.plum,
+  });
   let last = -9,
     seen = -1;
   const run = () => {
@@ -548,7 +635,9 @@ export function ticketing(s: Stage): SceneDef {
   return {
     foot: [16.8, 12],
     // every key around the stadium goes down in the same moment
-    land: (dx, dz) => (dz < -5 ? 0.9 : 0) - (Math.hypot(dx, dz) > 6 ? 0.28 * Math.sin(clamp((flow.u - 0.6) * 1.4) * Math.PI) : 0),
+    land: (dx, dz) =>
+      (dz < -5 ? 0.9 : 0) -
+      (Math.hypot(dx, dz) > 6 ? 0.28 * Math.sin(clamp((flow.u - 0.6) * 1.4) * Math.PI) : 0),
     flow,
     run,
     frame(dt, t, on, calm) {
@@ -568,13 +657,26 @@ export function ticketing(s: Stage): SceneDef {
       for (const w of seats) {
         const r = clamp(on * 1.9 - 0.75 - w.n * 0.003),
           mine = w.n < got ? 1 : 0,
-          hop = flow.running && u > 2.8 && u < 3.8 ? Math.max(0, Math.sin((u * 9 - (w.n % 10) * 0.35) * 1.4)) * 0.14 : 0;
+          hop =
+            flow.running && u > 2.8 && u < 3.8
+              ? Math.max(0, Math.sin((u * 9 - (w.n % 10) * 0.35) * 1.4)) * 0.14
+              : 0;
         eul.set(-0.3, -w.a, 0);
         q.setFromEuler(eul);
-        at.set(w.x, w.y + 0.45 - press * 0.34 + hop + (mine ? 0.1 : 0) + calm * Math.sin(t * 1.4 + w.n) * 0.02, w.z);
+        at.set(
+          w.x,
+          w.y + 0.45 - press * 0.34 + hop + (mine ? 0.1 : 0) + calm * Math.sin(t * 1.4 + w.n) * 0.02,
+          w.z,
+        );
         one.setScalar(Math.max(0.001, back(r)));
         wins.setMatrixAt(w.n, m4.compose(at, q, one));
-        wins.setColorAt(w.n, col.copy(idleC).lerp(hot, wait).lerp(done, flow.running ? mine : 1));
+        wins.setColorAt(
+          w.n,
+          col
+            .copy(idleC)
+            .lerp(hot, wait)
+            .lerp(done, flow.running ? mine : 1),
+        );
         at.y += 0.26 * one.x;
         at.x -= Math.sin(w.a) * 0.09;
         at.z += Math.cos(w.a) * 0.09;
@@ -594,7 +696,11 @@ export function ticketing(s: Stage): SceneDef {
           blocked = Math.abs(x) < 3.5 && z < 3.1,
           s1 = blocked || on < 0.9 ? 0 : late > 0 ? 1 : 0;
         m4.makeScale(s1, s1, s1);
-        m4.setPosition(x * (1 + (1 - late) * 0.6), 0.02 + Math.abs(Math.sin(t * 5 + i)) * 0.16 * (flow.running ? 1 : calm * 0.4), z + (1 - late) * 7);
+        m4.setPosition(
+          x * (1 + (1 - late) * 0.6),
+          0.02 + Math.abs(Math.sin(t * 5 + i)) * 0.16 * (flow.running ? 1 : calm * 0.4),
+          z + (1 - late) * 7,
+        );
         crowd.setMatrixAt(i, m4);
       }
       crowd.instanceMatrix.needsUpdate = true;
@@ -612,7 +718,12 @@ export function copytrading(s: Stage): SceneDef {
   const BLOCKS = 6,
     GAP = 3.1,
     rail = s.part(0, 4.3, -1.1, 5),
-    glass = s.kit.mat("#f4fff9", 0.15, { transparent: true, opacity: 0.32, envMapIntensity: 1, depthWrite: false });
+    glass = s.kit.mat("#f4fff9", 0.15, {
+      transparent: true,
+      opacity: 0.32,
+      envMapIntensity: 1,
+      depthWrite: false,
+    });
   const chain = Array.from({ length: BLOCKS }, (_, i) => {
     const g = group(rail);
     mesh(box(2.1, 2.1, 2.1, 0.2), glass, g).castShadow = false;
@@ -623,8 +734,18 @@ export function copytrading(s: Stage): SceneDef {
     mesh(box(1, 0.3, 0.3, 0.1), M.sun, g, 1.55, 0, 0);
     return g;
   });
-  sign("Next block", s.part(GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], { yaw: s.yaw, size: tag, bg: M.mint, ink: C.plum });
-  sign("Block", s.part(-GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], { yaw: s.yaw, size: tag, bg: M.coral, ink: C.plum });
+  sign("Next block", s.part(GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], {
+    yaw: s.yaw,
+    size: tag,
+    bg: M.mint,
+    ink: C.plum,
+  });
+  sign("Block", s.part(-GAP / 2 + 0.1, 0, -1.1, 6), [0, 5.75, 0.4], {
+    yaw: s.yaw,
+    size: tag,
+    bg: M.coral,
+    ink: C.plum,
+  });
   // the wallet that is followed
   const left = s.part(-4.5, 0, 0.9, 1),
     target = key(["Target", "wallet"], 3.4, 2.7, M.coral, C.plum, left, [0, 0, 0], 1, 0.8),
@@ -638,10 +759,16 @@ export function copytrading(s: Stage): SceneDef {
     // a phone has room for one sign, in front of the middle one
     if (!s.kit.portrait) sign(`Copier ${i + 1}`, p, [0.1, 0, 1.68], { yaw: s.yaw, pitch: -0.3, size: 0.39 });
     else if (i === 1) sign("Copiers", p, [0.6, 0, 1.75], { yaw: s.yaw, pitch: -0.3, size: 0.5 });
-    const coins = Array.from({ length: n }, (_, c) => mesh(cap(0.95, 0.95, 0.42), M.coral, k, 0, 0.75 + c * 0.42, -0.25));
+    const coins = Array.from({ length: n }, (_, c) =>
+      mesh(cap(0.95, 0.95, 0.42), M.coral, k, 0, 0.75 + c * 0.42, -0.25),
+    );
     return { k, coins, spr: new Spring(280, 12), n };
   });
-  sign("Allocation", s.part(s.kit.portrait ? -1.1 : -1.5, 0.1, s.kit.portrait ? 0.3 : -0.4, 5), [0, 0, 0], { yaw: s.yaw, pitch: -0.35, size: tag });
+  sign("Allocation", s.part(s.kit.portrait ? -1.1 : -1.5, 0.1, s.kit.portrait ? 0.3 : -0.4, 5), [0, 0, 0], {
+    yaw: s.yaw,
+    pitch: -0.35,
+    size: tag,
+  });
   // what the target did, taken apart
   const swap = group(s.root),
     halves = [-1, 1].map((q) => {
@@ -668,7 +795,10 @@ export function copytrading(s: Stage): SceneDef {
     land: (dx, dz, t) => {
       if (dz > -3) return 0;
       const late = dx > 0 ? 0.9 : 0;
-      return 0.7 + 0.7 * Math.max(0, Math.sin(Math.abs(Math.round(dx)) * 0.7 + Math.round(dz) * 0.5 - (t - late) * 1.3));
+      return (
+        0.7 +
+        0.7 * Math.max(0, Math.sin(Math.abs(Math.round(dx)) * 0.7 + Math.round(dz) * 0.5 - (t - late) * 1.3))
+      );
     },
     flow,
     run,
@@ -693,7 +823,11 @@ export function copytrading(s: Stage): SceneDef {
       });
       const up = flow.at(0.15, 0.75),
         cut = flow.at(1, 0.7);
-      swap.position.set(lerp(-4.5, -GAP / 2, up), lerp(1.6, 4.3, up) + Math.sin(up * Math.PI) * 0.8, lerp(0.9, -1.1, up));
+      swap.position.set(
+        lerp(-4.5, -GAP / 2, up),
+        lerp(1.6, 4.3, up) + Math.sin(up * Math.PI) * 0.8,
+        lerp(0.9, -1.1, up),
+      );
       swap.rotation.y = s.yaw;
       halves.forEach((h, i) => {
         h.position.x = (i ? 1 : -1) * cut * 0.42;
@@ -709,7 +843,11 @@ export function copytrading(s: Stage): SceneDef {
         });
         const f = flow.at(2.75 + i * 0.05, 0.75),
           d = drops[i];
-        d.position.set(lerp(0.9 + i * 2.35, GAP / 2 + (i - 1) * 0.62, f), lerp(1.6, 3.55 + (i === 1 ? 0.5 : 0), f) + Math.sin(f * Math.PI) * 1.2, lerp(0.7, -1.1 + 0.3 * (i - 1), f));
+        d.position.set(
+          lerp(0.9 + i * 2.35, GAP / 2 + (i - 1) * 0.62, f),
+          lerp(1.6, 3.55 + (i === 1 ? 0.5 : 0), f) + Math.sin(f * Math.PI) * 1.2,
+          lerp(0.7, -1.1 + 0.3 * (i - 1), f),
+        );
         d.rotation.y = f * Math.PI * 2;
         d.scale.setScalar(0.65 + c.n * 0.17);
         d.visible = on > 0.9 && f > 0.02;

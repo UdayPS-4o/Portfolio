@@ -39,7 +39,14 @@ export default function Menu({ now, go, sound, onSound }: Props) {
   return (
     <header className={s.bar} data-open={open || undefined}>
       <nav ref={nav} aria-label="Sections">
-        <button ref={bar} type="button" className={s.where} aria-expanded={open} aria-controls="v14-menu" onClick={() => setOpen(!open)}>
+        <button
+          ref={bar}
+          type="button"
+          className={s.where}
+          aria-expanded={open}
+          aria-controls="v14-menu"
+          onClick={() => setOpen(!open)}
+        >
           <span>
             {chapter.title}
             {inItem && <b> · {here.label}</b>}
@@ -49,14 +56,22 @@ export default function Menu({ now, go, sound, onSound }: Props) {
         <ol id="v14-menu" className={s.menu}>
           {CHAPTERS.map((c) => (
             <li key={c.id} data-now={c.id === chapter.id || undefined}>
-              <button type="button" aria-current={c.id === chapter.id ? "true" : undefined} onClick={() => jump(c.id)}>
+              <button
+                type="button"
+                aria-current={c.id === chapter.id ? "true" : undefined}
+                onClick={() => jump(c.id)}
+              >
                 {c.title}
               </button>
               {c.items.length > 0 && (
                 <ol className={s.sub}>
                   {c.items.map((x) => (
                     <li key={x.id}>
-                      <button type="button" aria-current={x.id === here.id ? "step" : undefined} onClick={() => jump(x.id)}>
+                      <button
+                        type="button"
+                        aria-current={x.id === here.id ? "step" : undefined}
+                        onClick={() => jump(x.id)}
+                      >
                         {x.label}
                       </button>
                     </li>

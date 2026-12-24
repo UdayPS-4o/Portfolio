@@ -30,9 +30,13 @@ const MAT: Record<string, [col: number, row: number, cols: number, rows: number,
   cloud: [3.5, 2.26, 2, 6.1, "#ddd2fa"],
   data: [3.5, 7.02, 2, 2.98, "#c5ecd9"],
 };
-const spot = ([c, r]: [number, number], y: number) => new THREE.Vector3((c - 2) * CW, y, (r - (ROWS - 1) / 2) * CH);
+const spot = ([c, r]: [number, number], y: number) =>
+  new THREE.Vector3((c - 2) * CW, y, (r - (ROWS - 1) / 2) * CH);
 
-export type SkillsStage = Stage & { /** on phones one group fills the picture */ show: (group: number) => void; hop: (name: string) => void };
+export type SkillsStage = Stage & {
+  /** on phones one group fills the picture */ show: (group: number) => void;
+  hop: (name: string) => void;
+};
 
 /** Five families of parts: glass tiles, chips, memory, shielded cans, coils. */
 function part(w: Workshop, kind: number, wide: number, i: number) {
@@ -91,10 +95,17 @@ export function skillsStage(w: Workshop, onPick: (name: string) => void, phone: 
   });
   const parts = items.map((it) => {
     const long = it.name.length > 17;
-    const wide = long ? 2.75 : Math.min(2.75, Math.max(1.5, (it.gi === 4 ? 1.15 : 0.75) + it.name.length * 0.18));
+    const wide = long
+      ? 2.75
+      : Math.min(2.75, Math.max(1.5, (it.gi === 4 ? 1.15 : 0.75) + it.name.length * 0.18));
     const o = part(w, it.gi, wide, it.i);
     const text = long ? it.name.replace(" reverse", "\nreverse") : it.name;
-    const t = w.words(text, long ? (it.gi === 4 ? 0.28 : 0.25) : 0.36, it.gi === 3 || it.gi === 0 ? C.ink : "#fff", 700);
+    const t = w.words(
+      text,
+      long ? (it.gi === 4 ? 0.28 : 0.25) : 0.36,
+      it.gi === 3 || it.gi === 0 ? C.ink : "#fff",
+      700,
+    );
     t.position.set(it.gi === 4 && !long ? 0.32 : 0.03, 0, 0.21);
     o.add(t);
     const holder = w.group(o);

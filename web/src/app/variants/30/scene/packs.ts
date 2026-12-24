@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { INK, type Kit, type Paint } from "./kit";
 
 export type PackId =
-  | "akin" | "tradyon" | "delivo" | "fieldops" | "ehr" | "ecommerce" | "ticketing" | "copytrading";
+  "akin" | "tradyon" | "delivo" | "fieldops" | "ehr" | "ecommerce" | "ticketing" | "copytrading";
 
 /** A foil bag: two sheets, blown up in the middle, with flat crimped ends. */
 export function pouchGeometry(w: number, h: number, d: number) {
@@ -61,7 +61,12 @@ export function createPacks(kit: Kit) {
       const g = new THREE.Group(),
         green = mat("#0f9d6c", 0.45);
       g.add(box(1.4, 1.75, 1.3, green, 0, 0, 0, 0.04));
-      const s = new THREE.Shape([new THREE.Vector2(-0.65, 0), new THREE.Vector2(0.65, 0), new THREE.Vector2(0.03, 0.62), new THREE.Vector2(-0.03, 0.62)]);
+      const s = new THREE.Shape([
+        new THREE.Vector2(-0.65, 0),
+        new THREE.Vector2(0.65, 0),
+        new THREE.Vector2(0.03, 0.62),
+        new THREE.Vector2(-0.03, 0.62),
+      ]);
       const roof = keep(new THREE.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: false }));
       roof.translate(0, 0, -0.7);
       roof.rotateY(Math.PI / 2);
@@ -69,14 +74,19 @@ export function createPacks(kit: Kit) {
       front(g, 1.34, 1.66, 0.04, 0.665, (c, W, H) => {
         words(c, "TRADYON", W / 2, H * 0.2, H * 0.15, "#fff", { align: "center", max: W * 0.9 });
         const col = ["#ffd23e", "#fff", "#ff7a3d", "#9ff0cf"];
-        [0.28, 0.5, 0.38, 0.62].forEach((k, i) => round(c, W * (0.12 + i * 0.2), H * (0.96 - k), W * 0.15, H * k, 8, col[i]));
+        [0.28, 0.5, 0.38, 0.62].forEach((k, i) =>
+          round(c, W * (0.12 + i * 0.2), H * (0.96 - k), W * 0.15, H * k, 8, col[i]),
+        );
       });
       return g;
     },
     delivo() {
       const g = new THREE.Group(),
         kraft = mat("#cf9a5f", 0.85);
-      g.add(box(1.9, 1.55, 1.4, kraft, 0, 0, 0, 0.05), box(0.36, 1.57, 1.42, mat("#ff7a1f", 0.4), -0.45, 0, 0, 0.05));
+      g.add(
+        box(1.9, 1.55, 1.4, kraft, 0, 0, 0, 0.05),
+        box(0.36, 1.57, 1.42, mat("#ff7a1f", 0.4), -0.45, 0, 0, 0.05),
+      );
       front(g, 1.1, 0.95, 0.3, 0.722, (c, W, H) => {
         round(c, 0, 0, W, H, 10, "#fff");
         words(c, "DELIVO", W / 2, H * 0.26, H * 0.24, INK, { align: "center", max: W * 0.9 });
@@ -104,9 +114,20 @@ export function createPacks(kit: Kit) {
         }
       });
       const side = keep(new THREE.CylinderGeometry(0.88, 0.88, 1.75, 48, 1, true));
-      const m = mesh(side, keep(new THREE.MeshStandardMaterial({ map: art.tex, roughness: 0.35, metalness: 0.2 })), 0, 0.98, 0);
+      const m = mesh(
+        side,
+        keep(new THREE.MeshStandardMaterial({ map: art.tex, roughness: 0.35, metalness: 0.2 })),
+        0,
+        0.98,
+        0,
+      );
       m.rotation.y = Math.PI * 1.5;
-      g.add(m, cyl(0.93, 0.93, 0.14, metal, 0, 0, 0, 48), cyl(0.95, 0.95, 0.3, metal, 0, 1.78, 0, 48), cyl(0.8, 0.86, 0.08, metal, 0, 2.08, 0, 48));
+      g.add(
+        m,
+        cyl(0.93, 0.93, 0.14, metal, 0, 0, 0, 48),
+        cyl(0.95, 0.95, 0.3, metal, 0, 1.78, 0, 48),
+        cyl(0.8, 0.86, 0.08, metal, 0, 2.08, 0, 48),
+      );
       return g;
     },
     ehr() {
@@ -120,14 +141,23 @@ export function createPacks(kit: Kit) {
       const cap = keep(new THREE.CapsuleGeometry(0.17, 0.2, 6, 14));
       cap.rotateZ(Math.PI / 2);
       for (let i = 0; i < 6; i++)
-        g.add(mesh(cap, mat(i % 2 ? "#ff5a4d" : "#7a5cff", 0.18), -0.42 + (i % 2) * 0.84, 0.38 + Math.floor(i / 2) * 0.58, 0.16));
+        g.add(
+          mesh(
+            cap,
+            mat(i % 2 ? "#ff5a4d" : "#7a5cff", 0.18),
+            -0.42 + (i % 2) * 0.84,
+            0.38 + Math.floor(i / 2) * 0.58,
+            0.16,
+          ),
+        );
       return g;
     },
     ecommerce() {
       const g = new THREE.Group(),
         cols = ["#12b9c9", "#ffffff", "#ff7a3d"];
       for (let y = 0; y < 5; y++)
-        for (let x = 0; x < 4; x++) g.add(box(0.44, 0.44, 1.25, mat(cols[(x + y) % 3], 0.4), -0.69 + x * 0.46, y * 0.46, 0, 0.05));
+        for (let x = 0; x < 4; x++)
+          g.add(box(0.44, 0.44, 1.25, mat(cols[(x + y) % 3], 0.4), -0.69 + x * 0.46, y * 0.46, 0, 0.05));
       front(g, 1.88, 0.86, 0.72, 0.66, (c, W, H) => {
         c.fillStyle = INK;
         c.fillRect(0, 0, W, H);
@@ -146,11 +176,21 @@ export function createPacks(kit: Kit) {
       for (let i = 0; i < 3; i++) {
         const t = box(1.55, 0.62, 0.05, mat("#ff4b3e", 0.55), 0, 0.66 + i * 0.6, i % 2 ? -0.07 : 0.07, 0.03);
         t.rotation.x = i % 2 ? 0.2 : -0.2;
-        const f = print(1.45, 0.54, (c, W, H) => {
-          words(c, i === 1 ? "50 AT ONCE" : "TICKETING", W / 2, H * 0.52, H * 0.36, "#fff", { align: "center", max: W * 0.8 });
-          c.fillStyle = "#fff";
-          for (let k = 0; k < 6; k++) c.fillRect(W * 0.05, H * (0.1 + k * 0.14), 5, 7), c.fillRect(W * 0.93, H * (0.1 + k * 0.14), 5, 7);
-        }, 110).mesh;
+        const f = print(
+          1.45,
+          0.54,
+          (c, W, H) => {
+            words(c, i === 1 ? "50 AT ONCE" : "TICKETING", W / 2, H * 0.52, H * 0.36, "#fff", {
+              align: "center",
+              max: W * 0.8,
+            });
+            c.fillStyle = "#fff";
+            for (let k = 0; k < 6; k++)
+              (c.fillRect(W * 0.05, H * (0.1 + k * 0.14), 5, 7),
+                c.fillRect(W * 0.93, H * (0.1 + k * 0.14), 5, 7));
+          },
+          110,
+        ).mesh;
         f.position.set(0, 0, 0.035);
         t.add(f);
         g.add(t);
@@ -159,11 +199,24 @@ export function createPacks(kit: Kit) {
     },
     copytrading() {
       const g = new THREE.Group();
-      const pts = [[0, 0], [0.4, 0], [0.45, 0.06], [0.45, 1.25], [0.38, 1.55], [0.2, 1.8], [0.17, 2.05], [0.17, 2.12], [0, 2.12]].map(([x, y]) => new THREE.Vector2(x, y));
+      const pts = [
+        [0, 0],
+        [0.4, 0],
+        [0.45, 0.06],
+        [0.45, 1.25],
+        [0.38, 1.55],
+        [0.2, 1.8],
+        [0.17, 2.05],
+        [0.17, 2.12],
+        [0, 2.12],
+      ].map(([x, y]) => new THREE.Vector2(x, y));
       const bottle = keep(new THREE.LatheGeometry(pts, 36));
       (["#ffd21f", "#7b4dff"] as const).forEach((c, i) => {
         const x = i ? 0.47 : -0.47;
-        g.add(mesh(bottle, mat(c, 0.16), x, 0, 0), cyl(0.21, 0.21, 0.24, i ? "#ffd21f" : "#7b4dff", x, 2.08, 0));
+        g.add(
+          mesh(bottle, mat(c, 0.16), x, 0, 0),
+          cyl(0.21, 0.21, 0.24, i ? "#ffd21f" : "#7b4dff", x, 2.08, 0),
+        );
       });
       const band = box(1.96, 0.78, 0.98, mat("#ffffff", 0.5), 0, 0.42, 0, 0.3);
       g.add(band);
@@ -181,11 +234,20 @@ export function createPacks(kit: Kit) {
         round(c, 0, 0, W, H, 12, "#fff");
         words(c, name, W / 2, H * 0.54, H * 0.5, INK, { align: "center", max: W * 0.88 });
       });
-    if (i === 0) g.add(mesh(keep(pouchGeometry(1.15, 1.8, 0.7)), mat(color, 0.28, 0.2))), lab(0.94, 0.42, 0.62, 0.4);
-    else if (i === 1) g.add(box(1, 1.7, 0.7, color, 0, 0, 0, 0.05)), lab(0.86, 0.42, 0.7, 0.36);
-    else if (i === 2) g.add(cyl(0.46, 0.46, 1.3, color, 0, 0.06, 0), cyl(0.44, 0.44, 1.42, mat("#dfe3ee", 0.25, 0.8))), lab(0.7, 0.42, 0.5, 0.48);
-    else if (i === 3) g.add(cyl(0.4, 0.42, 1.25, mat(color, 0.15)), cyl(0.17, 0.38, 0.35, mat(color, 0.15), 0, 1.25), cyl(0.2, 0.2, 0.2, "#fff", 0, 1.6)), lab(0.72, 0.42, 0.44, 0.43);
-    else g.add(box(1.02, 1.45, 0.34, color, 0, 0, 0, 0.16)), lab(0.86, 0.42, 0.55, 0.18);
+    if (i === 0)
+      (g.add(mesh(keep(pouchGeometry(1.15, 1.8, 0.7)), mat(color, 0.28, 0.2))), lab(0.94, 0.42, 0.62, 0.4));
+    else if (i === 1) (g.add(box(1, 1.7, 0.7, color, 0, 0, 0, 0.05)), lab(0.86, 0.42, 0.7, 0.36));
+    else if (i === 2)
+      (g.add(cyl(0.46, 0.46, 1.3, color, 0, 0.06, 0), cyl(0.44, 0.44, 1.42, mat("#dfe3ee", 0.25, 0.8))),
+        lab(0.7, 0.42, 0.5, 0.48));
+    else if (i === 3)
+      (g.add(
+        cyl(0.4, 0.42, 1.25, mat(color, 0.15)),
+        cyl(0.17, 0.38, 0.35, mat(color, 0.15), 0, 1.25),
+        cyl(0.2, 0.2, 0.2, "#fff", 0, 1.6),
+      ),
+        lab(0.72, 0.42, 0.44, 0.43));
+    else (g.add(box(1.02, 1.45, 0.34, color, 0, 0, 0, 0.16)), lab(0.86, 0.42, 0.55, 0.18));
     return g;
   };
   return { make: (id: PackId) => make[id](), flavour };

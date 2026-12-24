@@ -61,7 +61,11 @@ export function Menu({ stop, goTo, sound, toggleSound }: Props) {
                 <ul className={s.items} aria-label={m.title}>
                   {m.items.map((x) => (
                     <li key={x.id}>
-                      <button type="button" aria-current={x.i === stop ? "step" : undefined} onClick={() => go(x.i)}>
+                      <button
+                        type="button"
+                        aria-current={x.i === stop ? "step" : undefined}
+                        onClick={() => go(x.i)}
+                      >
                         {x.label}
                       </button>
                     </li>

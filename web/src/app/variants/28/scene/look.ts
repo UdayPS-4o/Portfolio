@@ -25,7 +25,14 @@ const EDGE: Record<string, string> = {
 export type Pen = CanvasRenderingContext2D;
 /** Draws on a slab's face. Positions are hundredths of a world unit from the top left corner. */
 export type Paint = (g: Pen, w: number, h: number) => void;
-export type SlabOptions = { d?: number; r?: number; color?: string; edge?: string; paint?: Paint; ppu?: number };
+export type SlabOptions = {
+  d?: number;
+  r?: number;
+  color?: string;
+  edge?: string;
+  paint?: Paint;
+  ppu?: number;
+};
 
 export function createLook(font: string, renderer: THREE.WebGLRenderer) {
   const geos = new Map<string, THREE.BufferGeometry>(),
@@ -35,12 +42,15 @@ export function createLook(font: string, renderer: THREE.WebGLRenderer) {
 
   const plain = (color: string, rough = 0.5) => {
     const key = `${color}${rough}`;
-    if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: rough, envMapIntensity: 0.6 }));
+    if (!mats.has(key))
+      mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: rough, envMapIntensity: 0.6 }));
     return mats.get(key)!;
   };
   /** Printed faces do not shine: ink stays dark and paper stays white from every side. */
-  const matte = (map: THREE.Texture) => new THREE.MeshLambertMaterial({ map, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.3 });
-  const edgeOf = (color: string) => EDGE[color] ?? `#${new THREE.Color(color).multiplyScalar(0.6).getHexString()}`;
+  const matte = (map: THREE.Texture) =>
+    new THREE.MeshLambertMaterial({ map, emissive: "#ffffff", emissiveMap: map, emissiveIntensity: 0.3 });
+  const edgeOf = (color: string) =>
+    EDGE[color] ?? `#${new THREE.Color(color).multiplyScalar(0.6).getHexString()}`;
 
   const outline = (w: number, h: number, r: number) => {
     const s = new THREE.Shape(),
@@ -131,7 +141,17 @@ export function createLook(font: string, renderer: THREE.WebGLRenderer) {
 
   /* type */
   const f = (size: number, weight = 700) => `${weight} ${size}px ${font}`;
-  const text = (g: Pen, s: string, x: number, y: number, size: number, color: string = C.ink, weight = 700, align: CanvasTextAlign = "left", max?: number) => {
+  const text = (
+    g: Pen,
+    s: string,
+    x: number,
+    y: number,
+    size: number,
+    color: string = C.ink,
+    weight = 700,
+    align: CanvasTextAlign = "left",
+    max?: number,
+  ) => {
     g.font = f(size, weight);
     g.fillStyle = color;
     g.textAlign = align;
@@ -153,13 +173,22 @@ export function createLook(font: string, renderer: THREE.WebGLRenderer) {
     return ruler.measureText(s).width;
   };
   /** A slab just wide enough for its words. `size` is the height of the type in hundredths. */
-  const sign = (s: string, o: { size?: number; color?: string; ink?: string; d?: number; pad?: number; w?: number; r?: number } = {}) => {
+  const sign = (
+    s: string,
+    o: { size?: number; color?: string; ink?: string; d?: number; pad?: number; w?: number; r?: number } = {},
+  ) => {
     const size = o.size ?? 50,
       h = (size * 1.75) / 100,
       w = o.w ?? (measure(s, size, 700) + size * (o.pad ?? 1.25)) / 100;
     const color = o.color ?? C.ink,
       ink = o.ink ?? (color === C.ink || color === C.tomato || color === C.blue ? C.white : C.ink);
-    const m = slab(w, h, { color, d: o.d ?? 0.22, r: h * (o.r ?? 0.24), ppu: 110, paint: (g, W, H) => text(g, s, W / 2, H / 2 + size * 0.35, size, ink, 700, "center", W - size * 0.7) });
+    const m = slab(w, h, {
+      color,
+      d: o.d ?? 0.22,
+      r: h * (o.r ?? 0.24),
+      ppu: 110,
+      paint: (g, W, H) => text(g, s, W / 2, H / 2 + size * 0.35, size, ink, 700, "center", W - size * 0.7),
+    });
     return Object.assign(m, { w, h });
   };
 
@@ -179,7 +208,13 @@ export function createLook(font: string, renderer: THREE.WebGLRenderer) {
     return got;
   };
   /** One mesh per letter, laid out in a row, the baseline at y = 0, centred on x. Capitals are `height` tall. */
-  const word = (s: string, height: number, depth: number, color: string | ((i: number) => string), gap = 0.02) => {
+  const word = (
+    s: string,
+    height: number,
+    depth: number,
+    color: string | ((i: number) => string),
+    gap = 0.02,
+  ) => {
     const k = height / 1.4; // capitals of a 200 px glyph stand 140 px tall
     let x = 0;
     const list = [...s].map((ch, i) => {
@@ -277,7 +312,10 @@ function traceGlyph(ch: string, font: string, width: number, size: number) {
       const half = pts.length >> 1; // simplify both halves, so that a closed loop keeps two fixed ends
       const s = [...simplify(pts.slice(0, half + 1), 0.22), ...simplify([...pts.slice(half), pts[0]], 0.22)];
       const clean = s.filter((p, i) => i === 0 || Math.hypot(p[0] - s[i - 1][0], p[1] - s[i - 1][1]) > 0.05);
-      if (Math.hypot(clean[0][0] - clean[clean.length - 1][0], clean[0][1] - clean[clean.length - 1][1]) < 0.05) clean.pop();
+      if (
+        Math.hypot(clean[0][0] - clean[clean.length - 1][0], clean[0][1] - clean[clean.length - 1][1]) < 0.05
+      )
+        clean.pop();
       loops.push(clean.map(([x, y]) => new THREE.Vector2((x - pad - width / 2) / 100, (base - y) / 100)));
     }
   }

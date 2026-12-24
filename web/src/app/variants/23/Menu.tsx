@@ -9,23 +9,40 @@ import s from "./oneline.module.css";
 type Props = { stop: Stop; go: (id: string) => void; sound: boolean; toggleSound: () => void };
 
 export default function Menu({ stop, go, sound, toggleSound }: Props) {
-  const [open, setOpen] = useState(false), bar = useRef<HTMLElement>(null), path = useRef<SVGPathElement>(null), button = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false),
+    bar = useRef<HTMLElement>(null),
+    path = useRef<SVGPathElement>(null),
+    button = useRef<HTMLButtonElement>(null);
   const here = CHAPTERS.find((c) => c.id === stop.chapter)!;
 
   useEffect(() => {
-    const nav = bar.current, line = path.current;
+    const nav = bar.current,
+      line = path.current;
     if (!nav || !line) return;
-    let raf = 0, x = -1, w = 0;
+    let raf = 0,
+      x = -1,
+      w = 0;
     const draw = () => {
       raf = 0;
-      const word = nav.querySelector<HTMLElement>("[data-word][aria-current]"), svg = line.ownerSVGElement!;
+      const word = nav.querySelector<HTMLElement>("[data-word][aria-current]"),
+        svg = line.ownerSVGElement!;
       if (!word || !word.offsetWidth) return;
-      const box = svg.getBoundingClientRect(), q = word.getBoundingClientRect(), gx = q.left - box.left, gw = q.width;
+      const box = svg.getBoundingClientRect(),
+        q = word.getBoundingClientRect(),
+        gx = q.left - box.left,
+        gw = q.width;
       if (x < 0) [x, w] = [gx, gw];
       x += (gx - x) * 0.16;
       w += (gw - w) * 0.16;
-      const T = 7, B = 45, r = 19, L = x + 2, R = x + w - 2;
-      line.setAttribute("d", `M-4 ${B + 8} H${Math.max(-4, L - 26)} C${L - 6} ${B + 8} ${L + 4} ${B} ${L + r} ${B} H${R - r} A${r} ${r} 0 0 0 ${R - r} ${T} H${L + r} A${r} ${r} 0 0 0 ${L + 5} ${B - 7} C${L + 14} ${B + 4} ${L + 26} ${B + 8} ${L + 46} ${B + 8} H${box.width + 4}`);
+      const T = 7,
+        B = 45,
+        r = 19,
+        L = x + 2,
+        R = x + w - 2;
+      line.setAttribute(
+        "d",
+        `M-4 ${B + 8} H${Math.max(-4, L - 26)} C${L - 6} ${B + 8} ${L + 4} ${B} ${L + r} ${B} H${R - r} A${r} ${r} 0 0 0 ${R - r} ${T} H${L + r} A${r} ${r} 0 0 0 ${L + 5} ${B - 7} C${L + 14} ${B + 4} ${L + 26} ${B + 8} ${L + 46} ${B + 8} H${box.width + 4}`,
+      );
       if (Math.abs(gx - x) + Math.abs(gw - w) > 0.2) raf = requestAnimationFrame(draw);
     };
     const again = () => (raf ||= requestAnimationFrame(draw));
@@ -69,12 +86,16 @@ export default function Menu({ stop, go, sound, toggleSound }: Props) {
     </button>
   );
   const resume = (
-    <a className={s.resume} href={PERSON.resume} target="_blank" rel="noreferrer">Résumé</a>
+    <a className={s.resume} href={PERSON.resume} target="_blank" rel="noreferrer">
+      Résumé
+    </a>
   );
   return (
     <>
       <nav className={s.menu} aria-label="Sections" ref={bar}>
-        <svg aria-hidden="true"><path ref={path} /></svg>
+        <svg aria-hidden="true">
+          <path ref={path} />
+        </svg>
         <ul>
           {CHAPTERS.map((c) => (
             <li key={c.id}>{link(c.id, c.title, true)}</li>
@@ -91,7 +112,13 @@ export default function Menu({ stop, go, sound, toggleSound }: Props) {
         )}
       </nav>
       <div className={s.bar}>
-        <button ref={button} type="button" aria-expanded={open} aria-controls="all-sections" onClick={() => setOpen(!open)}>
+        <button
+          ref={button}
+          type="button"
+          aria-expanded={open}
+          aria-controls="all-sections"
+          onClick={() => setOpen(!open)}
+        >
           <span>
             {here.title}
             {stop.id !== stop.chapter && <> · {stop.name}</>}
@@ -100,7 +127,14 @@ export default function Menu({ stop, go, sound, toggleSound }: Props) {
         </button>
         {resume}
       </div>
-      <nav id="all-sections" className={s.all} aria-label="All sections" data-open={open || undefined} data-snap-pause={open ? "" : undefined} inert={!open}>
+      <nav
+        id="all-sections"
+        className={s.all}
+        aria-label="All sections"
+        data-open={open || undefined}
+        data-snap-pause={open ? "" : undefined}
+        inert={!open}
+      >
         <ul>
           {CHAPTERS.map((c) => (
             <li key={c.id}>

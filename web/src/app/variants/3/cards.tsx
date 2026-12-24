@@ -86,7 +86,13 @@ function Buttons({ id, t, more }: { id: string; t: CardTools; more: string }) {
           {ACTION[id]}
         </button>
       )}
-      <button type="button" className={s.button} aria-haspopup="dialog" data-more={id} onClick={() => t.read(id)}>
+      <button
+        type="button"
+        className={s.button}
+        aria-haspopup="dialog"
+        data-more={id}
+        onClick={() => t.read(id)}
+      >
         Read more<span className={s.sr}> about {more}</span>
       </button>
     </div>
@@ -186,7 +192,13 @@ export function card(id: string, t: CardTools): ReactNode {
             ))}
           </ul>
           <div className={s.row}>
-            <button type="button" className={s.button} aria-haspopup="dialog" data-more="about" onClick={() => t.read("about")}>
+            <button
+              type="button"
+              className={s.button}
+              aria-haspopup="dialog"
+              data-more="about"
+              onClick={() => t.read("about")}
+            >
               Read more<span className={s.sr}> about me</span>
             </button>
           </div>
@@ -263,7 +275,13 @@ export function card(id: string, t: CardTools): ReactNode {
                 Play the years
               </button>
             )}
-            <button type="button" className={s.button} aria-haspopup="dialog" data-more="education" onClick={() => t.read("education")}>
+            <button
+              type="button"
+              className={s.button}
+              aria-haspopup="dialog"
+              data-more="education"
+              onClick={() => t.read("education")}
+            >
               Read all dates
             </button>
           </div>

@@ -13,7 +13,15 @@ const PARTS = [
 ] as const;
 /** One very large person made of 3,000 small ones. Each capability turns the crowd into its picture. */
 export const about: Build = (kit, root) => {
-  const round = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, c: string) => {
+  const round = (
+    g: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+    c: string,
+  ) => {
     g.fillStyle = c;
     g.beginPath();
     g.roundRect(x, y, w, h, r);
@@ -262,7 +270,9 @@ export const about: Build = (kit, root) => {
     },
     who: (k) => {
       const i = shown < 0 ? partOf(k) : shown;
-      return shown < 0 ? `${PARTS[i].name}: ${CAPABILITIES[i].title.toLowerCase().replace("rpa", "RPA").replace("llm", "LLM")}.` : `Part of: ${CAPABILITIES[i].title}.`;
+      return shown < 0
+        ? `${PARTS[i].name}: ${CAPABILITIES[i].title.toLowerCase().replace("rpa", "RPA").replace("llm", "LLM")}.`
+        : `Part of: ${CAPABILITIES[i].title}.`;
     },
   };
 };

@@ -11,7 +11,12 @@ export const experienceGate: Builder = (k) => {
   ROLES.forEach((r, i) => {
     const w = 8.4,
       h = 6.9 + i * 1.7;
-    const g = k.layer(r.company, [-8.7 + i * 8.7, h / 2 + 0.15, -2.6 - i * 2.4], [i === 0 ? -14 : 14, i === 1 ? 14 : 0, 0], -1.6);
+    const g = k.layer(
+      r.company,
+      [-8.7 + i * 8.7, h / 2 + 0.15, -2.6 - i * 2.4],
+      [i === 0 ? -14 : 14, i === 1 ? 14 : 0, 0],
+      -1.6,
+    );
     const m = k.put(
       g,
       slab(w, h, {
@@ -56,7 +61,13 @@ export const projectsGate: Builder = (k) => {
   const N = 8,
     w = 3.15,
     h = 7.6,
-    inkOn: Record<string, string> = { [C.white]: C.tomato, [C.ink]: C.sun, [C.sun]: C.ink, [C.tomato]: C.white, [C.sky]: C.ink };
+    inkOn: Record<string, string> = {
+      [C.white]: C.tomato,
+      [C.ink]: C.sun,
+      [C.sun]: C.ink,
+      [C.tomato]: C.white,
+      [C.sky]: C.ink,
+    };
   const colors = [C.white, C.tomato, C.ink, C.sky, C.sun, C.white, C.tomato, C.ink];
   const row = k.layer("Folding screen", [0, h / 2 + 0.2, 0], [0, 0, 0], 0);
   const panels = [..."PROJECTS"].map((ch, i) => {
@@ -86,7 +97,8 @@ export const projectsGate: Builder = (k) => {
       fold = damp(fold, on ? 0.4 + (k.reduced ? 0 : 0.05 * Math.sin(t * 1.1)) : 0.4 + step, 8, dt);
       let x = 0;
       panels.forEach((g, i) => {
-        const wave = kick < 0 ? 0 : 0.55 * Math.exp(-since * 1.6) * Math.sin(since * 7 - Math.abs(i - kick) * 0.9);
+        const wave =
+          kick < 0 ? 0 : 0.55 * Math.exp(-since * 1.6) * Math.sin(since * 7 - Math.abs(i - kick) * 0.9);
         folds[i] = fold + (since > Math.abs(i - kick) * 0.09 ? wave : 0);
         x += Math.cos(folds[i]) * w;
       });

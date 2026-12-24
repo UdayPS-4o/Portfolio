@@ -2,8 +2,23 @@ import * as THREE from "three";
 import { CITIES, INDORE } from "./geo";
 import { air, globeBall, onGlobe, type Globe } from "./globe";
 import {
-  RED, YELLOW, box, clamp, damp, group, light, mesh, own, paint, rng, seg, sign, smooth, touchable,
-  type Ctx, type World,
+  RED,
+  YELLOW,
+  box,
+  clamp,
+  damp,
+  group,
+  light,
+  mesh,
+  own,
+  paint,
+  rng,
+  seg,
+  sign,
+  smooth,
+  touchable,
+  type Ctx,
+  type World,
 } from "./kit3d";
 
 const R = 2;
@@ -32,7 +47,11 @@ export function earth(ctx: Ctx, maps: Globe): World {
   // clouds: small heaps of cotton, drifting a little faster than the ground
   const sky = group(globe),
     heaps = ctx.soft ? 26 : 40,
-    puffs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), own("#ffffff", { roughness: 0.95 }), heaps * 6),
+    puffs = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 14, 10),
+      own("#ffffff", { roughness: 0.95 }),
+      heaps * 6,
+    ),
     o = new THREE.Object3D(),
     n = new THREE.Vector3(),
     side = new THREE.Vector3(),
@@ -49,7 +68,10 @@ export function earth(ctx: Ctx, maps: Globe): World {
       const u = (k - 2.5) * 0.07 * long,
         s = (0.125 - Math.abs(k - 2.5) * 0.026) * (0.75 + r() * 0.5);
       side.set(u, (r() - 0.5) * 0.12, (r() - 0.3) * 0.04).applyQuaternion(q);
-      o.position.copy(n).multiplyScalar(R + 0.24).add(side);
+      o.position
+        .copy(n)
+        .multiplyScalar(R + 0.24)
+        .add(side);
       o.quaternion.copy(q);
       o.scale.set(s * 1.25, s, s * 0.6);
       o.updateMatrix();
@@ -65,8 +87,24 @@ export function earth(ctx: Ctx, maps: Globe): World {
     g.position.copy(up).multiplyScalar(R + 0.03);
     g.quaternion.setFromUnitVectors(Z, up);
     const pin = touchable(group(g), () => world.act!(0, id), id);
-    pin.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8).rotateX(Math.PI / 2), paint("#fff6e3"), 0, 0, 0.15));
-    pin.add(mesh(new THREE.SphereGeometry(0.062, 20, 16), own(RED, { emissive: "#c02010", emissiveIntensity: 0.55, roughness: 0.3 }), 0, 0, 0.32));
+    pin.add(
+      mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8).rotateX(Math.PI / 2),
+        paint("#fff6e3"),
+        0,
+        0,
+        0.15,
+      ),
+    );
+    pin.add(
+      mesh(
+        new THREE.SphereGeometry(0.062, 20, 16),
+        own(RED, { emissive: "#c02010", emissiveIntensity: 0.55, roughness: 0.3 }),
+        0,
+        0,
+        0.32,
+      ),
+    );
     const name = sign(ctx, id, { h: 0.2 }),
       holder = group(pin, 0, 0, 0.34);
     name.position.y = id === "Mumbai" ? -0.33 : 0.09;
@@ -95,13 +133,28 @@ export function earth(ctx: Ctx, maps: Globe): World {
     for (let k = 0; k <= 30; k++) {
       const t = k / 30;
       pts.push(
-        u.clone().lerp(v, t).normalize().multiplyScalar(R + 0.1 + Math.sin(Math.PI * t) * Math.min(0.55, far * 0.4)),
+        u
+          .clone()
+          .lerp(v, t)
+          .normalize()
+          .multiplyScalar(R + 0.1 + Math.sin(Math.PI * t) * Math.min(0.55, far * 0.4)),
       );
     }
     const curve = new THREE.CatmullRomCurve3(pts);
-    globe.add(mesh(new THREE.TubeGeometry(curve, 48, 0.0085, 6), own(YELLOW, { emissive: "#b87400", emissiveIntensity: 0.5 }), 0, 0, 0, false));
+    globe.add(
+      mesh(
+        new THREE.TubeGeometry(curve, 48, 0.0085, 6),
+        own(YELLOW, { emissive: "#b87400", emissiveIntensity: 0.5 }),
+        0,
+        0,
+        0,
+        false,
+      ),
+    );
     const plane = group(globe);
-    plane.add(mesh(new THREE.CapsuleGeometry(0.024, 0.12, 4, 10).rotateX(Math.PI / 2), paint("#ffffff", 0.3)));
+    plane.add(
+      mesh(new THREE.CapsuleGeometry(0.024, 0.12, 4, 10).rotateX(Math.PI / 2), paint("#ffffff", 0.3)),
+    );
     plane.add(box(0.2, 0.01, 0.045, paint(RED), 0, 0, 0.005, 0.004));
     plane.add(box(0.08, 0.01, 0.025, paint(RED), 0, 0.012, -0.06, 0.004));
     return { curve, plane, speed: 0.1 / Math.max(0.35, far), t: i * 0.27 };
@@ -136,7 +189,8 @@ export function earth(ctx: Ctx, maps: Globe): World {
         if (goal) {
           ry = damp(ry, goal[0], 3.4, dt);
           rx = damp(rx, goal[1], 3.4, dt);
-        } else if (Math.abs(vy) < 0.12) ry = damp(ry, ctx.reduced ? 0.1 : 0.12 + Math.sin(t * 0.2) * 0.3, 1.3, dt);
+        } else if (Math.abs(vy) < 0.12)
+          ry = damp(ry, ctx.reduced ? 0.1 : 0.12 + Math.sin(t * 0.2) * 0.3, 1.3, dt);
         if (!goal) rx = damp(rx, 0, 0.8, dt);
       }
       if (lock > 0) {

@@ -6,7 +6,12 @@ import { C, ease, hump, pill, pop, type Stage, type Workshop } from "../build";
 
 const CITY_COLOR = ["#ff5a1f", "#2450e0", "#12936a", "#7a55e0"];
 
-function drawMap(c: CanvasRenderingContext2D, W: number, H: number, font: (px: number, wt?: number) => string) {
+function drawMap(
+  c: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  font: (px: number, wt?: number) => string,
+) {
   c.fillStyle = "#eaf1e4";
   c.fillRect(0, 0, W, H);
   c.fillStyle = "#a8d8f5";

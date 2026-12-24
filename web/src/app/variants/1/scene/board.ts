@@ -2,8 +2,27 @@ import * as THREE from "three";
 import { chapter } from "../../_shared/story";
 import { JOURNEY, stopOf } from "../journey";
 import {
-  CREAM, INK, RED, YELLOW, box, canvasTexture, damp, extrude, group, lerp, light, mesh, own, paint, rng, rounded, sign, touchable, tube,
-  type Ctx, type World,
+  CREAM,
+  INK,
+  RED,
+  YELLOW,
+  box,
+  canvasTexture,
+  damp,
+  extrude,
+  group,
+  lerp,
+  light,
+  mesh,
+  own,
+  paint,
+  rng,
+  rounded,
+  sign,
+  touchable,
+  tube,
+  type Ctx,
+  type World,
 } from "./kit3d";
 import { word } from "./letters";
 import { checkout } from "./projects/checkout";
@@ -66,8 +85,18 @@ function lacquer(base: string, line: string, seed: number, size = 1024) {
 const TRACE = ["#fbcb62", "#d3f0f2", "#ffa595", "#7d61dc", "#b6e37f"];
 
 /** Where the five parts of the chapter opening stand: in a row beside a wide card, in two rows and bigger on a phone. */
-type Spot = { x: number; z: number; k: number; /** where its copper line starts, at the word */ from: number };
-const ROW: Spot[] = [0, 1, 2, 3, 4].map((i) => ({ x: -5.6 + i * 2.8, z: 3, k: 1, from: (-5.6 + i * 2.8) * 0.93 })),
+type Spot = {
+  x: number;
+  z: number;
+  k: number;
+  /** where its copper line starts, at the word */ from: number;
+};
+const ROW: Spot[] = [0, 1, 2, 3, 4].map((i) => ({
+    x: -5.6 + i * 2.8,
+    z: 3,
+    k: 1,
+    from: (-5.6 + i * 2.8) * 0.93,
+  })),
   TWO_ROWS: Spot[] = [
     { x: -5.05, z: 4.7, k: 1.95, from: -5.05 },
     { x: 0, z: 4.7, k: 1.95, from: 0 },
@@ -84,7 +113,14 @@ export function board(ctx: Ctx): World {
   const green = lacquer("#0f5b48", "#17705a", 4);
   green.wrapS = green.wrapT = THREE.RepeatWrapping;
   green.repeat.set(26, 10);
-  const base = mesh(new THREE.PlaneGeometry(520, 200), own("#ffffff", { map: green, roughness: 0.6 }), -232, 0, 0, false);
+  const base = mesh(
+    new THREE.PlaneGeometry(520, 200),
+    own("#ffffff", { map: green, roughness: 0.6 }),
+    -232,
+    0,
+    0,
+    false,
+  );
   base.rotation.x = -Math.PI / 2;
   const under = mesh(new THREE.PlaneGeometry(520, 200), paint("#0f5b48", 0.7), 270, -0.4, 0, false);
   under.rotation.x = -Math.PI / 2;
@@ -92,7 +128,10 @@ export function board(ctx: Ctx): World {
 
   // the chapter: PROJECTS in copper, wired to five parts
   const copper = own("#ffb35c", { metalness: 0.75, roughness: 0.3 });
-  scene.add(mesh(word("PROJECTS", 2.2, 0.5, 0.05), copper, 0, 0.1, -1.0), mesh(word("PROJECTS", 2.2, 0.02, 0.2), paint("#0a4637"), 0, 0.01, -1.0));
+  scene.add(
+    mesh(word("PROJECTS", 2.2, 0.5, 0.05), copper, 0, 0.1, -1.0),
+    mesh(word("PROJECTS", 2.2, 0.02, 0.2), paint("#0a4637"), 0, 0.01, -1.0),
+  );
   const items = chapter("projects").items;
   const chips = items.map((it, i) => {
     const spot = group(scene),
@@ -107,7 +146,11 @@ export function board(ctx: Ctx): World {
       const b = mesh(extrude(rounded(1.0, 0.72, 0.26), 0.2, 0.05), paint("#27b45f", 0.4), 0, 0.5, 0);
       b.rotation.x = -0.5;
       top.add(b);
-    } else if (it.id === "ehr") top.add(box(0.3, 0.3, 1.0, paint(RED), 0, 0.15, 0, 0.06), box(1.0, 0.3, 0.3, paint(RED), 0, 0.15, 0, 0.06));
+    } else if (it.id === "ehr")
+      top.add(
+        box(0.3, 0.3, 1.0, paint(RED), 0, 0.15, 0, 0.06),
+        box(1.0, 0.3, 0.3, paint(RED), 0, 0.15, 0, 0.06),
+      );
     else if (it.id === "ecommerce") {
       top.add(box(0.95, 0.8, 0.6, paint(CREAM), 0, 0.4, 0, 0.06));
       const h = mesh(new THREE.TorusGeometry(0.22, 0.05, 10, 24, Math.PI), paint(INK), 0, 0.8, 0);
@@ -115,10 +158,19 @@ export function board(ctx: Ctx): World {
     } else if (it.id === "ticketing") {
       const s = group(top, 0, 0.42, 0);
       s.rotation.set(-0.7, 0, 0.12);
-      s.add(box(1.3, 0.7, 0.1, paint(YELLOW), 0, 0, 0, 0.05), box(0.04, 0.6, 0.12, paint(INK), 0.3, 0, 0, 0.01));
+      s.add(
+        box(1.3, 0.7, 0.1, paint(YELLOW), 0, 0, 0, 0.05),
+        box(0.04, 0.6, 0.12, paint(INK), 0.3, 0, 0, 0.01),
+      );
     } else
       for (const s of [-1, 1]) {
-        const q = mesh(new THREE.TorusGeometry(0.28, 0.1, 12, 28).scale(1.35, 1, 1), paint(s < 0 ? "#127f74" : "#7b4fd6", 0.35), s * 0.27, 0.36, 0);
+        const q = mesh(
+          new THREE.TorusGeometry(0.28, 0.1, 12, 28).scale(1.35, 1, 1),
+          paint(s < 0 ? "#127f74" : "#7b4fd6", 0.35),
+          s * 0.27,
+          0.36,
+          0,
+        );
         q.rotation.x = s < 0 ? -1.2 : -0.35;
         top.add(q);
       }
@@ -131,11 +183,27 @@ export function board(ctx: Ctx): World {
   let spots = ROW;
   const lines = [ROW, TWO_ROWS].map((set) => {
     const g = group(scene);
-    for (const { x, z, k, from } of set) g.add(tube([[x, 0.05, z - k], [x, 0.05, 1.35], [from, 0.05, 0.75], [from, 0.05, 0.2]], 0.075 * Math.sqrt(k), copper, 0.05));
+    for (const { x, z, k, from } of set)
+      g.add(
+        tube(
+          [
+            [x, 0.05, z - k],
+            [x, 0.05, 1.35],
+            [from, 0.05, 0.75],
+            [from, 0.05, 0.2],
+          ],
+          0.075 * Math.sqrt(k),
+          copper,
+          0.05,
+        ),
+      );
     return g;
   });
   const pulses = chips.map(() => {
-    const m = mesh(new THREE.SphereGeometry(0.13, 16, 12), own("#fff3c9", { emissive: "#ffd36b", emissiveIntensity: 0.9 }));
+    const m = mesh(
+      new THREE.SphereGeometry(0.13, 16, 12),
+      own("#fff3c9", { emissive: "#ffd36b", emissiveIntensity: 0.9 }),
+    );
     scene.add(m);
     return m;
   });
@@ -148,7 +216,14 @@ export function board(ctx: Ctx): World {
       tex = lacquer(ground, TRACE[i], 20 + i),
       wide = i ? 82 : 99, // the first one reaches back towards the word
       plate = box(wide, 0.5, 150, paint(ground, 0.8), i ? 0 : -8.5, -0.26, -52, 0.2),
-      print = mesh(new THREE.PlaneGeometry(wide - 0.6, 149.4), own("#ffffff", { map: tex, roughness: 0.8 }), i ? 0 : -8.5, 0, -52, false);
+      print = mesh(
+        new THREE.PlaneGeometry(wide - 0.6, 149.4),
+        own("#ffffff", { map: tex, roughness: 0.8 }),
+        i ? 0 : -8.5,
+        0,
+        -52,
+        false,
+      );
     print.rotation.x = -Math.PI / 2;
     print.position.y = 0.015;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -160,7 +235,19 @@ export function board(ctx: Ctx): World {
     return { g, part, stop };
   });
   // the copper that joins them
-  for (const z of [-0.4, 0, 0.4]) scene.add(...[1, 2, 3, 4].map((i) => tube([[STEP * i + 39, 0.05, z], [STEP * i + 45, 0.05, z]], 0.1, copper)));
+  for (const z of [-0.4, 0, 0.4])
+    scene.add(
+      ...[1, 2, 3, 4].map((i) =>
+        tube(
+          [
+            [STEP * i + 39, 0.05, z],
+            [STEP * i + 45, 0.05, z],
+          ],
+          0.1,
+          copper,
+        ),
+      ),
+    );
 
   const at = (local: number) => Math.round(local);
   return {
@@ -169,7 +256,10 @@ export function board(ctx: Ctx): World {
     shade: 11,
     poses: [
       { at: [0, 0.5, 1.0], yaw: 0, pitch: 0.92, box: [16, 7.4] },
-      ...districts.map(({ part }, i) => ({ ...part.pose, at: [part.pose.at[0] + STEP * (i + 1), part.pose.at[1], part.pose.at[2]] as [number, number, number] })),
+      ...districts.map(({ part }, i) => ({
+        ...part.pose,
+        at: [part.pose.at[0] + STEP * (i + 1), part.pose.at[1], part.pose.at[2]] as [number, number, number],
+      })),
     ],
     exit: [STEP * 5 + 1.45, 1.2, -0.75],
     tall: [{ at: [0, 0.4, 5.6], box: [17.6, 13.6] }],
@@ -181,7 +271,8 @@ export function board(ctx: Ctx): World {
         c.spot.scale.setScalar(spots[i].k);
       });
     },
-    hits: (local) => (at(local) === 0 ? chips.map((c) => c.g) : districts[at(local) - 1]?.part.hits() ?? []),
+    hits: (local) =>
+      at(local) === 0 ? chips.map((c) => c.g) : (districts[at(local) - 1]?.part.hits() ?? []),
     act: (local, k) => districts[at(local) - 1]?.part.act(Number(k ?? 0)),
     update(dt, t, local) {
       const near = local < 0.95;

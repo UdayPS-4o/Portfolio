@@ -4,7 +4,13 @@ import { Spring, V } from "../lib";
 import type { Ctx, Pick, Station } from "./types";
 
 /** Sets a word in solid letters on one line of the given width. Each letter gets a joint of its own. */
-function word(kit: Ctx["kit"], text: string, width: number, depth: number, look: (k: number) => [THREE.Material, THREE.Material]) {
+function word(
+  kit: Ctx["kit"],
+  text: string,
+  width: number,
+  depth: number,
+  look: (k: number) => [THREE.Material, THREE.Material],
+) {
   const made = [...text].map((ch, k) => ({ ...kit.letter(ch, 3, depth, ...look(k)), ch }));
   const gap = 0.26,
     total = made.reduce((a, m) => a + m.w, 0) + gap * (made.length - 1),
@@ -90,7 +96,10 @@ export function projects({ kit, sfx, burst, calm }: Ctx): Station {
     g = new THREE.Group(),
     picks: Pick[] = [];
   const cream = kit.paint("#fff6e2", 0.36),
-    { list, tall } = word(kit, "PROJECTS", 19.6, 1.2, (k) => [k % 3 === 2 ? mats.tomato : k % 3 === 1 ? mats.sun : cream, mats.birch]);
+    { list, tall } = word(kit, "PROJECTS", 19.6, 1.2, (k) => [
+      k % 3 === 2 ? mats.tomato : k % 3 === 1 ? mats.sun : cream,
+      mats.birch,
+    ]);
   const BEAM = 8.1,
     CORD = 1.5;
   add(box(24, 0.7, 1.9, mats.oak, 0.12), g, 0, BEAM, 0);
@@ -101,7 +110,8 @@ export function projects({ kit, sfx, burst, calm }: Ctx): Station {
   const letters = list.map((l) => {
     add(l.joint, g, l.joint.position.x, BEAM - 0.35, 0);
     l.mesh.position.y = -CORD - tall * 0.93;
-    for (const s of [-1, 1]) add(cyl(0.05, 0.05, CORD + 0.5, mats.steel, 8), l.joint, s * l.w * 0.24, -(CORD + 0.5) / 2, 0);
+    for (const s of [-1, 1])
+      add(cyl(0.05, 0.05, CORD + 0.5, mats.steel, 8), l.joint, s * l.w * 0.24, -(CORD + 0.5) / 2, 0);
     return { ...l, x: new Spring(0, 0, 14, 0.75), z: new Spring(0, 0, 22, 1.1) };
   });
   const push = (k: number, v: number) => {
@@ -150,7 +160,8 @@ export function projects({ kit, sfx, burst, calm }: Ctx): Station {
       }
       last = k;
       letters.forEach((l, j) => {
-        l.joint.rotation.x = clamp(l.x.step(dt), -1.2, 1.2) + (calm ? 0 : Math.sin(t * 1.1 + j * 0.7) * 0.025);
+        l.joint.rotation.x =
+          clamp(l.x.step(dt), -1.2, 1.2) + (calm ? 0 : Math.sin(t * 1.1 + j * 0.7) * 0.025);
         l.joint.rotation.z = clamp(l.z.step(dt), -0.5, 0.5) * 0.6;
       });
     },

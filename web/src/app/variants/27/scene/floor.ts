@@ -20,7 +20,9 @@ const pleats =
   (g, n) => {
     const w = n / count;
     for (let i = 0; i < count; i++) {
-      const s = across ? g.createLinearGradient(0, i * w, 0, (i + 1) * w) : g.createLinearGradient(i * w, 0, (i + 1) * w, 0);
+      const s = across
+        ? g.createLinearGradient(0, i * w, 0, (i + 1) * w)
+        : g.createLinearGradient(i * w, 0, (i + 1) * w, 0);
       s.addColorStop(0, grey(254));
       s.addColorStop(0.5, grey(251));
       s.addColorStop(0.5, grey(251 - depth));
@@ -48,7 +50,19 @@ const squares: Draw = (g, n) => {
   for (let i = 0; i < 5; i++) {
     const r = (n / 2) * Math.SQRT1_2 ** i,
       c = n / 2;
-    if (i % 2) shape(g, 246, c, c - r * Math.SQRT2, c + r * Math.SQRT2, c, c, c + r * Math.SQRT2, c - r * Math.SQRT2, c);
+    if (i % 2)
+      shape(
+        g,
+        246,
+        c,
+        c - r * Math.SQRT2,
+        c + r * Math.SQRT2,
+        c,
+        c,
+        c + r * Math.SQRT2,
+        c - r * Math.SQRT2,
+        c,
+      );
     else shape(g, 253, c - r, c - r, c + r, c - r, c + r, c + r, c - r, c + r);
   }
 };
@@ -56,7 +70,20 @@ const checks =
   (count: number, depth: number): Draw =>
   (g, n) => {
     const s = n / count;
-    for (let y = 0; y < count; y++) for (let x = 0; x < count; x++) shape(g, (x + y) % 2 ? 254 : 254 - depth, x * s, y * s, (x + 1) * s + 1, y * s, (x + 1) * s + 1, (y + 1) * s + 1, x * s, (y + 1) * s + 1);
+    for (let y = 0; y < count; y++)
+      for (let x = 0; x < count; x++)
+        shape(
+          g,
+          (x + y) % 2 ? 254 : 254 - depth,
+          x * s,
+          y * s,
+          (x + 1) * s + 1,
+          y * s,
+          (x + 1) * s + 1,
+          (y + 1) * s + 1,
+          x * s,
+          (y + 1) * s + 1,
+        );
   };
 const zigzag: Draw = (g, n) => {
   // the map fold that opens in one pull
@@ -67,7 +94,18 @@ const zigzag: Draw = (g, n) => {
     for (let x = 0; x < c; x++) {
       const up = x % 2 ? 0 : k,
         down = x % 2 ? k : 0;
-      shape(g, 254 - ((x % 2) * 5 + (((y + 4) % 2) * 6)), x * w, y * w + up, (x + 1) * w + 1, y * w + down, (x + 1) * w + 1, (y + 1) * w + down + 1, x * w, (y + 1) * w + up + 1);
+      shape(
+        g,
+        254 - ((x % 2) * 5 + ((y + 4) % 2) * 6),
+        x * w,
+        y * w + up,
+        (x + 1) * w + 1,
+        y * w + down,
+        (x + 1) * w + 1,
+        (y + 1) * w + down + 1,
+        x * w,
+        (y + 1) * w + up + 1,
+      );
     }
 };
 const diamonds: Draw = (g, n) => {
@@ -87,16 +125,27 @@ const rays: Draw = (g, n) => {
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2,
       b = ((i + 1.02) / 40) * Math.PI * 2;
-    shape(g, i % 2 ? 254 : 245, c, c, c + Math.cos(a) * n, c + Math.sin(a) * n, c + Math.cos(b) * n, c + Math.sin(b) * n);
+    shape(
+      g,
+      i % 2 ? 254 : 245,
+      c,
+      c,
+      c + Math.cos(a) * n,
+      c + Math.sin(a) * n,
+      c + Math.cos(b) * n,
+      c + Math.sin(b) * n,
+    );
   }
 };
 const slant: Draw = (g, n) => {
-  for (let i = -2; i < 4; i++) shape(g, 246, (i * n) / 2, 0, ((i + 0.5) * n) / 2, 0, ((i + 2.5) * n) / 2, n, ((i + 2) * n) / 2, n);
+  for (let i = -2; i < 4; i++)
+    shape(g, 246, (i * n) / 2, 0, ((i + 0.5) * n) / 2, 0, ((i + 2.5) * n) / 2, n, ((i + 2) * n) / 2, n);
 };
 const pennants: Draw = (g, n) => {
   const c = 4,
     s = n / c;
-  for (let y = 0; y < c; y++) for (let x = 0; x < c; x++) shape(g, 247, x * s, y * s, (x + 1) * s, y * s, (x + 0.5) * s, (y + 1) * s);
+  for (let y = 0; y < c; y++)
+    for (let x = 0; x < c; x++) shape(g, 247, x * s, y * s, (x + 1) * s, y * s, (x + 0.5) * s, (y + 1) * s);
 };
 
 /** In the order of the stops. */
@@ -140,7 +189,15 @@ export function createFloor() {
   };
   const plane = new THREE.PlaneGeometry(160, 160);
   const layer = (order: number, y: number) => {
-    const m = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: picture(order), toneMapped: false, depthWrite: false, transparent: order > 0 }));
+    const m = new THREE.Mesh(
+      plane,
+      new THREE.MeshBasicMaterial({
+        map: picture(order),
+        toneMapped: false,
+        depthWrite: false,
+        transparent: order > 0,
+      }),
+    );
     m.renderOrder = order - 5;
     m.rotation.x = -Math.PI / 2;
     m.position.y = y;
@@ -148,7 +205,10 @@ export function createFloor() {
   };
   const below = layer(0, -0.06),
     above = layer(1, -0.055);
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.24, color: "#1b1c3c" }));
+  const shade = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.ShadowMaterial({ opacity: 0.24, color: "#1b1c3c" }),
+  );
   shade.rotation.x = -Math.PI / 2;
   shade.position.y = -0.045;
   shade.receiveShadow = true;

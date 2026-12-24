@@ -425,7 +425,11 @@ export const tradyon: MakeBay = (c) => {
         0.55,
         (v) => {
           o.visible = v < 1;
-          o.position.set(x + (to - x) * v, y + (flowAt[1] - y) * v + Math.sin(v * Math.PI) * 0.8, z + (1.4 - z) * v);
+          o.position.set(
+            x + (to - x) * v,
+            y + (flowAt[1] - y) * v + Math.sin(v * Math.PI) * 0.8,
+            z + (1.4 - z) * v,
+          );
         },
         0.1 + i * 0.22,
         () => {

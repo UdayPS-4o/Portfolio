@@ -38,7 +38,12 @@ export const skills: Build = (kit, root) => {
       crowd.z[k] = cz + p.z;
       paint(crowd, k, r() < 0.16 ? C.white : tones[i]);
     });
-    const banner = kit.sign(g.title, { bg: tones[i], fg: inkOn[i], size: (i === 4 ? 1.9 : 2.2) / (kit.portrait ? 1.6 : 1), post: [4, 4, 4, 9, 9.5][i] });
+    const banner = kit.sign(g.title, {
+      bg: tones[i],
+      fg: inkOn[i],
+      size: (i === 4 ? 1.9 : 2.2) / (kit.portrait ? 1.6 : 1),
+      post: [4, 4, 4, 9, 9.5][i],
+    });
     banner.position.set(cx, 0, cz - 4.6);
     banner.rotation.y = az;
     root.add(banner);
@@ -80,7 +85,12 @@ export const skills: Build = (kit, root) => {
           s: 1.17,
         },
         [cx, cz] = centre[it.i],
-        rest = { x: cx + ((it.j % 3) - 1) * 3.4, y: 2 + Math.floor(it.j / 3) * 1.4, z: cz + 3.6 - Math.floor(it.j / 3) * 2.4, s: 0 };
+        rest = {
+          x: cx + ((it.j % 3) - 1) * 3.4,
+          y: 2 + Math.floor(it.j / 3) * 1.4,
+          z: cz + 3.6 - Math.floor(it.j / 3) * 2.4,
+          s: 0,
+        };
       g.position.set(rest.x, rest.y, rest.z);
       g.rotation.y = az;
       return { g, front, rest };
@@ -132,7 +142,10 @@ export const skills: Build = (kit, root) => {
     act(choice = (shown + 1) % SKILLS.length) {
       call(choice);
     },
-    who: (k) => (k < SKILLS.length * PER ? `${SKILLS[Math.floor(k / PER)].title}.` : `Holding up ${items[k - SKILLS.length * PER].text}.`),
+    who: (k) =>
+      k < SKILLS.length * PER
+        ? `${SKILLS[Math.floor(k / PER)].title}.`
+        : `Holding up ${items[k - SKILLS.length * PER].text}.`,
   };
 };
 function wrap(text: string): string[] {

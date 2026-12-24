@@ -1,7 +1,15 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PERSON } from "../_shared/content";
-import { clamp, copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, startLoop } from "../_shared/kit";
+import {
+  clamp,
+  copyText,
+  createScrollTimeline,
+  createSound,
+  hasWebGL,
+  prefersReducedMotion,
+  startLoop,
+} from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { Card, More, hasMore } from "./Cards";
 import Menu from "./Menu";
@@ -91,7 +99,9 @@ export default function Fold({ fonts }: { fonts: string }) {
     const rustle = (kind: string) => {
       if (kind === "turn") snd.noise({ dur: 0.42, freq: 900, to: 2600, q: 0.7, gain: 0.16 });
       else if (kind === "fly") snd.noise({ dur: 0.9, freq: 700, to: 300, q: 0.5, gain: 0.14 });
-      else for (let i = 0; i < 3; i++) snd.noise({ dur: 0.06, freq: 2400 + i * 500, q: 1.4, gain: 0.2, delay: i * 0.09 });
+      else
+        for (let i = 0; i < 3; i++)
+          snd.noise({ dur: 0.06, freq: 2400 + i * 500, q: 1.4, gain: 0.2, delay: i * 0.09 });
     };
     const stop = startLoop((dt, t) => {
       const p = l.update(dt) * LAST,
@@ -121,7 +131,11 @@ export default function Fold({ fonts }: { fonts: string }) {
         const css = getComputedStyle(root.current),
           head = css.getPropertyValue("--antique").trim(),
           body = css.getPropertyValue("--gothic").trim();
-        await Promise.all([`400 40px ${head}`, `700 40px ${body}`, `500 40px ${body}`].map((f) => document.fonts.load(f).catch(() => null)));
+        await Promise.all(
+          [`400 40px ${head}`, `700 40px ${body}`, `500 40px ${body}`].map((f) =>
+            document.fonts.load(f).catch(() => null),
+          ),
+        );
         if (dead) return;
         measure();
         const made = await createStage(canvas.current, {
@@ -218,7 +232,9 @@ export default function Fold({ fonts }: { fonts: string }) {
             tabIndex={-1}
             aria-label={stop.label}
             className={s.card}
-            data-kind={stop.id === "intro" ? "hello" : stop.id === stop.chapter && stop.place === "" ? stop.id : "work"}
+            data-kind={
+              stop.id === "intro" ? "hello" : stop.id === stop.chapter && stop.place === "" ? stop.id : "work"
+            }
             data-on={shown === i || undefined}
             inert={!flat && (shown !== i || more >= 0)}
           >
@@ -235,7 +251,16 @@ export default function Fold({ fonts }: { fonts: string }) {
           </article>
         ))}
       </main>
-      {more >= 0 && <button type="button" className={s.veil} aria-label="Close" tabIndex={-1} onClick={closeMore} data-snap-pause="" />}
+      {more >= 0 && (
+        <button
+          type="button"
+          className={s.veil}
+          aria-label="Close"
+          tabIndex={-1}
+          onClick={closeMore}
+          data-snap-pause=""
+        />
+      )}
       {STOPS.map((stop, i) =>
         hasMore(stop.id) ? (
           <section
@@ -248,7 +273,12 @@ export default function Fold({ fonts }: { fonts: string }) {
             inert={!flat && more !== i}
           >
             <div className={s.long}>
-              <button ref={more === i ? closeButton : undefined} type="button" className={s.close} onClick={closeMore}>
+              <button
+                ref={more === i ? closeButton : undefined}
+                type="button"
+                className={s.close}
+                onClick={closeMore}
+              >
                 Close
               </button>
               <More id={stop.id} />

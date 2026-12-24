@@ -6,7 +6,15 @@ import { CHAPTERS } from "../_shared/story";
 import { STOPS } from "./journey";
 import s from "./site.module.css";
 
-type Props = { now: number; open: boolean; setOpen(v: boolean): void; go(id: string): void; sound: boolean; flip(): void; back(): void };
+type Props = {
+  now: number;
+  open: boolean;
+  setOpen(v: boolean): void;
+  go(id: string): void;
+  sound: boolean;
+  flip(): void;
+  back(): void;
+};
 
 export function Tabs({ now, go }: Pick<Props, "now" | "go">) {
   const here = STOPS[now];
@@ -24,7 +32,11 @@ export function Tabs({ now, go }: Pick<Props, "now" | "go">) {
                 <ul>
                   {c.items.map((x) => (
                     <li key={x.id}>
-                      <button type="button" onClick={() => go(x.id)} aria-current={x.id === here.id ? "page" : undefined}>
+                      <button
+                        type="button"
+                        onClick={() => go(x.id)}
+                        aria-current={x.id === here.id ? "page" : undefined}
+                      >
                         {x.label}
                       </button>
                     </li>
@@ -44,7 +56,13 @@ export function PhoneBar({ now, open, setOpen, go, sound, flip, back }: Props) {
     c = CHAPTERS.find((x) => x.id === here.chapter)!;
   return (
     <nav className={s.bar} aria-label="Sections" data-open={open || undefined}>
-      <button type="button" className={s.where} data-where="" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className={s.where}
+        data-where=""
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <span>
           <b>{c.title}</b>
           {here.title !== c.title && <> · {here.title}</>}
@@ -59,14 +77,22 @@ export function PhoneBar({ now, open, setOpen, go, sound, flip, back }: Props) {
           <ul>
             {CHAPTERS.map((x) => (
               <li key={x.id}>
-                <button type="button" onClick={() => go(x.id)} aria-current={x.id === here.id ? "page" : undefined}>
+                <button
+                  type="button"
+                  onClick={() => go(x.id)}
+                  aria-current={x.id === here.id ? "page" : undefined}
+                >
                   {x.title}
                 </button>
                 {x.items.length > 0 && (
                   <ul>
                     {x.items.map((y) => (
                       <li key={y.id}>
-                        <button type="button" onClick={() => go(y.id)} aria-current={y.id === here.id ? "page" : undefined}>
+                        <button
+                          type="button"
+                          onClick={() => go(y.id)}
+                          aria-current={y.id === here.id ? "page" : undefined}
+                        >
                           {y.label}
                         </button>
                       </li>

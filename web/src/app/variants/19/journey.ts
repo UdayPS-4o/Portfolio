@@ -1,7 +1,11 @@
 /* The stops of the journey in scroll order, and where each chapter of the menu begins. */
 import { CHAPTERS, type ChapterId } from "../_shared/story";
 
-export type Stop = { chapter: ChapterId; /** a job or a project; empty for the stop that opens a chapter */ item?: string; label: string };
+export type Stop = {
+  chapter: ChapterId;
+  /** a job or a project; empty for the stop that opens a chapter */ item?: string;
+  label: string;
+};
 export const STOPS: Stop[] = CHAPTERS.flatMap((c) => [
   { chapter: c.id, label: c.title },
   ...c.items.map((x) => ({ chapter: c.id, item: x.id, label: x.label })),

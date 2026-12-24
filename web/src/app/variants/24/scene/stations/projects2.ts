@@ -15,13 +15,27 @@ export const buildTicketing: Build = ({ kit, replay }) => {
     gap = 1.36,
     rise = 0.95,
     run = 1.9;
-  const at = (i: number): [number, number, number] => [((i % cols) - 4.5) * gap, Math.floor(i / cols) * rise + 0.5, 2.2 - Math.floor(i / cols) * run];
+  const at = (i: number): [number, number, number] => [
+    ((i % cols) - 4.5) * gap,
+    Math.floor(i / cols) * rise + 0.5,
+    2.2 - Math.floor(i / cols) * run,
+  ];
   // five terraces, ten gates on each
   group.add(
     kit.model(
       Array.from({ length: rows }, (_, k): Part[] => [
-        { box: [cols * gap + 0.7, 0.5 + k * rise, run], at: [0, (0.5 + k * rise) / 2, 2.2 - k * run], col: k % 2 ? "#ffffff" : "#ece9ff", r: 0.05 },
-        { box: [cols * gap + 0.72, 0.12, 0.1], at: [0, 0.45 + k * rise, 2.2 - k * run + run / 2], col: C.yellow, r: 0.03 },
+        {
+          box: [cols * gap + 0.7, 0.5 + k * rise, run],
+          at: [0, (0.5 + k * rise) / 2, 2.2 - k * run],
+          col: k % 2 ? "#ffffff" : "#ece9ff",
+          r: 0.05,
+        },
+        {
+          box: [cols * gap + 0.72, 0.12, 0.1],
+          at: [0, 0.45 + k * rise, 2.2 - k * run + run / 2],
+          col: C.yellow,
+          r: 0.03,
+        },
       ]).flat(),
     ),
   );
@@ -32,7 +46,10 @@ export const buildTicketing: Build = ({ kit, replay }) => {
     ]),
     n,
   );
-  const arms = kit.instanced(kit.bake([{ box: [0.94, 0.12, 0.1], at: [0.47, 0, 0], col: "#ffffff", r: 0.03 }]), n);
+  const arms = kit.instanced(
+    kit.bake([{ box: [0.94, 0.12, 0.1], at: [0.47, 0, 0], col: "#ffffff", r: 0.03 }]),
+    n,
+  );
   const people = kit.instanced(kit.bake(kit.personParts("#ffffff", [0, 0, 0], "#ffffff")), n);
   group.add(posts, arms, people);
   // the crowd: everybody else who arrived in the same second
@@ -45,7 +62,11 @@ export const buildTicketing: Build = ({ kit, replay }) => {
     greys = ["#7f86e6", "#9aa2f0", "#6a70d8", "#b4bbf7"];
   const spots = Array.from({ length: crowd }, (_, i) => {
     mass.setColorAt(i, c.set(greys[Math.floor(r() * 4)]));
-    return [((i % 30) - 14.5) * 0.74 + (r() - 0.5) * 0.4, 5.1 + Math.floor(i / 30) * 0.72 + r() * 0.3, r()] as const;
+    return [
+      ((i % 30) - 14.5) * 0.74 + (r() - 0.5) * 0.4,
+      5.1 + Math.floor(i / 30) * 0.72 + r() * 0.3,
+      r(),
+    ] as const;
   });
   group.add(mass);
   // one controller, wired to every row
@@ -62,8 +83,22 @@ export const buildTicketing: Build = ({ kit, replay }) => {
     kit.model(
       Array.from({ length: rows }, (_, k): Part[] => [
         { box: [1.5, 0.1, 0.1], at: [-7.6, 0.55 + k * rise, 2.2 - k * run], col: C.orange, r: 0.03 },
-        ...(k ? [] : [{ box: [0.1, rows * rise, 0.1] as [number, number, number], at: [-8.3, rows * rise * 0.5, 0.6] as [number, number, number], col: C.orange, r: 0.03 }]),
-        { box: [0.1, 0.1, 1.2 + k * run], at: [-8.3, 0.55 + k * rise, 1.8 - (k * run) / 2], col: C.orange, r: 0.03 },
+        ...(k
+          ? []
+          : [
+              {
+                box: [0.1, rows * rise, 0.1] as [number, number, number],
+                at: [-8.3, rows * rise * 0.5, 0.6] as [number, number, number],
+                col: C.orange,
+                r: 0.03,
+              },
+            ]),
+        {
+          box: [0.1, 0.1, 1.2 + k * run],
+          at: [-8.3, 0.55 + k * rise, 1.8 - (k * run) / 2],
+          col: C.orange,
+          r: 0.03,
+        },
       ]).flat(),
     ),
   );
@@ -119,7 +154,14 @@ export const buildTicketing: Build = ({ kit, replay }) => {
   let drawn = -1;
   return {
     group,
-    view: { at: [-0.8, 4.7, 0], az: -0.32, el: 0.36, w: 20.5, h: 15.4, phone: { w: 19, h: 18.4, at: [-0.8, 5.7, 0] } },
+    view: {
+      at: [-0.8, 4.7, 0],
+      az: -0.32,
+      el: 0.36,
+      w: 20.5,
+      h: 15.4,
+      phone: { w: 19, h: 18.4, at: [-0.8, 5.7, 0] },
+    },
     steps: [0.2, 1.1, 2.1, 3.5, 4.7],
     dur: 6.6,
     labels,
@@ -145,7 +187,11 @@ export const buildTicketing: Build = ({ kit, replay }) => {
         people.setColorAt(i, walk > 0.4 ? seated : wait);
       }
       spots.forEach(([x, z, k], i) => {
-        o.position.set(x * (1 - surge * 0.12), Math.abs(Math.sin(time * 5 + k * 9)) * (0.1 + surge * 0.2), z - surge * (0.9 + k * 0.8));
+        o.position.set(
+          x * (1 - surge * 0.12),
+          Math.abs(Math.sin(time * 5 + k * 9)) * (0.1 + surge * 0.2),
+          z - surge * (0.9 + k * 0.8),
+        );
         o.updateMatrix();
         mass.setMatrixAt(i, o.matrix);
       });
@@ -174,7 +220,12 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
   const strip = [-9, -3, 3, 9].map((x, i) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(5.8, lanes * LANE + 0.4),
-      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: i % 2 ? 0.1 : 0.24, depthWrite: false }),
+      new THREE.MeshBasicMaterial({
+        color: "#ffffff",
+        transparent: true,
+        opacity: i % 2 ? 0.1 : 0.24,
+        depthWrite: false,
+      }),
     );
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, -2.12, zOf(2));
@@ -184,7 +235,12 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
   const floats: Part[] = [];
   for (let l = 0; l <= lanes; l++)
     for (let k = 0; k < 25; k++)
-      floats.push({ cyl: [0.13, 0.13, 0.5], at: [-12 + k, -2.08, zOf(0) + LANE / 2 - l * LANE], rot: [0, 0, Math.PI / 2], col: k % 6 === 0 ? C.navy : k % 2 ? "#ffffff" : C.red });
+      floats.push({
+        cyl: [0.13, 0.13, 0.5],
+        at: [-12 + k, -2.08, zOf(0) + LANE / 2 - l * LANE],
+        rot: [0, 0, Math.PI / 2],
+        col: k % 6 === 0 ? C.navy : k % 2 ? "#ffffff" : C.red,
+      });
   group.add(kit.model(floats));
   const COPIERS = [C.cobalt, C.orange, C.green, C.pink];
   const boat = (col: string, load: number, lead: boolean) => {
@@ -221,7 +277,11 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
   ];
   // the pool where one token becomes another: a gate over every lane
   const gate = kit.model([
-    ...Array.from({ length: lanes + 1 }, (_, i): Part => ({ cyl: [0.11, 0.11, 5], at: [0, 0.2, zOf(0) + LANE / 2 - i * LANE], col: "#ffffff" })),
+    ...Array.from({ length: lanes + 1 }, (_, i): Part => ({
+      cyl: [0.11, 0.11, 5],
+      at: [0, 0.2, zOf(0) + LANE / 2 - i * LANE],
+      col: "#ffffff",
+    })),
     { box: [0.7, 0.6, lanes * LANE + 0.5], at: [0, 2.8, zOf(2)], col: "#ffffff", r: 0.1 },
     ...Array.from({ length: lanes }, (_, i): Part[] => [
       { box: [0.72, 0.42, 0.7], at: [0, 2.8, zOf(i) + 0.45], col: C.yellow, r: 0.04 },
@@ -262,7 +322,7 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
     };
     ["Block n", "Block n + 1"].forEach((title, k) => {
       const x = k ? w / 2 + 30 : 26;
-      
+
       g.fillStyle = "#ffffff";
       g.beginPath();
       g.roundRect(x, 26, w / 2 - 56, h - 52, 14);
@@ -297,7 +357,14 @@ export const buildCopyTrading: Build = ({ kit, replay }) => {
   const weave = (t: number) => Math.sin(ease(t, 0.5, 3) * Math.PI * 2) * 0.46;
   return {
     group,
-    view: { at: [0.9, 0.9, -1.4], az: -0.42, el: 0.4, w: 17.4, h: 14.2, phone: { w: 17, h: 15.6, at: [0.9, 1.5, -1.4] } },
+    view: {
+      at: [0.9, 0.9, -1.4],
+      az: -0.42,
+      el: 0.4,
+      w: 17.4,
+      h: 14.2,
+      phone: { w: 17, h: 15.6, at: [0.9, 1.5, -1.4] },
+    },
     steps: [0.2, 1.8, 3.3, 4.5],
     dur: 7.8,
     labels,

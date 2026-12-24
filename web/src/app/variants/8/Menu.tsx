@@ -89,7 +89,13 @@ export function Menu({ now, open, onOpen, go }: Props) {
         </span>
         <em>{open ? "Close" : "Menu"}</em>
       </button>
-      <nav id="all-sections" className={s.list} aria-label="All sections" data-open={open || undefined} inert={!open}>
+      <nav
+        id="all-sections"
+        className={s.list}
+        aria-label="All sections"
+        data-open={open || undefined}
+        inert={!open}
+      >
         <ul>
           {CHAPTERS.map((c) => (
             <li key={c.id}>

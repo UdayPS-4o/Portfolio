@@ -3,13 +3,39 @@ import { PROJECTS } from "../../_shared/content";
 import { TIMELINE } from "../../_shared/story";
 import { INDIA, INDORE, LAND } from "./geo";
 import {
-  BLUE, CREAM, INK, RED, TEAL, YELLOW, box, canvasTexture, clamp, damp, flow, group, grow, light, mesh, own, paint,
-  pop, rng, sign, tube, touchable, words, type Ctx, type World,
+  BLUE,
+  CREAM,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  box,
+  canvasTexture,
+  clamp,
+  damp,
+  flow,
+  group,
+  grow,
+  light,
+  mesh,
+  own,
+  paint,
+  pop,
+  rng,
+  sign,
+  tube,
+  touchable,
+  words,
+  type Ctx,
+  type World,
 } from "./kit3d";
 
 const K = 0.24;
 /** Degrees to the flat map: x east, z south, Indore in the middle. */
-const at = (lon: number, lat: number): [number, number] => [(lon - INDORE[0]) * K * 0.93, -(lat - INDORE[1]) * K];
+const at = (lon: number, lat: number): [number, number] => [
+  (lon - INDORE[0]) * K * 0.93,
+  -(lat - INDORE[1]) * K,
+];
 const KIND = { work: RED, project: BLUE, study: TEAL } as const;
 const shortName = (t: (typeof TIMELINE)[number]) => PROJECTS.find((p) => p.id === t.id)?.short ?? t.label;
 
@@ -69,7 +95,14 @@ export function india(ctx: Ctx): World {
       ] as const)
         for (const p of [INDIA, LAND[2], LAND[6]]) line(p, n, c);
     });
-  const floor = mesh(new THREE.PlaneGeometry(S, S), own("#ffffff", { map: sea, roughness: 0.95 }), 0, 0, 0, false);
+  const floor = mesh(
+    new THREE.PlaneGeometry(S, S),
+    own("#ffffff", { map: sea, roughness: 0.95 }),
+    0,
+    0,
+    0,
+    false,
+  );
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
   slab(LAND[2], 0.03, paint("#f5cf8d", 0.95), paint("#e3b06a", 0.95), 0.02);
@@ -93,7 +126,11 @@ export function india(ctx: Ctx): World {
     }),
   );
   const N = 58,
-    peak = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.62, 4).translate(0, 0.31, 0), own("#fff3df", { flatShading: true, roughness: 0.9 }), N),
+    peak = new THREE.InstancedMesh(
+      new THREE.ConeGeometry(0.34, 0.62, 4).translate(0, 0.31, 0),
+      own("#fff3df", { flatShading: true, roughness: 0.9 }),
+      N,
+    ),
     o = new THREE.Object3D();
   peak.castShadow = peak.receiveShadow = true;
   for (let i = 0; i < N; i++) {
@@ -119,9 +156,26 @@ export function india(ctx: Ctx): World {
         0.5,
       ),
     );
-  river([[78.6, 30], [79.5, 27.6], [82, 25.4], [85.2, 25.6], [87.8, 24.6], [88.2, 22.4]]);
-  river([[81.6, 22.8], [78, 22.6], [75, 22.1], [72.9, 21.6]]);
-  river([[74, 19.9], [77.5, 19], [80.6, 17.6], [81.8, 16.6]]);
+  river([
+    [78.6, 30],
+    [79.5, 27.6],
+    [82, 25.4],
+    [85.2, 25.6],
+    [87.8, 24.6],
+    [88.2, 22.4],
+  ]);
+  river([
+    [81.6, 22.8],
+    [78, 22.6],
+    [75, 22.1],
+    [72.9, 21.6],
+  ]);
+  river([
+    [74, 19.9],
+    [77.5, 19],
+    [80.6, 17.6],
+    [81.8, 16.6],
+  ]);
 
   // Indore
   const home = touchable(group(scene, 0, TOP, 0), () => run.start(TIMELINE.length - 1), "Indore");
@@ -218,14 +272,23 @@ export function india(ctx: Ctx): World {
   wing.setAttribute(
     "position",
     new THREE.Float32BufferAttribute(
-      [0, 0, 0.42, -0.3, 0.07, -0.3, -0.03, 0, -0.3, 0, 0, 0.42, 0.03, 0, -0.3, 0.3, 0.07, -0.3, 0, 0, 0.42, -0.03, 0, -0.3, 0, -0.15, -0.26, 0, 0, 0.42, 0, -0.15, -0.26, 0.03, 0, -0.3],
+      [
+        0, 0, 0.42, -0.3, 0.07, -0.3, -0.03, 0, -0.3, 0, 0, 0.42, 0.03, 0, -0.3, 0.3, 0.07, -0.3, 0, 0, 0.42,
+        -0.03, 0, -0.3, 0, -0.15, -0.26, 0, 0, 0.42, 0, -0.15, -0.26, 0.03, 0, -0.3,
+      ],
       3,
     ),
   );
   wing.computeVertexNormals();
   plane.add(mesh(wing, own("#ffffff", { side: THREE.DoubleSide, flatShading: true })));
 
-  const run = flow(ctx, 1, TIMELINE.map((_, i) => 0.4 + i * 1.05), 0.4 + TIMELINE.length * 1.05, 3.5);
+  const run = flow(
+    ctx,
+    1,
+    TIMELINE.map((_, i) => 0.4 + i * 1.05),
+    0.4 + TIMELINE.length * 1.05,
+    3.5,
+  );
   let u0 = 0;
   return {
     scene,

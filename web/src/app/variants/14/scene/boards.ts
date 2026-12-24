@@ -25,13 +25,57 @@ export type Look = {
 };
 export const LOOKS: Look[] = [
   // where it starts: lilac and cream
-  { base: C.cream, fields: [C.mint, C.violet], accents: [C.coral, C.plum], ink: C.plum, accentInk: C.cream, plate: "#6a5190", body: C.cream, low: "#e6dcf1", high: "#a690d3", desk: "#c3b6de" },
+  {
+    base: C.cream,
+    fields: [C.mint, C.violet],
+    accents: [C.coral, C.plum],
+    ink: C.plum,
+    accentInk: C.cream,
+    plate: "#6a5190",
+    body: C.cream,
+    low: "#e6dcf1",
+    high: "#a690d3",
+    desk: "#c3b6de",
+  },
   // Experience: a warm board, coral and apricot
-  { base: "#ffe9cf", fields: ["#ff9a7c", "#ffc97a"], accents: [C.plum, "#fffaf2"], ink: "#6b2b2b", accentInk: C.cream, plate: "#b8402f", body: "#ff7359", low: "#ffdcbc", high: "#ff9d78", desk: "#ffb78c" },
+  {
+    base: "#ffe9cf",
+    fields: ["#ff9a7c", "#ffc97a"],
+    accents: [C.plum, "#fffaf2"],
+    ink: "#6b2b2b",
+    accentInk: C.cream,
+    plate: "#b8402f",
+    body: "#ff7359",
+    low: "#ffdcbc",
+    high: "#ff9d78",
+    desk: "#ffb78c",
+  },
   // Projects: a dark board in a mint room
-  { base: "#4a3560", fields: ["#5f478a", "#3b2a4a"], accents: [C.mint, C.coral], ink: "#e6dcf5", accentInk: C.plum, plate: "#8df0c4", body: "#2f213c", low: "#cdeedd", high: "#6fc7a1", desk: "#93d6b8" },
+  {
+    base: "#4a3560",
+    fields: ["#5f478a", "#3b2a4a"],
+    accents: [C.mint, C.coral],
+    ink: "#e6dcf5",
+    accentInk: C.plum,
+    plate: "#8df0c4",
+    body: "#2f213c",
+    low: "#cdeedd",
+    high: "#6fc7a1",
+    desk: "#93d6b8",
+  },
   // Skills, Education, Contact: butter and white
-  { base: "#fffaf0", fields: ["#ffd98a", "#cfc2ec"], accents: [C.coral, C.plum], ink: C.plum, accentInk: C.cream, plate: "#e39a2d", body: "#ffc95e", low: "#fff0c9", high: "#ffc55c", desk: "#ffd88b" },
+  {
+    base: "#fffaf0",
+    fields: ["#ffd98a", "#cfc2ec"],
+    accents: [C.coral, C.plum],
+    ink: C.plum,
+    accentInk: C.cream,
+    plate: "#e39a2d",
+    body: "#ffc95e",
+    low: "#fff0c9",
+    high: "#ffc55c",
+    desk: "#ffd88b",
+  },
 ];
 
 /** The sheet of legends that all four keyboards share. */
@@ -84,7 +128,15 @@ export type BoardFrame = {
 };
 export type Board = ReturnType<typeof createBoard>;
 
-export function createBoard(kit: Kit, scene: THREE.Scene, look: Look, x0: number, z0: number, seed: number, legend: THREE.Material) {
+export function createBoard(
+  kit: Kit,
+  scene: THREE.Scene,
+  look: Look,
+  x0: number,
+  z0: number,
+  seed: number,
+  legend: THREE.Material,
+) {
   const root = kit.group(scene, x0, 0, z0),
     white = kit.mat("#ffffff"),
     pillar = kit.mat("#ffffff", 0.7);
@@ -125,14 +177,24 @@ export function createBoard(kit: Kit, scene: THREE.Scene, look: Look, x0: number
       patch = Math.sin(c * 0.26 + r * 0.31 + seed) + Math.sin(r * 0.47 - c * 0.17 + 1);
     // broad fields of one colour, like a well-chosen keycap set, and only now and then a stray accent
     const accent = q < 0.022 ? 0 : q < 0.04 ? 1 : -1,
-      color = accent >= 0 ? look.accents[accent as 0 | 1] : patch > 1.05 ? look.fields[0] : patch < -0.95 ? look.fields[1] : look.base;
+      color =
+        accent >= 0
+          ? look.accents[accent as 0 | 1]
+          : patch > 1.05
+            ? look.fields[0]
+            : patch < -0.95
+              ? look.fields[1]
+              : look.base;
     glyph[i] = LEGENDS[r % 4][(c + (r >> 2) * 5) % 12];
     const g = CHARS.indexOf(glyph[i]);
     cells[i * 2] = g % 8;
     cells[i * 2 + 1] = 7 - ((g / 8) | 0);
     field.setColorAt(i, col.set(color));
     stems.setColorAt(i, col.multiplyScalar(0.8));
-    legends.setColorAt(i, col.set(accent === 1 && look.base !== "#4a3560" ? look.accentInk : accent >= 0 ? C.plum : look.ink));
+    legends.setColorAt(
+      i,
+      col.set(accent === 1 && look.base !== "#4a3560" ? look.accentInk : accent >= 0 ? C.plum : look.ink),
+    );
     hill[i] = 0.5 + 0.5 * Math.sin(c * 0.45 + r * 0.2) * Math.cos(r * 0.55 - c * 0.13);
   }
   if (look.accents[0] === C.plum)
@@ -156,7 +218,8 @@ export function createBoard(kit: Kit, scene: THREE.Scene, look: Look, x0: number
         const q = ((cellX(i) + 24) / 48) * 2.2 - wave * 1.35 + 0.3,
           e = Math.exp(-q * q * 14);
         band.setHSL((0.98 + ((i / COLS) | 0) * 0.036) % 1, 0.95, 0.64);
-        for (let k = 0; k < 3; k++) c[i * 3 + k] = plain[i * 3 + k] * (1 - e) + (k ? (k > 1 ? band.b : band.g) : band.r) * e;
+        for (let k = 0; k < 3; k++)
+          c[i * 3 + k] = plain[i * 3 + k] * (1 - e) + (k ? (k > 1 ? band.b : band.g) : band.r) * e;
       }
     field.instanceColor!.needsUpdate = true;
     dressed = wave >= 0;
@@ -202,7 +265,10 @@ export function createBoard(kit: Kit, scene: THREE.Scene, look: Look, x0: number
         d = Math.sqrt(dx * dx + dz * dz);
       const far = smooth(span(-dz, 6, 14)) * (1 - arch * 0.5),
         roll =
-          calm * Math.pow(Math.max(0, Math.sin(d * 0.8 - step * 11 - t * 0.35)), 8) * 0.24 * smooth(span(d, 2, 5));
+          calm *
+          Math.pow(Math.max(0, Math.sin(d * 0.8 - step * 11 - t * 0.35)), 8) *
+          0.24 *
+          smooth(span(d, 2, 5));
       let y = 0.12 + hill[i] * (0.12 + far * 1.3) - roll,
         gone = 0;
       if (wave >= 0) {
@@ -213,7 +279,8 @@ export function createBoard(kit: Kit, scene: THREE.Scene, look: Look, x0: number
         if (n.on <= 0) continue;
         const a = x + x0 - n.x,
           b = z + z0 - n.z;
-        if (n.inside ? n.inside(a, b) : Math.abs(a) < n.foot[0] / 2 && Math.abs(b) < n.foot[1] / 2) gone = Math.max(gone, n.on);
+        if (n.inside ? n.inside(a, b) : Math.abs(a) < n.foot[0] / 2 && Math.abs(b) < n.foot[1] / 2)
+          gone = Math.max(gone, n.on);
         else if (n.land) y += n.land(a, b, t) * n.on;
       }
       gone = smooth(gone * 1.6);

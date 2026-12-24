@@ -60,7 +60,9 @@ export function createPen(scene: THREE.Scene, sfx: (k: "pop" | "tick" | "thud" |
     o.traverse((c) => (c as THREE.Mesh).geometry?.dispose());
   };
   const raise = (pts: THREE.Vector2[], color: string) => {
-    let x0 = 1e9, x1 = -1e9, z1 = -1e9;
+    let x0 = 1e9,
+      x1 = -1e9,
+      z1 = -1e9;
     for (const p of pts) ((x0 = Math.min(x0, p.x)), (x1 = Math.max(x1, p.x)), (z1 = Math.max(z1, p.y)));
     const cx = (x0 + x1) / 2,
       few = pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 60)) === 0),
@@ -90,10 +92,20 @@ export function createPen(scene: THREE.Scene, sfx: (k: "pop" | "tick" | "thud" |
       const g = new THREE.BufferGeometry(),
         pos = new THREE.BufferAttribute(new Float32Array(MAX * 6), 3),
         idx: number[] = [];
-      for (let i = 0; i < MAX - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      for (let i = 0; i < MAX - 1; i++)
+        idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
       g.setAttribute("position", pos);
       g.setIndex(idx);
-      const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colors[hue], side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+      const mesh = new THREE.Mesh(
+        g,
+        new THREE.MeshBasicMaterial({
+          color: colors[hue],
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4,
+        }),
+      );
       mesh.frustumCulled = false;
       scene.add(mesh);
       live = { mesh, pts: [new THREE.Vector2(x, z)], pos, width: 0.3 };
@@ -115,7 +127,12 @@ export function createPen(scene: THREE.Scene, sfx: (k: "pop" | "tick" | "thud" |
       if (!s) return false;
       let len = 0;
       for (let i = 1; i < s.pts.length; i++) len += s.pts[i].distanceTo(s.pts[i - 1]);
-      if (s.pts.length < 6 || len < 4 || s.pts[0].distanceTo(s.pts[s.pts.length - 1]) > Math.max(1, len * 0.16)) return false;
+      if (
+        s.pts.length < 6 ||
+        len < 4 ||
+        s.pts[0].distanceTo(s.pts[s.pts.length - 1]) > Math.max(1, len * 0.16)
+      )
+        return false;
       raise(s.pts, colors[hue]);
       sfx("whoosh");
       return true;
@@ -157,7 +174,11 @@ export function createPen(scene: THREE.Scene, sfx: (k: "pop" | "tick" | "thud" |
         // stands up, sways, and falls over on its face
         const fall = tip ** 2.4,
           bounce = t > 2.55 ? Math.abs(Math.sin((t - 2.55) * 11)) * Math.exp(-(t - 2.55) * 6) * 0.22 : 0;
-        s.hinge.rotation.x = (-Math.PI / 2) * (1 - up) + Math.sin(t * 9) * 0.05 * smooth(up) * (1 - tip) + (fall * Math.PI) / 2 - bounce;
+        s.hinge.rotation.x =
+          (-Math.PI / 2) * (1 - up) +
+          Math.sin(t * 9) * 0.05 * smooth(up) * (1 - tip) +
+          (fall * Math.PI) / 2 -
+          bounce;
         s.hinge.position.y = fall * s.depth;
         if (t > 2.55 && !s.landed) {
           s.landed = true;

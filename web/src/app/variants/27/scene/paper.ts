@@ -49,7 +49,12 @@ function scatterFibres(g: CanvasRenderingContext2D, w: number, h: number, seed: 
     g.lineWidth = 0.6 + r() * 0.8;
     g.beginPath();
     g.moveTo(x, y);
-    g.quadraticCurveTo(x + Math.cos(a) * l, y + Math.sin(a) * l, x + Math.cos(a + 0.7) * l * 1.7, y + Math.sin(a + 0.7) * l * 1.7);
+    g.quadraticCurveTo(
+      x + Math.cos(a) * l,
+      y + Math.sin(a) * l,
+      x + Math.cos(a + 0.7) * l * 1.7,
+      y + Math.sin(a + 0.7) * l * 1.7,
+    );
     g.stroke();
   }
 }
@@ -111,7 +116,14 @@ export function write(
   g.fillText(text, x, y);
 }
 /** Overlapping waves, a classic paper pattern. */
-export function waves(g: CanvasRenderingContext2D, w: number, h: number, r: number, color: string, line = 2.4) {
+export function waves(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  r: number,
+  color: string,
+  line = 2.4,
+) {
   g.strokeStyle = color;
   g.lineWidth = line;
   for (let row = Math.ceil((h * 2) / r) + 2; row >= -1; row--)
@@ -154,7 +166,14 @@ export function captionStrip(steps: { name: string }[], size: number, color: str
   m.position.set(0, 0.06, size * 0.34);
   return m;
 }
-function captions(g: CanvasRenderingContext2D, w: number, h: number, steps: { name: string }[], color: string, size = 27) {
+function captions(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  steps: { name: string }[],
+  color: string,
+  size = 27,
+) {
   g.font = `700 ${size}px ${FONTS.body}`;
   const all = steps.reduce((a, s) => a + g.measureText(s.name).width, 0);
   size *= Math.min(1, (w * 0.74) / all);
@@ -289,7 +308,13 @@ export const stand = (g: THREE.Object3D, k: number, lean = 0) => {
 };
 
 /** A sheet whose corners move: triangles between named points, coloured on one side and plain on the other. */
-export function foldable(triangles: [number, number, number][], flat: Pt[], front: Paper, back: Paper, uvScale = 0) {
+export function foldable(
+  triangles: [number, number, number][],
+  flat: Pt[],
+  front: Paper,
+  back: Paper,
+  uvScale = 0,
+) {
   const n = triangles.length * 3,
     pos = new THREE.BufferAttribute(new Float32Array(n * 3), 3),
     nor = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
@@ -326,7 +351,10 @@ export function foldable(triangles: [number, number, number][], flat: Pt[], fron
   const inner = back.clone();
   inner.onBeforeCompile = (sh) => {
     // the plain side shares the points of the coloured one, so its light has to come from the other direction
-    sh.vertexShader = sh.vertexShader.replace("#include <beginnormal_vertex>", "vec3 objectNormal = -normal;");
+    sh.vertexShader = sh.vertexShader.replace(
+      "#include <beginnormal_vertex>",
+      "vec3 objectNormal = -normal;",
+    );
   };
   const top = new THREE.Mesh(a, front),
     under = new THREE.Mesh(b, inner);

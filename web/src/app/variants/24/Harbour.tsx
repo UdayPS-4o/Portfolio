@@ -72,9 +72,13 @@ export default function Harbour({ fonts }: { fonts: string }) {
     setSheet(-1);
     setMenu(false);
     // the page arrives at once and the camera flies after it; from far away it joins on the last leg
-    scrollTo({ top: (i / LAST) * (document.documentElement.scrollHeight - innerHeight), behavior: "instant" });
+    scrollTo({
+      top: (i / LAST) * (document.documentElement.scrollHeight - innerHeight),
+      behavior: "instant",
+    });
     const tl = line.current;
-    if (tl && Math.abs(tl.progress * LAST - i) > 1.6) tl.progress = (i - Math.sign(i - tl.progress * LAST) * 0.92) / LAST;
+    if (tl && Math.abs(tl.progress * LAST - i) > 1.6)
+      tl.progress = (i - Math.sign(i - tl.progress * LAST) * 0.92) / LAST;
   }, []);
   const run = useCallback((i: number, choice?: number) => {
     if (choice !== undefined) setPicked((p) => ({ ...p, [i]: choice }));
@@ -100,7 +104,12 @@ export default function Harbour({ fonts }: { fonts: string }) {
       latest = 0;
     const free = (i: number) => {
       const el = cards.current[i],
-        r = { l: el?.offsetLeft ?? 0, t: el?.offsetTop ?? 0, w: el?.offsetWidth ?? 0, h: el?.offsetHeight ?? 0 };
+        r = {
+          l: el?.offsetLeft ?? 0,
+          t: el?.offsetTop ?? 0,
+          w: el?.offsetWidth ?? 0,
+          h: el?.offsetHeight ?? 0,
+        };
       const id = STOPS[i].id,
         wide = W >= 1024;
       if (W / H < 0.85) return { x: 6, y: 54, w: W - 12, h: Math.max(150, r.t - 60) };
@@ -236,7 +245,13 @@ export default function Harbour({ fonts }: { fonts: string }) {
               className={s.card}
               tabIndex={-1}
               data-stop={stop.id}
-              data-kind={stop.id === "intro" ? "intro" : stop.id === "experience" || stop.id === "projects" ? "chapter" : "card"}
+              data-kind={
+                stop.id === "intro"
+                  ? "intro"
+                  : stop.id === "experience" || stop.id === "projects"
+                    ? "chapter"
+                    : "card"
+              }
               data-on={i === 0 ? "" : undefined}
               aria-label={stop.label}
               style={{ "--paint": stop.paint, "--on": stop.on } as React.CSSProperties}
@@ -259,7 +274,13 @@ export default function Harbour({ fonts }: { fonts: string }) {
                   {stop.action}
                 </button>
                 {card.more && (
-                  <button type="button" className={s.button} data-quiet="" data-more="" onClick={() => openSheet(i)}>
+                  <button
+                    type="button"
+                    className={s.button}
+                    data-quiet=""
+                    data-more=""
+                    onClick={() => openSheet(i)}
+                  >
                     Read more
                   </button>
                 )}

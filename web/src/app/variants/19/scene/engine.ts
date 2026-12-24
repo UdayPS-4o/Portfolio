@@ -103,7 +103,15 @@ export async function createEngine(
   const st: Station[] = [],
     stems: THREE.Object3D[] = [],
     solids: THREE.Mesh[][] = [], // everything on a floor that throws a shadow
-    tags: { s: Tag; at: THREE.Vector3; on: THREE.Object3D; step: number; only: boolean; k: number; lift: number }[][] = [],
+    tags: {
+      s: Tag;
+      at: THREE.Vector3;
+      on: THREE.Object3D;
+      step: number;
+      only: boolean;
+      k: number;
+      lift: number;
+    }[][] = [],
     dark = Array<boolean>(N).fill(true),
     fit: { x0: number; x1: number; y0: number; y1: number }[] = [],
     v = new THREE.Vector3();
@@ -150,7 +158,15 @@ export async function createEngine(
         base = i === 0 ? -2.75 : i === 2 ? -1.35 : -1.3;
       if (wide[0])
         for (let k = 0; k < 4; k++)
-          under.box(0, base - 1 - k * 1.2, 0, wide[0] * (1 - k * 0.24), 1.2, wide[1] * (1 - k * 0.22), k % 2 ? F.b : F.a);
+          under.box(
+            0,
+            base - 1 - k * 1.2,
+            0,
+            wide[0] * (1 - k * 0.24),
+            1.2,
+            wide[1] * (1 - k * 0.22),
+            k % 2 ? F.b : F.a,
+          );
       if (wide[0]) s.g.add(under.mesh(mat));
       const stem = new Build().box(0, -14, 0, 1.6, 14, 1.6, F.a).mesh(mat);
       stem.position.y = base - 4.6;
@@ -163,7 +179,15 @@ export async function createEngine(
         const q = tag(l.text, o.text, l.below);
         scene.add(q);
         q.visible = false;
-        return { s: q, at: new THREE.Vector3(...l.at), on: l.on ?? s.g, step: l.step ?? -1, only: !!l.only, k: 0, lift: 0 };
+        return {
+          s: q,
+          at: new THREE.Vector3(...l.at),
+          on: l.on ?? s.g,
+          step: l.step ?? -1,
+          only: !!l.only,
+          k: 0,
+          lift: 0,
+        };
       }),
     );
     const solid: THREE.Mesh[] = [];
@@ -529,7 +553,9 @@ export async function createEngine(
       y1 = lerp(A.y1, B.y1, f),
       px = lerp((left + right) / 2, W / 2, open * 0.8),
       py = lerp((top + bottom) / 2, o.height() / 2, open * 0.8),
-      scale = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) * (1 + (HT > W ? 0.1 : -0.26) * open),
+      scale =
+        Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0)) *
+        (1 + (HT > W ? 0.1 : -0.26) * open),
       q = first || o.reduced ? 1 : 1 - Math.exp(-10 * dt);
     view.s = lerp(view.s, scale, q);
     view.x = lerp(view.x, (x0 + x1) / 2 - (px - W / 2) / view.s, q);
@@ -597,13 +623,17 @@ export async function createEngine(
               for (const r of placed)
                 if (Math.abs(x - r.x) < (w + r.w) / 2 && y - lift > r.y - r.h && y - lift - h < r.y - 7)
                   lift = Math.max(lift, y - (r.y - r.h) + 1);
-            if (lift > (W < 700 ? 30 : 62)) want = 0; // too far from its own thing: leave it out until its step comes
+            if (lift > (W < 700 ? 30 : 62))
+              want = 0; // too far from its own thing: leave it out until its step comes
             else placed.push({ x, y: y - lift, w, h });
           }
           g.k = o.reduced ? want : damp(g.k, want, 11, dt);
           g.lift = o.reduced ? lift : damp(g.lift, lift, 9, dt);
           g.s.visible = g.k > 0.02;
-          g.s.position.addScaledVector(screenUp, g.lift / view.s).addScaledVector(screenRight, (x - aside) / view.s).addScaledVector(eye, 60);
+          g.s.position
+            .addScaledVector(screenUp, g.lift / view.s)
+            .addScaledVector(screenRight, (x - aside) / view.s)
+            .addScaledVector(eye, 60);
           g.s.material.opacity = Math.min(1, g.k * 1.3);
           g.s.material.color.copy(active ? gold : paper);
           const z = (small * (0.7 + 0.3 * g.k) * (active ? 1.1 : 1)) / view.s;
@@ -699,7 +729,20 @@ export async function createEngine(
   Object.assign(canvas, {
     /** holds a floor at one moment of its run; without a number everything goes on */
     pose: (at?: number) => (frozen = at ?? -1),
-    world: () => ({ near, k: k.slice(), runs: runs.slice(), step: step1, yaw, walk, goal, rounds, crowOn, grip: gripAt(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
+    world: () => ({
+      near,
+      k: k.slice(),
+      runs: runs.slice(),
+      step: step1,
+      yaw,
+      walk,
+      goal,
+      rounds,
+      crowOn,
+      grip: gripAt(),
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+    }),
   });
   return {
     ready: warmUp(renderer, scene, cam),

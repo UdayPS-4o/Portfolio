@@ -163,12 +163,12 @@ export function buildPhone(w: Workshop) {
   const pads = w.many(new THREE.BoxGeometry(0.07, 0.12, 0.05), w.metal(C.gold, 0.25), 44);
   const m4 = new THREE.Matrix4();
   for (let i = 0; i < 44; i++)
-    m4.makeTranslation(
+    (m4.makeTranslation(
       i < 22 ? -1.25 + (i % 11) * 0.12 : i < 33 ? -1.3 : -0.6,
       i < 11 ? 2.76 : i < 22 ? 1.15 : 0.95 - (i % 11) * 0.34 - 0.2,
       0.05,
     ),
-      pads.setMatrixAt(i, m4);
+      pads.setMatrixAt(i, m4));
   layer.board.add(pads);
 
   // charging coil on a white carrier
@@ -273,7 +273,15 @@ export const PHONE_POSE = {
 
 /** The three stops that belong to the phone have no other objects of their own. */
 export function introStage(w: Workshop): Stage {
-  return { group: w.group(), look: [0, 4.0, 0], fit: [9.2, 7.7], yaw: 0, pitch: 0.12, beats: [1], pose: () => {} };
+  return {
+    group: w.group(),
+    look: [0, 4.0, 0],
+    fit: [9.2, 7.7],
+    yaw: 0,
+    pitch: 0.12,
+    beats: [1],
+    pose: () => {},
+  };
 }
 
 export const ABOUT_LAYER: Record<(typeof CAPABILITIES)[number]["id"], Layer> = {

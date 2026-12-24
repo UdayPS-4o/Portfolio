@@ -2,10 +2,19 @@
 import { CHAPTERS, PROJECT_FLOW, ROLE_FLOW, type ChapterId, type Step } from "../_shared/story";
 import { PROJECTS, ROLES, type ProjectId, type Role } from "../_shared/content";
 
-export type StopId = "intro" | "about" | "experience" | Role["id"] | "projects" | ProjectId | "skills" | "education" | "contact";
+export type StopId =
+  "intro" | "about" | "experience" | Role["id"] | "projects" | ProjectId | "skills" | "education" | "contact";
 /** Where the card sits on wide screens. The picture takes the rest. */
 export type Side = "left" | "right" | "below";
-export type Stop = { id: StopId; chapter: ChapterId; title: string; side: Side; ground: string; act: string; steps: Step[] };
+export type Stop = {
+  id: StopId;
+  chapter: ChapterId;
+  title: string;
+  side: Side;
+  ground: string;
+  act: string;
+  steps: Step[];
+};
 
 const ground: Record<StopId, string> = {
   intro: "#ffc62b",

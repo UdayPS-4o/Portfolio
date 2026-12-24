@@ -1,5 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, PROJECTS, ROLES, SKILLS, type Metric } from "../_shared/content";
+import {
+  ABOUT,
+  CAPABILITIES,
+  EDUCATION,
+  HEADLINE_METRICS,
+  PERSON,
+  PROJECTS,
+  ROLES,
+  SKILLS,
+  type Metric,
+} from "../_shared/content";
 import { PROJECT_FLOW, ROLE_FLOW, TIMELINE, chapter, type Step } from "../_shared/story";
 import { placeOf, stopIndex } from "./stops";
 import s from "./keys.module.css";
@@ -92,7 +102,12 @@ const Place = ({ id }: { id: string }) => <p className={s.place}>{placeOf(stopIn
 export function IndoreTime() {
   const [now, setNow] = useState("");
   useEffect(() => {
-    const f = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: PERSON.timeZone }),
+    const f = new Intl.DateTimeFormat("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: PERSON.timeZone,
+      }),
       tick = () => setNow(f.format(new Date()));
     tick();
     const t = setInterval(tick, 5000);
@@ -105,7 +120,12 @@ export function IndoreTime() {
   );
 }
 
-export type Card = { head: ReactNode; more?: ReactNode; moreLabel?: string; /** the card already says it all on a wide window */ moreOnPhone?: boolean };
+export type Card = {
+  head: ReactNode;
+  more?: ReactNode;
+  moreLabel?: string;
+  /** the card already says it all on a wide window */ moreOnPhone?: boolean;
+};
 export type CardProps = {
   go: (id: string) => void;
   copy: ReactNode;
@@ -309,7 +329,8 @@ export function cards({ go, copy, step, picked, press, pick }: CardProps): Recor
           <h2>{r.company}</h2>
           <p className={s.lead}>{r.title}</p>
           <p className={s.meta}>
-            <time dateTime={r.startISO}>{r.start}</time> to {r.endISO ? <time dateTime={r.endISO}>{r.end}</time> : r.end}
+            <time dateTime={r.startISO}>{r.start}</time> to{" "}
+            {r.endISO ? <time dateTime={r.endISO}>{r.end}</time> : r.end}
             <span className={s.wide}>
               {r.place}, {r.mode.toLowerCase()}
             </span>

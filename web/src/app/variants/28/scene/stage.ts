@@ -11,7 +11,23 @@ import { akin, delivo, tradyon } from "./stops/roles";
 import { copytrading, ecommerce, ehr, fieldops, ticketing } from "./stops/projects";
 import { contact, education, skills } from "./stops/ending";
 
-const BUILD = { intro: hero, about, experience: experienceGate, akin, tradyon, delivo, projects: projectsGate, fieldops, ehr, ecommerce, ticketing, copytrading, skills, education, contact };
+const BUILD = {
+  intro: hero,
+  about,
+  experience: experienceGate,
+  akin,
+  tradyon,
+  delivo,
+  projects: projectsGate,
+  fieldops,
+  ehr,
+  ecommerce,
+  ticketing,
+  copytrading,
+  skills,
+  education,
+  contact,
+};
 /** Part of the window that no card covers, in pixels. */
 export type Free = { x: number; y: number; w: number; h: number };
 const FOV = 30,
@@ -38,7 +54,13 @@ const PLACE = (() => {
 
 export async function createStage(
   canvas: HTMLCanvasElement,
-  o: Omit<Tools, "look"> & { font: string; free: Free[]; onStep(stop: number, n: number): void; cursor(c: string): void; tags(list: { name: string; x: number; y: number }[]): void },
+  o: Omit<Tools, "look"> & {
+    font: string;
+    free: Free[];
+    onStep(stop: number, n: number): void;
+    cursor(c: string): void;
+    tags(list: { name: string; x: number; y: number }[]): void;
+  },
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
@@ -55,7 +77,11 @@ export async function createStage(
     renderer,
     (pmrem) => {
       const room = new THREE.Scene(),
-        wall = (c: string, i = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide });
+        wall = (c: string, i = 1) =>
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(c).multiplyScalar(i),
+            side: THREE.DoubleSide,
+          });
       room.add(new THREE.Mesh(new THREE.BoxGeometry(30, 20, 30), wall("#d8d4cc", 0.8)));
       const lamp = new THREE.Mesh(new THREE.PlaneGeometry(14, 9), wall("#ffffff", 3));
       lamp.position.set(-6, 8, 8);
@@ -97,7 +123,13 @@ export async function createStage(
   let W = 1,
     H = 1;
   type Rest = { p: THREE.Vector3; t: THREE.Vector3; sx: number; sy: number; d: number };
-  const rests: Rest[] = STOPS.map(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), sx: 0, sy: 0, d: 1 }));
+  const rests: Rest[] = STOPS.map(() => ({
+    p: new THREE.Vector3(),
+    t: new THREE.Vector3(),
+    sx: 0,
+    sy: 0,
+    d: 1,
+  }));
   const m4 = new THREE.Matrix4(),
     up = new THREE.Vector3(0, 1, 0);
   const compose = () => {
@@ -111,8 +143,14 @@ export async function createStage(
       const k = 2 * Math.tan((FOV * Math.PI) / 360);
       r.d = Math.max((c.h * H) / f.h, (c.w * H) / f.w) / k;
       const a = YAW[i] + c.az;
-      r.t.set(...c.at).applyAxisAngle(up, YAW[i]).add(PLACE[i]);
-      r.p.set(Math.sin(a) * Math.cos(c.el), Math.sin(c.el), Math.cos(a) * Math.cos(c.el)).multiplyScalar(r.d).add(r.t);
+      r.t
+        .set(...c.at)
+        .applyAxisAngle(up, YAW[i])
+        .add(PLACE[i]);
+      r.p
+        .set(Math.sin(a) * Math.cos(c.el), Math.sin(c.el), Math.cos(a) * Math.cos(c.el))
+        .multiplyScalar(r.d)
+        .add(r.t);
       r.sx = f.x + f.w / 2 - W / 2;
       r.sy = f.y + f.h / 2 - H / 2;
     });
@@ -309,7 +347,11 @@ export async function createStage(
     const taken: number[] = [];
     return sets[now].layers.map((l) => {
       box.setFromObject(l.obj);
-      const v = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(camera);
+      const v = new THREE.Vector3(
+        (box.min.x + box.max.x) / 2,
+        box.max.y,
+        (box.min.z + box.max.z) / 2,
+      ).project(camera);
       const x = ((v.x + 1) / 2) * W;
       let y = ((1 - v.y) / 2) * H;
       while (taken.some((q) => Math.abs(q - y) < 34)) y += 35;

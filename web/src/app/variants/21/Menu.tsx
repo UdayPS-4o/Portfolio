@@ -13,7 +13,10 @@ export default function Menu({ now, go }: { now: number; go: (i: number) => void
     bar = useRef<HTMLOListElement>(null),
     toggle = useRef<HTMLButtonElement>(null);
   const stop = STOPS[now],
-    label = stop.title === chapterTitle(stop.chapter) ? stop.title : `${chapterTitle(stop.chapter)} · ${stop.title}`;
+    label =
+      stop.title === chapterTitle(stop.chapter)
+        ? stop.title
+        : `${chapterTitle(stop.chapter)} · ${stop.title}`;
 
   useIsoLayout(() => {
     const at = () => {
@@ -65,7 +68,11 @@ export default function Menu({ now, go }: { now: number; go: (i: number) => void
             here = stop.chapter === c.id;
           return (
             <li key={c.id} data-current={here ? "" : undefined}>
-              <button type="button" aria-current={now === i ? "step" : here ? "true" : undefined} onClick={() => pick(i)}>
+              <button
+                type="button"
+                aria-current={now === i ? "step" : here ? "true" : undefined}
+                onClick={() => pick(i)}
+              >
                 {c.title}
               </button>
               {c.items.length > 0 && (
@@ -74,7 +81,11 @@ export default function Menu({ now, go }: { now: number; go: (i: number) => void
                     const k = indexOf(it.id);
                     return (
                       <li key={it.id}>
-                        <button type="button" aria-current={now === k ? "step" : undefined} onClick={() => pick(k)}>
+                        <button
+                          type="button"
+                          aria-current={now === k ? "step" : undefined}
+                          onClick={() => pick(k)}
+                        >
                           {it.label}
                         </button>
                       </li>

@@ -110,7 +110,14 @@ const GLYPH: Record<string, Glyph> = {
 };
 
 /** An icon on its own small canvas, so that cut-outs only cut the icon. */
-export function icon(c: CanvasRenderingContext2D, id: string, x: number, y: number, size: number, color: string) {
+export function icon(
+  c: CanvasRenderingContext2D,
+  id: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+) {
   const g = GLYPH[id];
   if (!g) return;
   const cv = document.createElement("canvas");

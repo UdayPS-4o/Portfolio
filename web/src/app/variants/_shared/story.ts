@@ -111,6 +111,13 @@ export const TIMELINE: TimelineItem[] = [
   { at: "2023", label: "High-Concurrency Ticketing", what: "BookMyShow", kind: "project", id: "ticketing" },
   { at: "2024", label: "Real-Time Copy Trading", what: "Solana + EVM", kind: "project", id: "copytrading" },
   { at: "2025", label: "EHR Automation", what: "eClinicalWorks", kind: "project", id: "ehr" },
-  { at: "May 2025", to: "Jul 2025", label: "Tradyon", what: "Software Engineer Intern", kind: "work", id: "tradyon" },
+  {
+    at: "May 2025",
+    to: "Jul 2025",
+    label: "Tradyon",
+    what: "Software Engineer Intern",
+    kind: "work",
+    id: "tradyon",
+  },
   { at: "Dec 2025", label: "Akin", what: "Founding Engineer", kind: "work", id: "akin" },
 ];

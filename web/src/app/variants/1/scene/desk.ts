@@ -1,8 +1,39 @@
 import * as THREE from "three";
 import { ROLE_FLOW } from "../../_shared/story";
 import {
-  BLUE, CREAM, INK, RED, TEAL, YELLOW, box, clamp, extrude, facing, flow, group, grow, hop, lerp, light, mark, mesh, own, paint,
-  picture, pop, rng, rounded, screen, seg, sign, smooth, touchable, tube, words, type Ctx, type World,
+  BLUE,
+  CREAM,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  box,
+  clamp,
+  extrude,
+  facing,
+  flow,
+  group,
+  grow,
+  hop,
+  lerp,
+  light,
+  mark,
+  mesh,
+  own,
+  paint,
+  picture,
+  pop,
+  rng,
+  rounded,
+  screen,
+  seg,
+  sign,
+  smooth,
+  touchable,
+  tube,
+  words,
+  type Ctx,
+  type World,
 } from "./kit3d";
 
 const T = [0, 1.7, 3.6, 5.2, 7],
@@ -30,7 +61,11 @@ export function desk(ctx: Ctx): World {
   const shot = screen(900, 640),
     mon = touchable(group(scene, -2.9, 0, -1.45), () => run.start(0), "Chat");
   mon.rotation.y = 0.2;
-  mon.add(box(4.7, 3.35, 0.16, paint(INK, 0.3), 0, 2.25, 0, 0.07), box(0.7, 0.6, 0.12, paint("#dfe4ee", 0.3), 0, 0.4, -0.1), box(1.9, 0.09, 1.1, paint("#dfe4ee", 0.3), 0, 0.12, 0, 0.04));
+  mon.add(
+    box(4.7, 3.35, 0.16, paint(INK, 0.3), 0, 2.25, 0, 0.07),
+    box(0.7, 0.6, 0.12, paint("#dfe4ee", 0.3), 0, 0.4, -0.1),
+    box(1.9, 0.09, 1.1, paint("#dfe4ee", 0.3), 0, 0.12, 0, 0.04),
+  );
   const glass = picture(4.5, 3.16, shot.tex);
   glass.position.set(0, 2.25, 0.086);
   mon.add(glass);
@@ -101,11 +136,28 @@ export function desk(ctx: Ctx): World {
   ].map(([x, z], i) => {
     const g = touchable(group(scene, x, 0.08, z), () => run.start(1), "Dify workflow"),
       m = own(["#ffffff", "#ffffff", "#ffffff"][i], { roughness: 0.4 });
-    g.add(box(1.25, 0.62, 1.1, m, 0, 0.31, 0, 0.16), box(0.78, 0.1, 0.62, paint([YELLOW, "#8b5cd6", TEAL][i]), 0, 0.65, 0, 0.05));
+    g.add(
+      box(1.25, 0.62, 1.1, m, 0, 0.31, 0, 0.16),
+      box(0.78, 0.1, 0.62, paint([YELLOW, "#8b5cd6", TEAL][i]), 0, 0.65, 0, 0.05),
+    );
     return { g, m, x, z };
   });
   scene.add(
-    tube([[-0.6, 0.3, -1.2], [0.55, 0.3, -1.35], [1.45, 0.3, -1.75], [2.35, 0.3, -1.85], [3.3, 0.3, -1.75], [4.15, 0.3, -1.35], [4.6, 0.3, -0.3], [4.2, 0.3, 0.8]], 0.055, paint(INK), 0.5),
+    tube(
+      [
+        [-0.6, 0.3, -1.2],
+        [0.55, 0.3, -1.35],
+        [1.45, 0.3, -1.75],
+        [2.35, 0.3, -1.85],
+        [3.3, 0.3, -1.75],
+        [4.15, 0.3, -1.35],
+        [4.6, 0.3, -0.3],
+        [4.2, 0.3, 0.8],
+      ],
+      0.055,
+      paint(INK),
+      0.5,
+    ),
   );
   const seeds = [0, 1, 2].map((i) => {
     const s = box(0.34, 0.34, 0.34, paint([YELLOW, "#8b5cd6", TEAL][i], 0.35), 0, 0, 0, 0.09);
@@ -115,14 +167,22 @@ export function desk(ctx: Ctx): World {
 
   // BigQuery: an open tray of trade data
   const tray = touchable(group(scene, 3.75, 0.08, 1.6), () => run.start(2), "BigQuery");
-  tray.add(box(2.9, 0.34, 2.3, paint("#3d7bf0", 0.45), 0, 0.17, 0, 0.12), box(2.62, 0.06, 2.02, paint("#234fae"), 0, 0.335, 0, 0.03));
+  tray.add(
+    box(2.9, 0.34, 2.3, paint("#3d7bf0", 0.45), 0, 0.17, 0, 0.12),
+    box(2.62, 0.06, 2.02, paint("#234fae"), 0, 0.335, 0, 0.03),
+  );
   // the answer lands on its own plate
   const plate = touchable(group(scene, -0.9, 0.08, 2.0), () => run.start(3), "Chart");
   plate.add(box(4.1, 0.16, 1.7, paint("#ffffff", 0.5), 0, 0.08, 0, 0.07));
-  for (let i = 0; i < 5; i++) plate.add(box(0.46, 0.03, 0.46, paint("#ffd6c8", 0.7), -1.5 + i * 0.75, 0.165, 0, 0.012)); // one pale square for each bar to come
+  for (let i = 0; i < 5; i++)
+    plate.add(box(0.46, 0.03, 0.46, paint("#ffd6c8", 0.7), -1.5 + i * 0.75, 0.165, 0, 0.012)); // one pale square for each bar to come
   const N = 20,
     S = 0.36,
-    cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(S, S, S), own("#ffffff", { roughness: 0.45 }), N * 2),
+    cubes = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(S, S, S),
+      own("#ffffff", { roughness: 0.45 }),
+      N * 2,
+    ),
     o = new THREE.Object3D(),
     c = new THREE.Color(),
     r = rng(8);
@@ -130,7 +190,8 @@ export function desk(ctx: Ctx): World {
   cubes.frustumCulled = false;
   scene.add(cubes);
   const grey = ["#ffffff", "#cfe0ff", "#9dbdff"];
-  const seats: { from: [number, number, number]; to: [number, number, number]; bar: number; at: number }[] = [];
+  const seats: { from: [number, number, number]; to: [number, number, number]; bar: number; at: number }[] =
+    [];
   const seat = () => {
     seats.length = 0;
     ASK[turn].bars.forEach((n, b) => {
@@ -171,7 +232,10 @@ export function desk(ctx: Ctx): World {
   // the phone we fall into next
   const ph = group(scene, -4.6, 0.08, 2.1);
   ph.rotation.y = 0.35;
-  ph.add(box(0.95, 0.1, 1.9, paint(INK, 0.3), 0, 0.05, 0, 0.05), box(0.86, 0.02, 1.8, own("#ff5a45", { emissive: "#ff5a45", emissiveIntensity: 0.35 }), 0, 0.103, 0, 0.01));
+  ph.add(
+    box(0.95, 0.1, 1.9, paint(INK, 0.3), 0, 0.05, 0, 0.05),
+    box(0.86, 0.02, 1.8, own("#ff5a45", { emissive: "#ff5a45", emissiveIntensity: 0.35 }), 0, 0.103, 0, 0.01),
+  );
 
   const run = flow(ctx, 4, T, END);
   let stage = 0;
@@ -230,14 +294,18 @@ export function desk(ctx: Ctx): World {
           back = u < 0 ? 0 : 1;
         o.position.set(
           lerp(q.from[0], q.to[0], fly),
-          lerp(q.from[1] - 0.1 + lift * 1.0 + Math.sin(t * 2 + i) * 0.04 * lift * (1 - fly), q.to[1], fly) + Math.sin(Math.PI * fly) * 1.3,
+          lerp(q.from[1] - 0.1 + lift * 1.0 + Math.sin(t * 2 + i) * 0.04 * lift * (1 - fly), q.to[1], fly) +
+            Math.sin(Math.PI * fly) * 1.3,
           lerp(q.from[2], q.to[2], fly),
         );
         o.rotation.set(0, fly * Math.PI * 2 * (i % 2 ? 1 : -1), 0);
         o.scale.setScalar(back ? 1 : 0.001);
         o.updateMatrix();
         cubes.setMatrixAt(i, o.matrix);
-        cubes.setColorAt(i, c.set(grey[(i * 5) % 3]).lerp(tint.set(COLORS[q.bar]), Math.max(fly, lift * 0.35)));
+        cubes.setColorAt(
+          i,
+          c.set(grey[(i * 5) % 3]).lerp(tint.set(COLORS[q.bar]), Math.max(fly, lift * 0.35)),
+        );
       }
       cubes.instanceMatrix.needsUpdate = true;
       if (cubes.instanceColor) cubes.instanceColor.needsUpdate = true;

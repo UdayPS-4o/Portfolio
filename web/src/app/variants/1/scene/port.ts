@@ -2,8 +2,37 @@ import * as THREE from "three";
 import { role } from "../../_shared/content";
 import { ROLE_FLOW } from "../../_shared/story";
 import {
-  BLUE, CREAM, INK, RED, TEAL, YELLOW, blob, box, canvasTexture, clamp, facing, flow, group, grow, hop, light, lerp, mark, mesh, own,
-  paint, picture, pop, seg, sign, touchable, words, extrude, damp, type Ctx, type World,
+  BLUE,
+  CREAM,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  blob,
+  box,
+  canvasTexture,
+  clamp,
+  facing,
+  flow,
+  group,
+  grow,
+  hop,
+  light,
+  lerp,
+  mark,
+  mesh,
+  own,
+  paint,
+  picture,
+  pop,
+  seg,
+  sign,
+  touchable,
+  words,
+  extrude,
+  damp,
+  type Ctx,
+  type World,
 } from "./kit3d";
 
 const NAMES = ROLE_FLOW.delivo.map((s) => s.name);
@@ -26,12 +55,16 @@ export function port(ctx: Ctx): World {
   scene.add(sea);
 
   // the quay, with its road
-  scene.add(box(12.6, 0.9, 4.6, paint("#fff0d2", 0.85), 0, -0.45, 2.1, 0.12), box(12.7, 0.16, 4.7, paint("#ff9b6a", 0.8), 0, -0.52, 2.1, 0.08));
+  scene.add(
+    box(12.6, 0.9, 4.6, paint("#fff0d2", 0.85), 0, -0.45, 2.1, 0.12),
+    box(12.7, 0.16, 4.7, paint("#ff9b6a", 0.8), 0, -0.52, 2.1, 0.08),
+  );
   const road = box(9.2, 0.03, 2.6, paint("#54618a", 0.9), 0.9, 0.012, 2.35, 0.01);
   road.castShadow = false;
   scene.add(road);
   for (const z of [1.92, 2.78])
-    for (let i = 0; i < 9; i++) scene.add(mesh(new THREE.BoxGeometry(0.5, 0.01, 0.06), paint(CREAM), -3.1 + i, 0.034, z, false));
+    for (let i = 0; i < 9; i++)
+      scene.add(mesh(new THREE.BoxGeometry(0.5, 0.01, 0.06), paint(CREAM), -3.1 + i, 0.034, z, false));
   const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 0.26, 14), paint(INK), 9),
     o = new THREE.Object3D();
   bollards.castShadow = true;
@@ -49,13 +82,19 @@ export function port(ctx: Ctx): World {
     [5.2, 0.2, TEAL],
     [3.65, 0.6, "#ff9b6a"],
     [4.7, 0.6, CREAM],
-  ].forEach(([x, y, c]) => scene.add(box(1.0, 0.4, 0.44, paint(c as string), x as number, y as number, 4.02, 0.03)));
+  ].forEach(([x, y, c]) =>
+    scene.add(box(1.0, 0.4, 0.44, paint(c as string), x as number, y as number, 4.02, 0.03)),
+  );
 
   // 1 Order: the office where a shipment enters
   const shop = touchable(group(scene, -4.9, 0, 2.2), () => run.start(0), "Order");
-  shop.add(box(1.7, 1.7, 1.9, paint(CREAM), 0, 0.85, 0, 0.08), box(1.9, 0.22, 2.1, paint(TEAL), 0, 1.8, 0, 0.08));
+  shop.add(
+    box(1.7, 1.7, 1.9, paint(CREAM), 0, 0.85, 0, 0.08),
+    box(1.9, 0.22, 2.1, paint(TEAL), 0, 1.8, 0, 0.08),
+  );
   shop.add(box(0.06, 1.0, 1.0, paint(INK), 0.86, 0.62, 0.1, 0.03));
-  for (let i = 0; i < 5; i++) shop.add(box(0.5, 0.07, 0.24, paint(i % 2 ? CREAM : TEAL), 1.05, 1.27, -0.38 + i * 0.24, 0.02));
+  for (let i = 0; i < 5; i++)
+    shop.add(box(0.5, 0.07, 0.24, paint(i % 2 ? CREAM : TEAL), 1.05, 1.27, -0.38 + i * 0.24, 0.02));
   shop.add(box(1.1, 0.7, 0.05, paint(INK), 0, 1.0, 0.96, 0.03));
   const slip = words(ctx, "REST API", 0.27, YELLOW);
   slip.position.set(0, 1.0, 0.99);
@@ -64,13 +103,31 @@ export function port(ctx: Ctx): World {
   // 2 Carrier: three trucks, one for each partner
   const trucks = TRUCKS.map((k, i) => {
     const z = 1.5 + i * 0.86,
-      g = touchable(group(scene, -2.6, 0, z), () => {
-        turn = i;
-        run.start(1);
-      }, k.name);
-    g.add(box(1.5, 0.78, 0.62, paint(k.color, 0.5), 0, 0.62, 0, 0.05), box(0.5, 0.6, 0.6, paint(CREAM, 0.4), 1.06, 0.52, 0, 0.1), box(0.1, 0.25, 0.5, paint(INK, 0.3), 1.29, 0.62, 0, 0.03), box(2.05, 0.12, 0.5, paint(INK), 0.27, 0.2, 0, 0.04));
+      g = touchable(
+        group(scene, -2.6, 0, z),
+        () => {
+          turn = i;
+          run.start(1);
+        },
+        k.name,
+      );
+    g.add(
+      box(1.5, 0.78, 0.62, paint(k.color, 0.5), 0, 0.62, 0, 0.05),
+      box(0.5, 0.6, 0.6, paint(CREAM, 0.4), 1.06, 0.52, 0, 0.1),
+      box(0.1, 0.25, 0.5, paint(INK, 0.3), 1.29, 0.62, 0, 0.03),
+      box(2.05, 0.12, 0.5, paint(INK), 0.27, 0.2, 0, 0.04),
+    );
     for (const x of [-0.45, 0.35, 1.05])
-      for (const s of [-1, 1]) g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 18).rotateX(Math.PI / 2), paint(INK), x, 0.15, s * 0.28));
+      for (const s of [-1, 1])
+        g.add(
+          mesh(
+            new THREE.CylinderGeometry(0.15, 0.15, 0.1, 18).rotateX(Math.PI / 2),
+            paint(INK),
+            x,
+            0.15,
+            s * 0.28,
+          ),
+        );
     const text = words(ctx, k.name, 0.3, k.fg);
     const fit = Math.min(1, 1.36 / (text.userData.width as number));
     text.scale.setScalar(fit);
@@ -84,15 +141,26 @@ export function port(ctx: Ctx): World {
 
   // 3 Compliance: every load passes under this gate and is stamped
   const gate = touchable(group(scene, 1.9, 0, 2.36), () => run.start(2), "Compliance");
-  gate.add(box(0.26, 2.1, 0.26, paint(INK), 0, 1.05, -1.45), box(0.26, 2.1, 0.26, paint(INK), 0, 1.05, 1.45), box(0.6, 0.34, 3.4, paint(YELLOW), 0, 2.1, 0, 0.08));
+  gate.add(
+    box(0.26, 2.1, 0.26, paint(INK), 0, 1.05, -1.45),
+    box(0.26, 2.1, 0.26, paint(INK), 0, 1.05, 1.45),
+    box(0.6, 0.34, 3.4, paint(YELLOW), 0, 2.1, 0, 0.08),
+  );
   const boom = group(gate, 0.1, 0.72, 1.3);
-  for (let i = 0; i < 6; i++) boom.add(box(0.08, 0.1, 0.44, paint(i % 2 ? CREAM : RED), 0, 0, -0.22 - i * 0.44, 0.02));
+  for (let i = 0; i < 6; i++)
+    boom.add(box(0.08, 0.1, 0.44, paint(i % 2 ? CREAM : RED), 0, 0, -0.22 - i * 0.44, 0.02));
   const stamp = group(gate, -0.05, 1.9, 0);
-  stamp.add(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.6, 14), paint(INK), 0, 0, 0), box(0.5, 0.16, 0.5, paint(RED), 0, -0.34, 0, 0.05));
+  stamp.add(
+    mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.6, 14), paint(INK), 0, 0, 0),
+    box(0.5, 0.16, 0.5, paint(RED), 0, -0.34, 0, 0.05),
+  );
 
   // the shipment itself
   const parcel = group(scene);
-  parcel.add(box(0.5, 0.5, 0.5, paint("#d9924f", 0.8), 0, 0.25, 0, 0.04), box(0.13, 0.515, 0.515, paint("#ffe0a0", 0.7), 0, 0.25, 0, 0.02));
+  parcel.add(
+    box(0.5, 0.5, 0.5, paint("#d9924f", 0.8), 0, 0.25, 0, 0.04),
+    box(0.13, 0.515, 0.515, paint("#ffe0a0", 0.7), 0, 0.25, 0, 0.02),
+  );
   const tick = new THREE.Shape();
   [
     [-0.2, 0.02],
@@ -118,18 +186,57 @@ export function port(ctx: Ctx): World {
   hull.lineTo(-1.75, 0.5);
   hull.quadraticCurveTo(-2.6, 0.25, -2.75, 0);
   hull.quadraticCurveTo(-2.6, -0.25, -1.75, -0.5);
-  ship.add(mesh(extrude(hull, 0.42, 0.06).rotateX(-Math.PI / 2), paint("#e2402f", 0.5), 0, 0.06, 0), mesh(extrude(hull, 0.05, 0.03).rotateX(-Math.PI / 2).scale(0.93, 1, 0.86), paint(CREAM), 0, 0.53, 0));
-  ship.add(box(0.7, 0.9, 0.78, paint("#ffffff"), 1.25, 1.0, 0, 0.07), box(0.72, 0.18, 0.8, paint(INK, 0.3), 1.25, 1.2, 0, 0.03), mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.5, 16), paint(YELLOW), 1.4, 1.65, 0));
+  ship.add(
+    mesh(extrude(hull, 0.42, 0.06).rotateX(-Math.PI / 2), paint("#e2402f", 0.5), 0, 0.06, 0),
+    mesh(
+      extrude(hull, 0.05, 0.03)
+        .rotateX(-Math.PI / 2)
+        .scale(0.93, 1, 0.86),
+      paint(CREAM),
+      0,
+      0.53,
+      0,
+    ),
+  );
+  ship.add(
+    box(0.7, 0.9, 0.78, paint("#ffffff"), 1.25, 1.0, 0, 0.07),
+    box(0.72, 0.18, 0.8, paint(INK, 0.3), 1.25, 1.2, 0, 0.03),
+    mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.5, 16), paint(YELLOW), 1.4, 1.65, 0),
+  );
   [BLUE, YELLOW, TEAL, "#ff9b6a", CREAM, BLUE].forEach((c, i) =>
-    ship.add(box(0.62, 0.34, 0.4, paint(c), 0.45 - (i % 3) * 0.68 - (i % 3 === 2 ? 0 : 0), 0.78 + 0, i < 3 ? 0.21 : -0.21, 0.03)),
+    ship.add(
+      box(
+        0.62,
+        0.34,
+        0.4,
+        paint(c),
+        0.45 - (i % 3) * 0.68 - (i % 3 === 2 ? 0 : 0),
+        0.78 + 0,
+        i < 3 ? 0.21 : -0.21,
+        0.03,
+      ),
+    ),
   );
   const buoys = Array.from({ length: 9 }, (_, i) => {
-    const b = mesh(new THREE.SphereGeometry(0.1, 16, 12), own(CREAM, { roughness: 0.4 }), 2.6 - i * 0.78, -0.44, -2.62);
+    const b = mesh(
+      new THREE.SphereGeometry(0.1, 16, 12),
+      own(CREAM, { roughness: 0.4 }),
+      2.6 - i * 0.78,
+      -0.44,
+      -2.62,
+    );
     scene.add(b);
     return b;
   });
   const wake = Array.from({ length: 5 }, () => {
-    const w = mesh(new THREE.TorusGeometry(0.3, 0.025, 6, 28, Math.PI), new THREE.MeshBasicMaterial({ color: "#d8f1ff", transparent: true }), 0, -0.48, 0, false);
+    const w = mesh(
+      new THREE.TorusGeometry(0.3, 0.025, 6, 28, Math.PI),
+      new THREE.MeshBasicMaterial({ color: "#d8f1ff", transparent: true }),
+      0,
+      -0.48,
+      0,
+      false,
+    );
     w.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
     scene.add(w);
     return w;
@@ -137,7 +244,10 @@ export function port(ctx: Ctx): World {
 
   // 5 Dashboard: the numbers, on the far pier
   const pier = touchable(group(scene, -4.6, 0, -2.9), () => run.start(4), "Dashboard");
-  pier.add(box(4.1, 0.7, 2.0, paint("#fff0d2", 0.85), 0, -0.25, 0, 0.1), box(4.2, 0.14, 2.1, paint("#ff9b6a"), 0, -0.45, 0, 0.06));
+  pier.add(
+    box(4.1, 0.7, 2.0, paint("#fff0d2", 0.85), 0, -0.25, 0, 0.1),
+    box(4.2, 0.14, 2.1, paint("#ff9b6a"), 0, -0.45, 0, 0.06),
+  );
   pier.add(box(3.5, 2.35, 0.16, paint(INK, 0.4), 0, 1.35, -0.35, 0.08));
   pier.rotation.y = 0.26;
   const m = role("delivo").metrics;
@@ -164,7 +274,13 @@ export function port(ctx: Ctx): World {
   face.position.set(0, 1.35, -0.265);
   pier.add(face);
   const bars = Array.from({ length: 9 }, (_, i) => {
-    const b = mesh(new THREE.BoxGeometry(0.26, 1, 0.16).translate(0, 0.5, 0), paint([BLUE, TEAL, YELLOW][i % 3]), -1.36 + i * 0.34, 0.45, -0.17);
+    const b = mesh(
+      new THREE.BoxGeometry(0.26, 1, 0.16).translate(0, 0.5, 0),
+      paint([BLUE, TEAL, YELLOW][i % 3]),
+      -1.36 + i * 0.34,
+      0.45,
+      -0.17,
+    );
     pier.add(b);
     return b;
   });
@@ -209,7 +325,7 @@ export function port(ctx: Ctx): World {
     },
     update(dt, t, local) {
       const u = run.tick(dt, Math.abs(local) < 0.4);
-      if (u < prev - 3 && prev > END) turn = (++cycle) % 3;
+      if (u < prev - 3 && prev > END) turn = ++cycle % 3;
       prev = u;
       const tr = trucks[turn],
         drive = seg(u, 1.45, 2.9) * (STOP_AT - HOME) + seg(u, 4.2, 4.85) * (DOCK - STOP_AT),
@@ -252,7 +368,12 @@ export function port(ctx: Ctx): World {
         (w.material as THREE.Material).opacity = (1 - f) * (sail > 0 && sail < 1 ? 0.95 : 0.25);
       });
       grown = damp(grown, u > 8.7 || u < 0 ? 1 : 0.72, 6, dt);
-      bars.forEach((b, i) => (b.scale.y = (0.24 + i * 0.075 + Math.sin(i * 2.1) * 0.07) * (i > 5 ? grown : 1) + (i === 8 ? pop(u, 8.8, 0.7) * 0.16 : 0)));
+      bars.forEach(
+        (b, i) =>
+          (b.scale.y =
+            (0.24 + i * 0.075 + Math.sin(i * 2.1) * 0.07) * (i > 5 ? grown : 1) +
+            (i === 8 ? pop(u, 8.8, 0.7) * 0.16 : 0)),
+      );
       mark(tags, u < T[1] ? 0 : u < T[2] ? 1 : u < T[3] ? 2 : u < T[4] ? 3 : 4, dt);
     },
   };

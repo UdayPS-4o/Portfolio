@@ -48,8 +48,15 @@ export const skills: Builder = (k) => {
         r: 0.28,
         paint: (p, _, H) => {
           const dark = i === 3 || i === 4;
-          const lines = g.title === "AI & Integrations" ? ["AI &", "Integrations"] : g.title === "Cloud & DevOps" ? ["Cloud &", "DevOps"] : [g.title];
-          lines.forEach((s, n) => text(p, s, 34, H / 2 + 20 + (n - (lines.length - 1) / 2) * 56, 54, dark ? C.white : C.ink, 800));
+          const lines =
+            g.title === "AI & Integrations"
+              ? ["AI &", "Integrations"]
+              : g.title === "Cloud & DevOps"
+                ? ["Cloud &", "DevOps"]
+                : [g.title];
+          lines.forEach((s, n) =>
+            text(p, s, 34, H / 2 + 20 + (n - (lines.length - 1) / 2) * 56, 54, dark ? C.white : C.ink, 800),
+          );
         },
       }),
     );
@@ -100,14 +107,26 @@ export const education: Builder = (k) => {
   const stairs = years.map((s, i) => {
     const h = rise * (i + 1),
       g = k.layer(s, [0, 0, 0], [i % 2 ? 16 : -16, 0, 0], 0);
-    const m = slab(16, h, { color: tint[i], d: deep, r: 0.12, ppu: 60, paint: (p) => text(p, s, 34, 104, 104, C.ink, 850) });
+    const m = slab(16, h, {
+      color: tint[i],
+      d: deep,
+      r: 0.12,
+      ppu: 60,
+      paint: (p) => text(p, s, 34, 104, 104, C.ink, 850),
+    });
     k.put(g, m, 0, 0.15 + h / 2, step(i).z);
     k.hit(m);
     // the runner of the degree climbs every step
     const run = slab(3, deep + 0.02, { color: C.tomato, d: 0.14, r: 0.04 });
     run.rotation.x = -Math.PI / 2;
     k.put(g, run, 0.3, step(i).y + 0.05, step(i).z);
-    k.put(g, slab(3, rise, { color: C.tomato, d: 0.14, r: 0.04 }), 0.3, step(i).y - rise / 2 + 0.06, step(i).z + deep / 2 + 0.05);
+    k.put(
+      g,
+      slab(3, rise, { color: C.tomato, d: 0.14, r: 0.04 }),
+      0.3,
+      step(i).y - rise / 2 + 0.06,
+      step(i).z + deep / 2 + 0.05,
+    );
     return g;
   });
   const plaques: THREE.Object3D[] = [];
@@ -124,7 +143,19 @@ export const education: Builder = (k) => {
   stand("Tradyon", 2, -2.95, C.sun, "tradyon");
   stand("EHR", 2, 3, C.ink, "ehr");
   stand("Akin", 2, 5.6, C.sun, "akin");
-  k.put(stairs[0], slab(2.8, 1.02, { color: C.tomato, d: 0.1, r: 0.05, ppu: 110, paint: (p, w) => text(p, "B.Tech", w / 2, 72, 62, C.white, 800, "center") }), 0.3, step(0).y - rise / 2 + 0.06, step(0).z + deep / 2 + 0.12);
+  k.put(
+    stairs[0],
+    slab(2.8, 1.02, {
+      color: C.tomato,
+      d: 0.1,
+      r: 0.05,
+      ppu: 110,
+      paint: (p, w) => text(p, "B.Tech", w / 2, 72, 62, C.white, 800, "center"),
+    }),
+    0.3,
+    step(0).y - rise / 2 + 0.06,
+    step(0).z + deep / 2 + 0.12,
+  );
 
   /* the mortarboard */
   const hat = new THREE.Group();
@@ -215,7 +246,19 @@ export const contact: Builder = (k) => {
 
   /* buttons as big as doors */
   const keys = k.layer("Buttons", [0, 0, 2.1], [0, -8, 4], 1.6);
-  const big = k.put(keys, slab(4.7, 1.5, { color: C.blue, d: 0.8, r: 0.35, ppu: 110, paint: (g, w, h) => text(g, "Copy email", w / 2, h / 2 + 23, 66, C.white, 800, "center") }), -3.5, 1, 0.2);
+  const big = k.put(
+    keys,
+    slab(4.7, 1.5, {
+      color: C.blue,
+      d: 0.8,
+      r: 0.35,
+      ppu: 110,
+      paint: (g, w, h) => text(g, "Copy email", w / 2, h / 2 + 23, 66, C.white, 800, "center"),
+    }),
+    -3.5,
+    1,
+    0.2,
+  );
   k.hit(big, () => k.copy());
   (
     [

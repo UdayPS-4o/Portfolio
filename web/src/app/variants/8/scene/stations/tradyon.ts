@@ -27,7 +27,14 @@ function bubble(w: number, h: number, depth: number, tail: "left" | "right") {
   s.quadraticCurveTo(0, h, 0, h - r);
   s.lineTo(0, r);
   s.quadraticCurveTo(0, 0, r, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2, curveSegments: 10 });
+  const g = new THREE.ExtrudeGeometry(s, {
+    depth,
+    bevelEnabled: true,
+    bevelSize: 0.08,
+    bevelThickness: 0.08,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
   return g;
 }
 
@@ -52,9 +59,17 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
     ends = [V(-2.2, 4.5, 0.15), V(-2.2, 3, 0.15), V(-2.2, 1.5, 0.15)];
   const paths = ends.map(
     (e, k) =>
-      new THREE.CatmullRomCurve3([start, V(-5.9, 4.4 - k * 0.55, 0.15), V(-4.8, 4.35 - k * 1.4, 0.15), V(-3.6, e.y + 0.08, 0.15), e]),
+      new THREE.CatmullRomCurve3([
+        start,
+        V(-5.9, 4.4 - k * 0.55, 0.15),
+        V(-4.8, 4.35 - k * 1.4, 0.15),
+        V(-3.6, e.y + 0.08, 0.15),
+        e,
+      ]),
   );
-  paths.forEach((p, k) => g.add(mesh(new THREE.TubeGeometry(p, 50, 0.24, 12), [mats.tomato, mats.sun, mats.green][k])));
+  paths.forEach((p, k) =>
+    g.add(mesh(new THREE.TubeGeometry(p, 50, 0.24, 12), [mats.tomato, mats.sun, mats.green][k])),
+  );
   add(tags[1].g, g, -4.7, 0.1, 0.9);
   const nodes = paths.map((p, k) => {
     const n = add(box(0.9, 0.9, 0.7, [mats.tomato, mats.sun, mats.green][k], 0.14), g);
@@ -69,7 +84,11 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
   const NX = 5,
     NY = 7,
     NZ = 3,
-    cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.66, 0.66, 0.66), new THREE.MeshStandardMaterial({ roughness: 0.4 }), NX * NY * NZ),
+    cubes = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.66, 0.66, 0.66),
+      new THREE.MeshStandardMaterial({ roughness: 0.4 }),
+      NX * NY * NZ,
+    ),
     col = new THREE.Color(),
     m4 = new THREE.Matrix4(),
     r = rng(4),
@@ -86,11 +105,23 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
   add(box(6, 0.24, 1.2, mats.birch, 0.06), say, 3.45, 0.75, 0.95);
   // the reply itself: two lines of text above the chart
   const lines = [5.2, 3.6].map((w, k) => {
-    const o = add(box(w, 0.26, 0.1, kit.paint("#d8c49c", 0.7), 0.04), say, 0.85 + w / 2, 6.55 - k * 0.5, 0.62);
+    const o = add(
+      box(w, 0.26, 0.1, kit.paint("#d8c49c", 0.7), 0.04),
+      say,
+      0.85 + w / 2,
+      6.55 - k * 0.5,
+      0.62,
+    );
     return { o, w };
   });
   const bars = Array.from({ length: 6 }, (_, k) => {
-    const o = add(box(0.72, 1, 0.72, [mats.cobalt, mats.sun, mats.tomato, mats.green, mats.cobalt, mats.tomato][k], 0.07), say, 0.95 + k, 1, 0.95);
+    const o = add(
+      box(0.72, 1, 0.72, [mats.cobalt, mats.sun, mats.tomato, mats.green, mats.cobalt, mats.tomato][k], 0.07),
+      say,
+      0.95 + k,
+      1,
+      0.95,
+    );
     return { o, h: new Spring(0.05, 0.05, 90, 10) };
   });
   add(tags[4].g, say, 3.45, -0.5, 1.3);
@@ -151,7 +182,8 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
         if (last === 1) nodes.forEach((n) => n.s.kick(5));
       }
       lightTags(tags, live ? cyc.step : -1, dt);
-      ask.rotation.z = Math.sin(t * 2) * 0.02 + Math.sin(Math.min(run, 1) * 14) * 0.06 * (1 - Math.min(run, 1));
+      ask.rotation.z =
+        Math.sin(t * 2) * 0.02 + Math.sin(Math.min(run, 1) * 14) * 0.06 * (1 - Math.min(run, 1));
       // out of the bubble, down to the board
       const f = span(run, 0.35, 1.3);
       q0.position.set(-7 + f * 0.3, 7.2 - f * f * 1.6, 0.9 - f * 0.4);
@@ -184,7 +216,9 @@ export function tradyon({ kit, sfx, burst, step, calm }: Ctx): Station {
           e = hit ? look * (0.55 + 0.25 * Math.sin(t * 5 + x)) : 0;
         m4.makeTranslation((x - 2) * 0.76, 0.35 + y * 0.76, (z - 1) * 0.76 + e);
         cubes.setMatrixAt(k, m4);
-        col.set(hit && look > 0.3 ? [C.tomato, C.sun, C.green][row] : "#3d6fe0").multiplyScalar(hit && look > 0.3 ? 1 : shade[k]);
+        col
+          .set(hit && look > 0.3 ? [C.tomato, C.sun, C.green][row] : "#3d6fe0")
+          .multiplyScalar(hit && look > 0.3 ? 1 : shade[k]);
         cubes.setColorAt(k, col);
       }
       cubes.instanceMatrix.needsUpdate = true;

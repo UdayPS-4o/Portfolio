@@ -1,7 +1,27 @@
 import * as THREE from "three";
 import { EDUCATION } from "../../_shared/content";
 import {
-  CREAM, INK, RED, TEAL, YELLOW, box, clamp, damp, group, light, mesh, own, paint, rng, sign, smooth, tube, touchable, words, type Ctx, type World,
+  CREAM,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  box,
+  clamp,
+  damp,
+  group,
+  light,
+  mesh,
+  own,
+  paint,
+  rng,
+  sign,
+  smooth,
+  tube,
+  touchable,
+  words,
+  type Ctx,
+  type World,
 } from "./kit3d";
 
 const S = 0.36, // from one atom to the next
@@ -12,8 +32,13 @@ function book(ctx: Ctx, text: string, color: string, fg: string, w: number, h: n
   const g = new THREE.Group(),
     cover = paint(color, 0.5);
   g.add(box(w - 0.24, h - 0.2, d - 0.2, paint(CREAM, 0.9), 0, h / 2, -0.06, 0.03));
-  g.add(box(w, 0.13, d, cover, 0, 0.065, 0, 0.05), box(w, 0.13, d, cover, 0, h - 0.065, 0, 0.05), box(w, h, 0.26, cover, 0, h / 2, d / 2 - 0.05, 0.1));
-  for (const x of [-1, 1]) g.add(box(0.12, h + 0.02, 0.28, paint(YELLOW, 0.35), x * (w / 2 - 0.38), h / 2, d / 2 - 0.045, 0.05));
+  g.add(
+    box(w, 0.13, d, cover, 0, 0.065, 0, 0.05),
+    box(w, 0.13, d, cover, 0, h - 0.065, 0, 0.05),
+    box(w, h, 0.26, cover, 0, h / 2, d / 2 - 0.05, 0.1),
+  );
+  for (const x of [-1, 1])
+    g.add(box(0.12, h + 0.02, 0.28, paint(YELLOW, 0.35), x * (w / 2 - 0.38), h / 2, d / 2 - 0.045, 0.05));
   const t = words(ctx, text, h * 0.66, fg),
     fit = Math.min(1, (w - 1.2) / (t.userData.width as number));
   t.scale.setScalar(fit);
@@ -38,7 +63,10 @@ export function cap(ctx: Ctx): World {
       n = Math.round((Math.PI * 2 * R) / S);
     for (let i = 0; i < n; i++) {
       const a = ((i + (y % 2) / 2) / n) * Math.PI * 2;
-      atoms.push({ p: new THREE.Vector3(Math.cos(a) * R, 0.75 + y * S * 0.88, Math.sin(a) * R), c: y === 0 ? YELLOW : "#2b3f8f" });
+      atoms.push({
+        p: new THREE.Vector3(Math.cos(a) * R, 0.75 + y * S * 0.88, Math.sin(a) * R),
+        c: y === 0 ? YELLOW : "#2b3f8f",
+      });
     }
   }
   // the board: a square lattice, two layers thick at the rim
@@ -47,10 +75,17 @@ export function cap(ctx: Ctx): World {
   for (let i = 0; i < N; i++)
     for (let j = 0; j < N; j++) {
       const edge = i === 0 || j === 0 || i === N - 1 || j === N - 1;
-      atoms.push({ p: new THREE.Vector3((i - (N - 1) / 2) * S, TOP, (j - (N - 1) / 2) * S), c: edge ? "#22347c" : "#3551b8" });
+      atoms.push({
+        p: new THREE.Vector3((i - (N - 1) / 2) * S, TOP, (j - (N - 1) / 2) * S),
+        c: edge ? "#22347c" : "#3551b8",
+      });
     }
   const count = atoms.length,
-    balls = new THREE.InstancedMesh(new THREE.SphereGeometry(S * 0.52, ctx.soft ? 12 : 20, ctx.soft ? 9 : 14), own("#ffffff", { roughness: 0.28 }), count),
+    balls = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(S * 0.52, ctx.soft ? 12 : 20, ctx.soft ? 9 : 14),
+      own("#ffffff", { roughness: 0.28 }),
+      count,
+    ),
     o = new THREE.Object3D(),
     c = new THREE.Color();
   balls.castShadow = balls.receiveShadow = true;
@@ -61,7 +96,11 @@ export function cap(ctx: Ctx): World {
   tilt.rotation.y = Math.PI / 4 + 0.12;
   tilt.add(balls);
   const fly = atoms.map((a) => ({
-    dir: new THREE.Vector3(a.p.x * 0.75 + (r() - 0.5) * 1.6, 2.2 + r() * 2.2, a.p.z * 0.6 + (r() - 0.5) * 1.6),
+    dir: new THREE.Vector3(
+      a.p.x * 0.75 + (r() - 0.5) * 1.6,
+      2.2 + r() * 2.2,
+      a.p.z * 0.6 + (r() - 0.5) * 1.6,
+    ),
     late: r() * 0.35,
   }));
   // button and tassel, a chain that hangs over the corner
@@ -78,14 +117,27 @@ export function cap(ctx: Ctx): World {
   // the bench it stands on, with the four study years as four steps
   const [from, to] = EDUCATION.years.split(" – ").map(Number);
   const years = Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  const lane = (i: number) => [(i - (years.length - 1) / 2) * 1.62, 3.6 + Math.sin((i / (years.length - 1)) * Math.PI) * 0.45] as const;
+  const lane = (i: number) =>
+    [(i - (years.length - 1) / 2) * 1.62, 3.6 + Math.sin((i / (years.length - 1)) * Math.PI) * 0.45] as const;
   years.forEach((y, i) => {
-    const s = sign(ctx, String(y), { h: 0.62, bg: i === 0 || i === years.length - 1 ? INK : CREAM, fg: i === 0 || i === years.length - 1 ? CREAM : INK, post: 0.2 });
+    const s = sign(ctx, String(y), {
+      h: 0.62,
+      bg: i === 0 || i === years.length - 1 ? INK : CREAM,
+      fg: i === 0 || i === years.length - 1 ? CREAM : INK,
+      post: 0.2,
+    });
     s.position.set(lane(i)[0], 0, lane(i)[1]);
     s.rotation.x = -0.25;
     scene.add(s);
   });
-  scene.add(tube(years.map((_, i) => [lane(i)[0], 0.05, lane(i)[1]] as [number, number, number]), 0.05, paint(INK), 0.5));
+  scene.add(
+    tube(
+      years.map((_, i) => [lane(i)[0], 0.05, lane(i)[1]] as [number, number, number]),
+      0.05,
+      paint(INK),
+      0.5,
+    ),
+  );
   // the pile: the degree below, the school on top of it
   const degree = book(ctx, EDUCATION.degree, TEAL, "#ffffff", 6.6, 1.04, 4.1),
     school = book(ctx, EDUCATION.school, RED, "#ffffff", 5.5, 0.92, 3.6);
@@ -129,7 +181,9 @@ export function cap(ctx: Ctx): World {
       }
       balls.instanceMatrix.needsUpdate = true;
       // the tassel: seven links across the board, then ten that swing
-      corner.set(((N - 1) / 2) * S + 0.12, TOP + S * 0.62, ((N - 1) / 2) * S + 0.12).applyAxisAngle(o.up, tilt.rotation.y);
+      corner
+        .set(((N - 1) / 2) * S + 0.12, TOP + S * 0.62, ((N - 1) / 2) * S + 0.12)
+        .applyAxisAngle(o.up, tilt.rotation.y);
       const wind = Math.sin(t * 1.7) * 0.25;
       const substeps = Math.max(1, Math.ceil(dt / 0.012)),
         h = dt / substeps;

@@ -4,7 +4,21 @@ import * as THREE from "three";
 import { clamp, createDprGovernor, damp, isTouch, lerp, span } from "../../_shared/kit";
 import { PROJECT_FLOW, ROLE_FLOW } from "../../_shared/story";
 import { warmUp } from "../../_shared/three";
-import { C, FONTS, captionStrip, ease, forgetPaper, paper, print, rect, sheet, type Frame, type Look, type StopScene, type Tag } from "./paper";
+import {
+  C,
+  FONTS,
+  captionStrip,
+  ease,
+  forgetPaper,
+  paper,
+  print,
+  rect,
+  sheet,
+  type Frame,
+  type Look,
+  type StopScene,
+  type Tag,
+} from "./paper";
 import { about, intro, type Intro } from "./opening";
 import { akin, delivo, experience, tradyon } from "./experience";
 import { ehr } from "./ehr";
@@ -16,8 +30,21 @@ export type Free = { x0: number; y0: number; x1: number; y1: number };
 export type Stage = Awaited<ReturnType<typeof createStage>>;
 
 const BUILD: (() => StopScene)[] = [
-  intro, about, experience, akin, tradyon, delivo, projects, fieldops, ehr, checkout, ticketing, copytrading, skills,
-  education, contact,
+  intro,
+  about,
+  experience,
+  akin,
+  tradyon,
+  delivo,
+  projects,
+  fieldops,
+  ehr,
+  checkout,
+  ticketing,
+  copytrading,
+  skills,
+  education,
+  contact,
 ];
 const LAST = BUILD.length - 1;
 /** Scenes that wait to be asked instead of starting when the visitor arrives. */
@@ -64,14 +91,27 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     leaf = new THREE.Group();
   turntable.add(leaf);
   scene.add(sky, key, key.target, ...floor.meshes, turntable);
-  const mat = sheet(rect(1, 1, -0.5, -0.5), print(1, 1, C.white, () => {}), paper(C.white), 0.05);
+  const mat = sheet(
+    rect(1, 1, -0.5, -0.5),
+    print(1, 1, C.white, () => {}),
+    paper(C.white),
+    0.05,
+  );
   mat.rotation.order = "YXZ";
   mat.rotation.x = -Math.PI / 2;
   mat.position.y = -0.026;
   leaf.add(mat);
 
   /* scenes are made one after the other, so that the page never stands still for long */
-  const made: { s: StopScene; top: THREE.Material; back: THREE.Color; tags: Tag[]; press: THREE.Object3D[]; extent: THREE.Vector3[]; strip: THREE.Mesh | null }[] = [];
+  const made: {
+    s: StopScene;
+    top: THREE.Material;
+    back: THREE.Color;
+    tags: Tag[];
+    press: THREE.Object3D[];
+    extent: THREE.Vector3[];
+    strip: THREE.Mesh | null;
+  }[] = [];
   /** Points around everything in the finished scene, to frame it by. */
   const extentOf = (s: StopScene) => {
     const out: THREE.Vector3[] = [],
@@ -79,7 +119,13 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     const toRoot = s.root.matrixWorld.clone().invert();
     const corners = (box: THREE.Box3, w: THREE.Matrix4) => {
       for (let c = 0; c < 8; c++)
-        out.push(new THREE.Vector3(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z).applyMatrix4(w));
+        out.push(
+          new THREE.Vector3(
+            c & 1 ? box.max.x : box.min.x,
+            c & 2 ? box.max.y : box.min.y,
+            c & 4 ? box.max.z : box.min.z,
+          ).applyMatrix4(w),
+        );
     };
     for (const run of [...(s.look.moments ?? []), 99]) {
       s.update({ fold: 1, run, t: 0, dt: 0.1, still: true, pick: "", picks: 0, narrow: W < 760 });
@@ -103,7 +149,14 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       share = (W < 760 ? look.phoneMat : undefined) ?? look.mat ?? 0,
       e = (share * s.mat.size) / 2,
       a = THREE.MathUtils.degToRad(s.mat.turn ?? 0);
-    if (e) for (const [x, z] of [[-e, -e], [e, -e], [e, e], [-e, e]]) out.push(new THREE.Vector3(x * Math.cos(a) - z * Math.sin(a), 0, x * Math.sin(a) + z * Math.cos(a)));
+    if (e)
+      for (const [x, z] of [
+        [-e, -e],
+        [e, -e],
+        [e, e],
+        [-e, e],
+      ])
+        out.push(new THREE.Vector3(x * Math.cos(a) - z * Math.sin(a), 0, x * Math.sin(a) + z * Math.cos(a)));
     return out;
   };
   const pictures = (s: THREE.Object3D) =>
@@ -172,7 +225,8 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
   const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
   let yaw = 0,
     yawTo = 0,
-    drag: { x: number; y: number; id: number; name: string; moved: boolean; k: number; low: number } | null = null,
+    drag: { x: number; y: number; id: number; name: string; moved: boolean; k: number; low: number } | null =
+      null,
     handUntil = 0;
 
   const act = (i: number, name = "") => {
@@ -199,14 +253,23 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     ndc.set((x / W) * 2 - 1, 1 - (y / H) * 2);
     ray.setFromCamera(ndc, camera);
     const found = ray.intersectObjects(m.press, true).find((f) => f.object.visible);
-    for (let q: THREE.Object3D | null = found?.object ?? null; q; q = q.parent) if (q.userData.press) return q.userData.press as string;
+    for (let q: THREE.Object3D | null = found?.object ?? null; q; q = q.parent)
+      if (q.userData.press) return q.userData.press as string;
     return "";
   };
   const down = (e: PointerEvent) => {
     if (drag || e.button) return;
     const name = hit(e.offsetX, e.offsetY),
       c = made[0]?.s as Intro | undefined;
-    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, name, moved: false, k: here === 0 ? (c?.folded ?? 1) : 0, low: 1 };
+    drag = {
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+      name,
+      moved: false,
+      k: here === 0 ? (c?.folded ?? 1) : 0,
+      low: 1,
+    };
     canvas.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
@@ -298,13 +361,16 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     upwards.crossVectors(right, ahead);
   };
   /** Where the camera aims and how far it stands, so that the finished scene just fills the free part of the window. */
-  const shots: ({ aim: THREE.Vector3; d: number; w: number; h: number; x0: number; x1: number; y1: number } | undefined)[] = [];
+  const shots: (
+    { aim: THREE.Vector3; d: number; w: number; h: number; x0: number; x1: number; y1: number } | undefined
+  )[] = [];
   const shot = (i: number) => {
     const m = need(i),
       l = lookOf(m.s),
       r = o.free(i),
       have = shots[i];
-    if (have && have.w === W && have.h === H && have.x0 === r.x0 && have.x1 === r.x1 && have.y1 === r.y1) return have;
+    if (have && have.w === W && have.h === H && have.x0 === r.x0 && have.x1 === r.x1 && have.y1 === r.y1)
+      return have;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
       room = W < 760 ? 40 : 34, // for the labels
       hw = tan * ((x1of(r) - r.x0) / H) * (W < 760 ? 0.93 : 0.97),
@@ -313,7 +379,10 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     const to = new THREE.Vector3(0, l.y, 0);
     let d = 20;
     for (let n = 0; n < 9; n++) {
-      let a = 9, b = -9, c = 9, e = -9;
+      let a = 9,
+        b = -9,
+        c = 9,
+        e = -9;
       for (const q of m.extent) {
         rel.subVectors(q, to);
         const z = d + rel.dot(ahead),
@@ -327,7 +396,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       to.addScaledVector(right, ((a + b) / 2) * d).addScaledVector(upwards, ((c + e) / 2) * d);
       d *= Math.max((b - a) / 2 / hw, (e - c) / 2 / hh);
     }
-    to.addScaledVector(upwards, ((room / H) * tan * d));
+    to.addScaledVector(upwards, (room / H) * tan * d);
     return (shots[i] = { aim: to, d, w: W, h: H, x0: r.x0, x1: r.x1, y1: r.y1 });
   };
   const x1of = (r: Free) => Math.max(r.x1, r.x0 + 120);
@@ -344,12 +413,17 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       y0 = lerp(fa.y0, fb.y0, t),
       y1 = lerp(fa.y1, fb.y1, t);
     const swing = Math.sin(f * Math.PI),
-      az = THREE.MathUtils.degToRad(lerp(A.az, B.az, t) + swing * (i % 2 ? -26 : 26)) + (o.still ? 0 : pointer.sx * -0.07),
+      az =
+        THREE.MathUtils.degToRad(lerp(A.az, B.az, t) + swing * (i % 2 ? -26 : 26)) +
+        (o.still ? 0 : pointer.sx * -0.07),
       el = THREE.MathUtils.degToRad(lerp(A.el, B.el, t) + swing * 6) + (o.still ? 0 : pointer.sy * 0.045);
     const d = lerp(sa.d, sb.d, t) * (1 + swing * 0.2);
     aim.lerpVectors(sa.aim, sb.aim, t);
     aim.y += swing * 0.6;
-    eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(aim);
+    eye
+      .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
+      .multiplyScalar(d)
+      .add(aim);
     camera.position.copy(eye);
     camera.lookAt(aim);
     camera.setViewOffset(W, H, W / 2 - (x0 + x1) / 2, H / 2 - (y0 + y1) / 2, W, H);
@@ -358,7 +432,12 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
 
   const state: Frame = { fold: 1, run: 0, t: 0, dt: 0, still: o.still, pick: "", picks: 0, narrow: false };
   /** `p` counts stops. A jump folds straight from one stop into another one further away. */
-  const frame = (p: number, dt: number, t: number, jump: { a: number; b: number; f: number } | null = null) => {
+  const frame = (
+    p: number,
+    dt: number,
+    t: number,
+    jump: { a: number; b: number; f: number } | null = null,
+  ) => {
     resize();
     if (!W) return;
     gov.sample(dt);
@@ -421,7 +500,15 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     const fold = o.still ? 1 : second ? span(f, 0.62, 0.96) : 1 - span(f, 0.02, 0.36);
     // without motion a start is two pictures: how it was, and how it is afterwards
     const run = !o.still ? runs[n] : runs[n] < 0.9 ? 0 : 99;
-    Object.assign(state, { fold, run, t: o.still ? 0 : t, dt, pick: pick[n], picks: picks[n], narrow: W < 760 });
+    Object.assign(state, {
+      fold,
+      run,
+      t: o.still ? 0 : t,
+      dt,
+      pick: pick[n],
+      picks: picks[n],
+      narrow: W < 760,
+    });
     now.s.update(state);
     if (now.strip) {
       const seen = 1 - span(fold, 0.1, 0.42);
@@ -452,7 +539,12 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
     }
     // what the pointer is on lifts off the sheet a little, for this picture only
     for (const q of now.press) {
-      const u = (q.userData.lift = damp(q.userData.lift ?? 0, hover && !drag && q.userData.press === hover ? 1 : 0, 11, dt));
+      const u = (q.userData.lift = damp(
+        q.userData.lift ?? 0,
+        hover && !drag && q.userData.press === hover ? 1 : 0,
+        11,
+        dt,
+      ));
       if (u > 0.004) q.position.y += u * 0.16;
     }
     renderer.render(scene, camera);
@@ -510,10 +602,11 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
             mt.dispose();
           }
         });
-        for (const x of made) if (x) {
-          (x.top as THREE.MeshStandardMaterial).map?.dispose();
-          x.top.dispose();
-        }
+        for (const x of made)
+          if (x) {
+            (x.top as THREE.MeshStandardMaterial).map?.dispose();
+            x.top.dispose();
+          }
         floor.dispose();
         forgetPaper();
         renderer.dispose();

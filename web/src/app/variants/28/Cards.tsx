@@ -29,7 +29,8 @@ export type Acts = {
 
 const roleOf = (id: string) => ROLES.find((r) => r.id === id) as Role;
 const projectOf = (id: string) => PROJECTS.find((p) => p.id === id)!;
-export const isWork = (id: string) => ROLES.some((r) => r.id === id) || PROJECTS.some((p) => p.id === (id as ProjectId));
+export const isWork = (id: string) =>
+  ROLES.some((r) => r.id === id) || PROJECTS.some((p) => p.id === (id as ProjectId));
 
 const Numbers = ({ list }: { list: Metric[] }) => (
   <dl className={s.numbers}>
@@ -50,7 +51,17 @@ const Flow = ({ stop, step }: { stop: Stop; step: number }) => (
     ))}
   </ol>
 );
-const Buttons = ({ stop, a, more = true, children }: { stop: Stop; a: Acts; more?: boolean; children?: ReactNode }) => (
+const Buttons = ({
+  stop,
+  a,
+  more = true,
+  children,
+}: {
+  stop: Stop;
+  a: Acts;
+  more?: boolean;
+  children?: ReactNode;
+}) => (
   <div className={s.buttons}>
     {stop.act && (
       <button type="button" className={s.main} onClick={() => a.act(stop.id)}>
@@ -130,7 +141,11 @@ export function Card({ stop, a }: { stop: Stop; a: Acts }) {
             <li key={x.id}>
               <button type="button" onClick={() => a.go(x.id)}>
                 <b>{x.label}</b>
-                <span>{id === "experience" ? `${roleOf(x.id).start} – ${roleOf(x.id).end}` : projectOf(x.id).client}</span>
+                <span>
+                  {id === "experience"
+                    ? `${roleOf(x.id).start} – ${roleOf(x.id).end}`
+                    : projectOf(x.id).client}
+                </span>
               </button>
             </li>
           ))}
@@ -195,7 +210,12 @@ export function Card({ stop, a }: { stop: Stop; a: Acts }) {
           ))}
         </dl>
         <Buttons stop={stop} a={a} more={false}>
-          <button type="button" className={`${s.quiet} ${s.phoneOnly}`} onClick={() => a.more("skills")} aria-haspopup="dialog">
+          <button
+            type="button"
+            className={`${s.quiet} ${s.phoneOnly}`}
+            onClick={() => a.more("skills")}
+            aria-haspopup="dialog"
+          >
             Full list
           </button>
         </Buttons>
@@ -216,7 +236,12 @@ export function Card({ stop, a }: { stop: Stop; a: Acts }) {
           <Years />
         </div>
         <Buttons stop={stop} a={a} more={false}>
-          <button type="button" className={`${s.quiet} ${s.phoneOnly}`} onClick={() => a.more("education")} aria-haspopup="dialog">
+          <button
+            type="button"
+            className={`${s.quiet} ${s.phoneOnly}`}
+            onClick={() => a.more("education")}
+            aria-haspopup="dialog"
+          >
             All years
           </button>
         </Buttons>

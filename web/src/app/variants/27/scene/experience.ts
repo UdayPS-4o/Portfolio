@@ -3,8 +3,25 @@ import * as THREE from "three";
 import { clamp, lerp, smooth } from "../../_shared/kit";
 import { createWord, WORD_COLOURS } from "./letters";
 import {
-  C, ease, creases, group, paper, part, popped, pressable, prism, print, rect, roundRect, sheet, spring, stand, tag, write,
-  type Pt, type StopScene,
+  C,
+  ease,
+  creases,
+  group,
+  paper,
+  part,
+  popped,
+  pressable,
+  prism,
+  print,
+  rect,
+  roundRect,
+  sheet,
+  spring,
+  stand,
+  tag,
+  write,
+  type Pt,
+  type StopScene,
 } from "./paper";
 
 const HALF = Math.PI / 2;
@@ -25,7 +42,13 @@ export function experience(): StopScene {
     ] as const
   ).map(([name, col, ink, id], i) => {
     const g = group(-2.75 + i * 2.75, 0.02, 1.75);
-    const front = sheet(rect(2.3, 1), print(2.3, 1, col, (c, w) => write(c, name, w / 2, 69, 58, { color: ink, align: "center", font: "head", max: 200 })), paper(col)),
+    const front = sheet(
+        rect(2.3, 1),
+        print(2.3, 1, col, (c, w) =>
+          write(c, name, w / 2, 69, 58, { color: ink, align: "center", font: "head", max: 200 }),
+        ),
+        paper(col),
+      ),
       back = sheet(rect(2.3, 1), paper(col), paper(C.white));
     const a = group(0, 0, 0.42, front),
       b = group(0, 0, -0.42, back);
@@ -36,10 +59,21 @@ export function experience(): StopScene {
   return {
     root,
     back: C.mustard,
-    mat: { color: C.white, size: 9.2, draw: (g, w) => creases(g, w, "rgba(232,85,61,.55)", [
-      [-4.6, -1.7, 4.6, -1.7], [-4.6, 0.55, 4.6, 0.55], [-4.6, 2.95, 4.6, 2.95], [-1.4, 0.55, -1.4, 4.6], [1.4, 0.55, 1.4, 4.6],
-      [-4.6, -4.6, 0, -1.7], [4.6, -4.6, 0, -1.7], [0, -4.6, 0, -1.7],
-    ]) },
+    mat: {
+      color: C.white,
+      size: 9.2,
+      draw: (g, w) =>
+        creases(g, w, "rgba(232,85,61,.55)", [
+          [-4.6, -1.7, 4.6, -1.7],
+          [-4.6, 0.55, 4.6, 0.55],
+          [-4.6, 2.95, 4.6, 2.95],
+          [-1.4, 0.55, -1.4, 4.6],
+          [1.4, 0.55, 1.4, 4.6],
+          [-4.6, -4.6, 0, -1.7],
+          [4.6, -4.6, 0, -1.7],
+          [0, -4.6, 0, -1.7],
+        ]),
+    },
     look: { az: -13, el: 27, y: 0.5 },
     update({ fold, run, t, still }) {
       word.pose(fold, (i) => {
@@ -76,22 +110,140 @@ function landmark(city: string): THREE.Group {
   };
   if (city === "Delhi") {
     // India Gate: one tall arch under a stepped top
-    layer([[-0.5, 0], [-0.2, 0], [-0.2, 0.62], [-0.12, 0.78], [0, 0.84], [0.12, 0.78], [0.2, 0.62], [0.2, 0], [0.5, 0], [0.5, 1.02], [0.58, 1.02], [0.58, 1.14], [0.4, 1.14], [0.4, 1.28], [0.24, 1.28], [0.24, 1.38], [-0.24, 1.38], [-0.24, 1.28], [-0.4, 1.28], [-0.4, 1.14], [-0.58, 1.14], [-0.58, 1.02], [-0.5, 1.02]], 0.1);
+    layer(
+      [
+        [-0.5, 0],
+        [-0.2, 0],
+        [-0.2, 0.62],
+        [-0.12, 0.78],
+        [0, 0.84],
+        [0.12, 0.78],
+        [0.2, 0.62],
+        [0.2, 0],
+        [0.5, 0],
+        [0.5, 1.02],
+        [0.58, 1.02],
+        [0.58, 1.14],
+        [0.4, 1.14],
+        [0.4, 1.28],
+        [0.24, 1.28],
+        [0.24, 1.38],
+        [-0.24, 1.38],
+        [-0.24, 1.28],
+        [-0.4, 1.28],
+        [-0.4, 1.14],
+        [-0.58, 1.14],
+        [-0.58, 1.02],
+        [-0.5, 1.02],
+      ],
+      0.1,
+    );
     layer(rect(0.92, 1), -0.08, cream);
   } else if (city === "Mumbai") {
     // the sea link: two pylons and their cables
-    for (const x of [-0.3, 0.3]) layer([[x - 0.12, 0], [x - 0.05, 0], [x, 0.9], [x + 0.05, 0], [x + 0.12, 0], [x + 0.03, 1.35], [x - 0.03, 1.35]], 0.06);
+    for (const x of [-0.3, 0.3])
+      layer(
+        [
+          [x - 0.12, 0],
+          [x - 0.05, 0],
+          [x, 0.9],
+          [x + 0.05, 0],
+          [x + 0.12, 0],
+          [x + 0.03, 1.35],
+          [x - 0.03, 1.35],
+        ],
+        0.06,
+      );
     for (const x of [-0.3, 0.3])
       for (const d of [-1, 1])
-        for (let i = 1; i < 5; i++) layer([[x, 1.26 - i * 0.14], [x + d * i * 0.085, 0.3], [x + d * i * 0.085 + 0.018, 0.3], [x + 0.018, 1.28 - i * 0.14]], -0.02, cream);
+        for (let i = 1; i < 5; i++)
+          layer(
+            [
+              [x, 1.26 - i * 0.14],
+              [x + d * i * 0.085, 0.3],
+              [x + d * i * 0.085 + 0.018, 0.3],
+              [x + 0.018, 1.28 - i * 0.14],
+            ],
+            -0.02,
+            cream,
+          );
     layer(rect(1.36, 0.1, -0.68, 0.24), 0.1, cream);
   } else if (city === "New York") {
-    layer([[-0.44, 0], [0.44, 0], [0.44, 0.55], [0.32, 0.55], [0.32, 1.0], [0.2, 1.0], [0.2, 1.22], [0.09, 1.3], [0.03, 1.66], [-0.03, 1.66], [-0.09, 1.3], [-0.2, 1.22], [-0.2, 1.0], [-0.32, 1.0], [-0.32, 0.55], [-0.44, 0.55]], 0.08);
-    layer([[-0.62, 0], [-0.28, 0], [-0.28, 0.8], [-0.62, 0.72]], -0.08, cream);
-    layer([[0.3, 0], [0.66, 0], [0.66, 0.92], [0.3, 0.84]], -0.08, cream);
+    layer(
+      [
+        [-0.44, 0],
+        [0.44, 0],
+        [0.44, 0.55],
+        [0.32, 0.55],
+        [0.32, 1.0],
+        [0.2, 1.0],
+        [0.2, 1.22],
+        [0.09, 1.3],
+        [0.03, 1.66],
+        [-0.03, 1.66],
+        [-0.09, 1.3],
+        [-0.2, 1.22],
+        [-0.2, 1.0],
+        [-0.32, 1.0],
+        [-0.32, 0.55],
+        [-0.44, 0.55],
+      ],
+      0.08,
+    );
+    layer(
+      [
+        [-0.62, 0],
+        [-0.28, 0],
+        [-0.28, 0.8],
+        [-0.62, 0.72],
+      ],
+      -0.08,
+      cream,
+    );
+    layer(
+      [
+        [0.3, 0],
+        [0.66, 0],
+        [0.66, 0.92],
+        [0.3, 0.84],
+      ],
+      -0.08,
+      cream,
+    );
   } else {
-    layer([[-0.3, 0], [0.3, 0], [0.3, 0.4], [0.2, 0.46], [0.2, 0.8], [0.11, 0.88], [0.11, 1.2], [0.045, 1.3], [0, 1.9], [-0.045, 1.3], [-0.05, 1.05], [-0.13, 0.98], [-0.13, 0.62], [-0.23, 0.55], [-0.23, 0.2], [-0.3, 0.14]], 0.08);
-    layer([[0.3, 0], [0.62, 0], [0.62, 0.3], [0.5, 0.6], [0.36, 0.72], [0.3, 0.74]], -0.08, cream);
+    layer(
+      [
+        [-0.3, 0],
+        [0.3, 0],
+        [0.3, 0.4],
+        [0.2, 0.46],
+        [0.2, 0.8],
+        [0.11, 0.88],
+        [0.11, 1.2],
+        [0.045, 1.3],
+        [0, 1.9],
+        [-0.045, 1.3],
+        [-0.05, 1.05],
+        [-0.13, 0.98],
+        [-0.13, 0.62],
+        [-0.23, 0.55],
+        [-0.23, 0.2],
+        [-0.3, 0.14],
+      ],
+      0.08,
+    );
+    layer(
+      [
+        [0.3, 0],
+        [0.62, 0],
+        [0.62, 0.3],
+        [0.5, 0.6],
+        [0.36, 0.72],
+        [0.3, 0.74],
+      ],
+      -0.08,
+      cream,
+    );
   }
   return g;
 }
@@ -124,7 +276,17 @@ export function akin(): StopScene {
       g.fillRect(w * 0.5, h * 0.72, w * 0.16, h * 0.09);
       g.fillRect(w * 0.08, h * 0.72, w * 0.2, h * 0.08);
     });
-    const leaf = sheet([[0, -D / 2], [W, -D / 2], [W, D / 2], [0, D / 2]], ground, paper(C.white), 0.04);
+    const leaf = sheet(
+      [
+        [0, -D / 2],
+        [W, -D / 2],
+        [W, D / 2],
+        [0, D / 2],
+      ],
+      ground,
+      paper(C.white),
+      0.04,
+    );
     leaf.rotation.x = -HALF;
     const hinge = group(0, 0, 0, leaf),
       art = landmark(c.name),
@@ -153,13 +315,28 @@ export function akin(): StopScene {
       g.save();
       g.translate(38, h / 2);
       g.rotate(-HALF);
-      write(g, "Akin", 0, 12, 36, { color: c.name === "Dubai" ? C.ink : C.white, align: "center", font: "head" });
+      write(g, "Akin", 0, 12, 36, {
+        color: c.name === "Dubai" ? C.ink : C.white,
+        align: "center",
+        font: "head",
+      });
       g.restore();
       g.fillStyle = C.ink;
       for (let y = 12, i = 0; y < h - 10; y += 7, i++) if ((i * 5) % 7 < 4) g.fillRect(w - 36, y, 25, 4);
     });
     const n = 0.13;
-    const pts: Pt[] = [[-1.25, 0], [1.25, 0], [1.25, 0.6 - n], [1.25 - n, 0.6], [1.25, 0.6 + n], [1.25, 1.2], [-1.25, 1.2], [-1.25, 0.6 + n], [-1.25 + n, 0.6], [-1.25, 0.6 - n]];
+    const pts: Pt[] = [
+      [-1.25, 0],
+      [1.25, 0],
+      [1.25, 0.6 - n],
+      [1.25 - n, 0.6],
+      [1.25, 0.6 + n],
+      [1.25, 1.2],
+      [-1.25, 1.2],
+      [-1.25, 0.6 + n],
+      [-1.25 + n, 0.6],
+      [-1.25, 0.6 - n],
+    ];
     const g = group(0, 0, 0, sheet(pts, paint, paper(c.ground), 0.04));
     g.visible = false;
     root.add(pressable(g, "ticket"));
@@ -173,11 +350,19 @@ export function akin(): StopScene {
   return {
     root,
     back: "#bfe1ee",
-    mat: { color: C.white, size: 7, draw: (g, w) => {
-      creases(g, w, "rgba(49,69,159,.42)", [
-        [-3.5, -1.75, 3.5, -1.75], [-3.5, 0.75, 3.5, 0.75], [-1.62, -3.5, -1.62, 2.9], [0, -3.5, 0, 2.9], [1.62, -3.5, 1.62, 2.9],
-      ]);
-    } },
+    mat: {
+      color: C.white,
+      size: 7,
+      draw: (g, w) => {
+        creases(g, w, "rgba(49,69,159,.42)", [
+          [-3.5, -1.75, 3.5, -1.75],
+          [-3.5, 0.75, 3.5, 0.75],
+          [-1.62, -3.5, -1.62, 2.9],
+          [0, -3.5, 0, 2.9],
+          [1.62, -3.5, 1.62, 2.9],
+        ]);
+      },
+    },
     look: { az: 14, el: 36, y: 0.75 },
     steps: [0, 0.3, 0.7, 1.3, 2.1, 2.6],
     update({ fold, run, t, still, pick, picks }) {
@@ -207,9 +392,17 @@ export function akin(): StopScene {
         k.visible = i === city && fold > 0.55 && run > 0.7;
         if (!k.visible) return;
         const from = mids[i];
-        k.position.set(lerp(from.x, 0.75, go), lerp(from.y, 0.06, go) + Math.sin(go * Math.PI) * 2.1, lerp(from.z, 2.15, go));
+        k.position.set(
+          lerp(from.x, 0.75, go),
+          lerp(from.y, 0.06, go) + Math.sin(go * Math.PI) * 2.1,
+          lerp(from.z, 2.15, go),
+        );
         k.scale.setScalar(lerp(0.1, 1.08, spring((run - 0.7) / 0.8)) * smooth((fold - 0.55) / 0.35));
-        k.rotation.set(-0.35 + (1 - go) * -0.8, (1 - go) * Math.PI * 2 + 0.2 + (still ? 0 : Math.sin(t * 0.9) * 0.05), 0);
+        k.rotation.set(
+          -0.35 + (1 - go) * -0.8,
+          (1 - go) * Math.PI * 2 + 0.2 + (still ? 0 : Math.sin(t * 0.9) * 0.05),
+          0,
+        );
       });
       told.position.set(1.9, 1.3, 2.1);
       told.userData.k = popped(run, 2.1, 2.5) * part(fold, 0.8, 1);
@@ -223,8 +416,14 @@ function bellows(w: number, color: string, shade: string, pleats: number): THREE
   const pos: number[] = [],
     half = w / 2,
     inn = half * 0.78;
-  const ring = (r: number, y: number) => [[-r, y, r], [r, y, r], [r, y, -r], [-r, y, -r]];
-  const quad = (a: number[], b: number[], c: number[], d: number[]) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const ring = (r: number, y: number) => [
+    [-r, y, r],
+    [r, y, r],
+    [r, y, -r],
+    [-r, y, -r],
+  ];
+  const quad = (a: number[], b: number[], c: number[], d: number[]) =>
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
   const groups: number[] = [];
   for (let i = 0; i < pleats * 2; i++) {
     const lo = ring(i % 2 ? inn : half, i / (pleats * 2)),
@@ -237,7 +436,13 @@ function bellows(w: number, color: string, shade: string, pleats: number): THREE
   const cap = pos.length / 3;
   quad(top[0], top[1], top[2], top[3]);
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(pos.flatMap((_, i) => (i % 3 === 2 ? [] : [pos[i] * 0.6])), 2));
+  g.setAttribute(
+    "uv",
+    new THREE.Float32BufferAttribute(
+      pos.flatMap((_, i) => (i % 3 === 2 ? [] : [pos[i] * 0.6])),
+      2,
+    ),
+  );
   g.computeVertexNormals();
   groups.forEach((s, i) => g.addGroup(s, 24, i % 2));
   g.addGroup(cap, 6, 0);
@@ -272,7 +477,13 @@ export function tradyon(): StopScene {
     frontLeaf = group(0, 0.06, -0.62, front);
   root.add(pressable(backLeaf, "ask"), pressable(frontLeaf, "ask"));
   const heights = [0.9, 1.45, 1.15, 1.9, 2.35],
-    looks = [[C.vermilion, "#c23e29"], [C.mustard, "#d0921a"], [C.indigo, "#22327a"], [C.pink, "#d98376"], [C.vermilion, "#c23e29"]];
+    looks = [
+      [C.vermilion, "#c23e29"],
+      [C.mustard, "#d0921a"],
+      [C.indigo, "#22327a"],
+      [C.pink, "#d98376"],
+      [C.vermilion, "#c23e29"],
+    ];
   const bars = heights.map((h, i) => {
     const b = bellows(0.62, looks[i][0], looks[i][1], 5 + i);
     b.position.set(-1.84 + i * 0.92, 0.1, 0.25);
@@ -291,7 +502,13 @@ export function tradyon(): StopScene {
       c.strokeStyle = c.fillStyle = i === 2 ? C.ink : C.white;
       c.lineWidth = 4;
       if (i === 0) {
-        for (const [x, y] of [[32, 48], [75, 24], [75, 72], [118, 48]]) c.fillRect(x - 14, y - 10, 28, 20);
+        for (const [x, y] of [
+          [32, 48],
+          [75, 24],
+          [75, 72],
+          [118, 48],
+        ])
+          c.fillRect(x - 14, y - 10, 28, 20);
         c.beginPath();
         c.moveTo(32, 48);
         c.lineTo(75, 24);
@@ -299,7 +516,9 @@ export function tradyon(): StopScene {
         c.lineTo(75, 72);
         c.closePath();
         c.stroke();
-      } else if (i === 1) for (let r = 0; r < 4; r++) for (let q = 0; q < 5; q++) c.strokeRect(20 + q * 22, 14 + r * 17, 22, 17);
+      } else if (i === 1)
+        for (let r = 0; r < 4; r++)
+          for (let q = 0; q < 5; q++) c.strokeRect(20 + q * 22, 14 + r * 17, 22, 17);
       else for (let r = 0; r < 3; r++) c.fillRect(22, 24 + r * 20, r === 2 ? 58 : w - 44, 8);
       void hh;
     });
@@ -310,21 +529,30 @@ export function tradyon(): StopScene {
     root.add(g, label);
     return { g, a, b, label, x: s.x };
   });
-  const slip = group(0, 0, 0, sheet(roundRect(0.62, 0.42, 0.08, -0.31, 0), paper(C.white), paper(C.leaf), 0.05));
+  const slip = group(
+    0,
+    0,
+    0,
+    sheet(roundRect(0.62, 0.42, 0.08, -0.31, 0), paper(C.white), paper(C.leaf), 0.05),
+  );
   root.add(slip);
   return {
     root,
     back: "#f7c6bb",
-    mat: { color: "#fff3e2", size: 8, draw: (g, w, h) => {
-      g.strokeStyle = C.vermilion;
-      g.lineWidth = 5;
-      g.setLineDash([16, 10]);
-      g.beginPath();
-      g.moveTo(w * 0.12, h * 0.87);
-      g.lineTo(w * 0.88, h * 0.87);
-      g.stroke();
-      g.setLineDash([]);
-    } },
+    mat: {
+      color: "#fff3e2",
+      size: 8,
+      draw: (g, w, h) => {
+        g.strokeStyle = C.vermilion;
+        g.lineWidth = 5;
+        g.setLineDash([16, 10]);
+        g.beginPath();
+        g.moveTo(w * 0.12, h * 0.87);
+        g.lineTo(w * 0.88, h * 0.87);
+        g.stroke();
+        g.setLineDash([]);
+      },
+    },
     look: { az: -17, el: 27, y: 1.2 },
     steps: [0, 0.8, 1.6, 2.3, 2.8],
     update({ fold, run, t, still }) {
@@ -352,7 +580,11 @@ export function tradyon(): StopScene {
         f = ease(hop - n),
         xs = [-3.6, -2.55, 0, 2.55, 1.6];
       slip.visible = run < 2.55 && fold > 0.7;
-      slip.position.set(lerp(xs[n], xs[Math.min(4, n + 1)], f), 1.1 + Math.sin(f * Math.PI) * 0.7, lerp(2.95, 1, n === 3 ? f : 0));
+      slip.position.set(
+        lerp(xs[n], xs[Math.min(4, n + 1)], f),
+        1.1 + Math.sin(f * Math.PI) * 0.7,
+        lerp(2.95, 1, n === 3 ? f : 0),
+      );
       slip.rotation.y = f * Math.PI;
     },
   };
@@ -413,7 +645,11 @@ export function delivo(): StopScene {
       c = paper(col),
       w = paper(C.white);
     const side = (zz: number) => {
-      const label = zz > 0 && print(2, 0.5, col, (x, ww) => write(x, name, ww / 2, 31, 30, { color: ink, align: "center", max: 180 }));
+      const label =
+        zz > 0 &&
+        print(2, 0.5, col, (x, ww) =>
+          write(x, name, ww / 2, 31, 30, { color: ink, align: "center", max: 180 }),
+        );
       const s = sheet(rect(2, 0.5, -1.35, 0), label || c, c, 0.04);
       s.position.set(0, 0.24, zz);
       return s;
@@ -422,13 +658,38 @@ export function delivo(): StopScene {
       tail = sheet(rect(1.2, 0.5), c, c, 0.04);
     tail.position.set(-1.35, 0.24, 0);
     tail.rotation.y = HALF;
-    const cab = prism([[0.68, 0.24], [1.6, 0.24], [1.6, 0.78], [1.32, 1.36], [0.68, 1.36]], 1.2, c, c);
-    const glass = sheet([[0, 0], [0.62, 0], [0.42, 0.42], [0, 0.42]], w, w, 0.02);
+    const cab = prism(
+      [
+        [0.68, 0.24],
+        [1.6, 0.24],
+        [1.6, 0.78],
+        [1.32, 1.36],
+        [0.68, 1.36],
+      ],
+      1.2,
+      c,
+      c,
+    );
+    const glass = sheet(
+      [
+        [0, 0],
+        [0.62, 0],
+        [0.42, 0.42],
+        [0, 0.42],
+      ],
+      w,
+      w,
+      0.02,
+    );
     glass.position.set(0.82, 0.82, 0.615);
     body.add(side(0.6), side(-0.6), bed, tail, cab, glass);
     const wheels = [-0.95, 1.05].flatMap((x) =>
       [-0.6, 0.6].map((zz) => {
-        const d = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.09, 8), [paper(C.ink), paper("#e9e0cc"), paper("#e9e0cc")]);
+        const d = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.09, 8), [
+          paper(C.ink),
+          paper("#e9e0cc"),
+          paper("#e9e0cc"),
+        ]);
         d.rotation.x = HALF;
         d.position.set(x, 0.25, zz * 1.08);
         d.castShadow = true;
@@ -460,7 +721,19 @@ export function delivo(): StopScene {
     ),
   );
   const ticks = rows.map((_, i) => {
-    const m = sheet([[0, 0.1], [0.1, 0], [0.32, 0.27], [0.24, 0.33], [0.1, 0.15], [0.05, 0.17]], paper(C.leaf), paper(C.leaf), 0.04);
+    const m = sheet(
+      [
+        [0, 0.1],
+        [0.1, 0],
+        [0.32, 0.27],
+        [0.24, 0.33],
+        [0.1, 0.15],
+        [0.05, 0.17],
+      ],
+      paper(C.leaf),
+      paper(C.leaf),
+      0.04,
+    );
     m.position.set(-1.05, 2.1 - 0.98 - i * 0.46, 0.07);
     board.add(m);
     return m;
@@ -482,17 +755,24 @@ export function delivo(): StopScene {
   return {
     root,
     back: "#fbe3a1",
-    mat: { color: C.vermilion, size: 7.8, draw: (g, w, h) => {
-      g.fillStyle = "rgba(255,250,240,.9)";
-      for (const y of [0.235, 0.735]) for (let x = 0.06; x < 0.96; x += 0.085) g.fillRect(w * x, h * y, w * 0.045, 9);
-      g.strokeStyle = "rgba(255,250,240,.75)";
-      g.lineWidth = 3;
-      g.setLineDash([12, 8]);
-      const s = 155, x0 = w / 2 - 150 - s / 2, y0 = h / 2 - s / 2;
-      g.strokeRect(x0, y0 - 115, s, s + 230);
-      g.strokeRect(x0 - 115, y0, s + 230, s);
-      g.setLineDash([]);
-    } },
+    mat: {
+      color: C.vermilion,
+      size: 7.8,
+      draw: (g, w, h) => {
+        g.fillStyle = "rgba(255,250,240,.9)";
+        for (const y of [0.235, 0.735])
+          for (let x = 0.06; x < 0.96; x += 0.085) g.fillRect(w * x, h * y, w * 0.045, 9);
+        g.strokeStyle = "rgba(255,250,240,.75)";
+        g.lineWidth = 3;
+        g.setLineDash([12, 8]);
+        const s = 155,
+          x0 = w / 2 - 150 - s / 2,
+          y0 = h / 2 - s / 2;
+        g.strokeRect(x0, y0 - 115, s, s + 230);
+        g.strokeRect(x0 - 115, y0, s + 230, s);
+        g.setLineDash([]);
+      },
+    },
     look: { az: 24, el: 33, y: 0.75, moments: [1.2, 2.2] },
     steps: [0, 1.6, 1.15, 2.5, 3.3],
     update({ fold, run, t, still, pick, picks }) {
@@ -527,7 +807,11 @@ export function delivo(): StopScene {
         for (const w of v.wheels) w.rotation.y = -(x + 1.5) / 0.25;
       });
       const vx = lerp(-1.5, 0.9, drive) - 0.36;
-      box.position.set(lerp(HOME.x, vx, hop), lerp(HOME.y, 0.36, hop) + Math.sin(hop * Math.PI) * 1.5, lerp(HOME.z, van.z, hop));
+      box.position.set(
+        lerp(HOME.x, vx, hop),
+        lerp(HOME.y, 0.36, hop) + Math.sin(hop * Math.PI) * 1.5,
+        lerp(HOME.z, van.z, hop),
+      );
       box.scale.setScalar(lerp(1, 0.68, hop));
       box.rotation.y = hop * Math.PI * (pickVan ? -1 : 1) * 2;
       stand(board, popped(fold, 0.4, 0.85), -0.06);

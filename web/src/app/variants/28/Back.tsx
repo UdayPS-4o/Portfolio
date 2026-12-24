@@ -27,7 +27,8 @@ export function Corner({ onTurn }: { onTurn(): void }) {
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
-        if (from.current) setPeel(Math.max(0, Math.min(620, 46 + from.current.x - e.clientX + (e.clientY - from.current.y))));
+        if (from.current)
+          setPeel(Math.max(0, Math.min(620, 46 + from.current.x - e.clientX + (e.clientY - from.current.y))));
       }}
       onPointerUp={end}
       onPointerCancel={() => {
@@ -46,15 +47,31 @@ export function Corner({ onTurn }: { onTurn(): void }) {
 
 export function Back({ now, go, close }: { now: number; go(id: string): void; close(): void }) {
   return (
-    <div className={s.back} role="dialog" aria-modal="true" aria-label="The back of the site" data-snap-pause="" onKeyDown={keepFocus}>
+    <div
+      className={s.back}
+      role="dialog"
+      aria-modal="true"
+      aria-label="The back of the site"
+      data-snap-pause=""
+      onKeyDown={keepFocus}
+    >
       <h2>The back of the site</h2>
       <p>Everything you fly through, front to back. The number is its real z-index.</p>
       <ol>
         {STOPS.map((x, i) => (
           <li key={x.id}>
-            <button type="button" onClick={() => go(x.id)} aria-current={i === now ? "page" : undefined} style={{ ["--deep" as string]: i }}>
+            <button
+              type="button"
+              onClick={() => go(x.id)}
+              aria-current={i === now ? "page" : undefined}
+              style={{ ["--deep" as string]: i }}
+            >
               <b>{x.title}</b>
-              <span>{CHAPTERS.find((c) => c.id === x.chapter)!.title === x.title ? "" : CHAPTERS.find((c) => c.id === x.chapter)!.title}</span>
+              <span>
+                {CHAPTERS.find((c) => c.id === x.chapter)!.title === x.title
+                  ? ""
+                  : CHAPTERS.find((c) => c.id === x.chapter)!.title}
+              </span>
               <i>{STOPS.length - i}</i>
             </button>
           </li>

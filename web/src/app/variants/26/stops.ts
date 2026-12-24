@@ -10,9 +10,13 @@ export const JOURNEY: Stop[] = [
   { id: "intro", chapter: "intro", label: "Intro", kind: "hero", board: "white" },
   { id: "about", chapter: "about", label: "About", kind: "card", board: "white" },
   { id: "experience", chapter: "experience", label: "Experience", kind: "chapter", board: "white" },
-  ...ROLES.map((r) => ({ id: r.id, chapter: "experience", label: r.company, kind: "card", board: "white" }) as Stop),
+  ...ROLES.map(
+    (r) => ({ id: r.id, chapter: "experience", label: r.company, kind: "card", board: "white" }) as Stop,
+  ),
   { id: "projects", chapter: "projects", label: "Projects", kind: "chapter", board: "blue" },
-  ...PROJECTS.map((p) => ({ id: p.id, chapter: "projects", label: p.short, kind: "card", board: "blue" }) as Stop),
+  ...PROJECTS.map(
+    (p) => ({ id: p.id, chapter: "projects", label: p.short, kind: "card", board: "blue" }) as Stop,
+  ),
   { id: "skills", chapter: "skills", label: "Skills", kind: "wall", board: "green" },
   { id: "education", chapter: "education", label: "Education", kind: "card", board: "green" },
   { id: "contact", chapter: "contact", label: "Contact", kind: "card", board: "red" },
@@ -28,7 +32,8 @@ export const BOARDS: Record<BoardId, { color: string; ink: string; label: string
 
 /** The part of the window that is left for the scene, in pixels. */
 export type Layout = "desk" | "side" | "up";
-export const layoutFor = (w: number, h: number): Layout => (w / h < 0.95 ? "up" : w >= 1024 && h >= 520 ? "desk" : "side");
+export const layoutFor = (w: number, h: number): Layout =>
+  w / h < 0.95 ? "up" : w >= 1024 && h >= 520 ? "desk" : "side";
 export function freeRect(kind: StopKind, w: number, h: number, cardTop = 0) {
   const l = layoutFor(w, h);
   if (l === "up") {

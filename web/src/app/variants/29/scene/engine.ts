@@ -26,7 +26,16 @@ type Options = {
   go: (stop: number) => void;
   alive: () => boolean;
 };
-type Running = { room: Room; reveal: (open: number) => void; s: number; n: number; stop: number; seen: boolean; step: number; note: number };
+type Running = {
+  room: Room;
+  reveal: (open: number) => void;
+  s: number;
+  n: number;
+  stop: number;
+  seen: boolean;
+  step: number;
+  note: number;
+};
 
 /** short labels that stand still: they grow a little on narrow screens */
 const fixedPlates = (house: THREE.Object3D) => {
@@ -61,7 +70,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     renderer,
     (pmrem) => {
       const room = new THREE.Scene();
-      const flat = (c: string, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide });
+      const flat = (c: string, k = 1) =>
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide });
       const block = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
         const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
         b.position.set(x, y, z);
@@ -127,7 +137,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   addRoom("contact", roof);
   const cat = createCat(kit);
   house.add(cat.group);
-  const clockFace = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit" });
+  const clockFace = new Intl.DateTimeFormat("en-GB", {
+    timeZone: PERSON.timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   roof.clock(clockFace.format(new Date()));
 
   /* ------------------------------------------------------- framing --- */
@@ -159,14 +173,29 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
   let lastW = innerWidth,
     lastH = innerHeight;
   const onResize = () => {
-    if (innerWidth === lastW && Math.abs(innerHeight - lastH) < 120 && matchMedia("(pointer: coarse)").matches) return;
+    if (
+      innerWidth === lastW &&
+      Math.abs(innerHeight - lastH) < 120 &&
+      matchMedia("(pointer: coarse)").matches
+    )
+      return;
     lastW = innerWidth;
     lastH = innerHeight;
     resize();
   };
   addEventListener("resize", onResize);
 
-  type Shot = { x: number; y: number; z: number; az: number; el: number; d: number; sx: number; sy: number; size: number };
+  type Shot = {
+    x: number;
+    y: number;
+    z: number;
+    az: number;
+    el: number;
+    d: number;
+    sx: number;
+    sy: number;
+    size: number;
+  };
   const views: View[] = STOPS.map((x) => VIEWS[x.id]),
     uprightViews: View[] = views.map((v) => ({ ...v, ...v.p }));
   const shot = (i: number, out: Shot): Shot => {
@@ -283,7 +312,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     if (!r || !g || cancelled) return;
     let best = 0;
     g.spots.forEach((q, i) => {
-      if (Math.hypot(q.x - held.at.x, q.z - held.at.z) < Math.hypot(g.spots[best].x - held.at.x, g.spots[best].z - held.at.z)) best = i;
+      if (
+        Math.hypot(q.x - held.at.x, q.z - held.at.z) <
+        Math.hypot(g.spots[best].x - held.at.x, g.spots[best].z - held.at.z)
+      )
+        best = i;
     });
     r.n = Math.floor(r.n / g.spots.length) * g.spots.length + best + 1;
     r.s = o.reduced ? r.room.length : g.s;
@@ -320,7 +353,12 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     } else if (e.target === canvas && e.pointerType !== "touch" && performance.now() - asked > 90) {
       asked = performance.now();
       const hit = under(e);
-      canvas.style.cursor = hit === "thing" ? "grab" : hit === "cat" || (typeof hit === "number" && hit >= 0) || (hit === "front" && now === 0) ? "pointer" : "default";
+      canvas.style.cursor =
+        hit === "thing"
+          ? "grab"
+          : hit === "cat" || (typeof hit === "number" && hit >= 0) || (hit === "front" && now === 0)
+            ? "pointer"
+            : "default";
     }
   };
   const release = (e: PointerEvent) => {
@@ -360,7 +398,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     for (const k of SHOT_KEYS) C[k] = lerp(A[k], B[k], e);
     // step back between two rooms, so the way through the house can be seen
     const same = SPOTS[STOPS[i].id] && SPOTS[STOPS[i + 1].id];
-    C.d = Math.exp(lerp(Math.log(A.d), Math.log(B.d), e)) * (1 + Math.sin(Math.PI * e) * (same ? 0.42 : 0.12));
+    C.d =
+      Math.exp(lerp(Math.log(A.d), Math.log(B.d), e)) * (1 + Math.sin(Math.PI * e) * (same ? 0.42 : 0.12));
 
     /* trays slide out for their own stop, and a little in the wide views */
     const about = (k: number) => 1 - smooth(span(Math.abs(at - k), 0.08, 0.66));
@@ -380,7 +419,10 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       }
       if (order >= 0 && order < 5) {
         const g = r.stop < 6 ? w2 : r.stop < 12 ? w6 : 0,
-          a = o.reduced ? 0 : span(chapterRun, order * 0.35, order * 0.35 + 0.6) - span(chapterRun, 2.6 + order * 0.12, 3.4 + order * 0.12);
+          a = o.reduced
+            ? 0
+            : span(chapterRun, order * 0.35, order * 0.35 + 0.6) -
+              span(chapterRun, 2.6 + order * 0.12, 3.4 + order * 0.12);
         out += g * (0.8 + smooth(a) * 4.4);
       }
       r.room.group.position.z = -ROOM.d / 2 + out;
@@ -423,7 +465,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
           o.onStep(r.stop, step);
         }
         const notes = r.room.notes ?? [];
-        while (r.note < notes.length && r.s >= notes[r.note][0]) o.sound.tone(notes[r.note++][1], { dur: 0.22, gain: 0.14 });
+        while (r.note < notes.length && r.s >= notes[r.note][0])
+          o.sound.tone(notes[r.note++][1], { dur: 0.22, gain: 0.14 });
       }
     }
     /* front, letters, lift */
@@ -437,7 +480,8 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     if (Math.abs(at - 6) < 0.6) building.hop(1, o.reduced ? 1 : span(chapterRun, 0, 1.5));
     const floorAt = (k: number) => SPOTS[STOPS[clamp(k, 0, LAST)].id]?.floor;
     let goal = lerp(floorAt(i) ?? floorAt(i + 1) ?? 1.2, floorAt(i + 1) ?? floorAt(i) ?? 1.2, e);
-    if (w2 > 0.5 && chapterRun < 4.4) goal = [12.4, 20.1, 27.8, 12.4][Math.min(3, Math.floor(chapterRun / 1.1))];
+    if (w2 > 0.5 && chapterRun < 4.4)
+      goal = [12.4, 20.1, 27.8, 12.4][Math.min(3, Math.floor(chapterRun / 1.1))];
     if (w0 > 0.5 && !o.reduced) goal = lerp(1.2, 55.5, 0.5 - 0.5 * Math.cos(t * 0.22));
     liftY = o.reduced ? goal : damp(liftY, Math.min(goal, 57), 3.2, dt);
     building.lift.position.y = liftY;
@@ -456,7 +500,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     const az = C.az + drag.yaw + look.x * (0.05 + w0 * 0.07) + (o.reduced ? 0 : Math.sin(t * 0.35) * 0.012),
       el = clamp(C.el + drag.pitch + look.y * 0.02, -0.3, 1.1);
     L.set(C.x, C.y, C.z);
-    P.set(L.x + Math.sin(az) * Math.cos(el) * C.d, L.y + Math.sin(el) * C.d, L.z + Math.cos(az) * Math.cos(el) * C.d);
+    P.set(
+      L.x + Math.sin(az) * Math.cos(el) * C.d,
+      L.y + Math.sin(el) * C.d,
+      L.z + Math.cos(az) * Math.cos(el) * C.d,
+    );
     if (P.y < 1.4) P.y = 1.4; // never under the pavement
     camera.position.copy(P);
     camera.lookAt(L);
@@ -468,7 +516,14 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
     sun.target.position.copy(L);
     if (Math.abs(shadowSize - C.size) > 0.2) {
       shadowSize = C.size;
-      Object.assign(sun.shadow.camera, { left: -C.size, right: C.size, top: C.size, bottom: -C.size, near: 1, far: 170 });
+      Object.assign(sun.shadow.camera, {
+        left: -C.size,
+        right: C.size,
+        top: C.size,
+        bottom: -C.size,
+        near: 1,
+        far: 170,
+      });
       sun.shadow.camera.updateProjectionMatrix();
     }
     const a = VIEWS[STOPS[i].id].sky,

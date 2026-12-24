@@ -2,7 +2,25 @@
    folded along the same lines creates the patient and books the day. */
 import * as THREE from "three";
 import { clamp, lerp } from "../../_shared/kit";
-import { C, ease, group, paper, part, popped, pressable, print, rect, roundRect, sheet, spring, stand, tag, write, type Pt, type StopScene } from "./paper";
+import {
+  C,
+  ease,
+  group,
+  paper,
+  part,
+  popped,
+  pressable,
+  print,
+  rect,
+  roundRect,
+  sheet,
+  spring,
+  stand,
+  tag,
+  write,
+  type Pt,
+  type StopScene,
+} from "./paper";
 
 const HALF = Math.PI / 2;
 
@@ -14,7 +32,22 @@ function envelope(w: number, h: number, out: string, side: string, inn: string, 
   g.add(sheet(rect(w, h, -w / 2, -h / 2), n, o, 0.03));
   const flap = (len: number, reach: number, x: number, y: number, turn: number, color = o) => {
     const hinge = group(x, y, 0.02),
-      f = group(0, 0, 0, sheet([[-len / 2, 0], [len / 2, 0], [0.1, reach], [-0.1, reach]], n, color, 0.03));
+      f = group(
+        0,
+        0,
+        0,
+        sheet(
+          [
+            [-len / 2, 0],
+            [len / 2, 0],
+            [0.1, reach],
+            [-0.1, reach],
+          ],
+          n,
+          color,
+          0.03,
+        ),
+      );
     hinge.rotation.z = turn;
     hinge.add(f);
     g.add(hinge);
@@ -27,7 +60,10 @@ function envelope(w: number, h: number, out: string, side: string, inn: string, 
     flap(w, h * 0.64, 0, h / 2, 0),
   ];
   if (seal) {
-    const edge = Array.from({ length: 12 }, (_, i): Pt => [Math.cos((i / 12) * Math.PI * 2) * (i % 2 ? 0.3 : 0.36), Math.sin((i / 12) * Math.PI * 2) * (i % 2 ? 0.3 : 0.36)]);
+    const edge = Array.from({ length: 12 }, (_, i): Pt => [
+      Math.cos((i / 12) * Math.PI * 2) * (i % 2 ? 0.3 : 0.36),
+      Math.sin((i / 12) * Math.PI * 2) * (i % 2 ? 0.3 : 0.36),
+    ]);
     const s = sheet(edge, paper(seal), paper(seal), 0.05);
     s.position.set(0, h * 0.62, -0.05);
     flaps[3].add(s);
@@ -51,16 +87,30 @@ function patternOf(w: number, h: number): [number, number, number, number][] {
     low = -b - h * 0.62,
     high = b + h * 0.64;
   return [
-    [-a, -b, a, -b], [a, -b, a, b], [a, b, -a, b], [-a, b, -a, -b],
-    [-a, b, 0, high], [0, high, a, b], [a, b, side, 0], [side, 0, a, -b],
-    [a, -b, 0, low], [0, low, -a, -b], [-a, -b, -side, 0], [-side, 0, -a, b],
+    [-a, -b, a, -b],
+    [a, -b, a, b],
+    [a, b, -a, b],
+    [-a, b, -a, -b],
+    [-a, b, 0, high],
+    [0, high, a, b],
+    [a, b, side, 0],
+    [side, 0, a, -b],
+    [a, -b, 0, low],
+    [0, low, -a, -b],
+    [-a, -b, -side, 0],
+    [-side, 0, -a, b],
   ];
 }
 function pattern(w: number, h: number, thick: number) {
   const g = new THREE.Group();
   const lines = patternOf(w, h).map(([x1, y1, x2, y2], i) => {
     const l = Math.hypot(x2 - x1, y2 - y1),
-      m = sheet(rect(l + thick * 0.7, thick, -thick * 0.35, -thick / 2), paper(i < 4 ? C.indigo : C.vermilion), paper(C.vermilion), 0.02);
+      m = sheet(
+        rect(l + thick * 0.7, thick, -thick * 0.35, -thick / 2),
+        paper(i < 4 ? C.indigo : C.vermilion),
+        paper(C.vermilion),
+        0.02,
+      );
     m.position.set(x1, y1, 0.04);
     m.rotation.z = Math.atan2(y2 - y1, x2 - x1);
     m.castShadow = false;
@@ -124,22 +174,29 @@ function calendar() {
       write(g, "Appointment", W / 2, 31, 29, { color: C.white, font: "head", align: "center", max: W - 30 });
       g.strokeStyle = "#a9a28f";
       g.lineWidth = 2.5;
-      for (let r = 0; r < 4; r++) for (let c = 0; c < COLS; c++) g.strokeRect(15 + c * 40, 50 + r * 40, 40, 40);
+      for (let r = 0; r < 4; r++)
+        for (let c = 0; c < COLS; c++) g.strokeRect(15 + c * 40, 50 + r * 40, 40, 40);
     }),
     paper(C.vermilion),
     0.06,
   );
   const slot = sheet(
     rect(0.46, 0.46, -0.23, -0.23),
-    print(0.46, 0.46, C.leaf, (g) => {
-      g.strokeStyle = C.white;
-      g.lineWidth = 7;
-      g.beginPath();
-      g.moveTo(10, 24);
-      g.lineTo(19, 33);
-      g.lineTo(36, 13);
-      g.stroke();
-    }, 3),
+    print(
+      0.46,
+      0.46,
+      C.leaf,
+      (g) => {
+        g.strokeStyle = C.white;
+        g.lineWidth = 7;
+        g.beginPath();
+        g.moveTo(10, 24);
+        g.lineTo(19, 33);
+        g.lineTo(36, 13);
+        g.stroke();
+      },
+      3,
+    ),
     paper(C.leaf),
     0.05,
   );
@@ -157,19 +214,30 @@ export function ehr(): StopScene {
 
   // in the middle, a drawing board where the format is worked out
   const board = group(-0.05, 0.03, -1.65),
-    boardFace = group(0, 0.35, 0, sheet(rect(2.75, 2.75), print(2.75, 2.75, C.white, (g, w) => {
-      g.strokeStyle = "rgba(49,69,159,.16)";
-      g.lineWidth = 1.6;
-      g.beginPath();
-      for (let i = 18; i < w; i += 20) {
-        g.moveTo(i, 0);
-        g.lineTo(i, w);
-        g.moveTo(0, i);
-        g.lineTo(w, i);
-      }
-      g.stroke();
-    }), paper(C.mustard), 0.07));
-  for (const x of [-1, 1]) boardFace.add(group(x, -0.38, -0.04, sheet(rect(0.2, 0.9), paper("#a9783f"), paper("#a9783f"), 0.08)));
+    boardFace = group(
+      0,
+      0.35,
+      0,
+      sheet(
+        rect(2.75, 2.75),
+        print(2.75, 2.75, C.white, (g, w) => {
+          g.strokeStyle = "rgba(49,69,159,.16)";
+          g.lineWidth = 1.6;
+          g.beginPath();
+          for (let i = 18; i < w; i += 20) {
+            g.moveTo(i, 0);
+            g.lineTo(i, w);
+            g.moveTo(0, i);
+            g.lineTo(w, i);
+          }
+          g.stroke();
+        }),
+        paper(C.mustard),
+        0.07,
+      ),
+    );
+  for (const x of [-1, 1])
+    boardFace.add(group(x, -0.38, -0.04, sheet(rect(0.2, 0.9), paper("#a9783f"), paper("#a9783f"), 0.08)));
   const drawn = pattern(1.24, 0.92, 0.055);
   drawn.g.position.set(0, 1.37, 0.03);
   boardFace.add(drawn.g);
@@ -186,36 +254,62 @@ export function ehr(): StopScene {
 
   // the requests the app sends, one slip each
   const requests = [0, 1, 2, 3].map((i) => {
-    const s = group(0, 0, 0, sheet(roundRect(0.72, 0.44, 0.06, -0.36, -0.22), print(0.72, 0.44, [C.mustard, C.white][i % 2], (g, w) => {
-      g.fillStyle = C.ink;
-      g.fillRect(9, 11, w - 30, 6);
-      g.fillRect(9, 24, w - 18, 6);
-    }, 2), paper(C.vermilion), 0.04));
+    const s = group(
+      0,
+      0,
+      0,
+      sheet(
+        roundRect(0.72, 0.44, 0.06, -0.36, -0.22),
+        print(
+          0.72,
+          0.44,
+          [C.mustard, C.white][i % 2],
+          (g, w) => {
+            g.fillStyle = C.ink;
+            g.fillRect(9, 11, w - 30, 6);
+            g.fillRect(9, 24, w - 18, 6);
+          },
+          2,
+        ),
+        paper(C.vermilion),
+        0.04,
+      ),
+    );
     root.add(s);
     return s;
   });
 
-  const patient = group(0, 0, 0, sheet(
-    rect(1.65, 1.2),
-    print(1.65, 1.2, C.white, (g, w) => {
-      g.fillStyle = C.leaf;
-      g.fillRect(0, 0, w, 38);
-      write(g, "Patient", 12, 29, 27, { color: C.white, font: "head" });
-      g.fillStyle = "#cfe0f2";
-      g.fillRect(12, 50, 46, 58);
-      g.fillStyle = C.indigo;
-      g.beginPath();
-      g.arc(35, 70, 11, 0, 7);
-      g.fill();
-      g.beginPath();
-      g.arc(35, 107, 20, Math.PI, 0);
-      g.fill();
-      g.fillStyle = "#c9c2b1";
-      for (const [y, l] of [[54, 82], [71, 64], [88, 74]]) g.fillRect(70, y, l, 10);
-    }),
-    paper(C.leaf),
-    0.05,
-  ));
+  const patient = group(
+    0,
+    0,
+    0,
+    sheet(
+      rect(1.65, 1.2),
+      print(1.65, 1.2, C.white, (g, w) => {
+        g.fillStyle = C.leaf;
+        g.fillRect(0, 0, w, 38);
+        write(g, "Patient", 12, 29, 27, { color: C.white, font: "head" });
+        g.fillStyle = "#cfe0f2";
+        g.fillRect(12, 50, 46, 58);
+        g.fillStyle = C.indigo;
+        g.beginPath();
+        g.arc(35, 70, 11, 0, 7);
+        g.fill();
+        g.beginPath();
+        g.arc(35, 107, 20, Math.PI, 0);
+        g.fill();
+        g.fillStyle = "#c9c2b1";
+        for (const [y, l] of [
+          [54, 82],
+          [71, 64],
+          [88, 74],
+        ])
+          g.fillRect(70, y, l, 10);
+      }),
+      paper(C.leaf),
+      0.05,
+    ),
+  );
   const month = calendar();
   root.add(pressable(patient, "book"), pressable(month.g, "book"));
 
@@ -230,30 +324,34 @@ export function ehr(): StopScene {
   return {
     root,
     back: "#43b5ae",
-    mat: { color: "#17535f", size: 9.6, draw: (g, w, h) => {
-      // the opened wrapper's folds, printed where it lies
-      g.save();
-      g.translate(w / 2 + 235, h / 2 + 115);
-      g.strokeStyle = "rgba(255,250,240,.6)";
-      g.lineWidth = 3.4;
-      g.setLineDash([14, 8]);
-      g.beginPath();
-      for (const [x1, y1, x2, y2] of patternOf(W, H)) {
-        g.moveTo(x1 * 100, -y1 * 100);
-        g.lineTo(x2 * 100, -y2 * 100);
-      }
-      g.stroke();
-      g.restore();
-      // the way the requests take
-      g.strokeStyle = "rgba(244,182,56,.85)";
-      g.lineWidth = 5;
-      g.setLineDash([16, 11]);
-      g.beginPath();
-      g.moveTo(w / 2 - 300, h / 2 + 190);
-      g.quadraticCurveTo(w / 2 - 90, h / 2 + 150, w / 2 - 10, h / 2 - 90);
-      g.stroke();
-      g.setLineDash([]);
-    } },
+    mat: {
+      color: "#17535f",
+      size: 9.6,
+      draw: (g, w, h) => {
+        // the opened wrapper's folds, printed where it lies
+        g.save();
+        g.translate(w / 2 + 235, h / 2 + 115);
+        g.strokeStyle = "rgba(255,250,240,.6)";
+        g.lineWidth = 3.4;
+        g.setLineDash([14, 8]);
+        g.beginPath();
+        for (const [x1, y1, x2, y2] of patternOf(W, H)) {
+          g.moveTo(x1 * 100, -y1 * 100);
+          g.lineTo(x2 * 100, -y2 * 100);
+        }
+        g.stroke();
+        g.restore();
+        // the way the requests take
+        g.strokeStyle = "rgba(244,182,56,.85)";
+        g.lineWidth = 5;
+        g.setLineDash([16, 11]);
+        g.beginPath();
+        g.moveTo(w / 2 - 300, h / 2 + 190);
+        g.quadraticCurveTo(w / 2 - 90, h / 2 + 150, w / 2 - 10, h / 2 - 90);
+        g.stroke();
+        g.setLineDash([]);
+      },
+    },
     look: { az: -5, el: 27, y: 1.5, mat: 0.5 },
     phone: { el: 20, phoneMat: 0 },
     steps: [0, 0.7, 1.75, 2.6, 3.25],
@@ -265,7 +363,11 @@ export function ehr(): StopScene {
       requests.forEach((s, i) => {
         const f = part(run, 0.05 + i * 0.22, 0.6 + i * 0.22);
         s.visible = f > 0 && f < 1 && fold > 0.8;
-        s.position.set(lerp(-2.6, -0.05, f), lerp(1.4, 1.75, f) + Math.sin(f * Math.PI) * 1.15, lerp(0.9, -1.4, f));
+        s.position.set(
+          lerp(-2.6, -0.05, f),
+          lerp(1.4, 1.75, f) + Math.sin(f * Math.PI) * 1.15,
+          lerp(0.9, -1.4, f),
+        );
         s.rotation.set(-0.2, 0, Math.sin(f * Math.PI) * -0.5);
         s.scale.setScalar(1 - f * 0.45);
       });
@@ -273,7 +375,11 @@ export function ehr(): StopScene {
       // the pattern comes off the board and lands on the open sheet
       const go = part(run, 1.6, 2.1);
       copied.g.visible = run > 1.6 && run < 2.12 && fold > 0.8;
-      copied.g.position.set(lerp(-0.05, 2.35, go), lerp(1.72, 0.12, go) + Math.sin(go * Math.PI) * 1.2, lerp(-1.5, 1.15, go));
+      copied.g.position.set(
+        lerp(-0.05, 2.35, go),
+        lerp(1.72, 0.12, go) + Math.sin(go * Math.PI) * 1.2,
+        lerp(-1.5, 1.15, go),
+      );
       copied.g.rotation.x = lerp(-0.16, -HALF, go);
       copied.g.scale.setScalar(lerp(0.62, 1, go));
       const shut = [0, 1, 2].map((i) => part(run, 2.08 + i * 0.13, 2.45 + i * 0.13) * part(fold, 0.4, 0.9));

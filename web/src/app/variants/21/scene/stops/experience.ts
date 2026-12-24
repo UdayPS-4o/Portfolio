@@ -8,7 +8,10 @@ export const experience: Build = (kit, root) => {
     spots: Spot[] = [],
     r = rng(9);
   word.forEach((l, i) => {
-    for (const p of stamp(l.w + 1, l.h + 1, (g) => fillShapes(g, l.shapes), { gap: kit.portrait ? 0.68 : 0.62, seed: i }))
+    for (const p of stamp(l.w + 1, l.h + 1, (g) => fillShapes(g, l.shapes), {
+      gap: kit.portrait ? 0.68 : 0.62,
+      seed: i,
+    }))
       spots.push({ x: p.x + l.x, z: p.z, c: r() < 0.16 ? C.butter : r() < 0.1 ? C.coral : C.white });
   });
   const home = fromSpots(spots),
@@ -18,13 +21,21 @@ export const experience: Build = (kit, root) => {
   crowd.s.fill(kit.portrait ? 1.35 : 1.12);
   // three broad steps of paint under the word, one for each company
   [0, 1, 2].forEach((i) =>
-    root.add(kit.flat(kit.rrect(140, 2.2, 1.1, 0, -deep - 4 - i * 3.6), ["#4c6dff", "#3d5ef6", "#3354ee"][i])),
+    root.add(
+      kit.flat(kit.rrect(140, 2.2, 1.1, 0, -deep - 4 - i * 3.6), ["#4c6dff", "#3d5ef6", "#3354ee"][i]),
+    ),
   );
   let time = 0,
     open = -9;
   return {
     crowd,
-    cam: { at: [0, 0, kit.portrait ? 0 : 1.5], az: -0.14, el: 0.92, w: kit.portrait ? 98 : 94, h: deep * 2 * 0.8 + 9 },
+    cam: {
+      at: [0, 0, kit.portrait ? 0 : 1.5],
+      az: -0.14,
+      el: 0.92,
+      w: kit.portrait ? 98 : 94,
+      h: deep * 2 * 0.8 + 9,
+    },
     rogue: { reach: 52, z: deep + 6 },
     update({ t }) {
       time = t;

@@ -574,7 +574,11 @@ export async function createEngine(canvas: HTMLCanvasElement, o: Options) {
       } else {
         const breathe = o.reduced ? 0 : Math.sin(t * 1.3) * 0.1;
         goal.set(b.rest[0] + look.x * 0.7, b.rest[1] + look.y * 0.5 + breathe, b.rest[2]);
-        rotGoal.set(-0.35 - look.y * 0.4, clamp(look.x * 0.7, -0.7, 0.7), o.reduced ? 0 : Math.sin(t * 0.8) * 0.05);
+        rotGoal.set(
+          -0.35 - look.y * 0.4,
+          clamp(look.x * 0.7, -0.7, 0.7),
+          o.reduced ? 0 : Math.sin(t * 0.8) * 0.05,
+        );
         lambda = 5;
       }
       goal.x += origin;

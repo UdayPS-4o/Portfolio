@@ -58,7 +58,12 @@ export const contact: Build = (kit, root) => {
   const name = kit.word("Time in Indore", kit.portrait ? 3.4 : 2.7, C.ink);
   name.position.set(0, 0.06, clockAt + 7.4);
   root.add(name);
-  const format = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", hour12: false });
+  const format = new Intl.DateTimeFormat("en-GB", {
+    timeZone: PERSON.timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
   let shown = "",
     checked = -9;
   const tell = () => {

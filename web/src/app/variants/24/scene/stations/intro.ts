@@ -28,7 +28,13 @@ function craneParts(): Part[] {
   for (const z of [-4]) {
     p.push({ box: [11.4, 0.5, 0.5], at: [-1.3, 5, z], col: R, r: 0.06 });
     for (const s of [-1, 1])
-      p.push({ box: [0.26, 10.4, 0.26], at: [-1.3 + s * 2.7, 9.8, z], rot: [0, 0, s * 0.56], col: R, r: 0.05 });
+      p.push({
+        box: [0.26, 10.4, 0.26],
+        at: [-1.3 + s * 2.7, 9.8, z],
+        rot: [0, 0, s * 0.56],
+        col: R,
+        r: 0.05,
+      });
   }
   // twin boom girders with their lattice, reaching out over the water
   for (const z of [-1.5, 0.9]) {
@@ -43,10 +49,17 @@ function craneParts(): Part[] {
         r: 0.03,
       });
   }
-  for (let i = 0; i < 9; i++) p.push({ box: [0.16, 0.16, 2.4], at: [-9.4 + i * 2.9, BEAM + 1.35, -0.3], col: W, r: 0.03 });
+  for (let i = 0; i < 9; i++)
+    p.push({ box: [0.16, 0.16, 2.4], at: [-9.4 + i * 2.9, BEAM + 1.35, -0.3], col: W, r: 0.03 });
   // the mast and its stays
   for (const z of [-1.5, 0.9])
-    p.push({ box: [0.42, 5.4, 0.42], at: [4.4, BEAM + 3.4, z], rot: [z > 0 ? -0.2 : 0.2, 0, 0], col: R, r: 0.05 });
+    p.push({
+      box: [0.42, 5.4, 0.42],
+      at: [4.4, BEAM + 3.4, z],
+      rot: [z > 0 ? -0.2 : 0.2, 0, 0],
+      col: R,
+      r: 0.05,
+    });
   p.push({ box: [0.9, 0.5, 1.7], at: [4.4, BEAM + 6, -0.3], col: W, r: 0.08 });
   const stay = (x: number) => {
     const dx = x - 4.4,
@@ -63,10 +76,17 @@ function craneParts(): Part[] {
   // engine house
   p.push({ box: [4.2, 2, 3], at: [-6.4, BEAM + 2.5, -0.3], col: W, r: 0.12 });
   p.push({ box: [4.4, 0.22, 3.2], at: [-6.4, BEAM + 3.55, -0.3], col: R, r: 0.06 });
-  for (const x of [-7.6, -6.4, -5.2]) p.push({ box: [0.8, 0.7, 0.05], at: [x, BEAM + 2.6, 1.22], col: "#5fb4dc", r: 0.02 });
+  for (const x of [-7.6, -6.4, -5.2])
+    p.push({ box: [0.8, 0.7, 0.05], at: [x, BEAM + 2.6, 1.22], col: "#5fb4dc", r: 0.02 });
   // stairs up one leg
   for (let i = 0; i < 6; i++)
-    p.push({ box: [1.7, 0.1, 0.7], at: [-7.9, 1.8 + i * 2.05, 3.2], rot: [0, 0, i % 2 ? 0.6 : -0.6], col: C.yellow, r: 0.03 });
+    p.push({
+      box: [1.7, 0.1, 0.7],
+      at: [-7.9, 1.8 + i * 2.05, 3.2],
+      rot: [0, 0, i % 2 ? 0.6 : -0.6],
+      col: C.yellow,
+      r: 0.03,
+    });
   return p;
 }
 
@@ -134,7 +154,12 @@ export const buildIntro: Build = ({ kit, sound, say, replay }) => {
       { box: [0.2, 0.06, 44], at: [4.4, 0.03, 0], col: "#7d8a95" },
       { box: [8.6, 0.02, 0.16], at: [-2.4, 0.012, 2.2], col: C.yellow, r: 0.005 },
       { box: [8.6, 0.02, 0.16], at: [-2.4, 0.012, -2.2], col: C.yellow, r: 0.005 },
-      ...Array.from({ length: 9 }, (_, i): Part => ({ box: [1.6, 0.02, 0.18], at: [-20 + i * 3.2, 0.012, -7.4], col: "#ffffff", r: 0.005 })),
+      ...Array.from({ length: 9 }, (_, i): Part => ({
+        box: [1.6, 0.02, 0.18],
+        at: [-20 + i * 3.2, 0.012, -7.4],
+        col: "#ffffff",
+        r: 0.005,
+      })),
     ]),
   );
   // the name, bottom to top
@@ -179,7 +204,12 @@ export const buildIntro: Build = ({ kit, sound, say, replay }) => {
     { box: [0.08, 0.8, 1.6], at: [4.34, 1.8, 0], col: "#24506e" },
     { box: [7.6, 0.3, 1.9], at: [0.4, 0.68, 0], col: C.dark },
     ...[-2.6, -1.6, 1.9, 3.7].flatMap((x) =>
-      [-0.85, 0.85].map((z): Part => ({ cyl: [0.44, 0.44, 0.34], at: [x, 0.44, z], rot: [Math.PI / 2, 0, 0], col: "#101a24" })),
+      [-0.85, 0.85].map((z): Part => ({
+        cyl: [0.44, 0.44, 0.34],
+        at: [x, 0.44, z],
+        rot: [Math.PI / 2, 0, 0],
+        col: "#101a24",
+      })),
     ),
   ]);
   truck.add(kit.container({ L: 5.8, H: 2.3, W: 2.1, col: C.green }, [-0.5, 0.84, 0]));

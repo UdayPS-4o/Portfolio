@@ -1,8 +1,30 @@
 import * as THREE from "three";
 import { PROJECT_FLOW } from "../../../_shared/story";
 import {
-  CREAM, INK, YELLOW, box, clamp, extrude, facing, flow, group, grow, hop, mark, mesh, paint, picture, pop,
-  rounded, screen, seg, sign, touchable, tube, words, type Ctx,
+  CREAM,
+  INK,
+  YELLOW,
+  box,
+  clamp,
+  extrude,
+  facing,
+  flow,
+  group,
+  grow,
+  hop,
+  mark,
+  mesh,
+  paint,
+  picture,
+  pop,
+  rounded,
+  screen,
+  seg,
+  sign,
+  touchable,
+  tube,
+  words,
+  type Ctx,
 } from "../kit3d";
 import type { Part } from "./part";
 
@@ -18,15 +40,28 @@ const p1 = [-3.4, 2.1, -0.4],
   p3 = [0.75, 0.95, 2.15],
   p4 = [1.6, 3.2, 1.15],
   p5 = [1.6, 2.9, -0.1],
-  LIVE = [[3.2, 1.6, 2.1], [4.3, 1.6, 2.1], [5.6, 1.5, 2.5]];
+  LIVE = [
+    [3.2, 1.6, 2.1],
+    [4.3, 1.6, 2.1],
+    [5.6, 1.5, 2.5],
+  ];
 /** Where things stand on the island. The old cabinet is the middle of it all, everything else gathers around it. */
-const AT = { chat: [-3.75, -0.9], agent: [-1.75, 2.4], orm: [0.75, 2.15], erp: [0.65, -1.35], live: [4.1, 1.9] } as const;
+const AT = {
+  chat: [-3.75, -0.9],
+  agent: [-1.75, 2.4],
+  orm: [0.75, 2.15],
+  erp: [0.65, -1.35],
+  live: [4.1, 1.9],
+} as const;
 const DRAWER = 5; // the one that opens for the order
 
 /** Field Ops: a chat message is read by an agent, slips through an adapter into the old files, and shows up everywhere. */
 export function fieldops(ctx: Ctx, root: THREE.Group, stop: number): Part {
   // one island for the whole business, with the way of an order laid into it
-  root.add(box(11.9, 0.34, 7.5, paint("#ef7f2e", 0.7), 0.3, 0.0, 0.55, 0.16), box(11.5, 0.1, 7.1, paint("#ff9d4a", 0.75), 0.3, 0.15, 0.55, 0.05));
+  root.add(
+    box(11.9, 0.34, 7.5, paint("#ef7f2e", 0.7), 0.3, 0.0, 0.55, 0.16),
+    box(11.5, 0.1, 7.1, paint("#ff9d4a", 0.75), 0.3, 0.15, 0.55, 0.05),
+  );
 
   // WhatsApp: a green message
   const chat = touchable(group(root, AT.chat[0], FLOOR, AT.chat[1]), () => run.start(0), NAMES[0]);
@@ -36,7 +71,9 @@ export function fieldops(ctx: Ctx, root: THREE.Group, stop: number): Part {
   const tail = mesh(new THREE.ConeGeometry(0.26, 0.6, 4), paint("#27b45f", 0.4), -0.62, -0.85, 0);
   tail.rotation.set(0, Math.PI / 4, Math.PI + 0.35);
   b.add(tail);
-  [1.3, 1.05, 0.7].forEach((w, i) => b.add(box(w, 0.17, 0.06, paint(CREAM), -(1.3 - w) / 2, 0.36 - i * 0.36, 0.25, 0.03)));
+  [1.3, 1.05, 0.7].forEach((w, i) =>
+    b.add(box(w, 0.17, 0.06, paint(CREAM), -(1.3 - w) / 2, 0.36 - i * 0.36, 0.25, 0.03)),
+  );
 
   // Gemini agent: a four-pointed star that reads
   const star = new THREE.Shape(),
@@ -56,17 +93,28 @@ export function fieldops(ctx: Ctx, root: THREE.Group, stop: number): Part {
 
   // DBF ORM: an adapter with a slot, between today's web and yesterday's files
   const orm = touchable(group(root, AT.orm[0], FLOOR, AT.orm[1]), () => run.start(2), NAMES[2]);
-  orm.add(box(0.42, 1.7, 1.7, paint("#7b4fd6", 0.45), -0.42, 0.85, 0, 0.08), box(0.42, 1.7, 1.7, paint("#5b36b0", 0.45), 0.42, 0.85, 0, 0.08), box(1.26, 0.36, 1.7, paint("#7b4fd6", 0.45), 0, 1.72, 0, 0.1));
-  for (let i = 0; i < 3; i++) orm.add(box(0.5, 0.16, 0.2, paint(YELLOW, 0.3), 0.85, 0.5 + i * 0.4, 0.3, 0.03));
+  orm.add(
+    box(0.42, 1.7, 1.7, paint("#7b4fd6", 0.45), -0.42, 0.85, 0, 0.08),
+    box(0.42, 1.7, 1.7, paint("#5b36b0", 0.45), 0.42, 0.85, 0, 0.08),
+    box(1.26, 0.36, 1.7, paint("#7b4fd6", 0.45), 0, 1.72, 0, 0.1),
+  );
+  for (let i = 0; i < 3; i++)
+    orm.add(box(0.5, 0.16, 0.2, paint(YELLOW, 0.3), 0.85, 0.5 + i * 0.4, 0.3, 0.03));
 
   // Desktop ERP: a big old cabinet of data files that nobody has to touch
   const erp = touchable(group(root, AT.erp[0], FLOOR, AT.erp[1]), () => run.start(3), NAMES[3]);
   const files = group(erp);
   files.scale.setScalar(1.36);
-  files.add(box(2.9, 3.3, 1.7, paint("#e8dcc0", 0.75), 0, 1.65, 0, 0.1), box(3.05, 0.2, 1.85, paint("#cdbd97", 0.75), 0, 3.3, 0, 0.06));
+  files.add(
+    box(2.9, 3.3, 1.7, paint("#e8dcc0", 0.75), 0, 1.65, 0, 0.1),
+    box(3.05, 0.2, 1.85, paint("#cdbd97", 0.75), 0, 3.3, 0, 0.06),
+  );
   const drawers = Array.from({ length: 8 }, (_, i) => {
     const g = group(files, -0.7 + (i % 2) * 1.4, 0.5 + Math.floor(i / 2) * 0.76, 0.8);
-    g.add(box(1.28, 0.66, 0.24, paint("#f6eeda", 0.7), 0, 0, 0, 0.05), box(0.42, 0.08, 0.1, paint(INK), 0, -0.17, 0.15, 0.02));
+    g.add(
+      box(1.28, 0.66, 0.24, paint("#f6eeda", 0.7), 0, 0, 0, 0.05),
+      box(0.42, 0.08, 0.1, paint(INK), 0, -0.17, 0.15, 0.02),
+    );
     const w = words(ctx, ".DBF", 0.26, INK);
     w.position.set(0, 0.13, 0.125);
     g.add(w);
@@ -117,10 +165,31 @@ export function fieldops(ctx: Ctx, root: THREE.Group, stop: number): Part {
   };
   drawRows(0);
 
-  root.add(tube([[-3.75, 0.2, -0.9], [-3.6, 0.2, 1.2], [-1.75, 0.2, 2.4], [-0.6, 0.2, 2.3], [0.75, 0.2, 2.15], [1.0, 0.2, 1.0], [2.4, 0.2, 0.8], [4.1, 0.2, 1.9]], 0.1, paint(CREAM, 0.5), 0.4));
+  root.add(
+    tube(
+      [
+        [-3.75, 0.2, -0.9],
+        [-3.6, 0.2, 1.2],
+        [-1.75, 0.2, 2.4],
+        [-0.6, 0.2, 2.3],
+        [0.75, 0.2, 2.15],
+        [1.0, 0.2, 1.0],
+        [2.4, 0.2, 0.8],
+        [4.1, 0.2, 1.9],
+      ],
+      0.1,
+      paint(CREAM, 0.5),
+      0.4,
+    ),
+  );
 
   const order = group(root);
-  order.add(box(0.86, 0.62, 0.08, paint(CREAM, 0.6), 0, 0, 0, 0.04), box(0.5, 0.09, 0.03, paint("#27b45f"), -0.06, 0.14, 0.05, 0.01), box(0.62, 0.07, 0.03, paint(INK), 0, -0.02, 0.05, 0.01), box(0.38, 0.07, 0.03, paint(INK), -0.12, -0.16, 0.05, 0.01));
+  order.add(
+    box(0.86, 0.62, 0.08, paint(CREAM, 0.6), 0, 0, 0, 0.04),
+    box(0.5, 0.09, 0.03, paint("#27b45f"), -0.06, 0.14, 0.05, 0.01),
+    box(0.62, 0.07, 0.03, paint(INK), 0, -0.02, 0.05, 0.01),
+    box(0.38, 0.07, 0.03, paint(INK), -0.12, -0.16, 0.05, 0.01),
+  );
   const beams = [0, 1, 2].map(() => {
     const m = mesh(new THREE.SphereGeometry(0.13, 16, 12), paint("#27b45f", 0.3));
     root.add(m);
@@ -130,7 +199,17 @@ export function fieldops(ctx: Ctx, root: THREE.Group, stop: number): Part {
   const tags = NAMES.map((n, i) => {
     const s = sign(ctx, n, { h: 0.46, bg: INK, fg: CREAM });
     s.rotation.x = -0.5;
-    s.position.set(...([[-4.75, 0.22, 0.75], [-1.8, 0.22, 3.75], [0.75, 0.22, 3.55], [0.65, 4.85, -1.0], [4.1, 0.22, 3.25]] as [number, number, number][])[i]);
+    s.position.set(
+      ...(
+        [
+          [-4.75, 0.22, 0.75],
+          [-1.8, 0.22, 3.75],
+          [0.75, 0.22, 3.55],
+          [0.65, 4.85, -1.0],
+          [4.1, 0.22, 3.25],
+        ] as [number, number, number][]
+      )[i],
+    );
     root.add(s);
     return s;
   });

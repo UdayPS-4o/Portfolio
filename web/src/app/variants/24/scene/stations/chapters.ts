@@ -15,7 +15,11 @@ export const buildExperience: Build = ({ kit, go }) => {
     push = [0, 0, 0];
   let pointed = -1;
   const base = items.map((it, i) => {
-    const g = kit.named(it.label.toUpperCase(), { L, H: 3, W: 5, col: cols[i] }, { pad: 0.72 }, [(i - 1) * (L + 0.08), 0.02, 0]);
+    const g = kit.named(it.label.toUpperCase(), { L, H: 3, W: 5, col: cols[i] }, { pad: 0.72 }, [
+      (i - 1) * (L + 0.08),
+      0.02,
+      0,
+    ]);
     group.add(g);
     return g;
   });
@@ -39,7 +43,11 @@ export const buildExperience: Build = ({ kit, go }) => {
     const g = new THREE.Group(),
       m = new THREE.Mesh(body.get(col), kit.steel);
     m.castShadow = m.receiveShadow = true;
-    const t = kit.letters(ch, w - 0.5, 3.4, { folds: false, col: col === C.yellow || col === C.white ? C.navy : "#ffffff", pad: 0.98 });
+    const t = kit.letters(ch, w - 0.5, 3.4, {
+      folds: false,
+      col: col === C.yellow || col === C.white ? C.navy : "#ffffff",
+      pad: 0.98,
+    });
     t.position.set(0, 1.95, 2.47);
     g.add(m, t);
     g.position.x = (i - 4.5) * w;
@@ -49,7 +57,12 @@ export const buildExperience: Build = ({ kit, go }) => {
   // painted bay in front, with two people for scale
   group.add(
     kit.model([
-      ...[-12.7, -4.2, 4.2, 12.7].map((x): Part => ({ box: [0.2, 0.02, 7], at: [x, 0.012, 6.5], col: C.yellow, r: 0.005 })),
+      ...[-12.7, -4.2, 4.2, 12.7].map((x): Part => ({
+        box: [0.2, 0.02, 7],
+        at: [x, 0.012, 6.5],
+        col: C.yellow,
+        r: 0.005,
+      })),
       ...[-8.4, 0, 8.4].flatMap((x): Part[] => [
         { box: [0.36, 0.02, 2.6], at: [x, 0.012, 6.6], col: "#ffffff", r: 0.005 },
         { box: [0.36, 0.02, 1.5], at: [x - 0.42, 0.012, 5.4], rot: [0, -0.75, 0], col: "#ffffff", r: 0.005 },
@@ -61,7 +74,14 @@ export const buildExperience: Build = ({ kit, go }) => {
   );
   return {
     group,
-    view: { at: [0, 3.2, 1], az: 0.2, el: 0.12, w: 27.4, h: 10, phone: { az: 0.12, w: 26, h: 12, at: [0, 3.4, 1] } },
+    view: {
+      at: [0, 3.2, 1],
+      az: 0.2,
+      el: 0.12,
+      w: 27.4,
+      h: 10,
+      phone: { az: 0.12, w: 26, h: 12, at: [0, 3.4, 1] },
+    },
     steps: [],
     dur: 3.4,
     rest: Infinity,
@@ -71,7 +91,15 @@ export const buildExperience: Build = ({ kit, go }) => {
       letters.forEach((g, i) => {
         const t0 = 0.05 + i * 0.13,
           e = reduced ? 1 : ease(u, t0, t0 + 0.55);
-        g.position.y = 3.06 + (1 - e) * 9 + (reduced ? 0 : Math.max(0, Math.sin((u - t0 - 0.55) * 16)) * 0.14 * Math.exp(-(u - t0 - 0.55) * 7) * (u > t0 + 0.55 ? 1 : 0));
+        g.position.y =
+          3.06 +
+          (1 - e) * 9 +
+          (reduced
+            ? 0
+            : Math.max(0, Math.sin((u - t0 - 0.55) * 16)) *
+              0.14 *
+              Math.exp(-(u - t0 - 0.55) * 7) *
+              (u > t0 + 0.55 ? 1 : 0));
         g.rotation.z = (1 - e) * (i % 2 ? 0.1 : -0.1);
       });
       base.forEach((g, i) => {
@@ -79,7 +107,11 @@ export const buildExperience: Build = ({ kit, go }) => {
         g.position.z = push[i] * 2;
       });
     },
-    hits: base.map((mesh, i) => ({ mesh, tap: () => go(items[i].id), hover: (on) => (pointed = on ? i : -1) })),
+    hits: base.map((mesh, i) => ({
+      mesh,
+      tap: () => go(items[i].id),
+      hover: (on) => (pointed = on ? i : -1),
+    })),
   };
 };
 
@@ -109,7 +141,12 @@ export const buildProjects: Build = ({ kit, sound, go }) => {
       { cyl: [0.06, 0.09, 3.4], at: [-11.6, 9.9, 0], col: C.navy },
       { cyl: [0.08, 0.12, 4.6], at: [13.6, 4.4, 0], col: C.white },
       // rail along the bow
-      ...Array.from({ length: 7 }, (_, i): Part => ({ box: [0.07, 0.9, 0.07], at: [9.4 + i * 0.8, 2.4, 3.6 - i * i * 0.075], col: C.white, r: 0.02 })),
+      ...Array.from({ length: 7 }, (_, i): Part => ({
+        box: [0.07, 0.9, 0.07],
+        at: [9.4 + i * 0.8, 2.4, 3.6 - i * i * 0.075],
+        col: C.white,
+        r: 0.02,
+      })),
     ]),
   );
   const name = kit.letters("PROJECTS", 21, 3.4, { folds: false, pad: 0.98 });
@@ -123,7 +160,11 @@ export const buildProjects: Build = ({ kit, sound, go }) => {
   let pointed = -1;
   const load = items.map((it, i) => {
     const light = cols[i] === C.white || cols[i] === C.yellow;
-    const g = kit.named(it.label, { L, H: 2.7, W: 3, col: cols[i] }, { col: light ? C.navy : "#ffffff", pad: 0.94, folds: false });
+    const g = kit.named(
+      it.label,
+      { L, H: 2.7, W: 3, col: cols[i] },
+      { col: light ? C.navy : "#ffffff", pad: 0.94, folds: false },
+    );
     g.position.set(-8.4 + i * (L + 0.14), 2, 1.4);
     const back = kit.container({ L, H: 2.7, W: 3, col: cols[(i + 2) % 5] }, [0, 0, -3.1]);
     g.add(back);
@@ -187,6 +228,10 @@ export const buildProjects: Build = ({ kit, sound, go }) => {
         p.scale.setScalar(reduced ? 0 : Math.sin(t * Math.PI) * (0.5 + t));
       });
     },
-    hits: load.map((mesh, i) => ({ mesh, tap: () => go(items[i].id), hover: (on) => (pointed = on ? i : -1) })),
+    hits: load.map((mesh, i) => ({
+      mesh,
+      tap: () => go(items[i].id),
+      hover: (on) => (pointed = on ? i : -1),
+    })),
   };
 };

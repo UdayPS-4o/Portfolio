@@ -3,13 +3,32 @@ import { PERSON } from "../../_shared/content";
 import { INDORE } from "./geo";
 import { air, globeBall, onGlobe, type Globe } from "./globe";
 import {
-  BLUE, CREAM, INK, RED, TEAL, YELLOW, box, damp, extrude, group, light, mesh, own, paint, sign, touchable, words,
-  type Ctx, type World,
+  BLUE,
+  CREAM,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  box,
+  damp,
+  extrude,
+  group,
+  light,
+  mesh,
+  own,
+  paint,
+  sign,
+  touchable,
+  words,
+  type Ctx,
+  type World,
 } from "./kit3d";
 
 const R = 1.55;
 export const indoreTime = () =>
-  new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit" }).format(new Date());
+  new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit" }).format(
+    new Date(),
+  );
 
 /** Contact: the last atom. Its electrons are the ways to reach Uday, its nucleus is the Earth, with the light on in Indore. */
 export function atom(ctx: Ctx, maps: Globe): World {
@@ -31,9 +50,20 @@ export function atom(ctx: Ctx, maps: Globe): World {
   const spot = onGlobe(INDORE[0], INDORE[1], R + 0.05),
     lamp = group(spin, spot.x, spot.y, spot.z);
   lamp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), spot.clone().normalize());
-  lamp.add(mesh(new THREE.SphereGeometry(0.075, 18, 14), own("#ffe9a8", { emissive: "#ffc23d", emissiveIntensity: 1.2 }), 0, 0, 0.05));
+  lamp.add(
+    mesh(
+      new THREE.SphereGeometry(0.075, 18, 14),
+      own("#ffe9a8", { emissive: "#ffc23d", emissiveIntensity: 1.2 }),
+      0,
+      0,
+      0.05,
+    ),
+  );
   const rings = [0, 1].map(() => {
-    const q = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.145, 40), new THREE.MeshBasicMaterial({ color: "#ffe08a", transparent: true, depthWrite: false }));
+    const q = new THREE.Mesh(
+      new THREE.RingGeometry(0.12, 0.145, 40),
+      new THREE.MeshBasicMaterial({ color: "#ffe08a", transparent: true, depthWrite: false }),
+    );
     q.position.z = 0.05;
     lamp.add(q);
     return q;
@@ -94,7 +124,12 @@ export function atom(ctx: Ctx, maps: Globe): World {
       v.lineTo(-0.18, 0.08);
       face.add(mesh(extrude(v, 0.02, 0), paint(RED), 0, 0, 0.045, false));
     } else {
-      const w = words(ctx, { github: "</>", phone: "+91", linkedin: "in", resume: "PDF" }[l.id as "github"], 0.32, l.id === "resume" ? INK : "#ffffff");
+      const w = words(
+        ctx,
+        { github: "</>", phone: "+91", linkedin: "in", resume: "PDF" }[l.id as "github"],
+        0.32,
+        l.id === "resume" ? INK : "#ffffff",
+      );
       w.position.z = 0.05;
       face.add(w);
     }

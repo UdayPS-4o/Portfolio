@@ -11,7 +11,14 @@ import { checkout, copytrading, ehr, fieldops, projects, ticketing } from "./pro
 import { Part, Stage, type Ctx } from "./stage";
 import { about, akin, delivo, experience, intro, tradyon } from "./work";
 
-type Cam = { at: [number, number, number]; az: number; el: number; w: number; h: number; up?: { w?: number; h?: number; at?: [number, number, number]; el?: number } };
+type Cam = {
+  at: [number, number, number];
+  az: number;
+  el: number;
+  w: number;
+  h: number;
+  up?: { w?: number; h?: number; at?: [number, number, number]; el?: number };
+};
 /** Where the camera rests: what it looks at, from which side, and how wide and high the picture must be. */
 const CAMS: Cam[] = [
   { at: [1.1, 3.1, 0.6], az: -0.2, el: 0.3, w: 23.6, h: 9.9, up: { w: 15, h: 10, at: [0.1, 3, 0.6] } },
@@ -31,7 +38,21 @@ const CAMS: Cam[] = [
   { at: [0, 3.4, 0.2], az: -0.2, el: 0.42, w: 14.4, h: 13 },
 ];
 const BUILD: ((s: Stage, upright: boolean) => SkillsStage | void)[] = [
-  intro, about, experience, akin, tradyon, delivo, projects, fieldops, ehr, checkout, ticketing, copytrading, skills, education, contact,
+  intro,
+  about,
+  experience,
+  akin,
+  tradyon,
+  delivo,
+  projects,
+  fieldops,
+  ehr,
+  checkout,
+  ticketing,
+  copytrading,
+  skills,
+  education,
+  contact,
 ];
 const FOV = 26;
 const pause = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -49,7 +70,9 @@ export async function createEngine(
     onInk: (count: number, solid: boolean) => void;
     onDrag: (on: boolean) => void;
     visibleHeight: () => number;
-    /** upright phones: where the card of a stop begins, in pixels from the top */ cardTop: (stop: number) => number;
+    /** upright phones: where the card of a stop begins, in pixels from the top */ cardTop: (
+      stop: number,
+    ) => number;
   },
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -65,8 +88,14 @@ export async function createEngine(
     renderer,
     (pmrem) => {
       const room = new THREE.Scene(),
-        glow = (c: string, i: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) });
-      room.add(new THREE.Mesh(new THREE.BoxGeometry(40, 24, 40), new THREE.MeshBasicMaterial({ color: "#a9b9cc", side: THREE.BackSide })));
+        glow = (c: string, i: number) =>
+          new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) });
+      room.add(
+        new THREE.Mesh(
+          new THREE.BoxGeometry(40, 24, 40),
+          new THREE.MeshBasicMaterial({ color: "#a9b9cc", side: THREE.BackSide }),
+        ),
+      );
       const put = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => {
         const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
         b.position.set(x, y, z);
@@ -90,9 +119,17 @@ export async function createEngine(
   Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
   scene.add(sun, sun.target, new THREE.HemisphereLight("#ffffff", "#aebdd4", 1.2));
 
-  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.25, envMapIntensity: 0.8 });
+  const metal = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.32,
+    metalness: 0.25,
+    envMapIntensity: 0.8,
+  });
   scene.add(createBoards(metal));
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: "#132448", opacity: 0.24, depthWrite: false }));
+  const shade = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.ShadowMaterial({ color: "#132448", opacity: 0.24, depthWrite: false }),
+  );
   shade.rotation.x = -Math.PI / 2;
   shade.position.y = 0.006;
   shade.receiveShadow = true;
@@ -107,7 +144,10 @@ export async function createEngine(
       sound.tone(130, { to: 58, dur: 0.2, gain: 0.4 });
       sound.noise({ dur: 0.07, freq: 420, gain: 0.14 });
     } else if (k === "whoosh") sound.noise({ dur: 0.34, freq: 500, to: 2600, q: 0.8, gain: 0.14 });
-    else [660, 880, 1320].forEach((f, i) => sound.tone(f, { delay: i * 0.07, dur: 0.22, type: "triangle", gain: 0.13 }));
+    else
+      [660, 880, 1320].forEach((f, i) =>
+        sound.tone(f, { delay: i * 0.07, dur: 0.22, type: "triangle", gain: 0.13 }),
+      );
   };
 
   /* size: height-only changes under 120 px on touch are the browser's own bars */
@@ -125,11 +165,14 @@ export async function createEngine(
     renderer.setPixelRatio(dpr);
     renderer.setSize(W, H, false);
   };
-  const gov = createDprGovernor((d) => {
-    dpr = d;
-    renderer.setPixelRatio(d);
-    if (W > 1) renderer.setSize(W, H, false);
-  }, { min: 0.7, max: 1.75 });
+  const gov = createDprGovernor(
+    (d) => {
+      dpr = d;
+      renderer.setPixelRatio(d);
+      if (W > 1) renderer.setSize(W, H, false);
+    },
+    { min: 0.7, max: 1.75 },
+  );
   measure(true);
   const upright = layoutFor(W, seen) === "up";
 
@@ -138,11 +181,24 @@ export async function createEngine(
     dead = false;
   const build = (i: number) => {
     const b = BOARDS[JOURNEY[i].board],
-      ctx: Ctx = { fonts: o.fonts, reduced: o.reduced, upright, onStep: (n) => o.onStep(i, n), say: o.say, sfx: (k) => stages[i]?.on && sfx(k) },
-      s = new Stage(ctx, { board: b.color, ink: b.ink, label: b.label, arrow: b.label }, PLACES[i][0], PLACES[i][1]);
+      ctx: Ctx = {
+        fonts: o.fonts,
+        reduced: o.reduced,
+        upright,
+        onStep: (n) => o.onStep(i, n),
+        say: o.say,
+        sfx: (k) => stages[i]?.on && sfx(k),
+      },
+      s = new Stage(
+        ctx,
+        { board: b.color, ink: b.ink, label: b.label, arrow: b.label },
+        PLACES[i][0],
+        PLACES[i][1],
+      );
     const made = BUILD[i](s, upright);
     if (made) notes = made;
-    if (JOURNEY[i].kind === "card") s.sketch({ white: "#a9bddd", blue: "#7fa6f7", green: "#5cba8b", red: "#ff9a90" }[JOURNEY[i].board]);
+    if (JOURNEY[i].kind === "card")
+      s.sketch({ white: "#a9bddd", blue: "#7fa6f7", green: "#5cba8b", red: "#ff9a90" }[JOURNEY[i].board]);
     s.group.traverse((x) => {
       const m = x as THREE.Mesh;
       if (m.isMesh && m.material === s.mats.line) m.raycast = () => {};
@@ -162,10 +218,18 @@ export async function createEngine(
         f = freeRect(JOURNEY[i].kind, W, seen, l === "up" ? o.cardTop(i) : 0),
         at = u?.at ?? c.at,
         low = l === "up" && !u ? 0.1 : 0, // a flatter view fills the wide, low picture of a phone
-        d = (H / (2 * Math.tan((FOV * Math.PI) / 360))) * Math.max((u?.w ?? c.w) / f.w, ((u?.h ?? c.h) * (1 - low * 1.5)) / f.h);
+        d =
+          (H / (2 * Math.tan((FOV * Math.PI) / 360))) *
+          Math.max((u?.w ?? c.w) / f.w, ((u?.h ?? c.h) * (1 - low * 1.5)) / f.h);
       poses[i] = {
-        x: PLACES[i][0] + at[0], y: at[1], z: PLACES[i][1] + at[2], az: c.az, el: (u?.el ?? c.el) - low, d,
-        ox: W / 2 - (f.x + f.w / 2), oy: H / 2 - (f.y + f.h / 2),
+        x: PLACES[i][0] + at[0],
+        y: at[1],
+        z: PLACES[i][1] + at[2],
+        az: c.az,
+        el: (u?.el ?? c.el) - low,
+        d,
+        ox: W / 2 - (f.x + f.w / 2),
+        oy: H / 2 - (f.y + f.h / 2),
       };
     });
   };
@@ -189,7 +253,11 @@ export async function createEngine(
     look.set(cur.x, cur.y, cur.z);
     const e = el - sway.y,
       q = az + sway.x;
-    camera.position.set(cur.x + Math.sin(q) * Math.cos(e) * d, cur.y + Math.sin(e) * d, cur.z + Math.cos(q) * Math.cos(e) * d);
+    camera.position.set(
+      cur.x + Math.sin(q) * Math.cos(e) * d,
+      cur.y + Math.sin(e) * d,
+      cur.z + Math.cos(q) * Math.cos(e) * d,
+    );
     camera.lookAt(look);
     camera.near = Math.max(1, d * 0.2);
     camera.far = d + 260;
@@ -245,7 +313,14 @@ export async function createEngine(
     ptr.in = true;
     const p = pick(),
       s = stages[now];
-    if (p && s) grab = { p, s, dx: s.group.position.x + p.x - hit.x, dz: s.group.position.z + p.z - hit.z, moved: false };
+    if (p && s)
+      grab = {
+        p,
+        s,
+        dx: s.group.position.x + p.x - hit.x,
+        dz: s.group.position.z + p.z - hit.z,
+        moved: false,
+      };
     else pen.begin(hit.x, hit.z);
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -335,7 +410,9 @@ export async function createEngine(
   /* ---- build: the first picture at once, the rest in small pieces ---- */
   build(0);
   await pause();
-  const first = Math.round(clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * LAST);
+  const first = Math.round(
+    clamp(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * LAST,
+  );
   if (first) build(first);
   await pause();
   const rest = (async () => {
@@ -374,7 +451,12 @@ export async function createEngine(
     },
     state(stop: number) {
       const s = stages[stop];
-      return { on: !!s?.on, age: s?.age ?? 0, ink: pen.count, parts: s?.parts.map((p) => [p.x, p.z, p.hop, p.k]) ?? [] };
+      return {
+        on: !!s?.on,
+        age: s?.age ?? 0,
+        ink: pen.count,
+        parts: s?.parts.map((p) => [p.x, p.z, p.hop, p.k]) ?? [],
+      };
     },
   };
   return {
@@ -398,7 +480,14 @@ export async function createEngine(
         if (upright) penAt.set(4 + Math.sin(q) * 0.5, 0, 5.2 + Math.sin(q * 2) * 0.3);
         else penAt.set(8.5 + Math.sin(q * 2.3) * 0.3, 0, 3.2 + Math.sin(q * 3.7) * 0.25);
       }
-      pen.update(dt, penAt.x, penAt.z, drawing || home, drawing || (home && !ptr.in), home ? (upright ? 0.48 : 0.76) : 0.62);
+      pen.update(
+        dt,
+        penAt.x,
+        penAt.z,
+        drawing || home,
+        drawing || (home && !ptr.in),
+        home ? (upright ? 0.48 : 0.76) : 0.62,
+      );
       renderer.render(scene, camera);
     },
     run: (i: number) => {

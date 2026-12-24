@@ -5,7 +5,14 @@ import { mist, paint } from "./lib";
 /** x, y, z and 1 when the walker steps over a seam: two far edges that only meet on screen. */
 export type P = [number, number, number, 1?];
 /** A name in the scene. `step`: lights up while that step runs. `only`: hidden the rest of the time. `below`: hangs under its thing. */
-export type Label = { text: string; at: V3; step?: number; only?: boolean; on?: THREE.Object3D; below?: boolean };
+export type Label = {
+  text: string;
+  at: V3;
+  step?: number;
+  only?: boolean;
+  on?: THREE.Object3D;
+  below?: boolean;
+};
 
 /** One floor of the world. Its part of the system runs once per call, from k = 0 to k = 1, and rests at 1. */
 export type Station = {

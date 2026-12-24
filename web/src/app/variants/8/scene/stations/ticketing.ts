@@ -25,7 +25,9 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
   const { mats, add, box, canvas } = kit,
     g = new THREE.Group(),
     flow = PROJECT_FLOW.ticketing;
-  const tags = flow.map((f, k) => kit.tag(f.name, { h: 1, w: [3.3, 3.7, 2.3, 2.3, 2.6][k], post: k === 2 ? 1.5 : 0 }));
+  const tags = flow.map((f, k) =>
+    kit.tag(f.name, { h: 1, w: [3.3, 3.7, 2.3, 2.3, 2.6][k], post: k === 2 ? 1.5 : 0 }),
+  );
   const HUES = [C.sun, C.tomato, C.cobalt, "#2f8565", C.sun];
 
   const m4 = new THREE.Matrix4(),
@@ -65,8 +67,14 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
     x.fillRect(18, 128, 220, 38);
   });
   const frames = many(new THREE.BoxGeometry(WW, WH, 0.2), mats.steel),
-    faces = many(new THREE.PlaneGeometry(WW - 0.14, WH - 0.14), new THREE.MeshStandardMaterial({ map: page, roughness: 0.5 })),
-    bars = many(new THREE.BoxGeometry(WW - 0.14, 0.24, 0.05), new THREE.MeshStandardMaterial({ roughness: 0.4 })),
+    faces = many(
+      new THREE.PlaneGeometry(WW - 0.14, WH - 0.14),
+      new THREE.MeshStandardMaterial({ map: page, roughness: 0.5 }),
+    ),
+    bars = many(
+      new THREE.BoxGeometry(WW - 0.14, 0.24, 0.05),
+      new THREE.MeshStandardMaterial({ roughness: 0.4 }),
+    ),
     dots = many(new THREE.BoxGeometry(0.09, 0.09, 0.02), mats.cream, N * 3),
     fills = many(new THREE.BoxGeometry(1, 0.25, 0.05), new THREE.MeshStandardMaterial({ roughness: 0.35 }));
   faces.castShadow = bars.castShadow = dots.castShadow = fills.castShadow = false;
@@ -77,7 +85,11 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
     bars.setMatrixAt(k, m4.makeTranslation(h.x, h.y + WH / 2 - 0.19, h.z + 0.12));
     bars.setColorAt(k, col.set(hue));
     fills.setColorAt(k, col.set(hue));
-    for (let d = 0; d < 3; d++) dots.setMatrixAt(k * 3 + d, m4.makeTranslation(h.x - WW / 2 + 0.2 + d * 0.16, h.y + WH / 2 - 0.19, h.z + 0.15));
+    for (let d = 0; d < 3; d++)
+      dots.setMatrixAt(
+        k * 3 + d,
+        m4.makeTranslation(h.x - WW / 2 + 0.2 + d * 0.16, h.y + WH / 2 - 0.19, h.z + 0.15),
+      );
   });
 
   /* what every session is after */
@@ -90,8 +102,14 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
       x.fillText("Ticket", 104, 81);
       for (let k = 0; k < 7; k++) x.fillRect(200, 8 + k * 17, 5, 10);
     }),
-    tickets = many(new THREE.BoxGeometry(1.36, 0.68, 0.07), new THREE.MeshStandardMaterial({ map: stub, roughness: 0.45 })),
-    balls = many(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshStandardMaterial({ color: C.tomato, roughness: 0.16 }));
+    tickets = many(
+      new THREE.BoxGeometry(1.36, 0.68, 0.07),
+      new THREE.MeshStandardMaterial({ map: stub, roughness: 0.45 }),
+    ),
+    balls = many(
+      new THREE.SphereGeometry(0.22, 16, 12),
+      new THREE.MeshStandardMaterial({ color: C.tomato, roughness: 0.16 }),
+    );
 
   /* everybody else: the crowd that arrives in the same second, in rows on both sides of the controller */
   const rand = rng(7),
@@ -102,10 +120,18 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
         const x = 3.3 + c * 0.4,
           z = 3.9 + row * 0.44;
         if (z > 9.4 - (x - 3.2) * 0.62) continue; // the big marble's track passes here
-        spots.push({ x: side * (x + (rand() - 0.5) * 0.12), z: z + (rand() - 0.5) * 0.14, ph: rand() * 6.28 });
+        spots.push({
+          x: side * (x + (rand() - 0.5) * 0.12),
+          z: z + (rand() - 0.5) * 0.14,
+          ph: rand() * 6.28,
+        });
       }
   const crowd = ["#fff1d2", "#ffd98a", "#f7b5a0", "#bcd6fa", "#e9604a", "#ffffff"],
-    fans = many(new THREE.CapsuleGeometry(0.13, 0.28, 3, 8), new THREE.MeshStandardMaterial({ roughness: 0.6 }), spots.length);
+    fans = many(
+      new THREE.CapsuleGeometry(0.13, 0.28, 3, 8),
+      new THREE.MeshStandardMaterial({ roughness: 0.6 }),
+      spots.length,
+    );
   spots.forEach((_, k) => fans.setColorAt(k, col.set(crowd[Math.floor(rand() * crowd.length)])));
   add(tags[2].g, g, -6.2, 0, 5.4);
   const crowdTag = kit.tag("1M+ users", { h: 1, w: 3.4, post: 1.5 });
@@ -143,7 +169,16 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
     MZ = -8;
   add(box(11.6, 3.2, 0.4, mats.steel, 0.14), g, 0, MY, MZ);
   for (const x of [-4.4, 4.4]) add(box(0.5, 6.2, 0.5, mats.birch, 0.06), g, x, 3.1, MZ - 0.2);
-  add(new THREE.Mesh(new THREE.PlaneGeometry(11.2, 2.84), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 })), g, 0, MY, MZ + 0.22);
+  add(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(11.2, 2.84),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }),
+    ),
+    g,
+    0,
+    MY,
+    MZ + 0.22,
+  );
   add(tags[4].g, g, 0, MY + 1.35, MZ + 0.1);
   let shown = -1;
   const draw = (f: number[], key: number) => {
@@ -232,7 +267,10 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
         m4.compose(pos.set(h.x, h.y + WH / 2 - 0.3 + up * 0.62, h.z - 0.02), tilt, sc.setScalar(up));
         tickets.setMatrixAt(k, m4);
       }
-      balls.instanceMatrix.needsUpdate = fills.instanceMatrix.needsUpdate = tickets.instanceMatrix.needsUpdate = true;
+      balls.instanceMatrix.needsUpdate =
+        fills.instanceMatrix.needsUpdate =
+        tickets.instanceMatrix.needsUpdate =
+          true;
 
       const loud = f > LAND ? 1 : 0.35;
       spots.forEach((s, k) => {

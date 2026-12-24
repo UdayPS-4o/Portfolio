@@ -12,9 +12,21 @@ export const AREAS: Area[] = [
 ];
 /** Where each stop lies on its board. */
 export const PLACES: [number, number][] = [
-  [0, 0], [38, 0], [76, 0], [76, 35], [38, 35], [0, 35],
-  [0, 172], [38, 172], [76, 172], [76, 207], [38, 207], [0, 207],
-  [0, 340], [38, 340], [186, 340],
+  [0, 0],
+  [38, 0],
+  [76, 0],
+  [76, 35],
+  [38, 35],
+  [0, 35],
+  [0, 172],
+  [38, 172],
+  [76, 172],
+  [76, 207],
+  [38, 207],
+  [0, 207],
+  [0, 340],
+  [38, 340],
+  [186, 340],
 ];
 
 const boardShader = (color: string, grid: number, sheen: number) =>
@@ -41,7 +53,10 @@ const boardShader = (color: string, grid: number, sheen: number) =>
 
 export function createBoards(metal: THREE.Material) {
   const group = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100), new THREE.MeshBasicMaterial({ color: "#c9d5e3" }));
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(1100, 1100),
+    new THREE.MeshBasicMaterial({ color: "#c9d5e3" }),
+  );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(100, -1.2, 160);
   group.add(floor);
@@ -50,22 +65,57 @@ export function createBoards(metal: THREE.Material) {
       d = a.z1 - a.z0,
       cx = (a.x0 + a.x1) / 2,
       cz = (a.z0 + a.z1) / 2;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), boardShader(BOARDS[a.id].color, a.id === "blue" ? 1 : 0, a.id === "white" ? 0.5 : 0.06));
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      boardShader(BOARDS[a.id].color, a.id === "blue" ? 1 : 0, a.id === "white" ? 0.5 : 0.06),
+    );
     m.rotation.x = -Math.PI / 2;
     m.position.set(cx, 0, cz);
     const g = new Geo();
     const alu = "#dfe7f0",
       dark = "#9fb0c6";
-    g.box(w + 2.4, 1.5, 1.2, alu, 0, -1, -d / 2 - 0.6, 0.2).box(w + 2.4, 1.5, 1.2, alu, 0, -1, d / 2 + 0.6, 0.2);
+    g.box(w + 2.4, 1.5, 1.2, alu, 0, -1, -d / 2 - 0.6, 0.2).box(
+      w + 2.4,
+      1.5,
+      1.2,
+      alu,
+      0,
+      -1,
+      d / 2 + 0.6,
+      0.2,
+    );
     g.box(1.2, 1.5, d, alu, -w / 2 - 0.6, -1, 0, 0.2).box(1.2, 1.5, d, alu, w / 2 + 0.6, -1, 0, 0.2);
-    for (const x of [-1, 1]) for (const z of [-1, 1]) g.box(2.2, 1.9, 2.2, dark, x * (w / 2 + 0.5), -1.1, z * (d / 2 + 0.5), 0.5);
+    for (const x of [-1, 1])
+      for (const z of [-1, 1]) g.box(2.2, 1.9, 2.2, dark, x * (w / 2 + 0.5), -1.1, z * (d / 2 + 0.5), 0.5);
     // the tray behind the top edge: pens and a felt eraser
     g.box(w * 0.7, 0.5, 5, alu, 0, -1, -d / 2 - 3.6, 0.2);
     for (let i = 0; i < Math.floor(w / 9); i++) {
       const x = -w * 0.32 + i * 6.4,
         c = [PAL.blue, PAL.red, PAL.ink, PAL.green][i % 4];
-      if (i % 5 === 3) g.box(4, 1.1, 2, PAL.yellow, x, -0.1, -d / 2 - 3.2, 0.2).box(4, 0.6, 2, PAL.ink, x, -0.5, -d / 2 - 3.2, 0.1);
-      else g.cyl(0.55, 0.55, 3.4, PAL.white, x, 0, -d / 2 - 3.2, 18, 0, Math.PI / 2).cyl(0.6, 0.6, 1.7, c, x + 2.4, 0, -d / 2 - 3.2, 18, 0, Math.PI / 2);
+      if (i % 5 === 3)
+        g.box(4, 1.1, 2, PAL.yellow, x, -0.1, -d / 2 - 3.2, 0.2).box(
+          4,
+          0.6,
+          2,
+          PAL.ink,
+          x,
+          -0.5,
+          -d / 2 - 3.2,
+          0.1,
+        );
+      else
+        g.cyl(0.55, 0.55, 3.4, PAL.white, x, 0, -d / 2 - 3.2, 18, 0, Math.PI / 2).cyl(
+          0.6,
+          0.6,
+          1.7,
+          c,
+          x + 2.4,
+          0,
+          -d / 2 - 3.2,
+          18,
+          0,
+          Math.PI / 2,
+        );
     }
     const frame = new THREE.Mesh(g.build(), metal);
     frame.position.set(cx, 0, cz);

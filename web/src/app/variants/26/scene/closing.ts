@@ -12,7 +12,13 @@ export const NOTE_COLORS = ["#6fb4ff", "#ffd84a", "#ff9dbb", "#ffa45c", "#ffffff
 
 /* --------------------------------------------------------------- skills --- */
 export type Note = { part: Part; group: number; home: THREE.Vector2 };
-export type SkillsStage = { notes: Note[]; drop: (p: Part) => void; sorted: () => boolean; shuffle: () => void; tidy: () => void };
+export type SkillsStage = {
+  notes: Note[];
+  drop: (p: Part) => void;
+  sorted: () => boolean;
+  shuffle: () => void;
+  tidy: () => void;
+};
 export function skills(s: Stage, upright: boolean): SkillsStage {
   const { hand } = s.ctx.fonts,
     r = rng(12),
@@ -33,7 +39,12 @@ export function skills(s: Stage, upright: boolean): SkillsStage {
   };
   SKILLS.forEach((g, gi) => {
     if (upright) {
-      places.push(g.items.map((_, i) => ({ x: ((placed + i) % per) * STEP - 6.05, z: Math.floor((placed + i) / per) * ROW })));
+      places.push(
+        g.items.map((_, i) => ({
+          x: ((placed + i) % per) * STEP - 6.05,
+          z: Math.floor((placed + i) / per) * ROW,
+        })),
+      );
       placed += g.items.length;
       z = Math.floor((placed - 1) / per) * ROW;
       return;
@@ -75,12 +86,21 @@ export function skills(s: Stage, upright: boolean): SkillsStage {
       const lines = name.replace("(Expo)", "Expo").split(/(?<=\/) | (?!\/)/);
       let px = lines.length > 2 ? 52 : 64;
       c.font = `400 ${px}px ${hand}`;
-      while (Math.max(...lines.map((l) => c.measureText(l).width)) > 238 && px > 20) c.font = `400 ${--px}px ${hand}`;
+      while (Math.max(...lines.map((l) => c.measureText(l).width)) > 238 && px > 20)
+        c.font = `400 ${--px}px ${hand}`;
       lines.forEach((l, k) => c.fillText(l, 126, high / 2 + 22 + (k - (lines.length - 1) / 2) * px * 0.95));
       const tex = new THREE.CanvasTexture(cv);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 8;
-      const m = new THREE.Mesh(curl, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.3 }));
+      const m = new THREE.Mesh(
+        curl,
+        new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.85,
+          side: THREE.DoubleSide,
+          envMapIntensity: 0.3,
+        }),
+      );
       m.castShadow = m.receiveShadow = true;
       const hold = drawn(magnet, s.mats, true);
       hold.position.set((r() - 0.5) * 0.3, 0.03, 0.2 - TALL / 2);
@@ -95,11 +115,15 @@ export function skills(s: Stage, upright: boolean): SkillsStage {
       const pos = n.part.root.position,
         fx = pos.x,
         fz = pos.z;
-      s.tween(0.7, (k) => {
-        pos.x = lerp(fx, x, k);
-        pos.z = lerp(fz, tz, k);
-        n.part.hop = Math.sin(k * Math.PI) * 1.6;
-      }, i * 0.012);
+      s.tween(
+        0.7,
+        (k) => {
+          pos.x = lerp(fx, x, k);
+          pos.z = lerp(fz, tz, k);
+          n.part.hop = Math.sin(k * Math.PI) * 1.6;
+        },
+        i * 0.012,
+      );
     });
     s.ctx.sfx("whoosh");
   };
@@ -116,16 +140,25 @@ export function skills(s: Stage, upright: boolean): SkillsStage {
         const e = Math.hypot(q.home.x - part.x, q.home.y - part.z);
         if (e < d) ((d = e), (best = q));
       }
-      const here = notes.find((q) => q !== n && Math.hypot(q.part.x - best.home.x, q.part.z - best.home.y) < 0.6),
+      const here = notes.find(
+          (q) => q !== n && Math.hypot(q.part.x - best.home.x, q.part.z - best.home.y) < 0.6,
+        ),
         list = [{ n, x: best.home.x, z: best.home.y }];
       if (here) {
-        const free = notes.find((q) => !notes.some((o) => o !== n && o !== here && Math.hypot(o.part.x - q.home.x, o.part.z - q.home.y) < 0.6) && q !== best);
+        const free = notes.find(
+          (q) =>
+            !notes.some(
+              (o) => o !== n && o !== here && Math.hypot(o.part.x - q.home.x, o.part.z - q.home.y) < 0.6,
+            ) && q !== best,
+        );
         if (free) list.push({ n: here, x: free.home.x, z: free.home.y });
       }
       glide(list);
       const same = best.group === n.group;
       s.ctx.sfx(same ? "ok" : "pop");
-      s.ctx.say(same ? `${SKILLS[n.group].title}: right group` : `That one belongs to ${SKILLS[n.group].title}`);
+      s.ctx.say(
+        same ? `${SKILLS[n.group].title}: right group` : `That one belongs to ${SKILLS[n.group].title}`,
+      );
     },
     sorted: () => !messy,
     shuffle() {
@@ -147,7 +180,9 @@ export function skills(s: Stage, upright: boolean): SkillsStage {
   notes.forEach((n) => {
     n.part.o.onTap = () => {
       s.tween(0.5, (k) => (n.part.hop = Math.sin(k * Math.PI) * 1.2));
-      s.ctx.say(`${SKILLS[n.group].items[notes.filter((q) => q.group === n.group).indexOf(n)]} · ${SKILLS[n.group].title}`);
+      s.ctx.say(
+        `${SKILLS[n.group].items[notes.filter((q) => q.group === n.group).indexOf(n)]} · ${SKILLS[n.group].title}`,
+      );
       s.ctx.sfx("pop");
     };
   });
@@ -180,7 +215,19 @@ export function education(s: Stage) {
     .box(8.6, 0.45, 3.9, PAL.white, 0, 0.45, 0.2, 0.06)
     .box(7.6, 4, 2.4, "#ffb27a", 0, 0.9, -0.3, 0.08)
     .box(8.4, 0.6, 3.4, PAL.white, 0, 4.8, 0.2, 0.08)
-    .slab(poly([[-4.3, 0], [4.3, 0], [0, 2.1]]), 3.2, PAL.red, 0, 5.4, 0.2, 0.08)
+    .slab(
+      poly([
+        [-4.3, 0],
+        [4.3, 0],
+        [0, 2.1],
+      ]),
+      3.2,
+      PAL.red,
+      0,
+      5.4,
+      0.2,
+      0.08,
+    )
     .box(1.5, 2.6, 0.2, PAL.ink, 0, 0.9, 0.95, 0.1);
   for (const x of [-3.4, -2, 2, 3.4]) g.cyl(0.32, 0.38, 3.9, PAL.white, x, 0.9, 1.5, 18);
   const college = s.part(g, { x: -2.8, z: -5.4, ry: 0.12, r: 4, fixed: true }, true);
@@ -198,9 +245,28 @@ export function education(s: Stage) {
     true,
   );
   /* the years, as bars that rise from the drawing */
-  s.ink([[X(2022.9), 5.9], [X(2025), 5.95], [X(2027.3), 5.85]], "#0b4a34", 0.17, true, 0.1);
+  s.ink(
+    [
+      [X(2022.9), 5.9],
+      [X(2025), 5.95],
+      [X(2027.3), 5.85],
+    ],
+    "#0b4a34",
+    0.17,
+    true,
+    0.1,
+  );
   for (let y = 2023; y <= 2027; y++) {
-    s.ink([[X(y), 5.6], [X(y), 6.2]], "#0b4a34", 0.13, false, 0.2);
+    s.ink(
+      [
+        [X(y), 5.6],
+        [X(y), 6.2],
+      ],
+      "#0b4a34",
+      0.13,
+      false,
+      0.2,
+    );
     s.word(String(y), 0.9, X(y), 6.95, "#0b4a34", 0.25);
   }
   const lane = { study: -1.3, work: 0.65, project: 2.6 } as const,
@@ -215,7 +281,18 @@ export function education(s: Stage) {
       w = Math.max(0.9, (to - from) * U - 0.12),
       h = t.kind === "study" ? 0.7 : t.kind === "work" ? 1 : 0.8,
       x = (X(from) + X(to)) / 2,
-      p = s.part(s.geo().box(w, h, 1.35, tone[t.kind], 0, 0, 0, 0.14), { x, z: lane[t.kind] + (t.kind === "project" ? (n - 1) * 1.6 : 0), lay: "grow", delay: 0.15 + i * 0.07, r: w / 2, fixed: true }, true);
+      p = s.part(
+        s.geo().box(w, h, 1.35, tone[t.kind], 0, 0, 0, 0.14),
+        {
+          x,
+          z: lane[t.kind] + (t.kind === "project" ? (n - 1) * 1.6 : 0),
+          lay: "grow",
+          delay: 0.15 + i * 0.07,
+          r: w / 2,
+          fixed: true,
+        },
+        true,
+      );
     const name = PROJECTS.find((p) => p.id === t.id)?.short ?? t.label,
       size = 0.8,
       l = words(name, size, t.kind === "work" ? PAL.white : PAL.ink, s.ctx.fonts, 1.15),
@@ -230,7 +307,12 @@ export function education(s: Stage) {
       const m = words(name, 0.78, PAL.ink, s.ctx.fonts);
       m.rotation.x = 0;
       m.position.set(0.95, 2.05, 0.09);
-      const flag = s.solid(s.geo().box(0.12, 1.6, 0.12, PAL.ink, 0, 0.9, 0, 0.04).box(2.5, 0.95, 0.12, PAL.white, 0.95, 1.6, 0, 0.1));
+      const flag = s.solid(
+        s
+          .geo()
+          .box(0.12, 1.6, 0.12, PAL.ink, 0, 0.9, 0, 0.04)
+          .box(2.5, 0.95, 0.12, PAL.white, 0.95, 1.6, 0, 0.1),
+      );
       p.body.add(flag, m);
     } else p.body.add(l);
     p.o.onTap = () => {
@@ -243,10 +325,15 @@ export function education(s: Stage) {
   });
   const toss = () => {
     s.ctx.sfx("whoosh");
-    s.tween(1.5, (k) => {
-      cap.hop = Math.sin(k * Math.PI) * 5;
-      cap.root.rotation.set(Math.sin(k * Math.PI) * 0.5, k * TAU, 0);
-    }, 0, ease.line);
+    s.tween(
+      1.5,
+      (k) => {
+        cap.hop = Math.sin(k * Math.PI) * 5;
+        cap.root.rotation.set(Math.sin(k * Math.PI) * 0.5, k * TAU, 0);
+      },
+      0,
+      ease.line,
+    );
     s.after(1.5, () => {
       cap.bump(1.6);
       s.ctx.sfx("thud");
@@ -269,13 +356,51 @@ export function contact(s: Stage) {
     W = 9.4,
     H = 5.6;
   const paper = s.geo();
-  for (let i = 0; i < 12; i++) paper.box(0.46, 0.2, 0.1, i % 2 ? PAL.blue : PAL.red, -W / 2 + 0.55 + i * 0.56, 0.12, 0.69, 0.03, 0, 0.2);
+  for (let i = 0; i < 12; i++)
+    paper.box(0.46, 0.2, 0.1, i % 2 ? PAL.blue : PAL.red, -W / 2 + 0.55 + i * 0.56, 0.12, 0.69, 0.03, 0, 0.2);
   const env = s.part(
     paper
       .box(W, H, 0.3, "#f3c069", 0, 0, -0.45, 0.14)
-      .slab(poly([[-W / 2, H], [-W / 2, 0], [0, H * 0.52]]), 0.34, "#ffd487", 0.02, 0, 0.3, 0.05)
-      .slab(poly([[W / 2, H], [0, H * 0.52], [W / 2, 0]]), 0.34, "#ffd487", -0.02, 0, 0.3, 0.05)
-      .slab(poly([[-W / 2, 0], [W / 2, 0], [0.3, H * 0.6], [-0.3, H * 0.6]]), 0.4, "#ffe9bd", 0, 0, 0.46, 0.06)
+      .slab(
+        poly([
+          [-W / 2, H],
+          [-W / 2, 0],
+          [0, H * 0.52],
+        ]),
+        0.34,
+        "#ffd487",
+        0.02,
+        0,
+        0.3,
+        0.05,
+      )
+      .slab(
+        poly([
+          [W / 2, H],
+          [0, H * 0.52],
+          [W / 2, 0],
+        ]),
+        0.34,
+        "#ffd487",
+        -0.02,
+        0,
+        0.3,
+        0.05,
+      )
+      .slab(
+        poly([
+          [-W / 2, 0],
+          [W / 2, 0],
+          [0.3, H * 0.6],
+          [-0.3, H * 0.6],
+        ]),
+        0.4,
+        "#ffe9bd",
+        0,
+        0,
+        0.46,
+        0.06,
+      )
       .box(1.15, 1.3, 0.12, PAL.white, W / 2 - 1.05, 0.55, 0.68, 0.05)
       .box(0.85, 0.95, 0.12, PAL.green, W / 2 - 1.05, 0.72, 0.73, 0.05),
     { x: 0, z: 0.4, ry: -0.1, r: 4.6, delay: 0 },
@@ -283,7 +408,25 @@ export function contact(s: Stage) {
   );
   const flap = new THREE.Group();
   flap.position.set(0, H, -0.35);
-  flap.add(s.solid(s.geo().slab(poly([[-W / 2, 0], [W / 2, 0], [0.3, 3.1], [-0.3, 3.1]]), 0.26, "#ffd68a", 0, 0, 0, 0.06), true));
+  flap.add(
+    s.solid(
+      s.geo().slab(
+        poly([
+          [-W / 2, 0],
+          [W / 2, 0],
+          [0.3, 3.1],
+          [-0.3, 3.1],
+        ]),
+        0.26,
+        "#ffd68a",
+        0,
+        0,
+        0,
+        0.06,
+      ),
+      true,
+    ),
+  );
   env.body.add(flap);
   const letter = new THREE.Group();
   letter.add(s.solid(s.geo().box(W - 1, 5.6, 0.16, PAL.white, 0, 0, 0, 0.06), true));
@@ -327,9 +470,32 @@ export function contact(s: Stage) {
     return m;
   });
   const path = new THREE.CatmullRomCurve3(
-    [[-0.4, 5, 0], [4, 7.4, 1.5], [7.6, 5, -2], [4, 6.6, -6.5], [-4, 7.6, -6], [-8.4, 5.2, -1], [-7, 3.4, 4], [0, 2.6, 5.6], [8, 5, 4], [18, 10, -4]].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    [
+      [-0.4, 5, 0],
+      [4, 7.4, 1.5],
+      [7.6, 5, -2],
+      [4, 6.6, -6.5],
+      [-4, 7.6, -6],
+      [-8.4, 5.2, -1],
+      [-7, 3.4, 4],
+      [0, 2.6, 5.6],
+      [8, 5, 4],
+      [18, 10, -4],
+    ].map(([x, y, z]) => new THREE.Vector3(x, y, z)),
   );
-  s.ink([[-8.6, 4.4], [-5, 5.6], [0, 5.2], [4.6, 5.9], [8.4, 4.6]], PAL.white, 0.17, true, 0.4);
+  s.ink(
+    [
+      [-8.6, 4.4],
+      [-5, 5.6],
+      [0, 5.2],
+      [4.6, 5.9],
+      [8.4, 4.6],
+    ],
+    PAL.white,
+    0.17,
+    true,
+    0.4,
+  );
   const a = new THREE.Vector3(),
     b = new THREE.Vector3(),
     fly = [-1, -1, -1],
@@ -345,7 +511,12 @@ export function contact(s: Stage) {
       path.getPoint(k, a);
       path.getPoint(Math.min(1, k + 0.01), b);
       m.position.copy(a);
-      m.rotation.set(Math.sin(t * 3 + i) * 0.25, Math.atan2(-(b.z - a.z), b.x - a.x), Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)) * 0.8, "YZX");
+      m.rotation.set(
+        Math.sin(t * 3 + i) * 0.25,
+        Math.atan2(-(b.z - a.z), b.x - a.x),
+        Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)) * 0.8,
+        "YZX",
+      );
       m.scale.setScalar(Math.max(0.001, clamp(k * 14) * clamp((1 - k) * 8)) * 1.15);
       if (k >= 1) fly[i] = -1;
     });

@@ -56,7 +56,14 @@ export function experienceStage(w: Workshop): Stage {
 }
 
 /** traces of a circuit board, drawn once and shared by the board stops */
-export function traces(c: CanvasRenderingContext2D, W: number, H: number, color: string, seed = 1, lines = 46) {
+export function traces(
+  c: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  color: string,
+  seed = 1,
+  lines = 46,
+) {
   let s = seed * 9301;
   const r = () => ((s = (s * 9301 + 49297) % 233280), s / 233280);
   c.strokeStyle = c.fillStyle = color;
@@ -124,7 +131,11 @@ export function projectsStage(w: Workshop): Stage {
   upright.position.set(0, 4.35, 0);
   upright.rotation.x = -0.16;
   // sparks that run up to the letters
-  const spark = w.many(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: "#fff3a8" }), 10);
+  const spark = w.many(
+    new THREE.SphereGeometry(0.09, 10, 8),
+    new THREE.MeshBasicMaterial({ color: "#fff3a8" }),
+    10,
+  );
   spark.castShadow = false;
   upright.add(spark);
   let over: THREE.Object3D | null = null;

@@ -258,7 +258,15 @@ export function years(c: Pal, k: Ctx): Station {
   const tread = ["#f7c873", "#f3a58d", "#8fc9b4", "#a9cbe8", "#c9b5e2"];
   for (let i = 0; i < n; i++) {
     const y = first + i;
-    b.box(1.7, 0, zAt(y), 8.4, yAt(y), deep, "#fff4dd").box(1.7, yAt(y), zAt(y), 8.6, 0.14, deep + 0.06, tread[i]);
+    b.box(1.7, 0, zAt(y), 8.4, yAt(y), deep, "#fff4dd").box(
+      1.7,
+      yAt(y),
+      zAt(y),
+      8.6,
+      0.14,
+      deep + 0.06,
+      tread[i],
+    );
     const s = carve(String(y), k.text, 2.5, 0.98, INK, "#ffffff", 800);
     s.position.set(4.4, yAt(y) - 0.56, zAt(y) + deep / 2 + 0.05);
     g.add(s);
@@ -269,7 +277,15 @@ export function years(c: Pal, k: Ctx): Station {
       h = yAt(y) + 2.9;
     b.box(-5, 0, zAt(y), 2.2, h - 2.7, deep, "#d9727a");
     b.arcade(-3.98, h - 2.7, zAt(y), "x", deep, 2.5, 0.24, 2, "#e8899a", 0.62, 0.8);
-    b.box(-5.6, h - 2.7, zAt(y), 1, 2.5, deep, "#c95f72").box(-5, h - 0.2, zAt(y), 2.7, 0.3, deep + 0.1, CREAM);
+    b.box(-5.6, h - 2.7, zAt(y), 1, 2.5, deep, "#c95f72").box(
+      -5,
+      h - 0.2,
+      zAt(y),
+      2.7,
+      0.3,
+      deep + 0.1,
+      CREAM,
+    );
   }
   g.add(b.mesh(k.mat));
   const flagAt = (y: number) => zAt(y);
@@ -295,13 +311,40 @@ export function years(c: Pal, k: Ctx): Station {
       akin: [3, 0],
     },
     shape: Record<string, (q: Build) => Build> = {
-      delivo: (q) => q.soft(0, 0, 0, 1.5, 1.2, 1.2, "#d9a066", 0.06).box(0, 1.2, 0, 0.26, 0.02, 1.2, "#f7e3bd").box(0, 0.5, 0.61, 0.26, 0.7, 0.02, "#f7e3bd"),
-      ecommerce: (q) => q.soft(0, 0, 0, 1.1, 1.2, 0.8, ROSE, 0.06).add(new THREE.TorusGeometry(0.26, 0.06, 6, 14, Math.PI).translate(0, 1.2, 0), INK),
-      ticketing: (q) => q.soft(0, 0, 0, 1.7, 1, 0.3, GOLD, 0.05).box(0.35, 0.1, 0.16, 0.05, 0.8, 0.02, INK).box(-0.3, 0.6, 0.16, 0.7, 0.12, 0.02, INK),
-      copytrading: (q) => q.soft(-0.7, 0, 0, 1, 1, 1, "#3f9c86", 0.07).soft(0.7, 0, 0, 1, 1, 1, "#3f9c86", 0.07).box(0, 0.36, 0, 0.6, 0.26, 0.3, INK),
-      ehr: (q) => q.soft(0, 0, 0, 1.3, 1.3, 0.5, "#fffaf0", 0.06).box(0, 0.28, 0.26, 0.26, 0.76, 0.04, "#3f6fb5").box(0, 0.53, 0.26, 0.76, 0.26, 0.04, "#3f6fb5"),
-      tradyon: (q) => [0.5, 0.9, 1.4].reduce((m, h, i) => m.box(-0.45 + i * 0.45, 0, 0, 0.4, h, 0.5, ["#4d5fa8", "#4f9f98", GOLD][i]), q),
-      akin: (q) => q.soft(0, 0, 0, 1, 1.8, 0.24, INK, 0.06).box(0, 0.14, 0.125, 0.82, 1.5, 0.02, "#f3a6b5").box(0, 1.2, 0.14, 0.6, 0.26, 0.02, "#fffaf0"),
+      delivo: (q) =>
+        q
+          .soft(0, 0, 0, 1.5, 1.2, 1.2, "#d9a066", 0.06)
+          .box(0, 1.2, 0, 0.26, 0.02, 1.2, "#f7e3bd")
+          .box(0, 0.5, 0.61, 0.26, 0.7, 0.02, "#f7e3bd"),
+      ecommerce: (q) =>
+        q
+          .soft(0, 0, 0, 1.1, 1.2, 0.8, ROSE, 0.06)
+          .add(new THREE.TorusGeometry(0.26, 0.06, 6, 14, Math.PI).translate(0, 1.2, 0), INK),
+      ticketing: (q) =>
+        q
+          .soft(0, 0, 0, 1.7, 1, 0.3, GOLD, 0.05)
+          .box(0.35, 0.1, 0.16, 0.05, 0.8, 0.02, INK)
+          .box(-0.3, 0.6, 0.16, 0.7, 0.12, 0.02, INK),
+      copytrading: (q) =>
+        q
+          .soft(-0.7, 0, 0, 1, 1, 1, "#3f9c86", 0.07)
+          .soft(0.7, 0, 0, 1, 1, 1, "#3f9c86", 0.07)
+          .box(0, 0.36, 0, 0.6, 0.26, 0.3, INK),
+      ehr: (q) =>
+        q
+          .soft(0, 0, 0, 1.3, 1.3, 0.5, "#fffaf0", 0.06)
+          .box(0, 0.28, 0.26, 0.26, 0.76, 0.04, "#3f6fb5")
+          .box(0, 0.53, 0.26, 0.76, 0.26, 0.04, "#3f6fb5"),
+      tradyon: (q) =>
+        [0.5, 0.9, 1.4].reduce(
+          (m, h, i) => m.box(-0.45 + i * 0.45, 0, 0, 0.4, h, 0.5, ["#4d5fa8", "#4f9f98", GOLD][i]),
+          q,
+        ),
+      akin: (q) =>
+        q
+          .soft(0, 0, 0, 1, 1.8, 0.24, INK, 0.06)
+          .box(0, 0.14, 0.125, 0.82, 1.5, 0.02, "#f3a6b5")
+          .box(0, 1.2, 0.14, 0.6, 0.26, 0.02, "#fffaf0"),
     };
   const dated = TIMELINE.filter((x) => x.id),
     things = dated.map((x) => {
@@ -337,7 +380,11 @@ export function years(c: Pal, k: Ctx): Station {
           [dx, dz] = spot[x.id!],
           a = 0.05 + TIMELINE.indexOf(x) * 0.1,
           up = p < a ? 0 : pop(p, a, a + 0.14);
-        m.position.set(1.2 + dx * 1.05, yAt(y) + 0.14 + (1 - Math.min(1, up)) * 2 * (p < a ? 0 : 1), flagAt(y) + dz);
+        m.position.set(
+          1.2 + dx * 1.05,
+          yAt(y) + 0.14 + (1 - Math.min(1, up)) * 2 * (p < a ? 0 : 1),
+          flagAt(y) + dz,
+        );
         m.scale.setScalar(Math.max(1e-3, up));
       });
       cap.position.set(1.6, yAt(2027) + 0.9 + Math.sin(t * 1.2) * 0.12 + hop(p, 0.84, 1) * 2.2, zAt(2027));
@@ -389,7 +436,9 @@ export function contact(c: Pal, k: Ctx): Station {
   ])
     b.door(tx, y, tz + z, "z", 0.42, 0.8, "#ffd97a").door(tx + z, y - 1.1, tz, "x", 0.42, 0.8, "#ffd97a");
   // the jetty where letters leave
-  b.box(4.6, 0.3, -3.6, 1, 0.14, 3.6, "#c98f7a").box(4.2, 0.42, -4.9, 0.5, 1.1, 0.5, c.c).soft(4.2, 1.5, -4.9, 0.9, 0.7, 0.7, "#d9727a");
+  b.box(4.6, 0.3, -3.6, 1, 0.14, 3.6, "#c98f7a")
+    .box(4.2, 0.42, -4.9, 0.5, 1.1, 0.5, c.c)
+    .soft(4.2, 1.5, -4.9, 0.9, 0.7, 0.7, "#d9727a");
   // endless stair: -x 2, -z 2, +x 5, +z 5
   const dirs: [number, number, number][] = [
     [-1, 0, 2],
@@ -489,10 +538,7 @@ export function contact(c: Pal, k: Ctx): Station {
   };
   const beam = group(cone(0), cone(Math.PI)),
     moored = boat(k, "#d9727a", "#f7dd9a"),
-    letter = group(
-      new Build().soft(0, 0, 0, 2.2, 1.45, 0.16, "#fffaf0", 0.05).mesh(k.mat),
-      flap(),
-    );
+    letter = group(new Build().soft(0, 0, 0, 2.2, 1.45, 0.16, "#fffaf0", 0.05).mesh(k.mat), flap());
   letter.children[1].position.set(0, 0.725, 0.09);
   g.add(moored, letter);
   beam.position.set(tx, lampY, tz);
@@ -513,7 +559,10 @@ export function contact(c: Pal, k: Ctx): Station {
       letter.visible = p > 0 && p < 1;
       letter.position.set(tx + Math.sin(a) * r, 1.6 + p * 11, tz + Math.cos(a) * r * 0.2);
       letter.rotation.set(0.1, Math.PI / 4 + Math.sin(p * 9) * 0.4, Math.sin(p * 14) * 0.12);
-      letter.scale.setScalar(Math.max(1e-3, Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.4 + 0.7) * (p > 0.9 ? (1 - p) * 10 : 1) + 1e-3);
+      letter.scale.setScalar(
+        Math.max(1e-3, Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.4 + 0.7) * (p > 0.9 ? (1 - p) * 10 : 1) +
+          1e-3,
+      );
     },
   };
 }

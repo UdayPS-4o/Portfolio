@@ -77,13 +77,31 @@ function Steps({ steps, now, play }: { steps: Step[]; now: number; play: (k: num
   );
 }
 
-const Actions = ({ i, run, act, more, what }: { i: number; run: string; act: Act; more?: (i: number) => void; what?: string }) => (
+const Actions = ({
+  i,
+  run,
+  act,
+  more,
+  what,
+}: {
+  i: number;
+  run: string;
+  act: Act;
+  more?: (i: number) => void;
+  what?: string;
+}) => (
   <div className={s.actions}>
     <button type="button" className={s.primary} onClick={() => act(i, 0)}>
       {run}
     </button>
     {more ? (
-      <button type="button" className={s.quiet} aria-haspopup="dialog" aria-label={`Read more: ${what}`} onClick={() => more(i)}>
+      <button
+        type="button"
+        className={s.quiet}
+        aria-haspopup="dialog"
+        aria-label={`Read more: ${what}`}
+        onClick={() => more(i)}
+      >
         Read more
       </button>
     ) : null}
@@ -190,7 +208,11 @@ export function ChapterCard({ id, goTo }: { id: "experience" | "projects"; goTo:
   const c = chapter(id),
     list =
       id === "experience"
-        ? EXPERIENCE_ORDER.map((r) => ({ id: r as string, label: role(r).company, sub: `${role(r).title}, ${role(r).start} – ${role(r).end}` }))
+        ? EXPERIENCE_ORDER.map((r) => ({
+            id: r as string,
+            label: role(r).company,
+            sub: `${role(r).title}, ${role(r).start} – ${role(r).end}`,
+          }))
         : PROJECTS.map((p) => ({ id: p.id as string, label: p.short, sub: p.client }));
   return (
     <Card i={stopOf(id)} wide>
@@ -253,7 +275,12 @@ export function EducationCard({ act }: { act: Act }) {
 function LocalTime() {
   const [now, setNow] = useState("");
   useEffect(() => {
-    const f = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+    const f = new Intl.DateTimeFormat("en-GB", {
+        timeZone: PERSON.timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
       tick = () => setNow(f.format(new Date()));
     tick();
     const id = window.setInterval(tick, 1000);
@@ -347,7 +374,15 @@ export function Sheet({ i, open, close }: { i: number; open: boolean; close: () 
     };
   }, [open, close]);
   return (
-    <div className={s.sheet} data-sheet="" data-open={open ? "" : undefined} {...(open ? { "data-snap-pause": "" } : {})} role="dialog" aria-label={stop.label} aria-hidden={!open}>
+    <div
+      className={s.sheet}
+      data-sheet=""
+      data-open={open ? "" : undefined}
+      {...(open ? { "data-snap-pause": "" } : {})}
+      role="dialog"
+      aria-label={stop.label}
+      aria-hidden={!open}
+    >
       <button ref={shut} type="button" className={s.close} onClick={close}>
         Close
       </button>

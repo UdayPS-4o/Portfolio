@@ -59,7 +59,12 @@ export const fieldOps: MakeBay = (c) => {
   // more messages wait behind it
   const queue = [1, 2, 3].map((n) => {
     const o = new THREE.Group();
-    k.mesh(slab(bubbleShape(3.0, 1.6, -1, 0.3), 0.36, 0.07), ["#4fc983", "#7fdaa5", "#b0eac7"][n - 1], [0, 0, 0], o);
+    k.mesh(
+      slab(bubbleShape(3.0, 1.6, -1, 0.3), 0.36, 0.07),
+      ["#4fc983", "#7fdaa5", "#b0eac7"][n - 1],
+      [0, 0, 0],
+      o,
+    );
     k.label("New order", 2.7, 0.6, [0, 0.42, 0.19], o, { weight: 800, size: 0.5 });
     o.position.set(start[0] + n * 0.08, start[1] + n * 0.62, start[2] - n * 1.0);
     g.add(o);
@@ -95,8 +100,10 @@ export const fieldOps: MakeBay = (c) => {
   c.pick(agent, "msg2");
   const pad: XYZ = [-1.75, 1.6, 4.9];
   k.mesh(
-    new Parts().add(rbox(4.6, 0.7, 2.4, 0.1), C.ink, [-2.55, 0.35, pad[2]])
-      .add(rbox(2.9, 0.1, 1.7, 0.04), C.sun, [pad[0], 0.73, pad[2]]).geometry(),
+    new Parts()
+      .add(rbox(4.6, 0.7, 2.4, 0.1), C.ink, [-2.55, 0.35, pad[2]])
+      .add(rbox(2.9, 0.1, 1.7, 0.04), C.sun, [pad[0], 0.73, pad[2]])
+      .geometry(),
     k.painted,
     [0, 0, 0],
     g,
@@ -249,7 +256,9 @@ export const fieldOps: MakeBay = (c) => {
           // the next one moves up
           msg.visible = true;
           c.pop(msg);
-          queue.forEach((o, i) => c.tween(0.35, (v) => (o.position.z = start[2] - i - 1 - (1 - v)), i * 0.06));
+          queue.forEach((o, i) =>
+            c.tween(0.35, (v) => (o.position.z = start[2] - i - 1 - (1 - v)), i * 0.06),
+          );
         },
       },
     ];

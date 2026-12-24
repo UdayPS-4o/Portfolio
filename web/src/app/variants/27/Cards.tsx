@@ -1,5 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, SKILLS, project, role, type Metric, type ProjectId, type Role } from "../_shared/content";
+import {
+  ABOUT,
+  CAPABILITIES,
+  EDUCATION,
+  HEADLINE_METRICS,
+  PERSON,
+  SKILLS,
+  project,
+  role,
+  type Metric,
+  type ProjectId,
+  type Role,
+} from "../_shared/content";
 import { PROJECT_FLOW, ROLE_FLOW, TIMELINE, chapter, type Step } from "../_shared/story";
 import { STOPS, indexOf, type StopId, type StopInfo } from "./stops";
 import s from "./fold.module.css";
@@ -40,7 +52,12 @@ const Flow = ({ steps, at }: { steps: Step[]; at: number }) => (
     ))}
   </ol>
 );
-function Buttons({ stop, act, more, label = "Read more" }: Pick<CardProps, "stop" | "act" | "more"> & { label?: string }) {
+function Buttons({
+  stop,
+  act,
+  more,
+  label = "Read more",
+}: Pick<CardProps, "stop" | "act" | "more"> & { label?: string }) {
   return (
     <div className={s.buttons}>
       <button type="button" className={s.primary} onClick={() => act()}>
@@ -57,7 +74,12 @@ function Buttons({ stop, act, more, label = "Read more" }: Pick<CardProps, "stop
 export function LocalTime() {
   const [now, setNow] = useState("");
   useEffect(() => {
-    const f = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const f = new Intl.DateTimeFormat("en-GB", {
+      timeZone: PERSON.timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
     const tick = () => setNow(f.format(new Date()));
     tick();
     const t = setInterval(tick, 1000);
@@ -399,7 +421,12 @@ export function More({ id }: { id: StopId }) {
         <b>{EDUCATION.degree}</b>, {EDUCATION.school}, {EDUCATION.place}, {EDUCATION.years}
       </p>
       <h3>The years</h3>
-      <Steps steps={TIMELINE.map((x) => ({ name: `${x.at}${x.to ? ` – ${x.to}` : ""}`, does: `${x.label}: ${x.what}` }))} />
+      <Steps
+        steps={TIMELINE.map((x) => ({
+          name: `${x.at}${x.to ? ` – ${x.to}` : ""}`,
+          does: `${x.label}: ${x.what}`,
+        }))}
+      />
     </>
   );
 }

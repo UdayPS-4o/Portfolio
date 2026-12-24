@@ -15,10 +15,30 @@ export function skills(s: Stage): SceneDef & { press: (name: string) => void } {
     all: { name: string; k: THREE.Group; spr: Spring; c: number; r: number }[] = [];
   SKILLS.forEach((g, c) => {
     const x = (c - 2) * 3.3;
-    key(g.title.length > 12 ? twoLines(g.title) : g.title, 3.2, 1.5, M.plum, C.cream, s.part(x, 0, -5.6, c), [0, 0, 0], 1.05, 0.84);
+    key(
+      g.title.length > 12 ? twoLines(g.title) : g.title,
+      3.2,
+      1.5,
+      M.plum,
+      C.cream,
+      s.part(x, 0, -5.6, c),
+      [0, 0, 0],
+      1.05,
+      0.84,
+    );
     g.items.forEach((name, r) => {
       const p = s.part(x, 0, -4.2 + r * 1.14, c + r * 0.6),
-        k = key(name.length > 16 ? twoLines(name) : name, 3.16, 1.08, mats[c], C.plum, p, [0, 0, 0], KEY, name.length > 16 ? 0.95 : 0.6),
+        k = key(
+          name.length > 16 ? twoLines(name) : name,
+          3.16,
+          1.08,
+          mats[c],
+          C.plum,
+          p,
+          [0, 0, 0],
+          KEY,
+          name.length > 16 ? 0.95 : 0.6,
+        ),
         spr = new Spring(240, 9),
         it = { name, k, spr, c, r };
       s.touch(k.body, () => hit(it));
@@ -48,7 +68,9 @@ export function skills(s: Stage): SceneDef & { press: (name: string) => void } {
     frame(dt, t, _, calm) {
       for (const k of all)
         k.k.position.y =
-          clamp(k.spr.tick(dt), -0.5, 1.4) + 0.12 + calm * (0.12 + 0.12 * Math.sin(k.r * 0.55 + k.c * 0.9 - t * 1.1));
+          clamp(k.spr.tick(dt), -0.5, 1.4) +
+          0.12 +
+          calm * (0.12 + 0.12 * Math.sin(k.r * 0.55 + k.c * 0.9 - t * 1.1));
     },
   };
 }
@@ -74,10 +96,28 @@ export function education(s: Stage): SceneDef {
   );
   const now = new Date().getFullYear() - 2023 + new Date().getMonth() / 12;
   const springs: { g: THREE.Group; spr: Spring }[] = [];
-  const bar = (label: string, a: number, b: number, z: number, m: THREE.Material, order: number, ink = C.plum) => {
+  const bar = (
+    label: string,
+    a: number,
+    b: number,
+    z: number,
+    m: THREE.Material,
+    order: number,
+    ink = C.plum,
+  ) => {
     const w = Math.max(0.8, (b - a) * YEAR - 0.08),
       p = s.part(at(a) + w / 2, 0, z, order),
-      k = key(w <= 1.1 ? "" : w < 3 && label.includes(" ") ? twoLines(label) : label, w, 1.3, m, ink, p, [0, 0, 0], 0.7, 0.82),
+      k = key(
+        w <= 1.1 ? "" : w < 3 && label.includes(" ") ? twoLines(label) : label,
+        w,
+        1.3,
+        m,
+        ink,
+        p,
+        [0, 0, 0],
+        0.7,
+        0.82,
+      ),
       spr = new Spring(220, 9);
     if (w <= 1.1) sign(label, k, [0, 0.72, 0], { yaw: s.yaw, size: 0.42 });
     s.touch(k.body, () => {
@@ -90,10 +130,22 @@ export function education(s: Stage): SceneDef {
   const study = TIMELINE.find((x) => x.kind === "study")!;
   bar(`${study.what}, ${study.label}`, years(study.at), years(study.to!, true), 1.65, M.mint, 5);
   TIMELINE.filter((x) => x.kind === "work").forEach((x, i) =>
-    bar(x.label, years(x.at), x.to ? years(x.to, true) : Math.min(5, Math.max(now, years(x.at) + 0.6)), 0.25, [M.coral, M.sun, M.coral][i], 6 + i),
+    bar(
+      x.label,
+      years(x.at),
+      x.to ? years(x.to, true) : Math.min(5, Math.max(now, years(x.at) + 0.6)),
+      0.25,
+      [M.coral, M.sun, M.coral][i],
+      6 + i,
+    ),
   );
   const count: Record<string, number> = {};
-  const short: Record<string, string> = { ecommerce: "Checkout", ticketing: "Ticketing", copytrading: "Copy Trading", ehr: "EHR" };
+  const short: Record<string, string> = {
+    ecommerce: "Checkout",
+    ticketing: "Ticketing",
+    copytrading: "Copy Trading",
+    ehr: "EHR",
+  };
   TIMELINE.filter((x) => x.kind === "project").forEach((x, i) => {
     const y = Number(x.at) - 2023,
       n = (count[x.at] = (count[x.at] ?? 0) + 1) - 1; // two projects of one year stand behind each other
@@ -231,8 +283,18 @@ export function contact(s: Stage): SceneDef {
       return { g, f, spr: new Spring(260, 10) };
     });
   for (const z of [-0.22, 0.22]) mesh(box(0.17, 0.17, 0.17, 0.05), M.coral, clock, 0, 0.6, z);
-  sign(PERSON.location.split(",")[0], clock, [0, 0.95, -1], { yaw: s.yaw, size: 0.44, bg: M.sun, ink: C.plum });
-  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: PERSON.timeZone });
+  sign(PERSON.location.split(",")[0], clock, [0, 0.95, -1], {
+    yaw: s.yaw,
+    size: 0.44,
+    bg: M.sun,
+    ink: C.plum,
+  });
+  const time = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: PERSON.timeZone,
+  });
   let shown = "",
     next = 0;
   return {

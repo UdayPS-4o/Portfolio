@@ -2,7 +2,19 @@
 import * as THREE from "three";
 import { CAPABILITIES } from "../../_shared/content";
 import { Build, Crowd, board, carve, facets, hop, pawn, pop, seg, type V3 } from "./lib";
-import { CORAL, CREAM, GOLD, INK, ROSE, group, toEye, water, type Ctx, type Pal, type Station } from "./station";
+import {
+  CORAL,
+  CREAM,
+  GOLD,
+  INK,
+  ROSE,
+  group,
+  toEye,
+  water,
+  type Ctx,
+  type Pal,
+  type Station,
+} from "./station";
 
 const TEAL = "#3f9c97",
   SAND = "#fbe3bf",
@@ -13,7 +25,11 @@ const paperBoat = (k: Ctx, sail: string) => {
   const b = new Build(),
     v = (x: number, y: number) => new THREE.Vector2(x, y),
     cut = (p: THREE.Vector2[], d: number) =>
-      new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
+      new THREE.ExtrudeGeometry(new THREE.Shape(p), { depth: d, bevelEnabled: false }).translate(
+        0,
+        0,
+        -d / 2,
+      );
   b.add(cut([v(-0.62, 0.3), v(-0.42, 0), v(0.42, 0), v(0.62, 0.3)], 0.5), "#fffaf0");
   b.add(cut([v(-0.34, 0.3), v(0.34, 0.3), v(0, 0.95)], 0.1), sail);
   return b.mesh(k.mat);
@@ -158,7 +174,12 @@ export function waterfall(c: Pal, k: Ctx): Station {
         const go = (t * (0.35 + (i % 3) * 0.08) + i * 2.3) % 20, // to and fro between the stair and the front
           a = go < 10 ? go : 20 - go,
           x = -2.6 + (i % 5) * 1.5 + Math.sin(i) * 0.4;
-        folk.set(i, i % 2 ? x : -3 + a * 0.85, 0.25 + Math.abs(Math.sin(t * 6 + i)) * 0.07, i % 2 ? -0.9 + a * 0.42 : 0.4 + (i % 4) * 0.8);
+        folk.set(
+          i,
+          i % 2 ? x : -3 + a * 0.85,
+          0.25 + Math.abs(Math.sin(t * 6 + i)) * 0.07,
+          i % 2 ? -0.9 + a * 0.42 : 0.4 + (i % 4) * 0.8,
+        );
       }
       boats.forEach((o, i) => {
         let d = (t * 1.15 + hop(kk, 0, 1) * 3 + (i * total) / boats.length) % total;
@@ -204,8 +225,14 @@ export function rooms(c: Pal, k: Ctx): Station {
   // every room has its own dark doorway; small windows between them
   for (let i = 0; i < 4; i++) {
     const y = 1.35 + i * 2.35;
-    if (i % 2) b.door(tx + 2.3, y, tz, "x", 2.7, 2, INK).door(tx - 1.3, y + 0.3, tz + 2.3, "z", 0.55, 1.1, "#ffe9a8").door(tx + 1.3, y + 0.3, tz + 2.3, "z", 0.55, 1.1, INK);
-    else b.door(tx, y, tz + 2.3, "z", 2.7, 2, INK).door(tx + 2.3, y + 0.3, tz - 1.3, "x", 0.55, 1.1, INK).door(tx + 2.3, y + 0.3, tz + 1.3, "x", 0.55, 1.1, "#ffe9a8");
+    if (i % 2)
+      b.door(tx + 2.3, y, tz, "x", 2.7, 2, INK)
+        .door(tx - 1.3, y + 0.3, tz + 2.3, "z", 0.55, 1.1, "#ffe9a8")
+        .door(tx + 1.3, y + 0.3, tz + 2.3, "z", 0.55, 1.1, INK);
+    else
+      b.door(tx, y, tz + 2.3, "z", 2.7, 2, INK)
+        .door(tx + 2.3, y + 0.3, tz - 1.3, "x", 0.55, 1.1, INK)
+        .door(tx + 2.3, y + 0.3, tz + 1.3, "x", 0.55, 1.1, "#ffe9a8");
   }
   const g = group(b.mesh(k.mat));
   const cols = ["#8fc9b4", "#f7cf6b", "#e8899a", "#8fbce2"],
@@ -229,7 +256,8 @@ export function rooms(c: Pal, k: Ctx): Station {
     q.fillStyle = "#8fc9b4";
     q.fillRect(W * 0.08, H * 0.32, W * 0.38, H * 0.56);
     q.fillStyle = INK;
-    for (let i = 0; i < 4; i++) q.fillRect(W * 0.55, H * (0.34 + i * 0.14), W * (i % 2 ? 0.26 : 0.36), H * 0.06);
+    for (let i = 0; i < 4; i++)
+      q.fillRect(W * 0.55, H * (0.34 + i * 0.14), W * (i % 2 ? 0.26 : 0.36), H * 0.06);
   });
   site.position.set(-0.4, 0.45, -0.3);
   const phone = board(k.mat, 0.85, 1.5, 0.16, INK, (q, W, H) => {
@@ -280,7 +308,12 @@ export function rooms(c: Pal, k: Ctx): Station {
     marks: at,
     part: trays[0],
     grip: { on: trays[0], at: [0, 0.6, 2.3] },
-    labels: ["Product", "Automation", "Reverse engineering", "LLM systems"].map((text, i) => ({ text, at: [0, i === 2 ? 3.6 : 2.5, 0.4], on: trays[i], step: i })),
+    labels: ["Product", "Automation", "Reverse engineering", "LLM systems"].map((text, i) => ({
+      text,
+      at: [0, i === 2 ? 3.6 : 2.5, 0.4],
+      on: trays[i],
+      step: i,
+    })),
     path: [
       [4.6, 0.2, 4.2],
       [2.6, 0.2, 5.4],
@@ -295,7 +328,12 @@ export function rooms(c: Pal, k: Ctx): Station {
       });
       phone.position.y = 0.45 + Math.max(0, Math.sin(t * 1.6)) * 0.14;
       for (let i = 0; i < 15; i++)
-        pistons.set(i, -1.1 + (i % 3) * 1.1, 0.45 + Math.max(0, Math.sin(t * 4)) * 0.35, -1.5 + Math.floor(i / 3) * 0.78);
+        pistons.set(
+          i,
+          -1.1 + (i % 3) * 1.1,
+          0.45 + Math.max(0, Math.sin(t * 4)) * 0.35,
+          -1.5 + Math.floor(i / 3) * 0.78,
+        );
       const lift = 0.55 + 0.45 * Math.sin(t * 0.9);
       layers[0].position.set(0, 0.45, 0);
       layers[1].position.set(0, 1 + lift * 0.45, 0);

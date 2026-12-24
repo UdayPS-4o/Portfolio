@@ -25,13 +25,13 @@ const RANGES: { w: number; k?: number; line: number[] }[] = [
   { w: 12, line: [7, 60, 14, 66] },
 ];
 const LIGHTS = [
-  77.2, 28.6, 72.9, 19.1, 77.6, 13, 80.2, 13.1, 88.3, 22.6, 78.5, 17.4, 72.6, 23, 55.3, 25.2, 46.7, 24.7, 51.4, 35.7,
-  67, 24.9, 74.3, 31.5, 90.4, 23.8, 100.5, 13.7, 103.8, 1.4, 106.8, -6.2, 121, 14.6, 114.2, 22.3, 121.5, 31.2, 116.4,
-  39.9, 127, 37.5, 139.7, 35.7, 135.5, 34.7, 106.6, 10.8, 104, 30.6, 151.2, -33.9, 145, -37.8, 37.6, 55.8, 30.5, 50.4,
-  29, 41, 31.2, 30, 36.8, -1.3, 3.4, 6.5, 28, -26.2, 18.4, -33.9, -0.1, 51.5, 2.3, 48.9, 4.9, 52.4, 13.4, 52.5, 12.5,
-  41.9, -3.7, 40.4, 9.2, 45.5, 18, 59.3, -74, 40.7, -71, 42.3, -77, 38.9, -87.6, 41.9, -79.4, 43.7, -95.4, 29.8, -96.8,
-  32.8, -80.2, 25.8, -118.2, 34, -122.4, 37.8, -122.3, 47.6, -99.1, 19.4, -74.1, 4.7, -77, -12, -46.6, -23.5, -43.2,
-  -22.9, -58.4, -34.6, -70.7, -33.4,
+  77.2, 28.6, 72.9, 19.1, 77.6, 13, 80.2, 13.1, 88.3, 22.6, 78.5, 17.4, 72.6, 23, 55.3, 25.2, 46.7, 24.7,
+  51.4, 35.7, 67, 24.9, 74.3, 31.5, 90.4, 23.8, 100.5, 13.7, 103.8, 1.4, 106.8, -6.2, 121, 14.6, 114.2, 22.3,
+  121.5, 31.2, 116.4, 39.9, 127, 37.5, 139.7, 35.7, 135.5, 34.7, 106.6, 10.8, 104, 30.6, 151.2, -33.9, 145,
+  -37.8, 37.6, 55.8, 30.5, 50.4, 29, 41, 31.2, 30, 36.8, -1.3, 3.4, 6.5, 28, -26.2, 18.4, -33.9, -0.1, 51.5,
+  2.3, 48.9, 4.9, 52.4, 13.4, 52.5, 12.5, 41.9, -3.7, 40.4, 9.2, 45.5, 18, 59.3, -74, 40.7, -71, 42.3, -77,
+  38.9, -87.6, 41.9, -79.4, 43.7, -95.4, 29.8, -96.8, 32.8, -80.2, 25.8, -118.2, 34, -122.4, 37.8, -122.3,
+  47.6, -99.1, 19.4, -74.1, 4.7, -77, -12, -46.6, -23.5, -43.2, -22.9, -58.4, -34.6, -70.7, -33.4,
 ];
 
 export function bakeGlobe(renderer: THREE.WebGLRenderer, soft: boolean) {
@@ -97,7 +97,10 @@ export function bakeGlobe(renderer: THREE.WebGLRenderer, soft: boolean) {
   mask.colorSpace = THREE.NoColorSpace;
   mask.wrapS = THREE.RepeatWrapping;
   const target = () => {
-    const t = new THREE.WebGLRenderTarget(W, H, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const t = new THREE.WebGLRenderTarget(W, H, {
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+    });
     t.texture.wrapS = THREE.RepeatWrapping;
     t.texture.anisotropy = 8;
     return t;
@@ -239,7 +242,15 @@ export function air(radius: number, color: string, strength = 1) {
     );
     g.add(m);
   };
-  layer(THREE.BackSide, 1.13, "float f=pow(clamp(-dot(n,v),0.,1.)*1.95,2.4);gl_FragColor=vec4(c,clamp(f*k*.8,0.,.85));");
-  layer(THREE.FrontSide, 1.022, "float f=pow(1.-clamp(dot(n,v),0.,1.),2.6);gl_FragColor=vec4(c,clamp(f*k*.9,0.,1.));");
+  layer(
+    THREE.BackSide,
+    1.13,
+    "float f=pow(clamp(-dot(n,v),0.,1.)*1.95,2.4);gl_FragColor=vec4(c,clamp(f*k*.8,0.,.85));",
+  );
+  layer(
+    THREE.FrontSide,
+    1.022,
+    "float f=pow(1.-clamp(dot(n,v),0.,1.),2.6);gl_FragColor=vec4(c,clamp(f*k*.9,0.,1.));",
+  );
   return g;
 }

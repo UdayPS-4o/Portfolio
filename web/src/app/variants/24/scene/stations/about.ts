@@ -20,7 +20,12 @@ function shell(kit: Kit, col: string, inner: string, title: string) {
       { box: [L, 0.62, 0.2], at: [0, H - 0.31, W / 2 + 0.02], col, r: 0.05 },
     ]),
   );
-  const t = kit.letters(title, L - 0.6, 0.54, { folds: false, col: col === C.yellow ? C.navy : "#ffffff", stencil: false, pad: 0.96 });
+  const t = kit.letters(title, L - 0.6, 0.54, {
+    folds: false,
+    col: col === C.yellow ? C.navy : "#ffffff",
+    stencil: false,
+    pad: 0.96,
+  });
   t.position.set(0, H - 0.3, W / 2 + 0.135);
   g.add(t);
   return g;
@@ -163,7 +168,9 @@ function agents(kit: Kit): Room {
   ]);
   const answer = kit.model(bubble(3.1, 2, "#ffffff", 0.9));
   const bars = [0.5, 0.9, 0.7, 1.35].map((h, i) => {
-    const m = kit.model([{ box: [0.42, h, 0.2], at: [0, h / 2, 0], col: [C.red, C.cobalt, C.yellow, C.teal][i], r: 0.05 }]);
+    const m = kit.model([
+      { box: [0.42, h, 0.2], at: [0, h / 2, 0], col: [C.red, C.cobalt, C.yellow, C.teal][i], r: 0.05 },
+    ]);
     m.position.set(-0.95 + i * 0.62, -0.75, 0.2);
     answer.add(m);
     return m;
@@ -205,7 +212,14 @@ export const buildAbout: Build = ({ kit, replay }) => {
   };
   return {
     group,
-    view: { at: [0, 3.85, 0], az: 0.3, el: 0.14, w: 14.6, h: 9.6, phone: { w: 14, h: 8.6, az: 0.16, el: 0.1 } },
+    view: {
+      at: [0, 3.85, 0],
+      az: 0.3,
+      el: 0.14,
+      w: 14.6,
+      h: 9.6,
+      phone: { w: 14, h: 8.6, az: 0.16, el: 0.1 },
+    },
     steps: [],
     dur: 30,
     rest: 0,

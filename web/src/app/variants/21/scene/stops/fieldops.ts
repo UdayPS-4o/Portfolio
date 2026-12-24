@@ -111,7 +111,15 @@ export const fieldOps: Build = (kit, root) => {
   drawApp();
   const phone = kit.panel(11, 20.5, 1.3, C.ink, app.t, 0.6);
   root.add(place(phone, 23.5, 0, 0, -0.16));
-  root.add(place(kit.sign("Web and mobile", { bg: C.cobalt, fg: C.white, size: 1.7, post: 0 }), kit.portrait ? 20 : 22.5, 20.9, 0, -0.16));
+  root.add(
+    place(
+      kit.sign("Web and mobile", { bg: C.cobalt, fg: C.white, size: 1.7, post: 0 }),
+      kit.portrait ? 20 : 22.5,
+      20.9,
+      0,
+      -0.16,
+    ),
+  );
 
   /* the walkway */
   const inWay: [number, number][] = [
@@ -131,7 +139,9 @@ export const fieldOps: Build = (kit, root) => {
   root.add(kit.flat(band(inWay, 4), C.leaf), kit.flat(band(outWay, 4), C.cobalt));
   const a = route(inWay),
     b = route(outWay);
-  root.add(place(kit.sign("Gemini agent", { bg: C.tomato, fg: C.white, size: 1.7, post: 0 }), -13, 0, 16.4, az));
+  root.add(
+    place(kit.sign("Gemini agent", { bg: C.tomato, fg: C.white, size: 1.7, post: 0 }), -13, 0, 16.4, az),
+  );
   for (let k = 0; k < line; k++) paint(crowd, k, k % 2 ? C.white : C.pink);
   // the agent, larger than the others, reads every message that passes
   const agent = line;
@@ -169,7 +179,15 @@ export const fieldOps: Build = (kit, root) => {
         crowd.r[k] = p.r;
         crowd.s[k] = Math.min(1, s * 0.8, (w.length - s) * 0.8);
         const green = fast && Math.abs(s + (going ? 0 : a.length) - age * 11) < 5;
-        crowd.item[k] = green ? ITEM.order : going ? (q % 3 === 1 ? ITEM.sheet : 0) : q % 3 !== 1 ? ITEM.sheet : 0;
+        crowd.item[k] = green
+          ? ITEM.order
+          : going
+            ? q % 3 === 1
+              ? ITEM.sheet
+              : 0
+            : q % 3 !== 1
+              ? ITEM.sheet
+              : 0;
         crowd.arm[k] = crowd.item[k] ? 1 : 0;
       }
       crowd.arm[agent] = age > 0.4 && age < 2 ? 1 : 0;

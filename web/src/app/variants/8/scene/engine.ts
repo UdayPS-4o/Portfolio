@@ -19,9 +19,23 @@ type Pose = {
 };
 /** Where the camera rests at each stop. `tall` is what changes on upright phones. */
 const POSES: Record<string, Pose & { tall?: Partial<Pose> }> = {
-  intro: { at: [0.5, 6.7, 0.5], az: 0.3, el: 0.16, w: 21.6, h: 15.4, tall: { at: [0.2, 6.6, 0.5], w: 20, h: 14.6 } },
+  intro: {
+    at: [0.5, 6.7, 0.5],
+    az: 0.3,
+    el: 0.16,
+    w: 21.6,
+    h: 15.4,
+    tall: { at: [0.2, 6.6, 0.5], w: 20, h: 14.6 },
+  },
   about: { at: [0, 5.6, 0], az: 0.24, el: 0.1, w: 16.6, h: 13.4 },
-  experience: { at: [0, 3.35, 0.4], az: -0.16, el: 0.2, w: 22.8, h: 7.6, tall: { at: [-0.7, 3.35, 0.4], az: -0.56, el: 0.32, w: 20.4 } },
+  experience: {
+    at: [0, 3.35, 0.4],
+    az: -0.16,
+    el: 0.2,
+    w: 22.8,
+    h: 7.6,
+    tall: { at: [-0.7, 3.35, 0.4], az: -0.56, el: 0.32, w: 20.4 },
+  },
   akin: { at: [1.2, 5.9, 0], az: 0.3, el: 0.12, w: 17.6, h: 12.6 },
   tradyon: { at: [0.3, 5.7, 0], az: -0.24, el: 0.24, w: 20.2, h: 12.6 },
   delivo: { at: [-0.3, 4.2, -0.6], az: 0.26, el: 0.46, w: 21.4, h: 15 },
@@ -182,7 +196,15 @@ export async function createEngine(
   const picks: (Pick & { i: number })[] = [];
   const st: Station[] = [];
   for (const [i, build] of builders.entries()) {
-    const m = build({ kit, sfx, burst, calm: o.reduced, visit: o.visit, say: o.say, step: (k) => o.step(i, k) });
+    const m = build({
+      kit,
+      sfx,
+      burst,
+      calm: o.reduced,
+      visit: o.visit,
+      say: o.say,
+      step: (k) => o.step(i, k),
+    });
     m.g.position.set(i * D, track.T[i], 0);
     scene.add(m.g);
     m.picks.forEach((p) => picks.push({ ...p, i }));
@@ -382,7 +404,8 @@ export async function createEngine(
   /* the machines glide along when a card grows or shrinks */
   const fit = (dt: number) => {
     for (let k = 0; k < N; k++)
-      for (let j = 0; j < 4; j++) frame4[k][j] = first ? o.frames[k][j] : damp(frame4[k][j], o.frames[k][j], 9, dt);
+      for (let j = 0; j < 4; j++)
+        frame4[k][j] = first ? o.frames[k][j] : damp(frame4[k][j], o.frames[k][j], 9, dt);
   };
   let last = -1,
     first = true,
@@ -393,7 +416,9 @@ export async function createEngine(
     const i = clamp(Math.round(step), 0, N - 1),
       l = step - i;
     if (Math.abs(l) <= HOLD)
-      return l < 0 ? lerp(track.a[i], track.rest[i], 1 + l / HOLD) : lerp(track.rest[i], track.b[i], l / HOLD);
+      return l < 0
+        ? lerp(track.a[i], track.rest[i], 1 + l / HOLD)
+        : lerp(track.rest[i], track.b[i], l / HOLD);
     return l > 0
       ? lerp(track.b[i], track.a[i + 1], span(step, i + HOLD, i + 1 - HOLD))
       : lerp(track.b[i - 1], track.a[i], span(step, i - 1 + HOLD, i - HOLD));
@@ -431,13 +456,7 @@ export async function createEngine(
     st.forEach((k, j) => {
       const vis = Math.abs(step - j) < 1.2;
       k.g.visible = vis;
-      if (vis)
-        k.update(
-          span(step, j - HOLD, j + HOLD),
-          dt,
-          o.reduced ? 0 : t,
-          Math.abs(step - j) < 0.3,
-        );
+      if (vis) k.update(span(step, j - HOLD, j + HOLD), dt, o.reduced ? 0 : t, Math.abs(step - j) < 0.3);
     });
     if ((bm.visible = bits.some((b) => b.life > 0))) {
       for (let k = 0; k < MB; k++) {
@@ -474,7 +493,9 @@ export async function createEngine(
     // on the way, lean in and stay with the marble
     const ride = o.reduced ? 0 : smooth(span(f, 0.12, 0.42)) * (1 - smooth(span(f, 0.58, 0.88))) * 0.62;
     if (ride > 0) {
-      pA.copy(want).sub(wantL).multiplyScalar(1 - ride * 0.42);
+      pA.copy(want)
+        .sub(wantL)
+        .multiplyScalar(1 - ride * 0.42);
       lA.copy(mp);
       lA.y += 1.2;
       wantL.lerp(lA, ride);

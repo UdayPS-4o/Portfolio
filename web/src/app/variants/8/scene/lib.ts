@@ -168,7 +168,10 @@ export function createKit(display: string, text: string) {
     return { mesh: mesh(it.geo, [front, side]), w: it.w };
   };
   /** A name plate for a part of a machine. It pops and turns yellow while its step is running. */
-  const tag = (str: string, o: { w?: number; h?: number; post?: number; bg?: string; fg?: string } = {}): Tag => {
+  const tag = (
+    str: string,
+    o: { w?: number; h?: number; post?: number; bg?: string; fg?: string } = {},
+  ): Tag => {
     const h = o.h ?? 0.95,
       w = o.w ?? Math.max(1.6, str.length * h * 0.44 + h * 0.9),
       g = new THREE.Group(),
@@ -176,7 +179,12 @@ export function createKit(display: string, text: string) {
     g.add(plate);
     plate.position.y = o.post ?? 0;
     add(box(w, h, 0.22, mats.birch, 0.1), plate, 0, h / 2, 0);
-    const face = label(str, w - 0.16, h - 0.16, { bg: o.bg ?? "#fffaf0", fg: o.fg, font: `800 1px ${text}`, px: h * 78 });
+    const face = label(str, w - 0.16, h - 0.16, {
+      bg: o.bg ?? "#fffaf0",
+      fg: o.fg,
+      font: `800 1px ${text}`,
+      px: h * 78,
+    });
     add(face, plate, 0, h / 2, 0.115);
     if (o.post) add(cyl(0.08, 0.08, o.post, mats.birch, 10), g, 0, o.post / 2, -0.02);
     const s = new Spring(1, 1, 210, 11),

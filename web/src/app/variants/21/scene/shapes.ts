@@ -63,7 +63,12 @@ type Draw = (g: CanvasRenderingContext2D) => void;
  * Paint a picture w by h metres (origin in the middle) and get people standing on every painted spot, wearing its
  * colour. Give the head count, or the gap between two people.
  */
-export function stamp(w: number, h: number, draw: Draw, o: { count?: number; gap?: number; seed?: number }): Spot[] {
+export function stamp(
+  w: number,
+  h: number,
+  draw: Draw,
+  o: { count?: number; gap?: number; seed?: number },
+): Spot[] {
   const k = Math.min(12, 900 / Math.max(w, h)),
     cw = Math.ceil(w * k),
     ch = Math.ceil(h * k),

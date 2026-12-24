@@ -196,7 +196,14 @@
     transform 0.55s cubic-bezier(0.2, 1.1, 0.35, 1),
     visibility 0s;
 }
-.stop:is([data-kind="about"], [data-kind="role"], [data-kind="project"], [data-kind="skills"], [data-kind="education"], [data-kind="contact"]) {
+.stop:is(
+  [data-kind="about"],
+  [data-kind="role"],
+  [data-kind="project"],
+  [data-kind="skills"],
+  [data-kind="education"],
+  [data-kind="contact"]
+) {
   width: 412px;
   left: 28px;
   bottom: 28px;
@@ -839,7 +846,14 @@
     min-height: 44px;
     font-size: 18px;
   }
-  .stop:is([data-kind="about"], [data-kind="role"], [data-kind="project"], [data-kind="skills"], [data-kind="education"], [data-kind="contact"]) {
+  .stop:is(
+    [data-kind="about"],
+    [data-kind="role"],
+    [data-kind="project"],
+    [data-kind="skills"],
+    [data-kind="education"],
+    [data-kind="contact"]
+  ) {
     left: 10px;
     right: 10px;
     bottom: calc(100lvh - 100svh + 66px);
@@ -1128,7 +1142,14 @@
   }
 }
 @media (max-width: 1023px) and (min-aspect-ratio: 115/100) {
-  .stop:is([data-kind="about"], [data-kind="role"], [data-kind="project"], [data-kind="skills"], [data-kind="education"], [data-kind="contact"]) {
+  .stop:is(
+    [data-kind="about"],
+    [data-kind="role"],
+    [data-kind="project"],
+    [data-kind="skills"],
+    [data-kind="education"],
+    [data-kind="contact"]
+  ) {
     width: 47vw;
     right: auto;
     margin: 0;

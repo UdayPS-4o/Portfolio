@@ -25,7 +25,8 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
   /* the wall of gates */
   add(box(W + 1, H + 1, 0.6, mats.birch, 0.14), g, X0, Y0 + H / 2, -0.6);
   add(box(W + 0.1, H + 0.1, 0.1, kit.paint("#1e4aa6", 0.6), 0.03), g, X0, Y0 + H / 2, -0.28);
-  for (const x of [X0 - W / 2 - 0.2, X0 + W / 2 + 0.2]) add(box(0.5, Y0 + 0.4, 0.6, mats.birch, 0.06), g, x, Y0 / 2, -0.6);
+  for (const x of [X0 - W / 2 - 0.2, X0 + W / 2 + 0.2])
+    add(box(0.5, Y0 + 0.4, 0.6, mats.birch, 0.06), g, x, Y0 / 2, -0.6);
   const m4 = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     X = V(1, 0, 0),
@@ -37,7 +38,11 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
   flaps.castShadow = true;
   flaps.frustumCulled = false;
   g.add(flaps);
-  const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 12, 9), new THREE.MeshStandardMaterial({ roughness: 0.22 }), N),
+  const beads = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.16, 12, 9),
+      new THREE.MeshStandardMaterial({ roughness: 0.22 }),
+      N,
+    ),
     col = new THREE.Color();
   beads.castShadow = true;
   beads.frustumCulled = false;
@@ -47,7 +52,13 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
       const c = k % COLS,
         w = Math.floor(k / COLS);
       beads.setColorAt(k, col.set([C.tomato, C.cream, C.tomato, C.sun][Math.floor(r() * 4)]));
-      return { x: X0 + (c - (COLS - 1) / 2) * PITCH, y: Y0 + (w + 0.5) * PITCH, late: r() * 0.22, dx: r() - 0.5, spin: r() };
+      return {
+        x: X0 + (c - (COLS - 1) / 2) * PITCH,
+        y: Y0 + (w + 0.5) * PITCH,
+        late: r() * 0.22,
+        dx: r() - 0.5,
+        spin: r(),
+      };
     });
   // where each one comes to rest: the tray fills from the bottom, column by column
   const TC = 38,
@@ -58,13 +69,18 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
         in1 = j % (TC * TD),
         d = Math.floor(in1 / TC),
         c = in1 % TC;
-      return V(X0 + (c - (TC - 1) / 2) * 0.325 + (layer % 2) * 0.14, 0.75 + layer * 0.27, 0.75 + d * 0.33 + (layer % 2) * 0.1);
+      return V(
+        X0 + (c - (TC - 1) / 2) * 0.325 + (layer % 2) * 0.14,
+        0.75 + layer * 0.27,
+        0.75 + d * 0.33 + (layer % 2) * 0.1,
+      );
     });
 
   /* the tray */
   add(box(W + 1.6, 0.3, 2.4, mats.birch, 0.08), g, X0, 0.4, 1.1);
   add(box(W + 1.6, 1.15, 0.26, mats.cobalt, 0.08), g, X0, 0.85, 2.3);
-  for (const x of [-1, 1]) add(box(0.26, 1.15, 2.4, mats.cobalt, 0.08), g, X0 + x * (W / 2 + 0.72), 0.85, 1.1);
+  for (const x of [-1, 1])
+    add(box(0.26, 1.15, 2.4, mats.cobalt, 0.08), g, X0 + x * (W / 2 + 0.72), 0.85, 1.1);
   add(tags[3].g, g, X0 - 3.4, 0.85, 2.55);
   add(tags[2].g, g, X0 + 3.4, 0.85, 2.55);
 
@@ -121,7 +137,16 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
   };
   draw(0);
   add(box(4.7, 3.4, 0.3, mats.steel, 0.12), g, SX, 2.45, 1.75);
-  add(new THREE.Mesh(new THREE.PlaneGeometry(4.35, 3.05), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })), g, SX, 2.45, 1.92);
+  add(
+    new THREE.Mesh(
+      new THREE.PlaneGeometry(4.35, 3.05),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }),
+    ),
+    g,
+    SX,
+    2.45,
+    1.92,
+  );
   tags[4].g.position.set(SX, 0.3, 2.5);
   g.add(tags[4].g);
 
@@ -134,8 +159,20 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
     sfx.tick();
   };
   const poke = new Float32Array(N);
-  const wall = add(new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ visible: false })), g, X0, Y0 + H / 2, 0.35);
-  const shelf = add(new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.4, 2.6), new THREE.MeshBasicMaterial({ visible: false })), g, SX, 7.6, 0.3);
+  const wall = add(
+    new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ visible: false })),
+    g,
+    X0,
+    Y0 + H / 2,
+    0.35,
+  );
+  const shelf = add(
+    new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.4, 2.6), new THREE.MeshBasicMaterial({ visible: false })),
+    g,
+    SX,
+    7.6,
+    0.3,
+  );
   const picks: Pick[] = [
     { obj: shelf, cursor: "pointer", down: go },
     {
@@ -189,16 +226,27 @@ export function checkout({ kit, sfx, burst, step, calm }: Ctx): Station {
           fallH = o.y - e.y,
           T = Math.sqrt(fallH / 9.2) + 0.12;
         const open = clamp(a * 9);
-        m4.compose(pos.set(o.x, o.y - PITCH / 2 + 0.03, -0.22), q.setFromAxisAngle(X, open * 1.35 + poke[k] * 0.35), one);
+        m4.compose(
+          pos.set(o.x, o.y - PITCH / 2 + 0.03, -0.22),
+          q.setFromAxisAngle(X, open * 1.35 + poke[k] * 0.35),
+          one,
+        );
         flaps.setMatrixAt(k, m4);
         if (a <= 0) {
-          const wave = live && run < 1.5 ? Math.max(0, 1 - Math.abs(((run / 1.5) * (COLS + 8) - 4 - (k % COLS)) / 2)) : 0;
+          const wave =
+            live && run < 1.5
+              ? Math.max(0, 1 - Math.abs(((run / 1.5) * (COLS + 8) - 4 - (k % COLS)) / 2))
+              : 0;
           pos.set(o.x, o.y + poke[k] * 0.06, 0 + wave * 0.16 + poke[k] * 0.12);
         } else {
           const u = clamp(a / T);
           if (u >= 1) down++;
           const bounce = u >= 1 ? Math.max(0, Math.sin(clamp((a - T) * 4) * Math.PI)) * 0.3 * o.spin : 0;
-          pos.set(o.x + (e.x - o.x) * u + o.dx * 0.25 * Math.sin(u * Math.PI), o.y - fallH * u * u + bounce, 0.1 + (e.z - 0.1) * Math.sqrt(u));
+          pos.set(
+            o.x + (e.x - o.x) * u + o.dx * 0.25 * Math.sin(u * Math.PI),
+            o.y - fallH * u * u + bounce,
+            0.1 + (e.z - 0.1) * Math.sqrt(u),
+          );
         }
         m4.compose(pos, q.identity(), one);
         beads.setMatrixAt(k, m4);

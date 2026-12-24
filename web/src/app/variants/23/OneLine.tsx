@@ -1,7 +1,17 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PERSON, PROJECTS, ROLES, SKILLS } from "../_shared/content";
-import { clamp, copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, smooth, span, startLoop } from "../_shared/kit";
+import {
+  clamp,
+  copyText,
+  createScrollTimeline,
+  createSound,
+  hasWebGL,
+  prefersReducedMotion,
+  smooth,
+  span,
+  startLoop,
+} from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { chapter } from "../_shared/story";
 import Menu from "./Menu";
@@ -10,26 +20,50 @@ import type { Engine } from "./scene/engine";
 import { LAST, SNAPS, STOPS, indexOf, type Stop } from "./stops";
 import s from "./oneline.module.css";
 
-const same = (a: string) => a.toLowerCase().replace(/\(.*\)|\.js/g, "").trim();
+const same = (a: string) =>
+  a
+    .toLowerCase()
+    .replace(/\(.*\)|\.js/g, "")
+    .trim();
 /** Where a skill shows up in the stacks of his jobs and projects. */
 const usedAt = (skill: string, group: string) => {
-  const found = [...ROLES.map((r) => ({ name: r.company, stack: r.stack })), ...PROJECTS.map((p) => ({ name: p.short, stack: p.stack }))]
-    .filter((w) => w.stack.some((q) => same(q).split(/\s*\/\s*/).join(" ").includes(same(skill).split(/\s*\/\s*/).pop()!)))
+  const found = [
+    ...ROLES.map((r) => ({ name: r.company, stack: r.stack })),
+    ...PROJECTS.map((p) => ({ name: p.short, stack: p.stack })),
+  ]
+    .filter((w) =>
+      w.stack.some((q) =>
+        same(q)
+          .split(/\s*\/\s*/)
+          .join(" ")
+          .includes(
+            same(skill)
+              .split(/\s*\/\s*/)
+              .pop()!,
+          ),
+      ),
+    )
     .map((w) => w.name);
   return found.length ? `${skill}: ${found.join(", ")}` : `${skill}: listed under ${group}`;
 };
 const place = (stop: Stop) => {
-  const c = chapter(stop.chapter), k = c.items.findIndex((q) => q.id === stop.id);
+  const c = chapter(stop.chapter),
+    k = c.items.findIndex((q) => q.id === stop.id);
   return k < 0 ? "" : `${c.title}, ${k + 1} of ${c.items.length}`;
 };
 
 /** Rides along the line to a stop. Snapping waits until we are there, and any input of the visitor ends the ride. */
-let ride = 0, endRide = () => {};
+let ride = 0,
+  endRide = () => {};
 function travel(i: number, pause: HTMLElement | null) {
-  const from = scrollY, to = (i / LAST) * (document.documentElement.scrollHeight - innerHeight), far = Math.abs(to - from) / innerHeight;
+  const from = scrollY,
+    to = (i / LAST) * (document.documentElement.scrollHeight - innerHeight),
+    far = Math.abs(to - from) / innerHeight;
   endRide();
   if (prefersReducedMotion() || far < 0.02) return scrollTo({ top: to, behavior: "instant" });
-  const ms = clamp(700 + far * 190, 900, 2400), t0 = performance.now(), stops = ["wheel", "touchstart", "keydown"];
+  const ms = clamp(700 + far * 190, 900, 2400),
+    t0 = performance.now(),
+    stops = ["wheel", "touchstart", "keydown"];
   const end = () => {
     cancelAnimationFrame(ride);
     pause?.removeAttribute("data-snap-pause");
@@ -51,11 +85,25 @@ const names = STOPS.map((q) => stepsOf(q.id).map((x) => x.name));
 
 export default function OneLine({ fonts }: { fonts: string }) {
   useSnap(SNAPS);
-  const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLDivElement>(null), probe = useRef<HTMLDivElement>(null);
-  const panels = useRef<(HTMLElement | null)[]>([]), engine = useRef<Engine | null>(null), snd = useRef<ReturnType<typeof createSound> | null>(null);
-  const [now, setNow] = useState(0), [ready, setReady] = useState(false), [flat, setFlat] = useState(false), [sound, setSound] = useState(false), [sheet, setSheet] = useState(-1);
-  const [caption, setCaption] = useState({ stop: -1, step: -1 }), [copied, setCopied] = useState(false), [clock, setClock] = useState(""), [skill, setSkill] = useState("");
-  const [writing, setWriting] = useState(false), opener = useRef<HTMLElement | null>(null), typed = useRef({ text: "", at: 0 });
+  const root = useRef<HTMLDivElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null),
+    labels = useRef<HTMLDivElement>(null),
+    probe = useRef<HTMLDivElement>(null);
+  const panels = useRef<(HTMLElement | null)[]>([]),
+    engine = useRef<Engine | null>(null),
+    snd = useRef<ReturnType<typeof createSound> | null>(null);
+  const [now, setNow] = useState(0),
+    [ready, setReady] = useState(false),
+    [flat, setFlat] = useState(false),
+    [sound, setSound] = useState(false),
+    [sheet, setSheet] = useState(-1);
+  const [caption, setCaption] = useState({ stop: -1, step: -1 }),
+    [copied, setCopied] = useState(false),
+    [clock, setClock] = useState(""),
+    [skill, setSkill] = useState("");
+  const [writing, setWriting] = useState(false),
+    opener = useRef<HTMLElement | null>(null),
+    typed = useRef({ text: "", at: 0 });
 
   const go = useCallback((id: string) => {
     const i = indexOf(id);
@@ -67,22 +115,34 @@ export default function OneLine({ fonts }: { fonts: string }) {
   const play = useCallback((i: number) => engine.current?.play(i), []);
 
   useEffect(() => {
-    const tick = () => setClock(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: PERSON.timeZone }).format(new Date()));
+    const tick = () =>
+      setClock(
+        new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          timeZone: PERSON.timeZone,
+        }).format(new Date()),
+      );
     tick();
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, []);
 
   useEffect(() => {
-    let dead = false, cur = 0;
-    const reduced = prefersReducedMotion(), line = createScrollTimeline({ lambda: 4.6 }), sd = createSound("v23-sound", 0.5);
+    let dead = false,
+      cur = 0;
+    const reduced = prefersReducedMotion(),
+      line = createScrollTimeline({ lambda: 4.6 }),
+      sd = createSound("v23-sound", 0.5);
     snd.current = sd;
     if (!hasWebGL()) setFlat(true);
     const layout = (step: number) => {
       const n = clamp(Math.round(reduced ? line.target * LAST : step), 0, LAST);
       panels.current.forEach((el, i) => {
         if (!el) return;
-        const d = step - i, show = reduced ? +(i === n) : 1 - smooth(span(Math.abs(d), 0.1, 0.36));
+        const d = step - i,
+          show = reduced ? +(i === n) : 1 - smooth(span(Math.abs(d), 0.1, 0.36));
         el.style.opacity = String(show);
         el.style.visibility = show > 0.01 ? "visible" : "hidden";
         el.style.transform = reduced ? "" : `translate3d(${(-d * 170).toFixed(1)}px,0,0)`;
@@ -104,7 +164,10 @@ export default function OneLine({ fonts }: { fonts: string }) {
 
     /* where the picture stands: beside the words, or above them on phones and on the word stops */
     const room = (i: number) => {
-      const W = innerWidth, H = probe.current?.offsetHeight ?? innerHeight, t = STOPS[i].text, id = STOPS[i].id;
+      const W = innerWidth,
+        H = probe.current?.offsetHeight ?? innerHeight,
+        t = STOPS[i].text,
+        id = STOPS[i].id;
       if (W < 860 && W < H * 1.15 && id === "skills") return { x: 10, y: 56, w: W - 20, h: H * 0.33 - 62 };
       if (W < 860 && W < H * 1.15) return { x: 10, y: 60, w: W - 20, h: H * 0.45 - 66 };
       // phones on their side: less height for everything
@@ -119,11 +182,13 @@ export default function OneLine({ fonts }: { fonts: string }) {
       const w = W * 0.585;
       return { x: t === "left" ? W - w - W * 0.015 : W * 0.015, y: 96, w, h: H - 116 };
     };
-    let W = innerWidth, H = innerHeight;
+    let W = innerWidth,
+      H = innerHeight;
     const resize = () => {
       const c = canvas.current;
       if (!c) return;
-      if (matchMedia("(pointer: coarse)").matches && innerWidth === W && Math.abs(innerHeight - H) < 120) return;
+      if (matchMedia("(pointer: coarse)").matches && innerWidth === W && Math.abs(innerHeight - H) < 120)
+        return;
       [W, H] = [innerWidth, innerHeight];
       engine.current?.resize(c.clientWidth, c.clientHeight);
     };
@@ -137,11 +202,16 @@ export default function OneLine({ fonts }: { fonts: string }) {
           await document.fonts.load(`600 40px ${font}`).catch(() => null);
           if (dead || !canvas.current || !labels.current) return;
           const made = await createEngine(canvas.current, {
-            font, reduced, sound: sd, labels: labels.current, room,
+            font,
+            reduced,
+            sound: sd,
+            labels: labels.current,
+            room,
             steps: (i) => names[i],
             onCursor: (c) => canvas.current && (canvas.current.style.cursor = c),
             onRun: (i, f) => {
-              const n = stepsOf(STOPS[i].id).length, k = f >= 1 ? -1 : Math.min(n - 1, Math.floor(f * n));
+              const n = stepsOf(STOPS[i].id).length,
+                k = f >= 1 ? -1 : Math.min(n - 1, Math.floor(f * n));
               setCaption((o) => (o.stop === i && o.step === k ? o : { stop: i, step: k }));
             },
             onShelves: (ys, left, right) => {
@@ -170,8 +240,17 @@ export default function OneLine({ fonts }: { fonts: string }) {
         opener.current?.focus({ preventScroll: true });
         opener.current = null;
       }
-      if (cur !== 0 || e.metaKey || e.ctrlKey || e.altKey || !/^[a-zA-Z]$/.test(e.key) || (e.target as HTMLElement).closest?.("input")) return;
-      const q = typed.current, t = performance.now();
+      if (
+        cur !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        !/^[a-zA-Z]$/.test(e.key) ||
+        (e.target as HTMLElement).closest?.("input")
+      )
+        return;
+      const q = typed.current,
+        t = performance.now();
       q.text = (t - q.at > 1600 ? "" : q.text) + e.key;
       q.at = t;
       setTimeout(() => {
@@ -213,16 +292,36 @@ export default function OneLine({ fonts }: { fonts: string }) {
         setWriting(false);
       }}
     >
-      <input name="word" aria-label="A word for the line to write" placeholder="Any word" maxLength={12} autoFocus autoComplete="off" autoCapitalize="off" spellCheck={false} />
-      <button type="submit" className={s.solid}>Write it</button>
+      <input
+        name="word"
+        aria-label="A word for the line to write"
+        placeholder="Any word"
+        maxLength={12}
+        autoFocus
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+      />
+      <button type="submit" className={s.solid}>
+        Write it
+      </button>
     </form>
   ) : (
-    <button type="button" className={s.quiet} data-play="" onClick={() => setWriting(true)}>Write a word</button>
+    <button type="button" className={s.quiet} data-play="" onClick={() => setWriting(true)}>
+      Write a word
+    </button>
   );
 
   const at = STOPS[now];
   return (
-    <div ref={root} className={`${s.root} ${fonts}`} data-variant="23" data-ready={ready || undefined} data-flat={flat || undefined} style={{ "--ground": at.ground, "--ink": at.ink, "--line": at.line } as React.CSSProperties}>
+    <div
+      ref={root}
+      className={`${s.root} ${fonts}`}
+      data-variant="23"
+      data-ready={ready || undefined}
+      data-flat={flat || undefined}
+      style={{ "--ground": at.ground, "--ink": at.ink, "--line": at.line } as React.CSSProperties}
+    >
       <div className={s.track} aria-hidden="true" />
       <div ref={probe} className={s.probe} aria-hidden="true" />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
@@ -230,9 +329,16 @@ export default function OneLine({ fonts }: { fonts: string }) {
       <Menu stop={at} go={go} sound={sound} toggleSound={toggleSound} />
       <main>
         {STOPS.map((stop, i) => {
-          const steps = stepsOf(stop.id), k = caption.stop === i ? caption.step : -1;
+          const steps = stepsOf(stop.id),
+            k = caption.stop === i ? caption.step : -1;
           const help: Help = {
-            go, copy, copied, clock, skill, word: wordField, step: k >= 0 ? steps[k] : null,
+            go,
+            copy,
+            copied,
+            clock,
+            skill,
+            word: wordField,
+            step: k >= 0 ? steps[k] : null,
             play: () => play(i),
             pickSkill: (name, row, u) => {
               setSkill(usedAt(name, SKILLS[row].title));
@@ -249,16 +355,31 @@ export default function OneLine({ fonts }: { fonts: string }) {
               data-text={stop.text}
               aria-label={stop.name}
               tabIndex={-1}
-              style={{ "--ground": stop.ground, "--ink": stop.ink, "--line": stop.line, opacity: i ? 0 : 1 } as React.CSSProperties}
+              style={
+                {
+                  "--ground": stop.ground,
+                  "--ink": stop.ink,
+                  "--line": stop.line,
+                  opacity: i ? 0 : 1,
+                } as React.CSSProperties
+              }
               onFocusCapture={(e) => {
-                if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat) go(stop.id);
+                if (e.target !== e.currentTarget && !e.currentTarget.hasAttribute("data-on") && !flat)
+                  go(stop.id);
               }}
             >
               {place(stop) && <p className={s.place}>{place(stop)}</p>}
               <Panel stop={stop} help={help} />
               {stop.action && stop.id !== "intro" && (
                 <div className={s.row}>
-                  <button type="button" className={stop.id === "contact" ? s.quiet : s.solid} data-play="" onClick={() => play(i)}>{stop.action}</button>
+                  <button
+                    type="button"
+                    className={stop.id === "contact" ? s.quiet : s.solid}
+                    data-play=""
+                    onClick={() => play(i)}
+                  >
+                    {stop.action}
+                  </button>
                   {hasMore(stop) && (
                     <button
                       type="button"
@@ -280,7 +401,16 @@ export default function OneLine({ fonts }: { fonts: string }) {
       </main>
       {STOPS.map((stop, i) =>
         hasMore(stop) ? (
-          <aside key={stop.id} className={s.sheet} data-open={sheet === i || undefined} data-snap-pause={sheet === i ? "" : undefined} inert={sheet !== i} role="dialog" aria-label={`More about ${stop.name}`} style={{ "--ground": stop.ground, "--ink": stop.ink, "--line": stop.line } as React.CSSProperties}>
+          <aside
+            key={stop.id}
+            className={s.sheet}
+            data-open={sheet === i || undefined}
+            data-snap-pause={sheet === i ? "" : undefined}
+            inert={sheet !== i}
+            role="dialog"
+            aria-label={`More about ${stop.name}`}
+            style={{ "--ground": stop.ground, "--ink": stop.ink, "--line": stop.line } as React.CSSProperties}
+          >
             <button
               type="button"
               className={s.close}

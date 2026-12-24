@@ -48,16 +48,43 @@ export function createKit(fonts: { display: string; text: string }) {
     const key = [w, h, d, r, fine].map((v) => v.toFixed(3)).join();
     let g = boxes.get(key);
     if (!g) {
-      g = keep(r > 0 ? new RoundedBoxGeometry(w, h, d, fine, Math.min(r, w / 2.01, h / 2.01, d / 2.01)) : new THREE.BoxGeometry(w, h, d));
+      g = keep(
+        r > 0
+          ? new RoundedBoxGeometry(w, h, d, fine, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+          : new THREE.BoxGeometry(w, h, d),
+      );
       boxes.set(key, g);
     }
     return g;
   };
   /** A bevelled block standing on y. */
-  const box = (w: number, h: number, d: number, color: string | THREE.Material, x = 0, y = 0, z = 0, r = 0.12) =>
-    mesh(boxGeo(w, h, d, r), typeof color === "string" ? mat(color) : color, x, y + h / 2, z);
-  const cyl = (r1: number, r2: number, h: number, color: string | THREE.Material, x = 0, y = 0, z = 0, seg = 40) =>
-    mesh(keep(new THREE.CylinderGeometry(r1, r2, h, seg)), typeof color === "string" ? mat(color) : color, x, y + h / 2, z);
+  const box = (
+    w: number,
+    h: number,
+    d: number,
+    color: string | THREE.Material,
+    x = 0,
+    y = 0,
+    z = 0,
+    r = 0.12,
+  ) => mesh(boxGeo(w, h, d, r), typeof color === "string" ? mat(color) : color, x, y + h / 2, z);
+  const cyl = (
+    r1: number,
+    r2: number,
+    h: number,
+    color: string | THREE.Material,
+    x = 0,
+    y = 0,
+    z = 0,
+    seg = 40,
+  ) =>
+    mesh(
+      keep(new THREE.CylinderGeometry(r1, r2, h, seg)),
+      typeof color === "string" ? mat(color) : color,
+      x,
+      y + h / 2,
+      z,
+    );
 
   const texture = (w: number, h: number, draw: Paint) => {
     const c = document.createElement("canvas");
@@ -68,7 +95,14 @@ export function createKit(fonts: { display: string; text: string }) {
     const t = keep(new THREE.CanvasTexture(c));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    return { tex: t, repaint: (d: Paint = draw) => (g.clearRect(0, 0, c.width, c.height), d(g, c.width, c.height), (t.needsUpdate = true)) };
+    return {
+      tex: t,
+      repaint: (d: Paint = draw) => (
+        g.clearRect(0, 0, c.width, c.height),
+        d(g, c.width, c.height),
+        (t.needsUpdate = true)
+      ),
+    };
   };
   /** A printed face: a flat picture of w × h world units. */
   const print = (w: number, h: number, draw: Paint, res = 96, lit = true) => {
@@ -108,7 +142,9 @@ export function createKit(fonts: { display: string; text: string }) {
         c.fillStyle = o.fg ?? INK;
         c.textAlign = "center";
         c.textBaseline = "middle";
-        lines.forEach((l, i) => c.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * px * 1.24 + px * 0.03));
+        lines.forEach((l, i) =>
+          c.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * px * 1.24 + px * 0.03),
+        );
       },
       130,
     );
@@ -133,7 +169,15 @@ export function createKit(fonts: { display: string; text: string }) {
     c.textBaseline = "middle";
     c.fillText(s, x, y, o.max);
   };
-  const round = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, color: string) => {
+  const round = (
+    c: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+    color: string,
+  ) => {
     c.fillStyle = color;
     c.beginPath();
     c.roundRect(x, y, w, h, r);
@@ -158,16 +202,43 @@ export function createKit(fonts: { display: string; text: string }) {
       top = (x: number, y: number) => 2 * (y * W + x),
       left = (x: number, y: number) => 2 * (y * W + x) + 1;
     // which cell edges the outline crosses, always with the ink on the right hand side
-    const table = ["", "WS", "SE", "WE", "EN", "ENWS", "SN", "WN", "NW", "NS", "NWSE", "NE", "EW", "ES", "SW", ""];
+    const table = [
+      "",
+      "WS",
+      "SE",
+      "WE",
+      "EN",
+      "ENWS",
+      "SN",
+      "WN",
+      "NW",
+      "NS",
+      "NWSE",
+      "NE",
+      "EW",
+      "ES",
+      "SW",
+      "",
+    ];
     for (let y = 0; y < H - 1; y++)
       for (let x = 0; x < W - 1; x++) {
-        const A = at(x, y), B = at(x + 1, y), C = at(x + 1, y + 1), D = at(x, y + 1);
+        const A = at(x, y),
+          B = at(x + 1, y),
+          C = at(x + 1, y + 1),
+          D = at(x, y + 1);
         const k = (A >= T ? 8 : 0) | (B >= T ? 4 : 0) | (C >= T ? 2 : 0) | (D >= T ? 1 : 0);
         if (!k || k === 15) continue;
         const f = (p: number, q: number) => (T - p) / (q - p);
-        const key = (e: string) => (e === "N" ? top(x, y) : e === "S" ? top(x, y + 1) : e === "W" ? left(x, y) : left(x + 1, y));
+        const key = (e: string) =>
+          e === "N" ? top(x, y) : e === "S" ? top(x, y + 1) : e === "W" ? left(x, y) : left(x + 1, y);
         const pos = (e: string) =>
-          e === "N" ? [x + f(A, B), y] : e === "S" ? [x + f(D, C), y + 1] : e === "W" ? [x, y + f(A, D)] : [x + 1, y + f(B, C)];
+          e === "N"
+            ? [x + f(A, B), y]
+            : e === "S"
+              ? [x + f(D, C), y + 1]
+              : e === "W"
+                ? [x, y + f(A, D)]
+                : [x + 1, y + f(B, C)];
         const s = table[k];
         for (let i = 0; i < s.length; i += 2) {
           const [px0, py0] = pos(s[i]);
@@ -219,7 +290,20 @@ export function createKit(fonts: { display: string; text: string }) {
   };
 
   return {
-    mat, mesh, box, boxGeo, cyl, texture, print, tag, words, round, letters, keep, display, text,
+    mat,
+    mesh,
+    box,
+    boxGeo,
+    cyl,
+    texture,
+    print,
+    tag,
+    words,
+    round,
+    letters,
+    keep,
+    display,
+    text,
     dispose() {
       for (const t of trash) t.dispose();
       trash.length = 0;
@@ -231,21 +315,37 @@ export type Kit = ReturnType<typeof createKit>;
 function inside(p: THREE.Vector2, l: THREE.Vector2[]) {
   let hit = false;
   for (let i = 0, j = l.length - 1; i < l.length; j = i++)
-    if (l[i].y > p.y !== l[j].y > p.y && p.x < ((l[j].x - l[i].x) * (p.y - l[i].y)) / (l[j].y - l[i].y) + l[i].x) hit = !hit;
+    if (
+      l[i].y > p.y !== l[j].y > p.y &&
+      p.x < ((l[j].x - l[i].x) * (p.y - l[i].y)) / (l[j].y - l[i].y) + l[i].x
+    )
+      hit = !hit;
   return hit;
 }
 /** Ramer-Douglas-Peucker on a closed loop. */
 function simplify(p: THREE.Vector2[], eps: number): THREE.Vector2[] {
   const run = (a: number, b: number, out: THREE.Vector2[]) => {
-    const A = p[a], B = p[b % p.length], dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1e-6;
-    let far = 0, at = -1;
+    const A = p[a],
+      B = p[b % p.length],
+      dx = B.x - A.x,
+      dy = B.y - A.y,
+      len = Math.hypot(dx, dy) || 1e-6;
+    let far = 0,
+      at = -1;
     for (let i = a + 1; i < b; i++) {
       const d = Math.abs((p[i].x - A.x) * dy - (p[i].y - A.y) * dx) / len;
-      if (d > far) { far = d; at = i; }
+      if (d > far) {
+        far = d;
+        at = i;
+      }
     }
-    if (far > eps) { run(a, at, out); run(at, b, out); } else out.push(A);
+    if (far > eps) {
+      run(a, at, out);
+      run(at, b, out);
+    } else out.push(A);
   };
-  const out: THREE.Vector2[] = [], mid = p.length >> 1;
+  const out: THREE.Vector2[] = [],
+    mid = p.length >> 1;
   run(0, mid, out);
   run(mid, p.length, out);
   return out;

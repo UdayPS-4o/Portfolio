@@ -1,8 +1,34 @@
 import * as THREE from "three";
 import { role } from "../../_shared/content";
 import {
-  BLUE, CREAM, INK, RED, TEAL, YELLOW, blob, box, clamp, damp, extrude, flow, group, grow, light, mesh,
-  own, paint, picture, pop, rounded, screen, seg, sign, touchable, words, type Ctx, type World,
+  BLUE,
+  CREAM,
+  INK,
+  RED,
+  TEAL,
+  YELLOW,
+  blob,
+  box,
+  clamp,
+  damp,
+  extrude,
+  flow,
+  group,
+  grow,
+  light,
+  mesh,
+  own,
+  paint,
+  picture,
+  pop,
+  rounded,
+  screen,
+  seg,
+  sign,
+  touchable,
+  words,
+  type Ctx,
+  type World,
 } from "./kit3d";
 
 const STEP = 2.1,
@@ -25,9 +51,30 @@ export function phone(ctx: Ctx): World {
     body = group(scene, 0, 0.62, 0);
   body.rotation.set(-Math.PI / 2 + 0.16, 0, -0.32);
   // slim frame, thin rim, camera behind: today's phone, lying on two invisible fingers of shadow
-  body.add(mesh(extrude(rounded(W, H, 0.52), 0.13, 0.055, 24), own("#c9cfdb", { metalness: 0.85, roughness: 0.28 }), 0, 0, -0.13));
-  body.add(mesh(extrude(rounded(W + 0.02, H + 0.02, 0.52), 0.02, 0.03, 24), paint("#0f1424", 0.22), 0, 0, 0.03));
-  body.add(box(0.05, 0.75, 0.09, own("#aab2c2", { metalness: 0.85, roughness: 0.3 }), W / 2 + 0.06, 1.1, -0.06, 0.02));
+  body.add(
+    mesh(
+      extrude(rounded(W, H, 0.52), 0.13, 0.055, 24),
+      own("#c9cfdb", { metalness: 0.85, roughness: 0.28 }),
+      0,
+      0,
+      -0.13,
+    ),
+  );
+  body.add(
+    mesh(extrude(rounded(W + 0.02, H + 0.02, 0.52), 0.02, 0.03, 24), paint("#0f1424", 0.22), 0, 0, 0.03),
+  );
+  body.add(
+    box(
+      0.05,
+      0.75,
+      0.09,
+      own("#aab2c2", { metalness: 0.85, roughness: 0.3 }),
+      W / 2 + 0.06,
+      1.1,
+      -0.06,
+      0.02,
+    ),
+  );
   const shade = blob(5.6, 9.4, 0.5, "#5a0f08");
   shade.position.set(0.25, 0.012, 0.35);
   shade.rotation.z = -0.32;
@@ -143,25 +190,35 @@ export function phone(ctx: Ctx): World {
       [0.45, -1.7],
     ].map(([x, y], i) => {
       const g = group(map, x, y, 0);
-      g.add(mesh(new THREE.ConeGeometry(0.2, 0.62, 18).rotateX(-Math.PI / 2), paint(PEOPLE[i], 0.35), 0, 0, 0.31));
+      g.add(
+        mesh(new THREE.ConeGeometry(0.2, 0.62, 18).rotateX(-Math.PI / 2), paint(PEOPLE[i], 0.35), 0, 0, 0.31),
+      );
       g.add(mesh(new THREE.SphereGeometry(0.34, 26, 20), paint(PEOPLE[i], 0.35), 0, 0, 0.82));
-      g.add(mesh(new THREE.SphereGeometry(0.17, 20, 14).scale(1, 1, 0.45), paint("#ffffff", 0.4), 0, 0, 1.12));
+      g.add(
+        mesh(new THREE.SphereGeometry(0.17, 20, 14).scale(1, 1, 0.45), paint("#ffffff", 0.4), 0, 0, 1.12),
+      );
       return g;
     });
   // Book: the four cities as tiles you can take
   const book = layer(),
     tiles = CITIES.map((c, i) => {
-      const g = touchable(group(book, 0, 1.55 - i * 1.13, 0), () => {
-        city = i;
-        run.start(3);
-      }, c);
+      const g = touchable(
+        group(book, 0, 1.55 - i * 1.13, 0),
+        () => {
+          city = i;
+          run.start(3);
+        },
+        c,
+      );
       const col = [BLUE, TEAL, "#8b5cd6", "#ff8f3a"][i];
       g.add(box(2.66, 0.96, 0.26, paint(col, 0.45), 0, 0, 0.13, 0.1));
       const w = words(ctx, c, 0.56, "#ffffff");
       w.position.set(-1.12 + (w.userData.width as number) / 2, 0, 0.27);
       g.add(w);
       // a small skyline in the tile
-      [0.3, 0.55, 0.4, 0.7].forEach((h, k) => g.add(box(0.13, 0.5, h, paint(k % 2 ? CREAM : YELLOW, 0.5), 0.62 + k * 0.18, 0, 0.26 + h / 2, 0.025)));
+      [0.3, 0.55, 0.4, 0.7].forEach((h, k) =>
+        g.add(box(0.13, 0.5, h, paint(k % 2 ? CREAM : YELLOW, 0.5), 0.62 + k * 0.18, 0, 0.26 + h / 2, 0.025)),
+      );
       return g;
     });
   // Ticket: leaves the phone at the top
@@ -206,7 +263,10 @@ export function phone(ctx: Ctx): World {
   const alerts = layer(),
     notes = ["New event", "Ticket ready", "See you there"].map((text, i) => {
       const g = group(alerts, 0, 1.2 - i * 1.25, 0);
-      g.add(box(2.75, 0.98, 0.18, paint("#ffffff", 0.5), 0, 0, 0.09, 0.09), box(0.6, 0.6, 0.1, paint([RED, YELLOW, TEAL][i], 0.4), -0.94, 0, 0.2, 0.05));
+      g.add(
+        box(2.75, 0.98, 0.18, paint("#ffffff", 0.5), 0, 0, 0.09, 0.09),
+        box(0.6, 0.6, 0.1, paint([RED, YELLOW, TEAL][i], 0.4), -0.94, 0, 0.2, 0.05),
+      );
       const w = words(ctx, text, 0.42, INK);
       w.position.set(-0.52 + (w.userData.width as number) / 2, 0, 0.19);
       g.add(w);
@@ -216,7 +276,18 @@ export function phone(ctx: Ctx): World {
   const update = layer(),
     blocks = Array.from({ length: 12 }, (_, i) => {
       const g = group(update, -0.93 + (i % 3) * 0.93, 1.35 - Math.floor(i / 3) * 0.93, 0);
-      g.add(box(0.86, 0.86, 0.3, paint([TEAL, "#37b39c", "#8be0c8"][(i + Math.floor(i / 3)) % 3], 0.4), 0, 0, 0.15, 0.09));
+      g.add(
+        box(
+          0.86,
+          0.86,
+          0.3,
+          paint([TEAL, "#37b39c", "#8be0c8"][(i + Math.floor(i / 3)) % 3], 0.4),
+          0,
+          0,
+          0.15,
+          0.09,
+        ),
+      );
       return g;
     });
 
@@ -225,7 +296,11 @@ export function phone(ctx: Ctx): World {
     note = sign(ctx, `${stores.value} ${stores.label}`, { h: 0.6, bg: CREAM });
   note.position.set(3.0, 0.02, 2.75);
   note.rotation.x = -0.6;
-  const reg = sign(ctx, role("akin").metrics[0].value, { h: 1.0, sub: role("akin").metrics[0].label, bg: YELLOW });
+  const reg = sign(ctx, role("akin").metrics[0].value, {
+    h: 1.0,
+    sub: role("akin").metrics[0].label,
+    bg: YELLOW,
+  });
   reg.position.set(-3.35, 0.02, -1.2);
   reg.rotation.set(-0.6, 0.1, 0);
   note.rotation.y = 0.22;
@@ -266,7 +341,8 @@ export function phone(ctx: Ctx): World {
         p.position.z = Math.abs(Math.sin(t * 2.2 + i * 1.3)) * 0.12;
       });
       tiles.forEach((p, i) => {
-        p.position.z = pop(e, 0.05 + i * 0.1, 0.45) * out * (0.12 + (i === city ? seg(e, 1.1, 1.4) * 0.75 : 0));
+        p.position.z =
+          pop(e, 0.05 + i * 0.1, 0.45) * out * (0.12 + (i === city ? seg(e, 1.1, 1.4) * 0.75 : 0));
         p.visible = e > 0.05 + i * 0.1;
       });
       const rise = pop(e, 0.1, 0.8) * out;
@@ -275,7 +351,11 @@ export function phone(ctx: Ctx): World {
       grow(pass, 0.4 + rise * 0.62);
       notes.forEach((n, i) => {
         const k = pop(e, 0.1 + i * 0.36, 0.45) * out;
-        n.position.set((1 - k) * 0.8, 1.2 - i * 1.25, k * (0.35 + (2 - i) * 0.1) + Math.sin(t * 2 + i) * 0.03);
+        n.position.set(
+          (1 - k) * 0.8,
+          1.2 - i * 1.25,
+          k * (0.35 + (2 - i) * 0.1) + Math.sin(t * 2 + i) * 0.03,
+        );
         grow(n, k);
       });
       blocks.forEach((b, i) => {

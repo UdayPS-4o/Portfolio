@@ -3,7 +3,14 @@ import type { createSound } from "../../_shared/kit";
 import type { Kit, Label, V3 } from "./kit";
 
 /** What the camera must show at a stop: the middle, the angle and the size to fit into the free part of the window. */
-export type View = { at: V3; az: number; el: number; w: number; h: number; phone?: Partial<Omit<View, "phone">> };
+export type View = {
+  at: V3;
+  az: number;
+  el: number;
+  w: number;
+  h: number;
+  phone?: Partial<Omit<View, "phone">>;
+};
 
 export type Frame = {
   dt: number;

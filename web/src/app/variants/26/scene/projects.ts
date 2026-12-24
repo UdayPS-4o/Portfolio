@@ -14,10 +14,48 @@ const M = new THREE.Matrix4(),
 export function projects(s: Stage) {
   lettering(s, "PROJECTS", 5.4, 1.5, [PAL.yellow], s.ctx.upright ? 1.7 : 1.15);
   // a construction drawing under the letters
-  s.ink([[-11, 1.8], [0, 1.8], [11, 1.8]], PAL.white, 0.1, false, 0.1);
-  s.ink([[-11, 1.3], [-11, 2.3]], PAL.white, 0.1, false, 0.1);
-  s.ink([[11, 1.3], [11, 2.3]], PAL.white, 0.1, false, 0.5);
-  for (let i = 0; i < 5; i++) s.ink([[-8.8 + i * 4.4, 1.8], [-8.8 + i * 4.4, 3.2]], PAL.sky, 0.13, true, 0.35);
+  s.ink(
+    [
+      [-11, 1.8],
+      [0, 1.8],
+      [11, 1.8],
+    ],
+    PAL.white,
+    0.1,
+    false,
+    0.1,
+  );
+  s.ink(
+    [
+      [-11, 1.3],
+      [-11, 2.3],
+    ],
+    PAL.white,
+    0.1,
+    false,
+    0.1,
+  );
+  s.ink(
+    [
+      [11, 1.3],
+      [11, 2.3],
+    ],
+    PAL.white,
+    0.1,
+    false,
+    0.5,
+  );
+  for (let i = 0; i < 5; i++)
+    s.ink(
+      [
+        [-8.8 + i * 4.4, 1.8],
+        [-8.8 + i * 4.4, 3.2],
+      ],
+      PAL.sky,
+      0.13,
+      true,
+      0.35,
+    );
 }
 
 /* ------------------------------------------------------------ field ops --- */
@@ -53,7 +91,14 @@ export function fieldops(s: Stage) {
   });
   /* the original data files: a cabinet that is read and written in place */
   const cab = s.part(
-    s.geo().box(3.5, 6.6, 0.3, PAL.steel, 0, 0, -1.35, 0.08).box(0.25, 6.6, 2.9, PAL.steel, -1.65, 0, 0, 0.08).box(0.25, 6.6, 2.9, PAL.steel, 1.65, 0, 0, 0.08).box(3.5, 0.25, 2.9, PAL.grey, 0, 6.4, 0, 0.08).box(3.5, 0.2, 2.9, PAL.steel, 0, 0, 0, 0.05).box(3.3, 1.1, 0.4, PAL.ink, 0, 6.65, 0.8, 0.14),
+    s
+      .geo()
+      .box(3.5, 6.6, 0.3, PAL.steel, 0, 0, -1.35, 0.08)
+      .box(0.25, 6.6, 2.9, PAL.steel, -1.65, 0, 0, 0.08)
+      .box(0.25, 6.6, 2.9, PAL.steel, 1.65, 0, 0, 0.08)
+      .box(3.5, 0.25, 2.9, PAL.grey, 0, 6.4, 0, 0.08)
+      .box(3.5, 0.2, 2.9, PAL.steel, 0, 0, 0, 0.05)
+      .box(3.3, 1.1, 0.4, PAL.ink, 0, 6.65, 0.8, 0.14),
     { x: -2.7, z: -3.4, ry: 0.12, delay: 0.2, r: 2.7 },
     true,
   );
@@ -66,7 +111,8 @@ export function fieldops(s: Stage) {
       .box(0.12, 1.2, 2.4, PAL.cream, -1.36, 0.1, 0, 0.03)
       .box(0.12, 1.2, 2.4, PAL.cream, 1.36, 0.1, 0, 0.03)
       .box(1, 0.24, 0.24, PAL.ink, 0, 0.35, 1.55, 0.08);
-    for (let k = 0; k < 6; k++) g.box(2.4, 1.3 + (k % 2) * 0.15, 0.08, k % 3 ? PAL.white : PAL.pink, 0, 0.2, -0.9 + k * 0.34, 0.02);
+    for (let k = 0; k < 6; k++)
+      g.box(2.4, 1.3 + (k % 2) * 0.15, 0.08, k % 3 ? PAL.white : PAL.pink, 0, 0.2, -0.9 + k * 0.34, 0.02);
     const d = s.solid(g, true);
     d.position.y = 4.45 - i * 2.08;
     const w = onFace(s, cab, n, 0.72, 0, 1.2, 1.52);
@@ -110,7 +156,11 @@ export function fieldops(s: Stage) {
   crt.position.set(0, 2.55, 0.37);
   pc.body.add(crt);
   const web = s.part(
-    s.geo().box(4.6, 3.1, 0.35, PAL.white, 0, 0.3, 0, 0.16).box(5.2, 0.3, 1.7, PAL.grey, 0, 0, 0.6, 0.1).box(1.5, 2.9, 0.34, PAL.ink, 3.4, 0, 0.9, 0.2),
+    s
+      .geo()
+      .box(4.6, 3.1, 0.35, PAL.white, 0, 0.3, 0, 0.16)
+      .box(5.2, 0.3, 1.7, PAL.grey, 0, 0, 0.6, 0.1)
+      .box(1.5, 2.9, 0.34, PAL.ink, 3.4, 0, 0.9, 0.2),
     { x: 3.5, z: -6, ry: -0.18, delay: 0.4, r: 3, label: "Web and mobile", lz: 2.5, lx: 0.6 },
     true,
   );
@@ -175,25 +225,44 @@ export function ehr(s: Stage) {
   const { hand } = s.ctx.fonts;
   /* the closed app: screen after screen after screen */
   const g = s.geo();
-  for (let i = 0; i < 4; i++) g.box(3.7, 3, 0.26, i % 2 ? PAL.sky : PAL.white, i * 0.42, i * 0.5, -i * 0.75, 0.12).box(3.7, 0.5, 0.3, PAL.steel, i * 0.42, 2.5 + i * 0.5, -i * 0.75, 0.1);
+  for (let i = 0; i < 4; i++)
+    g.box(3.7, 3, 0.26, i % 2 ? PAL.sky : PAL.white, i * 0.42, i * 0.5, -i * 0.75, 0.12).box(
+      3.7,
+      0.5,
+      0.3,
+      PAL.steel,
+      i * 0.42,
+      2.5 + i * 0.5,
+      -i * 0.75,
+      0.1,
+    );
   for (let i = 0; i < 3; i++) g.box(2.7, 0.3, 0.14, PAL.grey, -0.2, 0.4 + i * 0.65, 0.12, 0.06);
   const ui = s.part(g, { x: -5.7, z: -3.2, ry: 0.28, r: 2.6, label: "Screens only", lz: 1.4, lx: 0.2 }, true);
   /* unreadable request, tile by tile turned into words */
   const raw = ["%7B", "x9f", "=&", "q/0", "~3a"],
     clear = ["{", "patient", "slot", "time", "}"];
   const tiles = raw.map((r, i) => {
-    const p = s.part(s.geo().box(1.75, 1.75, 1.75, i % 2 ? PAL.orange : PAL.yellow, 0, -0.875, 0, 0.18), {
-      x: -5.3 + i * 2, z: 5.2, lay: "grow", delay: 0.1 + i * 0.06, r: 1.1,
-    }, true);
+    const p = s.part(
+      s.geo().box(1.75, 1.75, 1.75, i % 2 ? PAL.orange : PAL.yellow, 0, -0.875, 0, 0.18),
+      {
+        x: -5.3 + i * 2,
+        z: 5.2,
+        lay: "grow",
+        delay: 0.1 + i * 0.06,
+        r: 1.1,
+      },
+      true,
+    );
     const cube = p.body.children[0];
     cube.position.y = 0.95;
-    const word = (t: string, size: number) => panel(1.6, 1.6, 90, (c, w, h) => {
-      c.fillStyle = PAL.ink;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.font = `400 ${size}px ${hand}`;
-      c.fillText(t, w / 2, h / 2);
-    });
+    const word = (t: string, size: number) =>
+      panel(1.6, 1.6, 90, (c, w, h) => {
+        c.fillStyle = PAL.ink;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.font = `400 ${size}px ${hand}`;
+        c.fillText(t, w / 2, h / 2);
+      });
     const a = word(r, 74),
       b = word(clear[i], clear[i].length > 5 ? 46 : clear[i].length > 1 ? 66 : 110),
       a2 = word(r, 74),
@@ -211,11 +280,25 @@ export function ehr(s: Stage) {
   s.word("Decode", 0.95, -1.3, 7.3, PAL.yellow);
   /* the wrapper: a padlock that opens for a signed-in call */
   const lock = s.part(
-    s.geo().box(3.5, 2.9, 1.5, PAL.red, 0, 0, 0, 0.35).cyl(0.42, 0.42, 0.2, PAL.ink, 0, 1.6, 0.8, 20, Math.PI / 2).box(0.3, 0.9, 0.16, PAL.ink, 0, 0.7, 0.75, 0.06),
+    s
+      .geo()
+      .box(3.5, 2.9, 1.5, PAL.red, 0, 0, 0, 0.35)
+      .cyl(0.42, 0.42, 0.2, PAL.ink, 0, 1.6, 0.8, 20, Math.PI / 2)
+      .box(0.3, 0.9, 0.16, PAL.ink, 0, 0.7, 0.75, 0.06),
     { x: -0.7, z: -1.5, ry: 0.1, delay: 0.25, r: 2.2, label: "API wrapper", lz: 1.7 },
     true,
   );
-  const bow = new THREE.CatmullRomCurve3([[-1, 0], [-1, 1.2], [-0.72, 1.95], [0, 2.25], [0.72, 1.95], [1, 1.2], [1, 0.9]].map(([x, y]) => new THREE.Vector3(x, y, 0))),
+  const bow = new THREE.CatmullRomCurve3(
+      [
+        [-1, 0],
+        [-1, 1.2],
+        [-0.72, 1.95],
+        [0, 2.25],
+        [0.72, 1.95],
+        [1, 1.2],
+        [1, 0.9],
+      ].map(([x, y]) => new THREE.Vector3(x, y, 0)),
+    ),
     shackle = s.solid(s.geo().put(new THREE.TubeGeometry(bow, 40, 0.28, 10), PAL.grey), true);
   shackle.position.y = 2.6;
   lock.body.add(shackle);
@@ -239,7 +322,18 @@ export function ehr(s: Stage) {
   cal.body.add(cells.group);
   const busy = [1, 4, 5, 8, 11, 12, 18];
   let mine: number[] = [];
-  const tick = panel(1, 0.86, 90, (c, w, h) => stroke(c, [[w * 0.22, h * 0.52], [w * 0.43, h * 0.76], [w * 0.8, h * 0.24]], "#fff", 13));
+  const tick = panel(1, 0.86, 90, (c, w, h) =>
+    stroke(
+      c,
+      [
+        [w * 0.22, h * 0.52],
+        [w * 0.43, h * 0.76],
+        [w * 0.8, h * 0.24],
+      ],
+      "#fff",
+      13,
+    ),
+  );
   tick.visible = false;
   cal.body.add(tick);
   const slot = (i: number) => P.set(-2.36 + (i % 5) * 1.18, 4.55 - Math.floor(i / 5) * 1.12, 0.36);
@@ -317,11 +411,33 @@ export function checkout(s: Stage) {
     .box(6.2, 5.4, 0.4, PAL.cream, 0, 0.4, -1.2, 0.06)
     .box(5.9, 0.22, 1.7, PAL.orange, 0, 2.4, -0.4, 0.05)
     .box(7.2, 1.1, 3, PAL.white, 0, 5.4, 0, 0.12);
-  for (let i = 0; i < 9; i++) g.box(0.8, 0.24, 2, i % 2 ? PAL.white : PAL.red, -3.2 + i * 0.8, 5.35, 2.2, 0.06, 0, 0);
+  for (let i = 0; i < 9; i++)
+    g.box(0.8, 0.24, 2, i % 2 ? PAL.white : PAL.red, -3.2 + i * 0.8, 5.35, 2.2, 0.06, 0, 0);
   const shop = s.part(g, { x: -4.2, z: -4.2, ry: 0.22, r: 3.6 }, true);
   onFace(s, shop, "Restock", 1, 0, 6, 1.54);
   const boxes = s.geo();
-  for (let i = 0; i < 5; i++) boxes.box(0.95, 0.75, 1, [PAL.blue, PAL.pink, PAL.green, PAL.yellow, PAL.blue][i], -2.2 + i * 1.1, 2.62, -0.3, 0.08).box(0.95, 0.9, 1, [PAL.yellow, PAL.green, PAL.red, PAL.blue, PAL.pink][i], -2.2 + i * 1.1, 0.5, -0.2, 0.08);
+  for (let i = 0; i < 5; i++)
+    boxes
+      .box(
+        0.95,
+        0.75,
+        1,
+        [PAL.blue, PAL.pink, PAL.green, PAL.yellow, PAL.blue][i],
+        -2.2 + i * 1.1,
+        2.62,
+        -0.3,
+        0.08,
+      )
+      .box(
+        0.95,
+        0.9,
+        1,
+        [PAL.yellow, PAL.green, PAL.red, PAL.blue, PAL.pink][i],
+        -2.2 + i * 1.1,
+        0.5,
+        -0.2,
+        0.08,
+      );
   const stock = s.solid(boxes, true);
   shop.body.add(stock);
   const sg = s.geo();
@@ -334,8 +450,19 @@ export function checkout(s: Stage) {
     bar = (a: number[], b: number[], r = 0.11, c = PAL.white) => {
       const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
         l = v.length(),
-        e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()));
-      w.put(new THREE.CapsuleGeometry(r, l, 3, 8), c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, e.x, e.y, e.z);
+        e = new THREE.Euler().setFromQuaternion(
+          new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()),
+        );
+      w.put(
+        new THREE.CapsuleGeometry(r, l, 3, 8),
+        c,
+        (a[0] + b[0]) / 2,
+        (a[1] + b[1]) / 2,
+        (a[2] + b[2]) / 2,
+        e.x,
+        e.y,
+        e.z,
+      );
     };
   for (const z of [-1, 1]) {
     bar([-1.7, 1.2, z * 0.8], [1.5, 1.2, z * 0.8]);
@@ -347,14 +474,22 @@ export function checkout(s: Stage) {
     for (const x of [-1.4, 1.1]) w.cyl(0.34, 0.34, 0.26, PAL.ink, x, 0.34, z * 0.8, 18, Math.PI / 2);
   }
   bar([-2.9, 3.7, -1], [-2.9, 3.7, 1], 0.17, PAL.red);
-  for (const [x, y] of [[-1.7, 1.2], [1.5, 1.2]]) bar([x, y, -0.8], [x, y, 0.8]);
+  for (const [x, y] of [
+    [-1.7, 1.2],
+    [1.5, 1.2],
+  ])
+    bar([x, y, -0.8], [x, y, 0.8]);
   for (const x of [-2, 2]) bar([x, 3, -1], [x, 3, 1], 0.14, PAL.red);
   const cart = s.part(w, { x: -4.4, z: 4.2, ry: 0.4, delay: 0.2, r: 2.4, label: "Checkout", lz: 2.3 }, true);
   /* the orders dashboard, as the longest receipt in the shop */
   const edge: [number, number][] = [];
   for (let i = 0; i <= 12; i++) edge.push([-2.7 + i * 0.45, i % 2 ? 0 : 0.32]);
   for (let i = 12; i >= 0; i--) edge.push([-2.7 + i * 0.45, i % 2 ? 6.6 : 6.28]);
-  const bill = s.part(s.geo().slab(poly(edge), 0.34, PAL.white, 0, 0, 0, 0.05), { x: 4.4, z: -6.4, ry: -0.12, delay: 0.35, r: 2.8, label: "Dashboard", lz: 1.3 }, true);
+  const bill = s.part(
+    s.geo().slab(poly(edge), 0.34, PAL.white, 0, 0, 0, 0.05),
+    { x: 4.4, z: -6.4, ry: -0.12, delay: 0.35, r: 2.8, label: "Dashboard", lz: 1.3 },
+    true,
+  );
   let sold = 0;
   const print: Paint = (c, w, h) => {
     const { hand, text } = s.ctx.fonts;
@@ -365,7 +500,16 @@ export function checkout(s: Stage) {
     c.font = `700 ${h * 0.32}px ${text}`;
     c.fillStyle = sold ? "#0c8a4e" : PAL.steel;
     c.fillText(String(sold), w * 0.03, h * 0.47);
-    stroke(c, [[w * 0.04, h * 0.56], [w * 0.5, h * 0.555], [w * 0.96, h * 0.56]], PAL.steel, h * 0.012);
+    stroke(
+      c,
+      [
+        [w * 0.04, h * 0.56],
+        [w * 0.5, h * 0.555],
+        [w * 0.96, h * 0.56],
+      ],
+      PAL.steel,
+      h * 0.012,
+    );
     c.fillStyle = PAL.ink;
     c.font = `400 ${h * 0.13}px ${hand}`;
     c.fillText("Each one", w * 0.04, h * 0.72);
@@ -389,8 +533,19 @@ export function checkout(s: Stage) {
   const N = 500,
     CX = 20,
     GX = 3.9,
-    trays = drawnMany(s.geo().put(new THREE.BoxGeometry(0.34, 0.12, 0.34), PAL.white, 0, 0.06, 0).build(), s.mats, N),
-    goods = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshStandardMaterial({ roughness: 0.5 }), N);
+    trays = drawnMany(
+      s
+        .geo()
+        .put(new THREE.BoxGeometry(0.34, 0.12, 0.34), PAL.white, 0, 0.06, 0)
+        .build(),
+      s.mats,
+      N,
+    ),
+    goods = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.3, 0.3, 0.3),
+      new THREE.MeshStandardMaterial({ roughness: 0.5 }),
+      N,
+    );
   goods.castShadow = true;
   goods.frustumCulled = false;
   s.group.add(trays.group, goods);
@@ -398,7 +553,13 @@ export function checkout(s: Stage) {
   trays.group.position.set(GX, 0.02, 1.4);
   s.word("500 at once", 1.05, 3.9, 7.7, PAL.yellow, 0.4);
   const r = rng(3),
-    way = Array.from({ length: N }, () => ({ d: r() * 0.35, h: 3 + r() * 3.5, x: (r() - 0.5) * 5, y: 1 + r() * 3, s: (r() - 0.5) * 3 })),
+    way = Array.from({ length: N }, () => ({
+      d: r() * 0.35,
+      h: 3 + r() * 3.5,
+      x: (r() - 0.5) * 5,
+      y: 1 + r() * 3,
+      s: (r() - 0.5) * 3,
+    })),
     wait = new THREE.Color("#a9c8ff"),
     done = new THREE.Color(PAL.green),
     hues = [PAL.red, PAL.yellow, PAL.pink, PAL.white, PAL.orange].map((c) => new THREE.Color(c));
@@ -416,12 +577,20 @@ export function checkout(s: Stage) {
         gz = 1.4 + (Math.floor(i / CX) - 12) * 0.42,
         k = clamp((drop.k - q.d) / 0.62),
         land = drop.k >= 1 ? 1 : k;
-      M.compose(P.set(gx - GX, 0, gz - 1.4), Q.identity(), S.setScalar(Math.max(0.001, clamp(base * 2 - i / N))));
+      M.compose(
+        P.set(gx - GX, 0, gz - 1.4),
+        Q.identity(),
+        S.setScalar(Math.max(0.001, clamp(base * 2 - i / N))),
+      );
       trays.body.setMatrixAt(i, M);
       trays.body.setColorAt(i, land >= 1 && drop.k > 0 ? done : wait);
       from.set(-3.8 + q.x * 0.7, q.y, -3 + q.x * 0.1);
       const e = ease.io(k);
-      P.set(lerp(from.x, gx, e), lerp(from.y, 0.32, e) + Math.sin(e * Math.PI) * q.h, lerp(from.z, gz, e) + Math.sin(e * Math.PI) * q.s);
+      P.set(
+        lerp(from.x, gx, e),
+        lerp(from.y, 0.32, e) + Math.sin(e * Math.PI) * q.h,
+        lerp(from.z, gz, e) + Math.sin(e * Math.PI) * q.s,
+      );
       Q.setFromEuler(E.set(e * 7, e * 5, 0));
       M.compose(P, e >= 1 ? Q.identity() : Q, S.setScalar(k > 0 && drop.k > 0 ? 1 : 0.001));
       goods.setMatrixAt(i, M);
@@ -445,7 +614,12 @@ export function checkout(s: Stage) {
       cart.bump(1.5);
     });
     count(0);
-    s.tween(1.9, (k) => ((drop.k = k), count(Math.round((N / 10) * clamp((k - 0.4) / 0.6)) * 10)), 1.2, ease.line); // under two seconds, like the real thing
+    s.tween(
+      1.9,
+      (k) => ((drop.k = k), count(Math.round((N / 10) * clamp((k - 0.4) / 0.6)) * 10)),
+      1.2,
+      ease.line,
+    ); // under two seconds, like the real thing
     s.after(3.1, () => {
       s.ctx.onStep(3);
       s.ctx.sfx("ok");
@@ -500,7 +674,11 @@ export function ticketing(s: Stage) {
   s.word("50 Firefox sessions", 0.95, 3.2, 5, PAL.white, 0.4);
   /* the monitor that watches them all */
   const mon = s.part(
-    s.geo().box(9, 4.4, 0.5, PAL.ink, 0, 1.1, 0, 0.22).box(0.8, 1.4, 0.4, PAL.steel, 0, 0, 0, 0.08).box(3, 0.3, 1.5, PAL.steel, 0, 0, 0.1, 0.1),
+    s
+      .geo()
+      .box(9, 4.4, 0.5, PAL.ink, 0, 1.1, 0, 0.22)
+      .box(0.8, 1.4, 0.4, PAL.steel, 0, 0, 0, 0.08)
+      .box(3, 0.3, 1.5, PAL.steel, 0, 0, 0.1, 0.1),
     { x: 3.2, z: -7.6, ry: -0.06, delay: 0.35, r: 4, fixed: true },
     true,
   );
@@ -527,7 +705,13 @@ export function ticketing(s: Stage) {
     for (let i = 0; i < N; i++) {
       c.fillStyle = i < seats ? PAL.green : PAL.grey;
       c.beginPath();
-      c.roundRect(w * (0.24 + (i % 10) * 0.0725), h * (0.33 + Math.floor(i / 10) * 0.125), w * 0.062, h * 0.1, 6);
+      c.roundRect(
+        w * (0.24 + (i % 10) * 0.0725),
+        h * (0.33 + Math.floor(i / 10) * 0.125),
+        w * 0.062,
+        h * 0.1,
+        6,
+      );
       c.fill();
     }
     c.fillStyle = PAL.green;
@@ -540,15 +724,28 @@ export function ticketing(s: Stage) {
   /* everybody else, arriving in the same second */
   const CROWD = 640,
     r = rng(50),
-    pawn = s.geo().put(new THREE.CapsuleGeometry(0.17, 0.26, 2, 7), PAL.white, 0, 0.3, 0).put(new THREE.SphereGeometry(0.17, 9, 7), "#ffd9b0", 0, 0.8, 0).build(),
+    pawn = s
+      .geo()
+      .put(new THREE.CapsuleGeometry(0.17, 0.26, 2, 7), PAL.white, 0, 0.3, 0)
+      .put(new THREE.SphereGeometry(0.17, 9, 7), "#ffd9b0", 0, 0.8, 0)
+      .build(),
     crowd = new THREE.InstancedMesh(pawn, s.mats.solid, CROWD),
-    folk = Array.from({ length: CROWD }, (_, i) => ({ x: -9.4 + (i % 20) * 0.45 + r() * 0.42, z: -11 + Math.floor(i / 20) * 0.2 + r() * 0.3, s: r(), g: r() }));
+    folk = Array.from({ length: CROWD }, (_, i) => ({
+      x: -9.4 + (i % 20) * 0.45 + r() * 0.42,
+      z: -11 + Math.floor(i / 20) * 0.2 + r() * 0.3,
+      s: r(),
+      g: r(),
+    }));
   crowd.frustumCulled = false;
   crowd.castShadow = true;
   const dress = [PAL.sky, PAL.pink, PAL.orange, PAL.mint, PAL.white].map((c) => new THREE.Color(c));
   folk.forEach((f, i) => crowd.setColorAt(i, dress[Math.floor(f.g * 5)]));
   s.group.add(crowd);
-  s.part(s.geo().text("1M+", 3, 0.9, PAL.sky, 0, 1.4, 0).box(6.6, 1.4, 1.5, "#ffffff", 0, 0, 0, 0.2), { x: -6.6, z: -12.4, ry: 0.08, delay: 0.3, r: 3 }, true);
+  s.part(
+    s.geo().text("1M+", 3, 0.9, PAL.sky, 0, 1.4, 0).box(6.6, 1.4, 1.5, "#ffffff", 0, 0, 0, 0.2),
+    { x: -6.6, z: -12.4, ry: 0.08, delay: 0.3, r: 3 },
+    true,
+  );
   const st = { go: 0, press: 0, rush: 0 };
   s.tick = (dt, t) => {
     key.position.y = 0.95 - st.press * 0.35;
@@ -556,14 +753,18 @@ export function ticketing(s: Stage) {
     for (let i = 0; i < N; i++) {
       const x = i % NX,
         z = Math.floor(i / NX),
-        k = smooth(clamp((front * (s.flat ? 0 : 1) * 1.7 - (x + z) * 0.05))),
-        w = st.go > 0 && st.go < 1 ? Math.sin(clamp(st.go * 2.2 - (x * 0.05 + (NZ - z) * 0.09)) * Math.PI) : 0;
+        k = smooth(clamp(front * (s.flat ? 0 : 1) * 1.7 - (x + z) * 0.05)),
+        w =
+          st.go > 0 && st.go < 1 ? Math.sin(clamp(st.go * 2.2 - (x * 0.05 + (NZ - z) * 0.09)) * Math.PI) : 0;
       hop[i] = w;
       P.set((x - 4.5) * 1.52, hop[i] * 1.1, (z - 2) * 1.85);
       Q.setFromEuler(E.set((-Math.PI / 2) * (1 - k) - w * 0.2, 0, 0));
       M.compose(P, Q, S.set(1, 1, Math.max(0.03, k)));
       wins.body.setMatrixAt(i, M);
-      mix.copy(cQueue).lerp(cRun, clamp(w * 1.4)).lerp(cSeat, seat[i]);
+      mix
+        .copy(cQueue)
+        .lerp(cRun, clamp(w * 1.4))
+        .lerp(cSeat, seat[i]);
       wins.body.setColorAt(i, mix);
     }
     wins.body.instanceMatrix.needsUpdate = true;
@@ -571,7 +772,11 @@ export function ticketing(s: Stage) {
     for (let i = 0; i < CROWD; i++) {
       const f = folk[i],
         u = st.rush * (0.6 + f.g * 0.8);
-      P.set(f.x + u * 0.8, Math.abs(Math.sin(t * (3 + f.s * 3) + f.s * 40)) * (0.05 + st.rush * 0.3), f.z + u * 1.1);
+      P.set(
+        f.x + u * 0.8,
+        Math.abs(Math.sin(t * (3 + f.s * 3) + f.s * 40)) * (0.05 + st.rush * 0.3),
+        f.z + u * 1.1,
+      );
       M.compose(P, Q.identity(), S.setScalar(0.001 + clamp(front * 2 - f.g) * 1.15));
       crowd.setMatrixAt(i, M);
     }
@@ -628,8 +833,20 @@ export function copytrading(s: Stage) {
   const NB = 7,
     GAP = 4.6,
     blocks = Array.from({ length: NB }, (_, i) => {
-      const g = s.geo().box(3, 3, 3, [PAL.sky, PAL.white, PAL.mint][i % 3], 0, 0, 0, 0.32).box(2.1, 0.2, 0.2, PAL.ink, 0, 2.2, 1.46, 0.06).box(1.5, 0.2, 0.2, PAL.ink, -0.3, 1.75, 1.46, 0.06);
-      for (const d of [-0.32, 0.32]) g.put(new THREE.TorusGeometry(0.52, 0.17, 10, 22), PAL.steel, 2.3 + d, 1.5, 0, d > 0 ? Math.PI / 2 : 0);
+      const g = s
+        .geo()
+        .box(3, 3, 3, [PAL.sky, PAL.white, PAL.mint][i % 3], 0, 0, 0, 0.32)
+        .box(2.1, 0.2, 0.2, PAL.ink, 0, 2.2, 1.46, 0.06)
+        .box(1.5, 0.2, 0.2, PAL.ink, -0.3, 1.75, 1.46, 0.06);
+      for (const d of [-0.32, 0.32])
+        g.put(
+          new THREE.TorusGeometry(0.52, 0.17, 10, 22),
+          PAL.steel,
+          2.3 + d,
+          1.5,
+          0,
+          d > 0 ? Math.PI / 2 : 0,
+        );
       const m = s.solid(g, true);
       chain.body.add(m);
       return m;
@@ -641,7 +858,11 @@ export function copytrading(s: Stage) {
       .box(w * 1.02, w * 0.3, w * 0.38, flap, 0, w * 0.46, 0, w * 0.08)
       .box(w * 0.36, w * 0.24, w * 0.44, PAL.yellow, w * 0.36, w * 0.24, 0, w * 0.06)
       .box(w * 0.62, w * 0.3, w * 0.05, PAL.green, -w * 0.08, w * 0.62, -w * 0.05, 0.03);
-  const target = s.part(wallet(4, PAL.red, "#b81f2b"), { x: -5, z: 5.8, ry: 0.25, r: 2.6, label: "Target wallet", lz: 1.7, delay: 0.2 }, true);
+  const target = s.part(
+    wallet(4, PAL.red, "#b81f2b"),
+    { x: -5, z: 5.8, ry: 0.25, r: 2.6, label: "Target wallet", lz: 1.7, delay: 0.2 },
+    true,
+  );
   const decode = s.part(
     s
       .geo()
@@ -654,11 +875,29 @@ export function copytrading(s: Stage) {
   );
   const sizes = [2.9, 2.2, 1.6],
     copies = sizes.map((w, i) =>
-      s.part(wallet(w, [PAL.blue, PAL.green, PAL.pink][i], ["#1746ad", "#0d7a45", "#e0698d"][i]), {
-        x: [4.9, 5.7, 2.7][i], z: [2.9, 6, 8.6][i], ry: -0.2, delay: 0.35 + i * 0.08, r: w * 0.72, label: i === 1 ? "Copiers" : undefined, lz: 1.5, lx: -0.3,
-      }, true),
+      s.part(
+        wallet(w, [PAL.blue, PAL.green, PAL.pink][i], ["#1746ad", "#0d7a45", "#e0698d"][i]),
+        {
+          x: [4.9, 5.7, 2.7][i],
+          z: [2.9, 6, 8.6][i],
+          ry: -0.2,
+          delay: 0.35 + i * 0.08,
+          r: w * 0.72,
+          label: i === 1 ? "Copiers" : undefined,
+          lz: 1.5,
+          lx: -0.3,
+        },
+        true,
+      ),
     );
-  const coin = (r: number) => s.solid(s.geo().cyl(r, r, 0.24, PAL.yellow, 0, -0.12, 0, 26, Math.PI / 2).cyl(r * 0.62, r * 0.62, 0.32, PAL.orange, 0, 0, 0, 22, Math.PI / 2), true);
+  const coin = (r: number) =>
+    s.solid(
+      s
+        .geo()
+        .cyl(r, r, 0.24, PAL.yellow, 0, -0.12, 0, 26, Math.PI / 2)
+        .cyl(r * 0.62, r * 0.62, 0.32, PAL.orange, 0, 0, 0, 22, Math.PI / 2),
+      true,
+    );
   const big = coin(0.8),
     small = sizes.map((w) => coin(w * 0.23));
   for (const m of [big, ...small]) {
@@ -668,7 +907,9 @@ export function copytrading(s: Stage) {
   s.word("this block", 1.05, -1.2, -2.3, PAL.white);
   s.word("next, +1", 1.05, 3.5, -2.3, PAL.yellow);
   const l0 = s.link(target, decode, 0.3, PAL.orange, 0.18, 2.6, 1.9),
-    fan = copies.map((p, i) => s.link(decode, p, [0.7, 0.3, -0.5][i], [PAL.sky, PAL.mint, PAL.pink][i], 0.14, 1.8, 1.7));
+    fan = copies.map((p, i) =>
+      s.link(decode, p, [0.7, 0.3, -0.5][i], [PAL.sky, PAL.mint, PAL.pink][i], 0.14, 1.8, 1.7),
+    );
   const shift = { k: 0 },
     from = new THREE.Vector3(),
     lit = { a: 0, b: 0 };
@@ -682,7 +923,16 @@ export function copytrading(s: Stage) {
       b.position.y = Math.sin(t * 1.3 + i) * 0.04 + me * 0.35;
     });
   };
-  const toss = (m: THREE.Mesh, a: () => void, x: number, z: number, h: number, dur: number, at: number, done?: () => void) => {
+  const toss = (
+    m: THREE.Mesh,
+    a: () => void,
+    x: number,
+    z: number,
+    h: number,
+    dur: number,
+    at: number,
+    done?: () => void,
+  ) => {
     s.after(at, () => {
       a();
       from.copy(P);
@@ -701,21 +951,39 @@ export function copytrading(s: Stage) {
     lit.a = lit.b = 0;
     s.ctx.onStep(0);
     target.bump(1.6);
-    toss(big, () => P.set(target.x, 2.6, target.z), -1.4, -5.2, 3.2, 0.9, 0.35, () => {
-      s.ctx.sfx("thud");
-      s.tween(0.5, (k) => (lit.a = Math.sin(k * Math.PI)));
-    });
+    toss(
+      big,
+      () => P.set(target.x, 2.6, target.z),
+      -1.4,
+      -5.2,
+      3.2,
+      0.9,
+      0.35,
+      () => {
+        s.ctx.sfx("thud");
+        s.tween(0.5, (k) => (lit.a = Math.sin(k * Math.PI)));
+      },
+    );
     s.send(l0, 0.8, 0.6, undefined, () => s.ctx.onStep(1));
     fan.forEach((l, i) => s.send(l, 0.6, 1.9 + i * 0.1, undefined, () => i === 0 && s.ctx.onStep(2)));
     copies.forEach((p, i) =>
-      toss(small[i], () => P.set(p.x, sizes[i] * 0.9, p.z), 3.2, -5.2, 3.4, 0.8, 3 + i * 0.12, () => {
-        s.ctx.sfx("pop");
-        if (i === 2) {
-          s.ctx.onStep(3);
-          s.ctx.sfx("ok");
-          s.tween(0.7, (k) => (lit.b = Math.sin(k * Math.PI)));
-        }
-      }),
+      toss(
+        small[i],
+        () => P.set(p.x, sizes[i] * 0.9, p.z),
+        3.2,
+        -5.2,
+        3.4,
+        0.8,
+        3 + i * 0.12,
+        () => {
+          s.ctx.sfx("pop");
+          if (i === 2) {
+            s.ctx.onStep(3);
+            s.ctx.sfx("ok");
+            s.tween(0.7, (k) => (lit.b = Math.sin(k * Math.PI)));
+          }
+        },
+      ),
     );
     const k0 = Math.round(shift.k);
     s.tween(1, (k) => (shift.k = (k0 + k) % NB), 5.4);

@@ -1,7 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PERSON } from "../_shared/content";
-import { copyText, createScrollTimeline, createSound, hasWebGL, prefersReducedMotion, startLoop } from "../_shared/kit";
+import {
+  copyText,
+  createScrollTimeline,
+  createSound,
+  hasWebGL,
+  prefersReducedMotion,
+  startLoop,
+} from "../_shared/kit";
 import { useSnap } from "../_shared/snap";
 import { cardBody, moreLabel, sheetBody } from "./Cards";
 import Directory from "./Directory";
@@ -40,7 +47,12 @@ export default function House({ fonts }: { fonts: string }) {
 
   /* the time in Indore, live */
   useEffect(() => {
-    const f = new Intl.DateTimeFormat("en-GB", { timeZone: PERSON.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const f = new Intl.DateTimeFormat("en-GB", {
+      timeZone: PERSON.timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
     const tick = () => setClock(f.format(new Date()));
     tick();
     const id = setInterval(tick, 1000);
@@ -64,7 +76,8 @@ export default function House({ fonts }: { fonts: string }) {
     return () => removeEventListener("keydown", key);
   }, [sheet, menu, closeSheet]);
   useEffect(() => {
-    if (sheet >= 0) sheetBox.current?.querySelector<HTMLElement>("[data-shown] button")?.focus({ preventScroll: true });
+    if (sheet >= 0)
+      sheetBox.current?.querySelector<HTMLElement>("[data-shown] button")?.focus({ preventScroll: true });
     else {
       opener.current?.focus({ preventScroll: true }); // back to the button that opened it
       opener.current = null;
@@ -91,7 +104,9 @@ export default function House({ fonts }: { fonts: string }) {
       const box = (el: HTMLElement | null) => el?.getBoundingClientRect();
       const nav = box(root.current?.querySelector("nav") ?? null);
       engine.current?.frameTo(
-        cards.current.map((el) => (el ? { right: el.offsetLeft + el.offsetWidth, top: el.offsetTop } : { right: 0, top: 0 })),
+        cards.current.map((el) =>
+          el ? { right: el.offsetLeft + el.offsetWidth, top: el.offsetTop } : { right: 0, top: 0 },
+        ),
         nav && innerWidth >= 1024 && nav.width < 300 ? nav.left : innerWidth,
       );
     };
@@ -116,7 +131,11 @@ export default function House({ fonts }: { fonts: string }) {
         const css = getComputedStyle(root.current),
           signs = css.getPropertyValue("--signs"),
           text = css.getPropertyValue("--text");
-        await Promise.all([`700 40px ${signs}`, `800 40px ${signs}`, `600 40px ${text}`].map((f) => document.fonts.load(f).catch(() => null)));
+        await Promise.all(
+          [`700 40px ${signs}`, `800 40px ${signs}`, `600 40px ${text}`].map((f) =>
+            document.fonts.load(f).catch(() => null),
+          ),
+        );
         if (dead) return;
         const made = await createEngine(canvas.current, {
           signs,
@@ -158,7 +177,13 @@ export default function House({ fonts }: { fonts: string }) {
   };
 
   return (
-    <div ref={root} data-variant="29" className={`${s.root} ${fonts}`} data-ready={ready || undefined} data-flat={flat || undefined}>
+    <div
+      ref={root}
+      data-variant="29"
+      className={`${s.root} ${fonts}`}
+      data-ready={ready || undefined}
+      data-flat={flat || undefined}
+    >
       <div className={s.track} aria-hidden="true" />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
       <main className={s.stage} inert={sheet >= 0}>

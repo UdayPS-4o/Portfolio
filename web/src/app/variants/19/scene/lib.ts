@@ -220,7 +220,15 @@ export function paint(w: number, h: number, f: (g: CanvasRenderingContext2D) => 
   return t;
 }
 /** Letters cut into stone: dark cut, bright lower lip. */
-export function carve(text: string, font: string, w: number, h: number, dark: string, light: string, weight = 400) {
+export function carve(
+  text: string,
+  font: string,
+  w: number,
+  h: number,
+  dark: string,
+  light: string,
+  weight = 400,
+) {
   const t = paint(1024, Math.round((1024 * h) / w), (g) => {
     const H = g.canvas.height;
     let s = H * 0.86;
@@ -329,7 +337,12 @@ export function tag(text: string, font: string, below = false): Tag {
 }
 
 /** A painted face, lit evenly so that its words stay readable. */
-export function face(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, px = 100) {
+export function face(
+  w: number,
+  h: number,
+  draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
+  px = 100,
+) {
   const map = paint(Math.round(w * px), Math.round(h * px), (g) => draw(g, w * px, h * px));
   return new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
@@ -370,7 +383,10 @@ export class Crowd {
   }
   set(i: number, x: number, y: number, z: number, s = 1, ry = 0, rx = 0) {
     this.q.setFromEuler(this.e.set(rx, ry, 0));
-    this.mesh.setMatrixAt(i, this.m.compose(this.p.set(x, y, z), this.q, this.s.setScalar(Math.max(s, 1e-4))));
+    this.mesh.setMatrixAt(
+      i,
+      this.m.compose(this.p.set(x, y, z), this.q, this.s.setScalar(Math.max(s, 1e-4))),
+    );
     this.mesh.instanceMatrix.needsUpdate = true;
   }
   color(i: number, c: string) {

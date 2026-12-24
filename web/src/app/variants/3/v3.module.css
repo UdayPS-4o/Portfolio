@@ -1138,7 +1138,8 @@
   }
 }
 /* Contact on a phone: two columns, so the ringing phone above gets the room */
-@media (max-width: 860px) and (min-width: 380px) and (min-height: 521px), (max-aspect-ratio: 1/1) and (min-width: 380px) {
+@media (max-width: 860px) and (min-width: 380px) and (min-height: 521px),
+  (max-aspect-ratio: 1/1) and (min-width: 380px) {
   .links {
     display: grid;
     grid-template-columns: auto auto;

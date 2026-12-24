@@ -86,10 +86,23 @@ export function createEngine(
     renderer,
     (pmrem) => {
       const room = new THREE.Scene();
-      const put = (w: number, h: number, d: number, x: number, y: number, z: number, c: string, k = 1, side?: THREE.Side) => {
+      const put = (
+        w: number,
+        h: number,
+        d: number,
+        x: number,
+        y: number,
+        z: number,
+        c: string,
+        k = 1,
+        side?: THREE.Side,
+      ) => {
         const m = new THREE.Mesh(
           new THREE.BoxGeometry(w, h, d),
-          new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: side ?? THREE.FrontSide }),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(c).multiplyScalar(k),
+            side: side ?? THREE.FrontSide,
+          }),
         );
         m.position.set(x, y, z);
         room.add(m);
@@ -186,13 +199,20 @@ export function createEngine(
       { box: [0.22, 0.02, d - 2.6], at: [x1 - 1.3, 0.012, cz], col: line, r: 0.005 },
       { box: [0.22, 0.02, d - 2.6], at: [x0 + 1.3, 0.012, cz], col: line, r: 0.005 },
       ...[-18, -6, 6, 18].flatMap((x) => [
-        { cyl: [0.42, 0.34, 0.6] as [number, number, number], at: [cx + x, 0.3, z0 + 0.7] as [number, number, number], col: C.dark },
+        {
+          cyl: [0.42, 0.34, 0.6] as [number, number, number],
+          at: [cx + x, 0.3, z0 + 0.7] as [number, number, number],
+          col: C.dark,
+        },
       ]),
     ]);
     m.position.x = i * SPACE;
     m.castShadow = false;
     // the painted deck: concrete slabs with joints and a little wear
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.6, d - 0.6), new THREE.MeshStandardMaterial({ map: slabs, color: deck, roughness: 0.8 }));
+    const top = new THREE.Mesh(
+      new THREE.PlaneGeometry(w - 0.6, d - 0.6),
+      new THREE.MeshStandardMaterial({ map: slabs, color: deck, roughness: 0.8 }),
+    );
     const uv = top.geometry.attributes.uv;
     for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) * w) / 12, (uv.getY(k) * d) / 12);
     top.rotation.x = -Math.PI / 2;
@@ -256,7 +276,11 @@ export function createEngine(
   const cargoSpec = { L: 7.4, H: 2.6 };
   const cargo = new THREE.Group();
   const cargoBody = STOPS.map((s, i) => {
-    const g = kit.named(s.label, { ...cargoSpec, col: PLACE[s.id][2] === s.paint ? C.white : s.paint }, { col: s.on });
+    const g = kit.named(
+      s.label,
+      { ...cargoSpec, col: PLACE[s.id][2] === s.paint ? C.white : s.paint },
+      { col: s.on },
+    );
     g.visible = i === 1;
     cargo.add(g);
     return g;
@@ -265,8 +289,16 @@ export function createEngine(
     kit.model([
       { box: [7.2, 0.22, 0.5], at: [0, 2.95, 0], col: C.yellow },
       ...[-3.2, 3.2].flatMap((x) => [
-        { box: [0.4, 0.34, 2.5] as [number, number, number], at: [x, 2.9, 0] as [number, number, number], col: C.yellow },
-        { cyl: [0.05, 0.05, 22] as [number, number, number], at: [x * 0.6, 14, 0] as [number, number, number], col: C.dark },
+        {
+          box: [0.4, 0.34, 2.5] as [number, number, number],
+          at: [x, 2.9, 0] as [number, number, number],
+          col: C.yellow,
+        },
+        {
+          cyl: [0.05, 0.05, 22] as [number, number, number],
+          at: [x * 0.6, 14, 0] as [number, number, number],
+          col: C.dark,
+        },
       ]),
     ]),
   );
@@ -312,12 +344,19 @@ export function createEngine(
       p = poses[i],
       q = poses[i + 1];
     const arc = Math.sin(Math.PI * e);
-    target.lerpVectors(ta.set(...a.at).setX(a.at[0] + i * SPACE), tb.set(...b.at).setX(b.at[0] + (i + 1) * SPACE), e);
+    target.lerpVectors(
+      ta.set(...a.at).setX(a.at[0] + i * SPACE),
+      tb.set(...b.at).setX(b.at[0] + (i + 1) * SPACE),
+      e,
+    );
     const az = lerp(a.az, b.az, e) + pointer.sx * 0.05,
       el = clamp(lerp(a.el, b.el, e) + arc * 0.14 - pointer.sy * 0.025, 0.02, 1.5),
       d = lerp(p.d, q.d, e) + arc * 7;
     target.y += arc * 3.2;
-    eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(target);
+    eye
+      .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
+      .multiplyScalar(d)
+      .add(target);
     camera.position.copy(eye);
     camera.lookAt(target);
     camera.setViewOffset(W, H, -lerp(p.ox, q.ox, e), -lerp(p.oy, q.oy, e), W, H);
@@ -477,13 +516,15 @@ export function createEngine(
           lastStep = k;
           o.onStep(i, k);
           s.labels.forEach((l, j) => l.light(s.steps.length > 0 && j === k));
-          if (k > 0 && k < s.steps.length) o.sound.tone(330 + k * 62, { dur: 0.12, gain: 0.12, type: "triangle" });
+          if (k > 0 && k < s.steps.length)
+            o.sound.tone(330 + k * 62, { dur: 0.12, gain: 0.12, type: "triangle" });
         }
       }
       const show = 1 - smooth(span(near, 0.04, 0.2));
       s.labels.forEach((l, j) => {
         // a small screen has room for one label: the step that is happening
-        const quiet = W < 700 && (s.wideLabels || (s.steps.length > 0 && Math.min(lastStep, s.steps.length - 1) !== j));
+        const quiet =
+          W < 700 && (s.wideLabels || (s.steps.length > 0 && Math.min(lastStep, s.steps.length - 1) !== j));
         l.visible = show > 0.01 && !quiet && (!s.late?.includes(j) || (i === now && lastStep >= j));
         l.material.opacity = show;
       });
@@ -540,7 +581,11 @@ export function createEngine(
       scene.traverse((x) => {
         const m = x as THREE.Mesh;
         if (m.geometry) seen.add(m.geometry);
-        for (const mt of (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) as THREE.MeshStandardMaterial[]) {
+        for (const mt of (Array.isArray(m.material)
+          ? m.material
+          : m.material
+            ? [m.material]
+            : []) as THREE.MeshStandardMaterial[]) {
           seen.add(mt);
           if (mt.map) seen.add(mt.map);
         }

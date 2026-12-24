@@ -1,7 +1,17 @@
 "use client";
 /* The words of every stop: a short card beside the room, and a sheet with everything else. */
 import type { ReactNode } from "react";
-import { ABOUT, CAPABILITIES, EDUCATION, HEADLINE_METRICS, PERSON, PROJECTS, ROLES, SKILLS, type Metric } from "../_shared/content";
+import {
+  ABOUT,
+  CAPABILITIES,
+  EDUCATION,
+  HEADLINE_METRICS,
+  PERSON,
+  PROJECTS,
+  ROLES,
+  SKILLS,
+  type Metric,
+} from "../_shared/content";
 import { chapter, TIMELINE, type Step } from "../_shared/story";
 import { placeOf, STOPS, stopIndex } from "./stops";
 import s from "./house.module.css";
@@ -181,7 +191,9 @@ export function cardBody(i: number, t: CardTools): ReactNode {
             <br />
             {EDUCATION.years}
           </p>
-          <p className={s.note + " " + s.wide}>I studied while I built. The board in the classroom shows the years side by side.</p>
+          <p className={s.note + " " + s.wide}>
+            I studied while I built. The board in the classroom shows the years side by side.
+          </p>
         </>
       );
     default:
@@ -334,4 +346,10 @@ export function sheetBody(i: number): ReactNode | null {
 
 /** Stops whose sheet exists, and the words on the button that opens it. */
 export const moreLabel = (i: number): string | null =>
-  STOPS[i].id === "education" ? "All the years" : STOPS[i].id === "skills" ? "All skills" : STOPS[i].steps.length || STOPS[i].id === "about" ? "Read more" : null;
+  STOPS[i].id === "education"
+    ? "All the years"
+    : STOPS[i].id === "skills"
+      ? "All skills"
+      : STOPS[i].steps.length || STOPS[i].id === "about"
+        ? "Read more"
+        : null;

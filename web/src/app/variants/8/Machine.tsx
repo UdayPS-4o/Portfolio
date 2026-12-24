@@ -54,7 +54,9 @@ export default function Machine({ fonts }: { fonts: string }) {
     setMenu(false);
     // the open list is about to go: hand the focus back to the button that opened it
     if (document.activeElement?.closest("#all-sections"))
-      root.current?.querySelector<HTMLElement>('[aria-controls="all-sections"]')?.focus({ preventScroll: true });
+      root.current
+        ?.querySelector<HTMLElement>('[aria-controls="all-sections"]')
+        ?.focus({ preventScroll: true });
     if (sheetNow.current >= 0) opener.current?.focus({ preventScroll: true });
     setSheet(-1);
     sheetNow.current = -1;
@@ -67,26 +69,29 @@ export default function Machine({ fonts }: { fonts: string }) {
     travel.current = 0;
     root.current?.removeAttribute("data-snap-pause");
   }, []);
-  const go = useCallback((i: number) => {
-    closeAll();
-    halt();
-    cards.current[i]?.focus({ preventScroll: true });
-    if (!line.current || prefersReducedMotion()) return line.current?.goTo(i / LAST, "instant");
-    const max = document.documentElement.scrollHeight - innerHeight,
-      from = scrollY,
-      way = (i / LAST) * max - from,
-      ms = clamp(500 + (Math.abs(way) / innerHeight) * 260, 600, 1900);
-    let t0 = 0;
-    root.current?.setAttribute("data-snap-pause", "");
-    const roll = (t: number) => {
-      t0 ||= t;
-      const k = clamp((t - t0) / ms);
-      if (k >= 1) halt();
-      else travel.current = requestAnimationFrame(roll);
-      scrollTo({ top: from + way * smooth(k), behavior: "instant" });
-    };
-    travel.current = requestAnimationFrame(roll);
-  }, [closeAll, halt]);
+  const go = useCallback(
+    (i: number) => {
+      closeAll();
+      halt();
+      cards.current[i]?.focus({ preventScroll: true });
+      if (!line.current || prefersReducedMotion()) return line.current?.goTo(i / LAST, "instant");
+      const max = document.documentElement.scrollHeight - innerHeight,
+        from = scrollY,
+        way = (i / LAST) * max - from,
+        ms = clamp(500 + (Math.abs(way) / innerHeight) * 260, 600, 1900);
+      let t0 = 0;
+      root.current?.setAttribute("data-snap-pause", "");
+      const roll = (t: number) => {
+        t0 ||= t;
+        const k = clamp((t - t0) / ms);
+        if (k >= 1) halt();
+        else travel.current = requestAnimationFrame(roll);
+        scrollTo({ top: from + way * smooth(k), behavior: "instant" });
+      };
+      travel.current = requestAnimationFrame(roll);
+    },
+    [closeAll, halt],
+  );
   const visit = useCallback((id: string) => go(stopIndex(id)), [go]);
   const openSheet = useCallback((i: number, from: HTMLElement | null) => {
     setMenu(false);
@@ -94,7 +99,12 @@ export default function Machine({ fonts }: { fonts: string }) {
     openedAt.current = (line.current?.target ?? 0) * LAST;
     sheetNow.current = i;
     setSheet(i);
-    requestAnimationFrame(() => document.getElementById(`sheet-${STOPS[i].id}`)?.querySelector("button")?.focus({ preventScroll: true }));
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`sheet-${STOPS[i].id}`)
+        ?.querySelector("button")
+        ?.focus({ preventScroll: true }),
+    );
   }, []);
 
   useEffect(() => {
@@ -124,9 +134,19 @@ export default function Machine({ fonts }: { fonts: string }) {
         if (!el || !b) return;
         const kind = STOPS[i].kind,
           under = kind === "chapter" || tall,
-          deep = kind === "role" || kind === "project" || kind === "chapter" ? head + (tall || W < 1024 ? 0 : 34) : head;
-        if (under) frames[i] = [tall ? 6 : 30, deep, W - (tall ? 6 : 30), el.offsetTop + el.offsetHeight - b.offsetHeight - 14];
-        else if (el.dataset.side === "left") frames[i] = [el.offsetLeft + el.offsetWidth + 18, deep, W - 18, H - 26];
+          deep =
+            kind === "role" || kind === "project" || kind === "chapter"
+              ? head + (tall || W < 1024 ? 0 : 34)
+              : head;
+        if (under)
+          frames[i] = [
+            tall ? 6 : 30,
+            deep,
+            W - (tall ? 6 : 30),
+            el.offsetTop + el.offsetHeight - b.offsetHeight - 14,
+          ];
+        else if (el.dataset.side === "left")
+          frames[i] = [el.offsetLeft + el.offsetWidth + 18, deep, W - 18, H - 26];
         else frames[i] = [18, deep, el.offsetLeft - 18, H - 26];
       });
     };
@@ -165,7 +185,11 @@ export default function Machine({ fonts }: { fonts: string }) {
         if (dead || !root.current || !canvas.current) return;
         const css = getComputedStyle(root.current),
           faces: [string, string] = [css.getPropertyValue("--bagel"), css.getPropertyValue("--fig")];
-        await Promise.all([`400 40px ${faces[0]}`, `800 40px ${faces[1]}`, `700 40px ${faces[1]}`].map((x) => document.fonts.load(x).catch(() => null)));
+        await Promise.all(
+          [`400 40px ${faces[0]}`, `800 40px ${faces[1]}`, `700 40px ${faces[1]}`].map((x) =>
+            document.fonts.load(x).catch(() => null),
+          ),
+        );
         if (dead) return;
         measure();
         const made = await createEngine(canvas.current, {
@@ -197,7 +221,8 @@ export default function Machine({ fonts }: { fonts: string }) {
 
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeAll();
-      if ((e.target as HTMLElement)?.closest?.("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement)?.closest?.("input,textarea") || e.metaKey || e.ctrlKey || e.altKey)
+        return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         go(clamp(Math.round(tl.target * LAST) + (e.key === "ArrowRight" ? 1 : -1), 0, LAST));
@@ -352,7 +377,12 @@ export default function Machine({ fonts }: { fonts: string }) {
                     </button>
                   )}
                   {hasSheet[i] && !flat && (
-                    <button type="button" className={s.second} aria-haspopup="dialog" onClick={(e) => openSheet(i, e.currentTarget)}>
+                    <button
+                      type="button"
+                      className={s.second}
+                      aria-haspopup="dialog"
+                      onClick={(e) => openSheet(i, e.currentTarget)}
+                    >
                       Read more
                     </button>
                   )}

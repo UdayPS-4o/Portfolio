@@ -4,7 +4,19 @@ import { project } from "../../_shared/content";
 import { PROJECT_FLOW } from "../../_shared/story";
 import { rng } from "../../_shared/kit";
 import { Build, Crowd, board, face, hop, pawn, pop, seg } from "./lib";
-import { CORAL, CREAM, GOLD, INK, ROSE, group, toEye, waves, type Ctx, type Pal, type Station } from "./station";
+import {
+  CORAL,
+  CREAM,
+  GOLD,
+  INK,
+  ROSE,
+  group,
+  toEye,
+  waves,
+  type Ctx,
+  type Pal,
+  type Station,
+} from "./station";
 
 type Draw = (q: CanvasRenderingContext2D, w: number, h: number) => void;
 const fill = (q: CanvasRenderingContext2D, c: string, x: number, y: number, w: number, h: number) => {
@@ -31,13 +43,45 @@ export function fieldOps(c: Pal, k: Ctx): Station {
     hz = -3;
   b.box(hx, 0.16, hz + 0.3, 8, 0.3, 6, "#b9a282").box(hx, 0.46, hz + 0.1, 7.6, 0.3, 5.5, "#c4ad8c");
   b.box(hx, 0.76, hz - 0.3, 7, 3.4, 4.2, dark).box(hx, 4.16, hz, 7.7, 0.6, 5.3, old);
-  for (let i = 0; i < 6; i++) b.cyl(hx - 3.25 + i * 1.3, 0.76, hz + 2.3, 0.27, 3.4, "#ded0b4", 0.22, 14).box(hx - 3.25 + i * 1.3, 3.95, hz + 2.3, 0.62, 0.22, 0.62, "#ded0b4");
-  const gable = new THREE.Shape([new THREE.Vector2(-4, 0), new THREE.Vector2(4, 0), new THREE.Vector2(0, 1.9)]);
-  b.at(new THREE.ExtrudeGeometry(gable, { depth: 5.5, bevelEnabled: false }).translate(0, 0, -2.75), hx, 4.76, hz, "#b0694f");
-  const inner = new THREE.Shape([new THREE.Vector2(-3.2, 0.2), new THREE.Vector2(3.2, 0.2), new THREE.Vector2(0, 1.65)]);
+  for (let i = 0; i < 6; i++)
+    b.cyl(hx - 3.25 + i * 1.3, 0.76, hz + 2.3, 0.27, 3.4, "#ded0b4", 0.22, 14).box(
+      hx - 3.25 + i * 1.3,
+      3.95,
+      hz + 2.3,
+      0.62,
+      0.22,
+      0.62,
+      "#ded0b4",
+    );
+  const gable = new THREE.Shape([
+    new THREE.Vector2(-4, 0),
+    new THREE.Vector2(4, 0),
+    new THREE.Vector2(0, 1.9),
+  ]);
+  b.at(
+    new THREE.ExtrudeGeometry(gable, { depth: 5.5, bevelEnabled: false }).translate(0, 0, -2.75),
+    hx,
+    4.76,
+    hz,
+    "#b0694f",
+  );
+  const inner = new THREE.Shape([
+    new THREE.Vector2(-3.2, 0.2),
+    new THREE.Vector2(3.2, 0.2),
+    new THREE.Vector2(0, 1.65),
+  ]);
   b.at(new THREE.ShapeGeometry(inner), hx, 4.76, hz + 2.77, "#e0d2b6");
   for (let i = 0; i < 5; i++)
-    for (let j = 0; j < 3; j++) b.box(hx - 2.6 + i * 1.3, 0.92 + j * 1.06, hz + 1.84, 1, 0.94, 0.08, "#a98f6d").box(hx - 2.6 + i * 1.3, 1.36 + j * 1.06, hz + 1.92, 0.34, 0.09, 0.08, "#e9dcc0");
+    for (let j = 0; j < 3; j++)
+      b.box(hx - 2.6 + i * 1.3, 0.92 + j * 1.06, hz + 1.84, 1, 0.94, 0.08, "#a98f6d").box(
+        hx - 2.6 + i * 1.3,
+        1.36 + j * 1.06,
+        hz + 1.92,
+        0.34,
+        0.09,
+        0.08,
+        "#e9dcc0",
+      );
   // the new tower
   const tx = 4.9,
     tz = -3;
@@ -45,10 +89,24 @@ export function fieldOps(c: Pal, k: Ctx): Station {
   for (let i = 0; i < 4; i++) b.box(tx, 11.06, tz, 0.09, 1.3, 0.09, INK);
   // what the company moves: crates on pallets and a delivery van
   const crate = ["#e9b26a", CORAL, "#f3cf7a", "#4f9f98"];
-  for (let i = 0; i < 9; i++) b.soft(3.1 + (i % 3) * 0.86, 0.34 + Math.floor(i / 6) * 0.8, 1.4 + (Math.floor(i / 3) % 2) * 0.86, 0.8, 0.78, 0.8, crate[(i * 3) % 4], 0.05);
+  for (let i = 0; i < 9; i++)
+    b.soft(
+      3.1 + (i % 3) * 0.86,
+      0.34 + Math.floor(i / 6) * 0.8,
+      1.4 + (Math.floor(i / 3) % 2) * 0.86,
+      0.8,
+      0.78,
+      0.8,
+      crate[(i * 3) % 4],
+      0.05,
+    );
   b.box(3.96, 0.16, 1.83, 2.9, 0.16, 2, dark);
-  b.soft(4.2, 0.5, 4.6, 2.9, 1.7, 1.5, "#fffaf0", 0.08).soft(2.3, 0.5, 4.6, 1.1, 1.15, 1.45, CORAL, 0.1).box(1.98, 1.05, 5.33, 0.5, 0.42, 0.04, INK).box(4.2, 1.1, 5.36, 1.9, 0.5, 0.03, "#4f9f98");
-  for (const x of [2.4, 5]) b.at(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 20).rotateX(Math.PI / 2), x, 0.5, 5.32, INK);
+  b.soft(4.2, 0.5, 4.6, 2.9, 1.7, 1.5, "#fffaf0", 0.08)
+    .soft(2.3, 0.5, 4.6, 1.1, 1.15, 1.45, CORAL, 0.1)
+    .box(1.98, 1.05, 5.33, 0.5, 0.42, 0.04, INK)
+    .box(4.2, 1.1, 5.36, 1.9, 0.5, 0.03, "#4f9f98");
+  for (const x of [2.4, 5])
+    b.at(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 20).rotateX(Math.PI / 2), x, 0.5, 5.32, INK);
   // the agent's pavilion
   b.cyl(0.6, 0.16, 4, 1.5, 0.3, "#fffaf0", 1.5, 32).cyl(0.6, 0.46, 4, 1.2, 0.24, "#8f7fd0", 1.2, 32);
   b.box(-3.4, 0.16, 4, 5, 0.04, 0.9, "#f4e6c8");
@@ -56,8 +114,18 @@ export function fieldOps(c: Pal, k: Ctx): Station {
   const web = face(2.5, 3.2, (q, w, h) => {
       fill(q, "#dfeef2", 0, 0, w, h);
       fill(q, CORAL, 0, 0, w, h * 0.12);
-      for (let i = 0; i < 4; i++) fill(q, INK, w * 0.08, h * (0.2 + i * 0.08), w * [0.7, 0.5, 0.62, 0.4][i], h * 0.035);
-      [0.5, 0.75, 0.6, 0.95].forEach((v, i) => fill(q, ["#4f9f98", GOLD, ROSE, CORAL][i], w * (0.1 + i * 0.21), h * (0.94 - v * 0.36), w * 0.16, h * v * 0.36));
+      for (let i = 0; i < 4; i++)
+        fill(q, INK, w * 0.08, h * (0.2 + i * 0.08), w * [0.7, 0.5, 0.62, 0.4][i], h * 0.035);
+      [0.5, 0.75, 0.6, 0.95].forEach((v, i) =>
+        fill(
+          q,
+          ["#4f9f98", GOLD, ROSE, CORAL][i],
+          w * (0.1 + i * 0.21),
+          h * (0.94 - v * 0.36),
+          w * 0.16,
+          h * v * 0.36,
+        ),
+      );
     }),
     app = face(1.7, 3.2, (q, w, h) => {
       q.fillStyle = INK;
@@ -66,7 +134,8 @@ export function fieldOps(c: Pal, k: Ctx): Station {
       q.fill();
       fill(q, "#fffaf0", w * 0.07, h * 0.05, w * 0.86, h * 0.9);
       fill(q, "#4f9f98", w * 0.07, h * 0.05, w * 0.86, h * 0.16);
-      for (let i = 0; i < 4; i++) fill(q, i % 2 ? "#e6efe9" : "#f8e3b4", w * 0.14, h * (0.27 + i * 0.165), w * 0.72, h * 0.13);
+      for (let i = 0; i < 4; i++)
+        fill(q, i % 2 ? "#e6efe9" : "#f8e3b4", w * 0.14, h * (0.27 + i * 0.165), w * 0.72, h * 0.13);
     });
   web.position.set(tx, 8.4, tz + 1.47);
   app.position.set(tx + 1.47, 8.4, tz);
@@ -74,16 +143,26 @@ export function fieldOps(c: Pal, k: Ctx): Station {
   g.add(web, app);
   // new rows light up on both screens
   const news = [web, app].map((m, i) => {
-    const o = new THREE.Mesh(new THREE.PlaneGeometry(i ? 1.4 : 2.1, 0.42), new THREE.MeshBasicMaterial({ color: "#2f8a6e" }));
+    const o = new THREE.Mesh(
+      new THREE.PlaneGeometry(i ? 1.4 : 2.1, 0.42),
+      new THREE.MeshBasicMaterial({ color: "#2f8a6e" }),
+    );
     o.position.set(0, i ? 0.72 : -0.02, 0.02);
     m.add(o);
     return o;
   });
-  const bridge = group(new Build().box(0, 0, 0, 3.3, 0.4, 1.5, CORAL).box(0, 0.4, 0.66, 3.3, 0.4, 0.16, "#fffaf0").box(0, 0.4, -0.66, 3.3, 0.4, 0.16, "#fffaf0").mesh(k.mat));
+  const bridge = group(
+    new Build()
+      .box(0, 0, 0, 3.3, 0.4, 1.5, CORAL)
+      .box(0, 0.4, 0.66, 3.3, 0.4, 0.16, "#fffaf0")
+      .box(0, 0.4, -0.66, 3.3, 0.4, 0.16, "#fffaf0")
+      .mesh(k.mat),
+  );
   g.add(bridge);
   const msg = board(k.mat, 2.3, 1.7, 0.3, "#2fae6b", (q, w, h) => {
     fill(q, "#ddf5e2", 0, 0, w, h);
-    for (let i = 0; i < 3; i++) fill(q, "#2fae6b", w * 0.08, h * (0.16 + i * 0.26), w * [0.8, 0.6, 0.7][i], h * 0.13);
+    for (let i = 0; i < 3; i++)
+      fill(q, "#2fae6b", w * 0.08, h * (0.16 + i * 0.26), w * [0.8, 0.6, 0.7][i], h * 0.13);
   });
   // the agent: a four-pointed star
   const star = new THREE.Shape();
@@ -96,10 +175,30 @@ export function fieldOps(c: Pal, k: Ctx): Station {
   ])
     star.quadraticCurveTo(0, 0, x, y);
   const agent = group(
-    new Build().add(new THREE.ExtrudeGeometry(star, { depth: 0.22, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }).scale(0.95, 0.95, 1), "#6d5bd0").mesh(k.mat),
+    new Build()
+      .add(
+        new THREE.ExtrudeGeometry(star, {
+          depth: 0.22,
+          bevelEnabled: true,
+          bevelSize: 0.05,
+          bevelThickness: 0.05,
+          bevelSegments: 1,
+        }).scale(0.95, 0.95, 1),
+        "#6d5bd0",
+      )
+      .mesh(k.mat),
   );
-  const slip = new Build().soft(0, 0, 0, 0.8, 0.12, 1.05, "#fffaf0", 0.04).box(0, 0.12, -0.25, 0.5, 0.02, 0.1, INK).box(0, 0.12, 0, 0.5, 0.02, 0.1, INK).box(0, 0.12, 0.25, 0.3, 0.02, 0.1, ROSE).mesh(k.mat);
-  const drawer = new Build().box(0, 0, 0, 1, 0.94, 1.3, "#a98f6d").box(0, 0.44, 0.68, 0.34, 0.09, 0.08, "#e9dcc0").box(0, 0.94, 0, 0.8, 0.02, 1.1, "#fffaf0").mesh(k.mat);
+  const slip = new Build()
+    .soft(0, 0, 0, 0.8, 0.12, 1.05, "#fffaf0", 0.04)
+    .box(0, 0.12, -0.25, 0.5, 0.02, 0.1, INK)
+    .box(0, 0.12, 0, 0.5, 0.02, 0.1, INK)
+    .box(0, 0.12, 0.25, 0.3, 0.02, 0.1, ROSE)
+    .mesh(k.mat);
+  const drawer = new Build()
+    .box(0, 0, 0, 1, 0.94, 1.3, "#a98f6d")
+    .box(0, 0.44, 0.68, 0.34, 0.09, 0.08, "#e9dcc0")
+    .box(0, 0.94, 0, 0.8, 0.02, 1.1, "#fffaf0")
+    .mesh(k.mat);
   g.add(msg, agent, slip, drawer);
   const M = [0, 0.18, 0.42, 0.62, 0.78],
     by = 2.2;
@@ -133,10 +232,17 @@ export function fieldOps(c: Pal, k: Ctx): Station {
       const a = seg(p, 0.42, 0.5),
         d = seg(p, 0.5, 0.58),
         inn = seg(p, 0.6, 0.66);
-      slip.position.set(0.6 + a * 1.4 - d * 2.2 - inn * 0, 2 + a * 1 + hop(p, 0.42, 0.5) * 1.4 - inn * 0.6 - d * 0.1, 4 - a * 5.7 + d * 0.9);
+      slip.position.set(
+        0.6 + a * 1.4 - d * 2.2 - inn * 0,
+        2 + a * 1 + hop(p, 0.42, 0.5) * 1.4 - inn * 0.6 - d * 0.1,
+        4 - a * 5.7 + d * 0.9,
+      );
       slip.scale.setScalar(p < 0.4 || inn >= 1 ? 1e-3 : 1);
       drawer.position.set(hx + 2.6, 0.92 + 1.06, hz + 1.3 + (seg(p, 0.5, 0.57) - seg(p, 0.67, 0.74)) * 1.15);
-      news.forEach((m, i) => (m.scale.x = Math.max(0.01, p < M[4] ? 0.01 : pop(p, M[4] + i * 0.05, M[4] + i * 0.05 + 0.1))));
+      news.forEach(
+        (m, i) =>
+          (m.scale.x = Math.max(0.01, p < M[4] ? 0.01 : pop(p, M[4] + i * 0.05, M[4] + i * 0.05 + 0.1))),
+      );
     },
   };
 }
@@ -150,12 +256,22 @@ export function ehr(c: Pal, k: Ctx): Station {
   waves(b, rng(8), 9.4, 12.4, -1.03, "#a9cdf0", 34);
   const wz = -3.6;
   // the wall, with a medical cross over the gate
-  for (const s of [-1, 1]) b.box(s * 4.25, 0.16, wz, 3.9, 6.4, 2.4, "#fffaf0").box(s * 4.25, 6.56, wz, 4.1, 0.3, 2.7, "#c4daf0");
+  for (const s of [-1, 1])
+    b.box(s * 4.25, 0.16, wz, 3.9, 6.4, 2.4, "#fffaf0").box(s * 4.25, 6.56, wz, 4.1, 0.3, 2.7, "#c4daf0");
   b.box(0, 5, wz, 4.8, 3.4, 2.4, "#fffaf0").box(0, 8.4, wz, 5, 0.3, 2.7, "#c4daf0");
   b.box(0, 6.1, wz + 1.22, 0.62, 1.9, 0.16, ROSE).box(0, 6.74, wz + 1.22, 1.9, 0.62, 0.16, ROSE);
   for (const s of [-1, 1])
     for (let i = 0; i < 2; i++)
-      for (let j = 0; j < 3; j++) b.box(s * (3.5 + i * 1.5), 1.1 + j * 1.8, wz + 1.22, 0.8, 1.1, 0.06, (i + j) % 3 ? "#7ba7d9" : "#ffe39a");
+      for (let j = 0; j < 3; j++)
+        b.box(
+          s * (3.5 + i * 1.5),
+          1.1 + j * 1.8,
+          wz + 1.22,
+          0.8,
+          1.1,
+          0.06,
+          (i + j) % 3 ? "#7ba7d9" : "#ffe39a",
+        );
   b.box(0, 0.16, wz + 0.6, 4.7, 4.9, 0.4, "#ffe7a8");
   b.box(0, 0.16, 2.9, 4.7, 0.28, 4.7, "#8fb7e4");
   const g = group(b.mesh(k.mat));
@@ -165,7 +281,15 @@ export function ehr(c: Pal, k: Ctx): Station {
     for (let i = 0; i < 16; i++) {
       const col = i % 4;
       if (col < 2 !== s < 0) continue;
-      l.box(-1.77 + col * 1.18 - s * 1.18, 0.35 + Math.floor(i / 4) * 1.08, 0.25, 0.94, 0.92, bits[i] ? 0.34 : 0.05, bits[i] ? GOLD : "#4a72b8");
+      l.box(
+        -1.77 + col * 1.18 - s * 1.18,
+        0.35 + Math.floor(i / 4) * 1.08,
+        0.25,
+        0.94,
+        0.92,
+        bits[i] ? 0.34 : 0.05,
+        bits[i] ? GOLD : "#4a72b8",
+      );
     }
     const m = group(l.mesh(k.mat));
     g.add(m);
@@ -200,14 +324,20 @@ export function ehr(c: Pal, k: Ctx): Station {
       q.fillStyle = INK;
       q.font = `800 ${h * 0.19}px ${k.text}`;
       q.fillText("Patient", w * 0.42, h * 0.3);
-      for (let i = 0; i < 3; i++) fill(q, "#c4daf0", w * 0.42, h * (0.42 + i * 0.17), w * [0.5, 0.36, 0.44][i], h * 0.09);
+      for (let i = 0; i < 3; i++)
+        fill(q, "#c4daf0", w * 0.42, h * (0.42 + i * 0.17), w * [0.5, 0.36, 0.44][i], h * 0.09);
     }),
     cal = board(k.mat, 2.7, 2.5, 0.24, ROSE, (q, w, h) => {
       fill(q, "#fffaf0", 0, 0, w, h);
       fill(q, ROSE, 0, 0, w, h * 0.2);
-      for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) fill(q, "#f3dfe2", w * (0.05 + i * 0.185), h * (0.26 + j * 0.18), w * 0.155, h * 0.145);
+      for (let i = 0; i < 5; i++)
+        for (let j = 0; j < 4; j++)
+          fill(q, "#f3dfe2", w * (0.05 + i * 0.185), h * (0.26 + j * 0.18), w * 0.155, h * 0.145);
     }),
-    day = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36), new THREE.MeshBasicMaterial({ color: "#2f8a6e" }));
+    day = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.42, 0.36),
+      new THREE.MeshBasicMaterial({ color: "#2f8a6e" }),
+    );
   day.position.set(0.23, 1.13, 0.15);
   cal.add(day);
   g.add(patient, cal);
@@ -245,7 +375,13 @@ export function ehr(c: Pal, k: Ctx): Station {
           x = -1.77 + (i % 4) * 1.18,
           y = 0.8 + Math.floor(i / 4) * 1.08,
           z = 4.67 - Math.floor(i / 4) * 1.18;
-        req.set(i, x, y + (1.3 - y) * f + Math.sin(f * Math.PI) * 1.6, wz + 1 + (z - wz - 1) * f, p > a && f < 1 ? 1 : 0);
+        req.set(
+          i,
+          x,
+          y + (1.3 - y) * f + Math.sin(f * Math.PI) * 1.6,
+          wz + 1 + (z - wz - 1) * f,
+          p > a && f < 1 ? 1 : 0,
+        );
         const up = pop(p, a + 0.09, a + 0.17);
         blocks[i].scale.y = 0.12 + (bits[i] ? 0.62 : 0.1) * (p < a + 0.09 ? 0 : up);
       }
@@ -256,7 +392,12 @@ export function ehr(c: Pal, k: Ctx): Station {
       key.rotation.x = (s * Math.PI) / 2;
       const a = pop(p, M[3], M[3] + 0.1),
         d = pop(p, M[4], M[4] + 0.1);
-      toEye(patient, -4.6 * (p < M[3] ? 0 : Math.min(1, a)), 0.2 + Math.sin(t * 1.4) * 0.04, -1.2 + (p < M[3] ? -2 : 2.6 * a));
+      toEye(
+        patient,
+        -4.6 * (p < M[3] ? 0 : Math.min(1, a)),
+        0.2 + Math.sin(t * 1.4) * 0.04,
+        -1.2 + (p < M[3] ? -2 : 2.6 * a),
+      );
       patient.scale.setScalar(p < M[3] ? 1e-3 : Math.max(0.05, a));
       toEye(cal, 4.4, 0.2 + Math.sin(t * 1.4 + 1) * 0.04, 0.4);
       cal.scale.setScalar(p < M[4] ? 1e-3 : Math.max(0.05, d));
@@ -283,7 +424,15 @@ export function checkout(c: Pal, k: Ctx): Station {
     for (let l = 0; l < lanes; l++) {
       if (l % 2) continue;
       const at = -0.3 + (l - (lanes - 1) / 2) * 0.62;
-      b.box(at, y + 0.005, -0.3 + h - 0.21, 0.58, rise, 0.43, "#f7a582").box(-0.3 + h - 0.21, y + 0.005, at, 0.43, rise, 0.58, "#7cc4b8");
+      b.box(at, y + 0.005, -0.3 + h - 0.21, 0.58, rise, 0.43, "#f7a582").box(
+        -0.3 + h - 0.21,
+        y + 0.005,
+        at,
+        0.43,
+        rise,
+        0.58,
+        "#7cc4b8",
+      );
     }
   }
   const top = 0.16 + n * rise;
@@ -296,16 +445,26 @@ export function checkout(c: Pal, k: Ctx): Station {
     b.box(a, top + 1.95, 1.95, 0.525, 0.3, 0.08, q).box(1.95, top + 1.95, a, 0.08, 0.3, 0.525, q);
   }
   b.box(-0.9, top + 0.55, 1.22, 3.5, 1.35, 0.05, INK).box(1.22, top + 0.55, -0.9, 0.05, 1.35, 3.5, INK);
-  b.box(-0.9, top + 0.45, 1.4, 3.7, 0.12, 0.5, "#c98a5a").box(1.4, top + 0.45, -0.9, 0.5, 0.12, 3.7, "#c98a5a");
+  b.box(-0.9, top + 0.45, 1.4, 3.7, 0.12, 0.5, "#c98a5a").box(
+    1.4,
+    top + 0.45,
+    -0.9,
+    0.5,
+    0.12,
+    3.7,
+    "#c98a5a",
+  );
   const g = group(b.mesh(k.mat));
-  const sign = (on: boolean): Draw => (q, w, h) => {
-    fill(q, on ? "#2f8a6e" : "#fffaf0", 0, 0, w, h);
-    q.fillStyle = on ? "#fffaf0" : INK;
-    q.font = `800 ${h * 0.5}px ${k.text}`;
-    q.textAlign = "center";
-    q.textBaseline = "middle";
-    q.fillText(on ? "In stock" : "Sold out", w / 2, h * 0.54);
-  };
+  const sign =
+    (on: boolean): Draw =>
+    (q, w, h) => {
+      fill(q, on ? "#2f8a6e" : "#fffaf0", 0, 0, w, h);
+      q.fillStyle = on ? "#fffaf0" : INK;
+      q.font = `800 ${h * 0.5}px ${k.text}`;
+      q.textAlign = "center";
+      q.textBaseline = "middle";
+      q.fillText(on ? "In stock" : "Sold out", w / 2, h * 0.54);
+    };
   const shut = toEye(board(k.mat, 3.6, 1.15, 0.24, INK, sign(false)), -0.4, top + 3.4, -0.4),
     openSign = toEye(board(k.mat, 3.6, 1.15, 0.24, INK, sign(true)), -0.4, top + 3.4, -0.4);
   g.add(shut, openSign);
@@ -329,13 +488,25 @@ export function checkout(c: Pal, k: Ctx): Station {
       q.fillText(m.value, w * 0.04, h * 0.38);
       q.font = `800 ${h * 0.15}px ${k.text}`;
       q.fillText("per order", w * 0.05, h * 0.82);
-      for (let i = 0; i < 40; i++) fill(q, "#eadfce", w * (0.42 + (i % 10) * 0.057), h * (0.1 + Math.floor(i / 10) * 0.21), w * 0.046, h * 0.16);
+      for (let i = 0; i < 40; i++)
+        fill(
+          q,
+          "#eadfce",
+          w * (0.42 + (i % 10) * 0.057),
+          h * (0.1 + Math.floor(i / 10) * 0.21),
+          w * 0.046,
+          h * 0.16,
+        );
     }),
     6.1,
     0.16,
     6.1,
   );
-  const cells = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.25, 0.33), new THREE.MeshBasicMaterial({ color: "#2f8a6e" }), 40),
+  const cells = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.25, 0.33),
+      new THREE.MeshBasicMaterial({ color: "#2f8a6e" }),
+      40,
+    ),
     cm = new THREE.Matrix4();
   cells.frustumCulled = false;
   dash.add(cells);
@@ -378,7 +549,12 @@ export function checkout(c: Pal, k: Ctx): Station {
           f = Math.min(1, Math.max(0, (p - a) / 0.26)),
           s = f * n, // steps come down
           step = Math.min(n, Math.floor(s) + 1),
-          y = f >= 1 ? 0.16 : 0.16 + (n - step + 1) * rise - (s - Math.floor(s) > 0.55 ? (s - Math.floor(s) - 0.55) * 2.2 * rise : 0),
+          y =
+            f >= 1
+              ? 0.16
+              : 0.16 +
+                (n - step + 1) * rise -
+                (s - Math.floor(s) > 0.55 ? (s - Math.floor(s) - 0.55) * 2.2 * rise : 0),
           out = 6.3 - 0.42 * n + 0.2 + f * (0.42 * n) + (f >= 1 ? 0.12 : 0),
           at = -0.3 + (l - (lanes - 1) / 2) * 0.62,
           up = Math.abs(Math.sin(s * Math.PI)) * 0.2 * (f < 1 ? 1 : 0);
@@ -392,7 +568,11 @@ export function checkout(c: Pal, k: Ctx): Station {
       }
       for (let i = 0; i < 40; i++) {
         const on = p > M[3] + (i % 10) * 0.012 + Math.floor(i / 10) * 0.05 ? 1 : 1e-3;
-        cm.makeScale(on, on, 1).setPosition(-2.68 + 5.36 * (0.42 + (i % 10) * 0.057 + 0.023), 1.15 + 1.03 - 2.06 * (0.1 + Math.floor(i / 10) * 0.21 + 0.08), 0.175);
+        cm.makeScale(on, on, 1).setPosition(
+          -2.68 + 5.36 * (0.42 + (i % 10) * 0.057 + 0.023),
+          1.15 + 1.03 - 2.06 * (0.1 + Math.floor(i / 10) * 0.21 + 0.08),
+          0.175,
+        );
         cells.setMatrixAt(i, cm);
       }
       cells.instanceMatrix.needsUpdate = true;
@@ -406,7 +586,9 @@ export function ticketing(c: Pal, k: Ctx): Station {
     names = PROJECT_FLOW.ticketing.map((s) => s.name),
     mid = Math.PI * 1.25, // away from the eye
     arc = 1.72;
-  b.cyl(0, -1.05, 0, 8.4, 0.06, "#ffe1da", 8.4, 60).cyl(0, -1.4, 0, 8, 1.4, c.a, 8, 60).cyl(0, 0, 0, 8.15, 0.16, c.b, 8.15, 60);
+  b.cyl(0, -1.05, 0, 8.4, 0.06, "#ffe1da", 8.4, 60)
+    .cyl(0, -1.4, 0, 8, 1.4, c.a, 8, 60)
+    .cyl(0, 0, 0, 8.15, 0.16, c.b, 8.15, 60);
   waves(b, rng(10), 9.4, 12.6, -1.03, "#e9a0b4", 34);
   const ringShape = (r0: number, r1: number, a: number) => {
     const s = new THREE.Shape(); // drawn in x and -z, because slabs are laid down flat
@@ -417,11 +599,18 @@ export function ticketing(c: Pal, k: Ctx): Station {
   };
   const tiers = 5,
     r0 = 3.5;
-  for (let i = 0; i < tiers; i++) b.slab(ringShape(r0 + i * 0.85, 7.9, arc), 0, 0.16 + i * 0.78, 0, 0.78, i % 2 ? "#f6b7a6" : "#ffd9c2");
+  for (let i = 0; i < tiers; i++)
+    b.slab(ringShape(r0 + i * 0.85, 7.9, arc), 0, 0.16 + i * 0.78, 0, 0.78, i % 2 ? "#f6b7a6" : "#ffd9c2");
   b.slab(ringShape(7.55, 7.95, arc + 0.03), 0, 0.16, 0, 4.9, "#a63f63");
   for (let i = 0; i < 13; i++) {
     const a = mid - arc + (i / 12) * arc * 2;
-    b.at(new THREE.BoxGeometry(0.3, 5.5, 0.3), Math.cos(a) * 7.75, 2.9, Math.sin(a) * 7.75, "#7d2f58", -a).at(new THREE.ConeGeometry(0.3, 0.8, 4), Math.cos(a) * 7.75, 6.05, Math.sin(a) * 7.75, GOLD);
+    b.at(new THREE.BoxGeometry(0.3, 5.5, 0.3), Math.cos(a) * 7.75, 2.9, Math.sin(a) * 7.75, "#7d2f58", -a).at(
+      new THREE.ConeGeometry(0.3, 0.8, 4),
+      Math.cos(a) * 7.75,
+      6.05,
+      Math.sin(a) * 7.75,
+      GOLD,
+    );
   }
   // the stage, round, with a lit edge
   b.cyl(-0.7, 0.16, -0.7, 1.9, 0.5, "#4a2a58", 1.9, 40).cyl(-0.7, 0.66, -0.7, 1.75, 0.06, GOLD, 1.75, 40);
@@ -430,10 +619,16 @@ export function ticketing(c: Pal, k: Ctx): Station {
     [-0.4, -1.3],
     [-0.75, -0.75],
   ];
-  stage.forEach(([x, z], i) => b.cyl(x, 0.72, z, 0.2, 0.7, [ROSE, "#4f9f98", INK][i], 0.09, 12).ball(x, 1.55, z, 0.17, "#ffe9d2"));
+  stage.forEach(([x, z], i) =>
+    b.cyl(x, 0.72, z, 0.2, 0.7, [ROSE, "#4f9f98", INK][i], 0.09, 12).ball(x, 1.55, z, 0.17, "#ffe9d2"),
+  );
   const g = group(b.mesh(k.mat));
   const gate = new Build();
-  gate.box(-1.35, 0, 0, 0.45, 2.1, 0.8, INK).box(1.35, 0, 0, 0.45, 2.1, 0.8, INK).box(0, 2.1, 0, 3.5, 0.62, 0.9, GOLD).box(0, 2.72, 0, 3.8, 0.16, 1.1, INK);
+  gate
+    .box(-1.35, 0, 0, 0.45, 2.1, 0.8, INK)
+    .box(1.35, 0, 0, 0.45, 2.1, 0.8, INK)
+    .box(0, 2.1, 0, 3.5, 0.62, 0.9, GOLD)
+    .box(0, 2.72, 0, 3.8, 0.16, 1.1, INK);
   const door = toEye(group(gate.mesh(k.mat)), 5.4, 0.16, 5.4);
   door.scale.setScalar(0.84);
   g.add(door);
@@ -452,10 +647,17 @@ export function ticketing(c: Pal, k: Ctx): Station {
     5.6,
     -4.6,
   );
-  const legs = new Build().box(-1.8, -4, 0, 0.24, 4.2, 0.24, INK).box(1.8, -4, 0, 0.24, 4.2, 0.24, INK).mesh(k.mat);
+  const legs = new Build()
+    .box(-1.8, -4, 0, 0.24, 4.2, 0.24, INK)
+    .box(1.8, -4, 0, 0.24, 4.2, 0.24, INK)
+    .mesh(k.mat);
   screen.add(legs);
   g.add(screen);
-  const dots = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.21, 0.33), new THREE.MeshBasicMaterial({ color: "#ffffff" }), 50),
+  const dots = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.21, 0.33),
+      new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+      50,
+    ),
     dm = new THREE.Matrix4(),
     off = new THREE.Color("#ecdccc"),
     gold = new THREE.Color("#2f8a6e");
@@ -478,7 +680,11 @@ export function ticketing(c: Pal, k: Ctx): Station {
   g.add(fifty.mesh);
   // everybody else waits outside: rows and rows of them
   const Q = 330,
-    queue = new Crowd(new Build().cyl(0, 0, 0, 0.13, 0.36, "#ffffff", 0.05, 7).ball(0, 0.44, 0, 0.1, "#fff6ea"), k.mat, Q),
+    queue = new Crowd(
+      new Build().cyl(0, 0, 0, 0.13, 0.36, "#ffffff", 0.05, 7).ball(0, 0.44, 0, 0.1, "#fff6ea"),
+      k.mat,
+      Q,
+    ),
     r = rng(50),
     home = Array.from({ length: Q }, (_, i) => {
       const s = i % 2 ? 1 : -1,
@@ -528,8 +734,19 @@ export function ticketing(c: Pal, k: Ctx): Station {
         x += (sx - x) * u;
         z += (sz - z) * u;
         y += (s.y - y) * u + Math.sin(u * Math.PI) * 1.6;
-        const step = f < 1 && p > 0.03 ? Math.abs(Math.sin(p * 90)) * 0.15 : u >= 1 ? Math.max(0, Math.sin(t * 3 - line * 0.7)) * 0.22 : Math.abs(Math.sin(t * 3)) * 0.05;
-        fifty.set(i, x, y + step, z, seg(p, 0.02 + (4 - row) * 0.012, 0.05 + (4 - row) * 0.012) + (p === 0 ? 1e-3 : 0));
+        const step =
+          f < 1 && p > 0.03
+            ? Math.abs(Math.sin(p * 90)) * 0.15
+            : u >= 1
+              ? Math.max(0, Math.sin(t * 3 - line * 0.7)) * 0.22
+              : Math.abs(Math.sin(t * 3)) * 0.05;
+        fifty.set(
+          i,
+          x,
+          y + step,
+          z,
+          seg(p, 0.02 + (4 - row) * 0.012, 0.05 + (4 - row) * 0.012) + (p === 0 ? 1e-3 : 0),
+        );
         dots.setColorAt(i, p > M[4] + i * 0.003 ? gold : off);
       }
       dots.instanceColor!.needsUpdate = true;
@@ -559,16 +776,45 @@ export function copyTrading(c: Pal, k: Ctx): Station {
   // chains of blocks on slim piers; links between the blocks
   lanes.forEach((l, j) => {
     for (let i = 0; i < N; i++) {
-      b.soft(X(i), l.y - 1.2, l.z, 1.3, 1.2, 1.5, l.q, 0.08).soft(X(i), l.y, l.z, 1.1, 0.08, 1.3, l.cap, 0.03);
+      b.soft(X(i), l.y - 1.2, l.z, 1.3, 1.2, 1.5, l.q, 0.08).soft(
+        X(i),
+        l.y,
+        l.z,
+        1.1,
+        0.08,
+        1.3,
+        l.cap,
+        0.03,
+      );
       if (i < N - 1) b.box(X(i) + 0.8, l.y - 0.75, l.z, 0.5, 0.26, 0.5, INK);
     }
-    for (const i of [1, 4, 6]) b.box(X(i), -1.4, l.z, 0.5, l.y + 0.2, 0.5, j ? "#24655f" : "#c98f2c").box(X(i), -1.05, l.z, 1, 0.06, 1, "#d8f3e6");
+    for (const i of [1, 4, 6])
+      b.box(X(i), -1.4, l.z, 0.5, l.y + 0.2, 0.5, j ? "#24655f" : "#c98f2c").box(
+        X(i),
+        -1.05,
+        l.z,
+        1,
+        0.06,
+        1,
+        "#d8f3e6",
+      );
   });
   // the lens that reads each trade, over the middle of the leader's lane
-  b.box(X(3) + 0.8, 5.2 - 0.3, -5.75, 0.3, 3.1, 0.3, INK).box(X(3) + 0.8, 5.2 - 0.3, -3.45, 0.3, 3.1, 0.3, INK).box(X(3) + 0.8, 7.7, -4.6, 0.46, 0.5, 2.6, CORAL);
+  b.box(X(3) + 0.8, 5.2 - 0.3, -5.75, 0.3, 3.1, 0.3, INK)
+    .box(X(3) + 0.8, 5.2 - 0.3, -3.45, 0.3, 3.1, 0.3, INK)
+    .box(X(3) + 0.8, 7.7, -4.6, 0.46, 0.5, 2.6, CORAL);
   const g = group(b.mesh(k.mat));
-  const wallet = (q: string, lid: string) => new Build().cyl(0, 0, 0, 0.42, 1.05, q, 0.15, 18).ball(0, 1.18, 0, 0.27, lid).box(0, 0.42, 0.34, 0.5, 0.36, 0.2, GOLD);
-  const who = [wallet("#c8452f", "#fff1dc"), wallet(INK, "#ffe9d2"), wallet("#6a4a9c", "#ffe9d2"), wallet("#2f5597", "#ffe9d2")].map((w) => {
+  const wallet = (q: string, lid: string) =>
+    new Build()
+      .cyl(0, 0, 0, 0.42, 1.05, q, 0.15, 18)
+      .ball(0, 1.18, 0, 0.27, lid)
+      .box(0, 0.42, 0.34, 0.5, 0.36, 0.2, GOLD);
+  const who = [
+    wallet("#c8452f", "#fff1dc"),
+    wallet(INK, "#ffe9d2"),
+    wallet("#6a4a9c", "#ffe9d2"),
+    wallet("#2f5597", "#ffe9d2"),
+  ].map((w) => {
     const m = group(w.mesh(k.mat));
     g.add(m);
     return m;
@@ -577,7 +823,12 @@ export function copyTrading(c: Pal, k: Ctx): Station {
   const size = [1, 0.85, 0.6, 0.42],
     tokens = lanes.map(() => {
       const row = [0, 1].map((s) => {
-        const m = group(new Build().add(new THREE.CylinderGeometry(0.62, 0.62, 0.2, 28).rotateX(Math.PI / 2), "#fffaf0").add(new THREE.CylinderGeometry(0.48, 0.48, 0.26, 28).rotateX(Math.PI / 2), s ? GOLD : ROSE).mesh(k.mat));
+        const m = group(
+          new Build()
+            .add(new THREE.CylinderGeometry(0.62, 0.62, 0.2, 28).rotateX(Math.PI / 2), "#fffaf0")
+            .add(new THREE.CylinderGeometry(0.48, 0.48, 0.26, 28).rotateX(Math.PI / 2), s ? GOLD : ROSE)
+            .mesh(k.mat),
+        );
         g.add(m);
         return m;
       });
@@ -592,7 +843,12 @@ export function copyTrading(c: Pal, k: Ctx): Station {
   // the trade stays behind as a coin on its block: the target's on block 4, the copies one block later
   const DEAL = 4,
     coins = lanes.map((l, j) => {
-      const m = group(new Build().add(new THREE.CylinderGeometry(0.95, 0.95, 0.24, 32).rotateX(Math.PI / 2), "#fffaf0").add(new THREE.CylinderGeometry(0.76, 0.76, 0.32, 32).rotateX(Math.PI / 2), GOLD).mesh(k.mat));
+      const m = group(
+        new Build()
+          .add(new THREE.CylinderGeometry(0.95, 0.95, 0.24, 32).rotateX(Math.PI / 2), "#fffaf0")
+          .add(new THREE.CylinderGeometry(0.76, 0.76, 0.32, 32).rotateX(Math.PI / 2), GOLD)
+          .mesh(k.mat),
+      );
       toEye(m, X(DEAL + (j ? 1 : 0)) - 0.3, l.y + 0.1 + size[j] * 0.95, l.z - 0.3);
       g.add(m);
       return m;
@@ -640,7 +896,7 @@ export function copyTrading(c: Pal, k: Ctx): Station {
           m.position.set(x, l.y + 2.2 + idle, l.z);
           m.rotation.y = ry + swap * Math.PI;
           m.scale.setScalar(Math.max(1e-3, size[j] * a * (j ? 1 : 1)));
-          m.visible = (s ? swap > 0.5 : swap <= 0.5);
+          m.visible = s ? swap > 0.5 : swap <= 0.5;
           if (m.visible) m.scale.setScalar(size[j] * (0.55 + 0.45 * Math.abs(swap * 2 - 1)) * 1.1);
         });
         coins[j].scale.setScalar(size[j] * (swap > 0 ? Math.max(0.01, pop(swap, 0.2, 1)) : 1e-3));
@@ -650,10 +906,17 @@ export function copyTrading(c: Pal, k: Ctx): Station {
             sent = seg(p, M[2] - 0.02, M[3] + 0.02);
           for (let q = 0; q < DOTS; q++) {
             const a = (q + 1) / (DOTS + 1);
-            trail.set((j - 1) * DOTS + q, from.x + (to.x - from.x) * a, from.y + (to.y - from.y) * a + Math.sin(a * Math.PI) * 0.9, from.z + (to.z - from.z) * a, sent > a ? 1 : 0);
+            trail.set(
+              (j - 1) * DOTS + q,
+              from.x + (to.x - from.x) * a,
+              from.y + (to.y - from.y) * a + Math.sin(a * Math.PI) * 0.9,
+              from.z + (to.z - from.z) * a,
+              sent > a ? 1 : 0,
+            );
           }
         }
-        for (let q = 0; q < N; q++) lit.set(j * N + q, X(q), l.y - 0.01, l.z, q <= i + (e > 0.9 ? 1 : 0) - (p === 0 ? 1 : 0) ? 1 : 0);
+        for (let q = 0; q < N; q++)
+          lit.set(j * N + q, X(q), l.y - 0.01, l.z, q <= i + (e > 0.9 ? 1 : 0) - (p === 0 ? 1 : 0) ? 1 : 0);
       });
     },
   };

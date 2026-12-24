@@ -89,7 +89,10 @@ export function createKit(font: string, portrait: boolean) {
     return geos.get(key) as T;
   };
   const box = (w: number, h: number, d: number, r = 0.08) =>
-    geo(`b${w}|${h}|${d}|${r}`, () => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)));
+    geo(
+      `b${w}|${h}|${d}|${r}`,
+      () => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)),
+    );
   const cyl = (r: number, h: number, n = 32, r2 = r) =>
     geo(`c${r}|${h}|${n}|${r2}`, () => new THREE.CylinderGeometry(r2, r, h, n));
   const ball = (r: number) => geo(`s${r}`, () => new THREE.SphereGeometry(r, 24, 16));
@@ -179,7 +182,9 @@ export function createKit(font: string, portrait: boolean) {
         size = Math.min(size, (w * 0.96) / (c.measureText(r).width / 100));
         c.restore();
       }
-      rows.forEach((r, i) => write(c, r, w / 2, h / 2 + (i - (rows.length - 1) / 2) * size * 1.08, size, color));
+      rows.forEach((r, i) =>
+        write(c, r, w / 2, h / 2 + (i - (rows.length - 1) / 2) * size * 1.08, size, color),
+      );
     });
   };
   /** A key cap with a legend on top. */
@@ -212,7 +217,8 @@ export function createKit(font: string, portrait: boolean) {
     o: { size?: number; bg?: THREE.Material; ink?: string; yaw?: number; pitch?: number; post?: number } = {},
   ) => {
     const size = (o.size ?? 0.46) * (portrait ? 1.35 : 1),
-      ctx = (texs[0] as THREE.CanvasTexture | undefined)?.image?.getContext?.("2d") as CanvasRenderingContext2D | undefined;
+      ctx = (texs[0] as THREE.CanvasTexture | undefined)?.image?.getContext?.("2d") as
+        CanvasRenderingContext2D | undefined;
     let wide = text.length * 0.6;
     if (ctx) {
       ctx.save();
@@ -255,8 +261,14 @@ export function createKit(font: string, portrait: boolean) {
           x = w / 2,
           e = Math.PI / 2;
         s.moveTo(-x + r, 0);
-        if (tail < 0) s.lineTo(-x * 0.62, 0).lineTo(-x * 0.78, -0.42).lineTo(-x * 0.3, 0);
-        else s.lineTo(x * 0.3, 0).lineTo(x * 0.78, -0.42).lineTo(x * 0.62, 0);
+        if (tail < 0)
+          s.lineTo(-x * 0.62, 0)
+            .lineTo(-x * 0.78, -0.42)
+            .lineTo(-x * 0.3, 0);
+        else
+          s.lineTo(x * 0.3, 0)
+            .lineTo(x * 0.78, -0.42)
+            .lineTo(x * 0.62, 0);
         s.lineTo(x - r, 0).absarc(x - r, r, r, -e, 0, false);
         s.lineTo(x, h - r).absarc(x - r, h - r, r, 0, e, false);
         s.lineTo(-x + r, h).absarc(-x + r, h - r, r, e, 2 * e, false);
@@ -294,7 +306,15 @@ export function createKit(font: string, portrait: boolean) {
     },
   };
 }
-export const rr = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string) => {
+export const rr = (
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string,
+) => {
   c.fillStyle = fill;
   c.beginPath();
   c.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));

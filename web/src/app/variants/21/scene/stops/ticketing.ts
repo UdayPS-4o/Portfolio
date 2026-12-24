@@ -58,7 +58,9 @@ export const ticketing: Build = (kit, root) => {
   bowl.scale.set(1.5, 1, 0.82);
   root.add(place(bowl, -7, 0, -23));
   root.add(place(kit.sign("Seats", { bg: C.leaf, fg: C.white, size: 2.4, post: 1.4 }), -7, 1.6, -23, az));
-  root.add(place(kit.sign("Queue of 1M+", { bg: C.tomato, fg: C.white, size: 2.4, post: 2.2 }), 23, null, -9.6, az));
+  root.add(
+    place(kit.sign("Queue of 1M+", { bg: C.tomato, fg: C.white, size: 2.4, post: 2.2 }), 23, null, -9.6, az),
+  );
 
   /* the monitor: one lamp for each session */
   let phase = -1;
@@ -101,8 +103,18 @@ export const ticketing: Build = (kit, root) => {
   root.add(kit.flat(kit.rrect(33, 9.6, 2, padX + 2, -padZ), C.white));
   // fifty places, which stay visible when the sessions have left
   for (let q = 0; q < FIFTY; q++)
-    root.add(kit.flat(kit.disc(0.62, padX - 6 + (q % 10) * 2.4, 3.2 - Math.floor(q / 10) * 1.75 - padZ), "#ffc9c2"));
-  root.add(place(kit.sign("Controller", { bg: C.tomato, fg: C.white, size: 2.4, post: 0 }), padX + 29, 0, padZ + 1, az));
+    root.add(
+      kit.flat(kit.disc(0.62, padX - 6 + (q % 10) * 2.4, 3.2 - Math.floor(q / 10) * 1.75 - padZ), "#ffc9c2"),
+    );
+  root.add(
+    place(
+      kit.sign("Controller", { bg: C.tomato, fg: C.white, size: 2.4, post: 0 }),
+      padX + 29,
+      0,
+      padZ + 1,
+      az,
+    ),
+  );
   crowd.x[boss] = padX - 11;
   crowd.z[boss] = padZ + 0.6;
   crowd.r[boss] = Math.PI / 2;

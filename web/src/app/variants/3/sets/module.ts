@@ -34,7 +34,10 @@ export function boardModule(
   const rim = w.cut(outline, 0.62, steel, 0.06);
   rim.rotation.x = -Math.PI / 2;
   rim.position.y = 0.31;
-  const floor = w.mesh(new THREE.ShapeGeometry(roundedShape(o.width - 0.2, o.depth - 0.2, 0.4)), w.mat(o.floor, 0.7));
+  const floor = w.mesh(
+    new THREE.ShapeGeometry(roundedShape(o.width - 0.2, o.depth - 0.2, 0.4)),
+    w.mat(o.floor, 0.7),
+  );
   floor.castShadow = false;
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.03;

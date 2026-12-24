@@ -48,7 +48,10 @@ function softboxes(p: THREE.PMREMGenerator) {
   const add = (w: number, h: number, power: number, x: number, y: number, z: number, color = "#ffffff") => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color).multiplyScalar(power),
+        side: THREE.DoubleSide,
+      }),
     );
     m.position.set(x, y, z);
     m.lookAt(0, 0, 0);
@@ -205,12 +208,20 @@ export async function createScene(o: SceneOptions) {
     openAuto = true;
   const turn = { x: 0, y: 0, vx: 0, vy: 0 };
   const pointer = { x: 0, y: 0, sx: 0, sy: 0, inside: false, moved: false };
-  let grab: null | { x: number; y: number; lx: number; ly: number; way: number; hit: THREE.Object3D | null; t: number } = null;
+  let grab: null | {
+    x: number;
+    y: number;
+    lx: number;
+    ly: number;
+    way: number;
+    hit: THREE.Object3D | null;
+    t: number;
+  } = null;
   let photo = false;
 
   const restart = (i: number) => {
     const c = clock[i];
-    c.s = reduced ? stages[i]?.beats.length ?? 0 : 0;
+    c.s = reduced ? (stages[i]?.beats.length ?? 0) : 0;
     c.rest = 0;
     stages[i]?.restart?.();
   };
@@ -265,7 +276,9 @@ export async function createScene(o: SceneOptions) {
       const uv = ray.intersectObject(hit, false)[0]?.uv;
       if (uv && uv.y < 0.28 && uv.y > 0.06)
         document
-          .querySelector<HTMLElement>(`[data-ring="${uv.x < 0.36 ? "mail" : uv.x < 0.66 ? "call" : "resume"}"]`)
+          .querySelector<HTMLElement>(
+            `[data-ring="${uv.x < 0.36 ? "mail" : uv.x < 0.66 ? "call" : "resume"}"]`,
+          )
           ?.click();
       return;
     }
@@ -285,7 +298,15 @@ export async function createScene(o: SceneOptions) {
   };
   const down = (e: PointerEvent) => {
     if (e.button || !e.isPrimary) return;
-    grab = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, way: 0, hit: find(e.clientX, e.clientY), t: e.timeStamp };
+    grab = {
+      x: e.clientX,
+      y: e.clientY,
+      lx: e.clientX,
+      ly: e.clientY,
+      way: 0,
+      hit: find(e.clientX, e.clientY),
+      t: e.timeStamp,
+    };
     turn.vx = turn.vy = 0;
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -524,7 +545,8 @@ export async function createScene(o: SceneOptions) {
     key.target.position.copy(look);
     key.position.copy(look).add(LIGHT);
     key.target.updateMatrixWorld();
-    const half = lerp(Math.max(A.fit[0], A.fit[1]), Math.max(B.fit[0], B.fit[1]), e) * (0.62 + hump(e, 0, 1) * 0.5);
+    const half =
+      lerp(Math.max(A.fit[0], A.fit[1]), Math.max(B.fit[0], B.fit[1]), e) * (0.62 + hump(e, 0, 1) * 0.5);
     const sc = key.shadow.camera;
     if (Math.abs(sc.right - half) > 0.1) {
       sc.left = sc.bottom = -half;
@@ -662,7 +684,11 @@ export async function createScene(o: SceneOptions) {
       scene.traverse((x) => {
         const m = x as THREE.Mesh;
         m.geometry?.dispose?.();
-        for (const q of (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []) as THREE.MeshStandardMaterial[]) {
+        for (const q of (Array.isArray(m.material)
+          ? m.material
+          : m.material
+            ? [m.material]
+            : []) as THREE.MeshStandardMaterial[]) {
           q.map?.dispose();
           q.dispose();
         }

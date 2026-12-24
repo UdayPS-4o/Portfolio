@@ -41,7 +41,7 @@ const town =
   (c: string, lit: string): Paint =>
   (g, w, h) => {
     const r = rng(12);
-    for (let x = 0; x < w; ) {
+    for (let x = 0; x < w;) {
       const bw = 90 + r() * 90,
         bh = 210 + r() * 300;
       g.fillStyle = c;
@@ -74,7 +74,7 @@ const shelves =
       g.fillStyle = c;
       g.fillRect(0, y, w, 16);
       g.fillStyle = box;
-      for (let x = 10; x < w - 90; ) {
+      for (let x = 10; x < w - 90;) {
         const bw = 60 + r() * 80,
           bh = 60 + r() * 70;
         if (r() > 0.25) g.fillRect(x, y - bh, bw, bh);
@@ -217,7 +217,14 @@ export function buildRooms(track: Track, kit: Kit) {
     const hole = new THREE.Path();
     hole.absarc(-cz, cy, 2.3, 0, Math.PI * 2, true);
     s.holes.push(hole);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2, curveSegments: 40 });
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: 1.1,
+      bevelEnabled: true,
+      bevelSize: 0.08,
+      bevelThickness: 0.08,
+      bevelSegments: 2,
+      curveSegments: 40,
+    });
     geo.rotateY(Math.PI / 2);
     const o = kit.mesh(
       geo,

@@ -70,7 +70,12 @@ function Intro({ go, act }: Props) {
           <button type="button" className={s.primary} onClick={() => go(indexOf("projects"))}>
             Projects
           </button>
-          <button type="button" className={s.primary} data-tone="light" onClick={() => go(indexOf("contact"))}>
+          <button
+            type="button"
+            className={s.primary}
+            data-tone="light"
+            onClick={() => go(indexOf("contact"))}
+          >
             Contact
           </button>
           <a className={s.quiet} href={PERSON.resume} target="_blank" rel="noreferrer">
@@ -213,7 +218,8 @@ function Skills(p: Props) {
     </>
   );
 }
-const when = (t: (typeof TIMELINE)[number]) => (t.to ? `${t.at} to ${t.to}` : t.id === "akin" ? `${t.at} to Present` : t.at);
+const when = (t: (typeof TIMELINE)[number]) =>
+  t.to ? `${t.at} to ${t.to}` : t.id === "akin" ? `${t.at} to Present` : t.at;
 const Years = () => (
   <ol className={s.years}>
     {TIMELINE.map((t) => (
