@@ -212,7 +212,11 @@ export function intro(s: Stage) {
 /* ---------------------------------------------------------------- about --- */
 export function about(s: Stage) {
   const years = s.part(
-    s.geo().text("3", 4.1, 1.1, PAL.red, -1.15).text("+", 2.9, 1.1, PAL.red, 1.55, 0.75),
+    s
+      .geo()
+      .text("3", 4.1, 1.1, PAL.red, -1.15)
+      .put(new THREE.BoxGeometry(2.3, 0.72, 1.1), PAL.red, 1.75, 2, 0)
+      .put(new THREE.BoxGeometry(0.72, 2.3, 1.1), PAL.red, 1.75, 2, 0),
     { z: -0.5, r: 2.9, delay: 0 },
     true,
   );

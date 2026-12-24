@@ -67,10 +67,14 @@ API container), so `NEXT_PUBLIC_WS_URL` is only needed locally.
 ## Variants (`/variants`)
 Complete, separate versions of the portfolio, one per route: `/variants/1`, `/variants/2`, …
 `/variants` is the index. Each variant has its own world, type, palette and way of moving
-through 3D space on scroll.
+through 3D space on scroll. The newest ones (1, 3, 8, 14, 19 and 21 to 30) also share a fixed
+section order, a menu with plain section names, and scrolling that rests on every section.
 
 - **Content** for every variant lives in one file, `web/src/app/variants/_shared/content.ts`
   (it mirrors the résumé). Change a fact there and all variants update.
+  The steps each project's 3D scene acts out are in `_shared/story.ts`.
+- **Scroll stops**: call `useSnap(STOPS)` from `_shared/snap.ts` with the page positions (0 to 1) to
+  rest on. Add `data-snap-pause` to an open sheet to pause it; `?snap=off` turns it off for testing.
 - **Add a variant**: create `web/src/app/variants/<n>/page.tsx`, add a line to
   `_shared/registry.ts`, and save two pictures in `web/public/variants/previews/`:
   `<n>.webp` (1440×810) and `<n>-phone.webp` (585×1140, shown on upright phones and tablets).

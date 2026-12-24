@@ -319,6 +319,10 @@ export default function Site({ font }: { font: string }) {
               style={{ zIndex: STOPS.length - i, ...(i ? { visibility: "hidden" } : {}) }}
             >
               <Card stop={st} a={acts(i)} />
+              {/* the longer text is part of the page for search engines, before anyone opens its sheet */}
+              <div hidden>
+                <More stop={st} />
+              </div>
             </section>
           ))}
         </main>
