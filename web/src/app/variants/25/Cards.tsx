@@ -18,7 +18,7 @@ import s from "./metro.module.css";
 
 /** What the button of each stop does to its scene. */
 export const ACTIONS: Record<string, string> = {
-  intro: "Open the doors",
+  intro: "Call the next train",
   about: "Turn the next sign",
   experience: "Bring in the trains",
   akin: "Book a ticket",

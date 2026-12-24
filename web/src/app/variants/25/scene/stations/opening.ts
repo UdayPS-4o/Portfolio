@@ -113,7 +113,7 @@ export const intro: Builder = ({ kit, sfx, say, reduced }) => {
     cam: { at: [-1.7, 3.8, 1.2], az: 0.82, el: 0.17, w: 14, h: 9.6 },
     phone: { at: [0.6, 3.1, 1.2], az: 0.98, w: 9.8, h: 8 },
     sun: { from: [-7, 25, 13], power: 3.2, ambient: 0.62 },
-    act: (n) => (n ? nextTrain() : toggle()),
+    act: nextTrain,
     picks: [
       {
         obj: cat.target,
