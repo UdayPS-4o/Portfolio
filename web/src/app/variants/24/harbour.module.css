@@ -1139,16 +1139,33 @@
   .card[data-kind="card"],
   .card[data-kind="card"][data-on] {
     top: 54px;
-    bottom: 8px;
+    bottom: 54px;
     right: 12px;
     width: min(400px, 52vw);
     overflow-y: auto;
     transform: none;
   }
+  /* the steps stay in the scene and behind "Read more", so that the buttons fit without scrolling */
   .card[data-kind="card"]::before,
   .card .hint,
-  .card .flow p {
+  .card .flow {
     display: none;
+  }
+  .card .metrics {
+    gap: 2px 16px;
+    margin-top: 6px;
+  }
+  .card .metrics div {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    max-width: none;
+  }
+  .card .metrics dt {
+    font-size: 21px;
+  }
+  .card .play {
+    margin-top: 9px;
   }
   .card[data-kind="intro"] {
     left: 20px;

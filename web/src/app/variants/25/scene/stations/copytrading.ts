@@ -203,7 +203,7 @@ export const copytrading: Builder = ({ kit, sfx, step, reduced }) => {
   kit.sign(mast, "RPC node", 4.6, 1.2, { bg: "#ffffff", size: 0.86 }, 0, 2.7, 0.9);
 
   // u is the nose of the target's train. The page arrives when it has just swapped and the copiers are next.
-  let u = GATE + BLOCK * 0.98,
+  let u = GATE + BLOCK * 0.82,
     speed = 1.6,
     goal = -1,
     last = -1;

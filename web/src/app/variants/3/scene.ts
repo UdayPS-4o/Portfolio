@@ -405,7 +405,7 @@ export async function createScene(o: SceneOptions) {
     A.group.position.set(0, 0, 0);
     B.group.position.set(ox, 0, oz);
 
-    if (idA !== "about" && idB !== "about") phone.lift.forEach((l) => (l.to = 0));
+    phone.lift.forEach((l) => (l.to = 0)); // About slides one out again while it is in the picture
 
     // stories
     for (const n of [i, j]) {

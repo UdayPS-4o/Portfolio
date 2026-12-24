@@ -192,7 +192,7 @@ export function whatIDo(s: Stage): SceneDef {
       body = mesh(box(3.6, high, 3.4, 0.2), m, g, 0, high / 2, 0),
       lid = mesh(cap(3.75, 3.55, 0.8), m, g, 0, high, 0),
       name = wrap(CAPABILITIES[i].title, 11),
-      front = lettering(name, 3.4, name.length * 0.6, C.plum, 0.94);
+      front = lettering(name, 3.4, name.length * 0.6 + 0.2, C.plum, 0.76);
     front.position.set(0, high - 0.1 - name.length * 0.3, 1.72);
     g.add(front);
     const spr = new Spring(200, 10),

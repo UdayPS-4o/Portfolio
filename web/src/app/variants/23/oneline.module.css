@@ -267,6 +267,8 @@
 }
 /* no graphics card: the words as a plain page */
 .root[data-flat] .labels, .root[data-flat] .canvas { display: none; }
+/* buttons that only move the picture have nothing to do then */
+.root[data-flat] [data-play], .root[data-flat] .cue { display: none; }
 .root[data-flat] { min-height: 100vh; background: var(--ground); }
 @media (prefers-reduced-motion: reduce) {
   .root * { transition: none !important; }

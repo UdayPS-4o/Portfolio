@@ -217,7 +217,7 @@ export default function OneLine({ fonts }: { fonts: string }) {
       <button type="submit" className={s.solid}>Write it</button>
     </form>
   ) : (
-    <button type="button" className={s.quiet} onClick={() => setWriting(true)}>Write a word</button>
+    <button type="button" className={s.quiet} data-play="" onClick={() => setWriting(true)}>Write a word</button>
   );
 
   const at = STOPS[now];

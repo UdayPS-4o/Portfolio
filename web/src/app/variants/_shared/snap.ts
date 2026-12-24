@@ -21,6 +21,7 @@ export function createSnap(getStops: () => readonly number[]) {
   let rest = nearest(scrollY / max(), getStops()), // the stop the visitor last stood on
     timer = 0,
     raf = 0,
+    look = 0,
     wrote = -1, // the position of our own last step, to tell it from the visitor's
     touching = false,
     keys = 0; // page keys pressed since the last rest, signed
@@ -52,6 +53,15 @@ export function createSnap(getStops: () => readonly number[]) {
     wrote = -1;
     raf = requestAnimationFrame(step);
   };
+  /** Slow frames leave long gaps between scroll events, so a quiet moment is not yet rest: watch three frames too. */
+  const check = (y: number, still: number) => {
+    look = requestAnimationFrame(() => {
+      if (raf || touching) return;
+      if (Math.abs(scrollY - y) > 0.5) later();
+      else if (still < 3) check(y, still + 1);
+      else settle();
+    });
+  };
   const settle = () => {
     if (touching || raf) return;
     if (document.querySelector("[data-snap-pause]")) return;
@@ -80,7 +90,8 @@ export function createSnap(getStops: () => readonly number[]) {
   };
   const later = (ms = 130) => {
     clearTimeout(timer);
-    timer = window.setTimeout(settle, ms);
+    cancelAnimationFrame(look);
+    timer = window.setTimeout(() => check(scrollY, 0), ms);
   };
   const scroll = () => {
     if (!raf) later();
@@ -129,6 +140,7 @@ export function createSnap(getStops: () => readonly number[]) {
   later(600);
   return () => {
     clearTimeout(timer);
+    cancelAnimationFrame(look);
     halt();
     removeEventListener("scroll", scroll);
     removeEventListener("wheel", user);

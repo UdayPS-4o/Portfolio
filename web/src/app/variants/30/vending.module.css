@@ -246,3 +246,16 @@
 @media (prefers-reduced-motion: reduce) {
   .root *, .root { transition-duration: 0.01s !important; }
 }
+/* phones held sideways: everything on the label one size down, so its buttons stay in view */
+@media (min-aspect-ratio: 85/100) and (max-height: 480px) {
+  .card h2, .card[data-side="left"][data-kind="item"] h2 { font-size: 22px; }
+  .root .place { padding: 5px 20px; }
+  .inner { padding-top: 8px; }
+  .actions { padding: 10px 20px 18px; }
+  .links li { min-height: 44px; }
+}
+/* the narrowest phones: both profiles still share one row */
+@media (max-width: 379px) {
+  .card[data-kind="contact"] .links { column-gap: 8px; }
+  .root .card[data-kind="contact"] .links a { font-size: 14px; letter-spacing: -0.02em; }
+}

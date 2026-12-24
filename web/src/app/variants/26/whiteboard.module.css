@@ -503,8 +503,12 @@
 .card .years em {
   display: none;
 }
+.card .years b {
+  font-weight: 400;
+  white-space: nowrap;
+}
 .card .years li {
-  grid-template-columns: 148px 1fr;
+  grid-template-columns: 156px 1fr;
   padding: 2px 0 2px 10px;
   border-left: 6px solid #2467f0;
   line-height: 1.28;

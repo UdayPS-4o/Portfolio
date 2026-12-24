@@ -317,7 +317,9 @@ export const buildIntro: Build = ({ kit, sound, say, replay }) => {
             if (mode !== "held") return;
             mode = "fall";
             fall = 0;
-            fallTo = aimX > 8.7 ? -2.9 : aimX < 4.4 ? TOP : 0.05; // where the finger let go, even if the crane still lags
+            // where the finger let go, even if the crane still lags
+            fallTo = aimX > 7 ? -2.9 : aimX < 4.4 ? TOP : 0.05;
+            if (fallTo < 0) aimX = Math.max(aimX, 11.8); // clear of the quay
           },
         },
       },

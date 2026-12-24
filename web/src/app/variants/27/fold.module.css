@@ -970,3 +970,13 @@
 .root[data-flat] .card[data-kind="hello"] {
   color: var(--ink);
 }
+/* nothing to start here, and the long texts already stand below the cards */
+.root[data-flat] .card:not([data-kind="hello"]) .buttons button,
+.root[data-flat] .hello .second,
+.root[data-flat] .hint,
+.root[data-flat] .corner button {
+  display: none;
+}
+.root[data-flat] .card[data-kind="hello"] {
+  translate: 0 0;
+}

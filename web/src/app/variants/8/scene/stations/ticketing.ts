@@ -155,9 +155,11 @@ export function ticketing({ kit, sfx, burst, say, step, calm }: Ctx): Station {
     c.fillStyle = "#23262b";
     c.font = `92px ${kit.display}`;
     c.textAlign = "left";
-    c.fillText(`${inside} of ${N}`, 36, 112);
+    const count = `${inside} of ${N}`;
+    c.fillText(count, 36, 112);
+    const from = 36 + c.measureText(count).width + 26;
     c.font = `800 48px ${kit.text}`;
-    c.fillText("sessions through the queue", 380, 104, 610);
+    c.fillText("sessions through the queue", from, 104, 990 - from);
     f.forEach((x, k) => {
       const X = 36 + k * 19.1;
       c.fillStyle = "#eddcb8";

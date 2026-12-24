@@ -42,7 +42,7 @@ export default function Zoom({ fonts }: { fonts: string }) {
     if (far) {
       // a long way: cut to just before the stop and fall the last bit
       if (!calm) {
-        window.scrollTo({ top: Math.max(0, STOPS[i] * max - (i ? window.innerHeight * 0.5 : 0)), behavior: "instant" });
+        window.scrollTo({ top: Math.max(0, STOPS[i] * max - (i ? window.innerHeight * 0.36 : 0)), behavior: "instant" });
         engine.current?.snap();
         window.scrollTo({ top: STOPS[i] * max, behavior: "smooth" });
       } else engine.current?.snap();

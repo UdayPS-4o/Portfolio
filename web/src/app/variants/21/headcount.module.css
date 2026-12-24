@@ -1120,6 +1120,13 @@
     margin-top: 10px;
   }
 }
+/* a tablet held upright: the letters get the height that the text does not need */
+@media (min-width: 480px) and (max-width: 1023px) and (max-aspect-ratio: 115/100) {
+  .stop[data-kind="intro"] {
+    top: auto;
+    bottom: calc(100lvh - 100svh + 84px);
+  }
+}
 @media (max-width: 1023px) and (min-aspect-ratio: 115/100) {
   .stop:is([data-kind="about"], [data-kind="role"], [data-kind="project"], [data-kind="skills"], [data-kind="education"], [data-kind="contact"]) {
     width: 47vw;

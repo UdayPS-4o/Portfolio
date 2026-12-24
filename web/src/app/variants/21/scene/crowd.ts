@@ -385,7 +385,7 @@ export function createCrowd(o: { fine: boolean; origins: THREE.Vector3[]; forms:
         const d = Math.hypot(x - before.x, z - before.z);
         nx = (-(z - before.z) / d) * 0.3;
         nz = ((x - before.x) / d) * 0.3;
-        const more = Math.min(14, Math.floor(d / 0.62));
+        const more = Math.min(90, Math.floor(d / 0.62));
         for (let m = 1; m < more; m++) {
           const c = m / more;
           place(before.x + (x - before.x) * c, before.z + (z - before.z) * c, nx, nz, c < 0.5 ? before.y : y);

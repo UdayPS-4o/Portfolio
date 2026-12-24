@@ -333,7 +333,7 @@ export const buildTradyon: Build = ({ kit, replay }) => {
   ];
   return {
     group,
-    view: { at: [-0.5, 2.9, 0], az: 0.24, el: 0.42, w: 15.2, h: 12.4, phone: { w: 13.4, h: 11.6, az: 0.14 } },
+    view: { at: [-0.5, 2.9, 0], az: 0.24, el: 0.42, w: 15.2, h: 12.4, phone: { w: 13.4, h: 12.8, az: 0.14 } },
     late: [0, 1, 3, 4],
     steps: [0.3, 1.5, 2.6, 4.4, 5.2],
     dur: 7.8,

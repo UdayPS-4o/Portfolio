@@ -747,6 +747,9 @@
     min-height: 46px;
     padding: 4px 8px;
   }
+  .items b {
+    font-size: 18px;
+  }
   .items span,
   .card[data-opening] .acts {
     display: none;

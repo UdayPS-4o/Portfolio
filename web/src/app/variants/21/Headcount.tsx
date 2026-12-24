@@ -61,11 +61,22 @@ export default function Headcount({ font }: { font: string }) {
     }, 380);
     return () => clearTimeout(t);
   }, [heading, now, resting]);
+  // Home and End are long ways too
+  useEffect(() => {
+    const far = (e: KeyboardEvent) => {
+      if (e.key === "Home") setHeading(0);
+      if (e.key === "End") setHeading(LAST);
+    };
+    addEventListener("keydown", far);
+    return () => removeEventListener("keydown", far);
+  }, []);
   // snapping waits until the page has arrived, unless the visitor takes over
   useEffect(() => {
     if (heading < 0) return;
-    const free = () => setHeading(-1),
-      t = setTimeout(free, 5000);
+    const free = (e?: Event) => {
+        if (!(e instanceof KeyboardEvent && /^(Home|End)$/.test(e.key))) setHeading(-1);
+      },
+      t = setTimeout(() => free(), 5000);
     addEventListener("wheel", free, { passive: true });
     addEventListener("touchstart", free, { passive: true });
     addEventListener("keydown", free);

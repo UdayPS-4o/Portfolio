@@ -81,7 +81,7 @@ export default function Fold({ fonts }: { fonts: string }) {
         free[i] = phone
           ? { x0: 0, x1: w, y0: 54, y1: c.offsetTop - 6 }
           : upright
-            ? { x0: 16, x1: w - 16, y0: 120, y1: c.offsetTop - 16 }
+            ? { x0: 16, x1: w - 16, y0: 120, y1: c.offsetTop - (i ? 16 : 130) } // the crane's sheet is wider than the crane
             : { x0: c.offsetLeft + c.offsetWidth + 12, x1: w - 24, y0: 84, y1: h - 30 };
       });
     };

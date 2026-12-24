@@ -655,7 +655,7 @@ export function copytrading(s: Stage) {
   const sizes = [2.9, 2.2, 1.6],
     copies = sizes.map((w, i) =>
       s.part(wallet(w, [PAL.blue, PAL.green, PAL.pink][i], ["#1746ad", "#0d7a45", "#e0698d"][i]), {
-        x: [4.9, 5.7, 3.3][i], z: [2.9, 6, 8.3][i], ry: -0.2, delay: 0.35 + i * 0.08, r: w * 0.72, label: i === 1 ? "Copiers" : undefined, lz: 1.5, lx: -0.3,
+        x: [4.9, 5.7, 2.7][i], z: [2.9, 6, 8.6][i], ry: -0.2, delay: 0.35 + i * 0.08, r: w * 0.72, label: i === 1 ? "Copiers" : undefined, lz: 1.5, lx: -0.3,
       }, true),
     );
   const coin = (r: number) => s.solid(s.geo().cyl(r, r, 0.24, PAL.yellow, 0, -0.12, 0, 26, Math.PI / 2).cyl(r * 0.62, r * 0.62, 0.32, PAL.orange, 0, 0, 0, 22, Math.PI / 2), true);

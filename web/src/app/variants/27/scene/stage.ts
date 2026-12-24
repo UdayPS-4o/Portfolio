@@ -460,7 +460,8 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
   };
 
   /* start with the scene in front of the visitor, then make the others in the pauses */
-  let gone = false;
+  let gone = false,
+    warming: Promise<void> = Promise.resolve();
   const pause = (ms = 0) => new Promise((r) => setTimeout(r, ms));
   resize();
   const later = async (from: number) => {
@@ -476,7 +477,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       pictures(m.s.root);
       renderer.initTexture(floor.picture(i));
       renderer.initTexture((m.top as THREE.MeshStandardMaterial).map!);
-      await warmUp(renderer, scene, camera, 4000);
+      await (warming = warmUp(renderer, scene, camera, 4000));
     }
   };
   return {
@@ -488,7 +489,7 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       await pause(16);
       need(a + 1);
       await pause(16);
-      await warmUp(renderer, scene, camera, 5000);
+      await (warming = warmUp(renderer, scene, camera, 5000));
       void later(i);
     },
     dispose() {
@@ -499,21 +500,24 @@ export async function createStage(canvas: HTMLCanvasElement, o: Options) {
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", up);
       canvas.removeEventListener("lostpointercapture", up);
-      scene.traverse((x) => {
-        const q = x as THREE.Mesh;
-        q.geometry?.dispose();
-        for (const mt of Array.isArray(q.material) ? q.material : q.material ? [q.material] : []) {
-          (mt as THREE.MeshStandardMaterial).map?.dispose();
-          mt.dispose();
+      // shaders may still be compiling, and three.js asks their materials until they are done
+      void warming.then(() => {
+        scene.traverse((x) => {
+          const q = x as THREE.Mesh;
+          q.geometry?.dispose();
+          for (const mt of Array.isArray(q.material) ? q.material : q.material ? [q.material] : []) {
+            (mt as THREE.MeshStandardMaterial).map?.dispose();
+            mt.dispose();
+          }
+        });
+        for (const x of made) if (x) {
+          (x.top as THREE.MeshStandardMaterial).map?.dispose();
+          x.top.dispose();
         }
+        floor.dispose();
+        forgetPaper();
+        renderer.dispose();
       });
-      for (const x of made) if (x) {
-        (x.top as THREE.MeshStandardMaterial).map?.dispose();
-        x.top.dispose();
-      }
-      floor.dispose();
-      forgetPaper();
-      renderer.dispose();
     },
   };
 }

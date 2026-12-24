@@ -241,6 +241,7 @@ export function buildPhone(w: Workshop) {
       g.rotation.y = 0;
       g.visible = e > 0.004 || l === "glass" || l === "display" || l === "frame" || l === "back";
       if (l === "battery") g.scale.z = lerp(0.5, 1, clamp(e));
+      if (l === "display") tail.position.y = lerp(-H / 2 + 0.4, -H / 2 + 0.05, clamp(e * 2)); // tucked in when closed
     });
   };
   const all: THREE.Object3D[] = [];

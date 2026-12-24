@@ -750,6 +750,7 @@
   .stations button {
     width: 100%;
     height: 46px;
+    justify-content: flex-start;
     padding: 11px 12px 0;
     font-size: 19px;
   }

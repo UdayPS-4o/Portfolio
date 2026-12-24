@@ -123,7 +123,7 @@ export const intro: MakeBay = (c) => {
   return {
     g,
     view: { at: [0.35, 3.25, 1.8], az: -0.32, el: 0.14, w: 11, h: 9.4 },
-    phone: { at: [0.2, 3.85, 1.8], w: 11.4, h: 8.8 },
+    phone: { at: [0.2, 3.75, 1.8], w: 11.4, h: 10.3 },
     rest: [0.6, 5.0, 4.4],
     base: 0,
     loop: 3.4,
