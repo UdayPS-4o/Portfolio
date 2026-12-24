@@ -327,6 +327,7 @@ export function More({ stop }: { stop: Stop }) {
       </>
     );
   const w = stop.chapter === "experience" ? roleOf(stop.id) : projectOf(stop.id);
+  if (!w) return null; // the intro, the two chapter openings and the contact card say everything already
   const isRole = "company" in w;
   return (
     <>
