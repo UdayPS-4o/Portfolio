@@ -1083,6 +1083,28 @@
 }
 /* phones held sideways: everything on the label one size down, so its buttons stay in view */
 @media (min-aspect-ratio: 85/100) and (max-height: 480px) {
+  .card {
+    --w: min(366px, 47vw);
+    top: 58px;
+    max-height: calc(100% - 70px);
+  }
+  .card[data-kind="contact"] {
+    --w: min(400px, 48vw);
+  }
+  .root .card[data-kind="contact"] .lead {
+    display: none;
+  }
+  .card[data-kind="contact"] .links {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 14px;
+  }
+  .card[data-kind="contact"] .links li:first-child {
+    grid-column: 1 / -1;
+  }
+  .card[data-kind="contact"] .links li:not(:first-child) b {
+    display: none;
+  }
   .card h2,
   .card[data-side="left"][data-kind="item"] h2 {
     font-size: 22px;

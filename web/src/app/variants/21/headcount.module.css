@@ -1179,7 +1179,9 @@
   }
   .root .sound {
     left: auto;
-    right: 170px;
+    right: 132px; /* in the bar, beside "All sections" */
+    top: 4px;
+    bottom: auto;
   }
 }
 @media (max-width: 1023px) and (max-height: 430px) {

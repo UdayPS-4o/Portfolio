@@ -777,6 +777,11 @@
   }
   .links {
     grid-template-columns: auto auto;
+    column-gap: 12px;
+  }
+  .links a {
+    font-size: 14px;
+    white-space: nowrap;
   }
   .card[data-side="right"] {
     top: calc(50svh - 4px);

@@ -1286,7 +1286,12 @@
     font-size: 16px;
   }
   .sound {
-    left: calc(50% + 6px); /* right of the card, left of the switcher */
+    z-index: 6; /* in the bar, beside "Menu": cards stand on either side below it */
+    left: auto;
+    right: 84px;
+    top: 8px;
+    bottom: auto;
+    box-shadow: none;
   }
   .board h2 {
     font-size: 25px;

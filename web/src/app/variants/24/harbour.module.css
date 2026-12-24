@@ -1151,7 +1151,7 @@
   .card[data-kind="card"],
   .card[data-kind="card"][data-on] {
     top: 54px;
-    bottom: 54px;
+    bottom: 48px;
     right: 12px;
     width: min(400px, 52vw);
     overflow-y: auto;
@@ -1163,6 +1163,18 @@
   .card .flow {
     display: none;
   }
+  /* so is the sentence of a job or project: "Read more" has it */
+  .card .role ~ .line {
+    display: none;
+  }
+  .card[data-kind="card"] .body h2 {
+    font-size: 25px !important;
+  }
+  .card[data-kind="card"] .place {
+    padding-top: 5px;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+  }
   .card .metrics {
     gap: 2px 16px;
     margin-top: 6px;
@@ -1173,8 +1185,14 @@
     gap: 6px;
     max-width: none;
   }
+  .card .metrics div:nth-child(2):not(:last-child) {
+    order: 1; /* the long one gets a line of its own, the two short ones share theirs */
+  }
   .card .metrics dt {
     font-size: 21px;
+  }
+  .card[data-kind="chapter"] .links span {
+    display: none;
   }
   .card .play {
     margin-top: 9px;

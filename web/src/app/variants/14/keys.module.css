@@ -1149,6 +1149,18 @@
   .sec[data-side="right"] {
     height: calc(100svh - 122px);
   }
+  .sec[data-side="bottom"] {
+    width: calc(100vw - 180px); /* the site switcher has the corner */
+    margin: 0 0 0 12px;
+  }
+  .opening {
+    grid-template-columns: 1fr;
+  }
+  .opening ul {
+    max-width: none;
+    justify-content: flex-start;
+    gap: 8px;
+  }
   .card {
     padding: 12px 16px 10px;
     border-radius: 20px;
