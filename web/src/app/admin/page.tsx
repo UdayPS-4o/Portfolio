@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_BASE, resolveWsUrl } from "@/lib/api";
 import DsaPanel from "./DsaPanel";
+import JobLinks from "./JobLinks";
 
 /* ────────────────────────── types ────────────────────────── */
 
@@ -67,7 +68,7 @@ interface ChatMsg {
 
 /* ────────────────────────── constants ────────────────────── */
 
-const TABS = ["Live", "Visits", "Identity Graph", "Chat", "DSA"] as const;
+const TABS = ["Live", "Visits", "Identity Graph", "Chat", "DSA", "Job links"] as const;
 type Tab = (typeof TABS)[number];
 
 /* ────────────────────────── component ────────────────────── */
@@ -467,12 +468,12 @@ export default function AdminPage() {
         </div>
 
         {/* tab switcher */}
-        <div className="mt-6 flex gap-1 rounded-xl border border-white/[0.06] bg-[#0e0e12]/60 p-1 backdrop-blur-sm">
+        <div className="mt-6 flex gap-1 overflow-x-auto rounded-xl border border-white/[0.06] bg-[#0e0e12]/60 p-1 backdrop-blur-sm">
           {TABS.map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`rounded-lg px-5 py-2 text-sm font-medium tracking-wide transition-all ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-5 py-2 text-sm font-medium tracking-wide transition-all ${
                 tab === t
                   ? "bg-[#ccff3d]/10 text-[#ccff3d] shadow-inner"
                   : "text-[#8a8a93] hover:bg-white/[0.04] hover:text-[#ededf0]"
@@ -488,6 +489,9 @@ export default function AdminPage() {
       <div className="rounded-2xl border border-white/[0.06] bg-[#131318]/60 shadow-2xl shadow-black/40 backdrop-blur-md">
         {/* ─── DSA / NeetCode ─── */}
         {tab === "DSA" && token && <DsaPanel token={token} />}
+
+        {/* ─── Job links ─── */}
+        {tab === "Job links" && token && <JobLinks token={token} />}
 
         {/* ─── Live ─── */}
         {tab === "Live" && (

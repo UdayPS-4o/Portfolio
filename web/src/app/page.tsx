@@ -11,6 +11,7 @@ import Contact from "@/components/mythic/Contact";
 import Footer from "@/components/mythic/Footer";
 import CommandPalette from "@/components/mythic/CommandPalette";
 import Terminal from "@/components/mythic/Terminal";
+import JobLinkTracker from "@/components/JobLinkTracker";
 
 export default function Home() {
   return (
@@ -32,6 +33,7 @@ export default function Home() {
       <Footer />
       <CommandPalette />
       <Terminal />
+      <JobLinkTracker />
     </>
   );
 }

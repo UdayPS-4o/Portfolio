@@ -611,3 +611,10 @@ export function isMobileDevice(): boolean {
   ensureIdentity();
   return mobileDevice;
 }
+
+/** This browser's stable visitor id (the one stored with its visits). SSR: "". */
+export function getVisitorId(): string {
+  if (typeof window === "undefined") return "";
+  ensureIdentity();
+  return vid;
+}

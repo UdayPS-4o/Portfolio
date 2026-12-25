@@ -131,6 +131,47 @@ export function migrate(db: Database.Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_dsa_views_code ON dsa_views(code, ts);
 
+    -- one short link per job application (/k7m4 -> main page). A hit is the server seeing a
+    -- request (mail scanners do that too); an open is the main page visible in a real browser.
+    CREATE TABLE IF NOT EXISTS job_links (
+      code        TEXT PRIMARY KEY,
+      ref         TEXT UNIQUE,
+      company     TEXT NOT NULL,
+      role        TEXT,
+      created_at  INTEGER NOT NULL,
+      notified_at INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS job_link_hits (
+      id   INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL,
+      ts   INTEGER NOT NULL,
+      ip   TEXT,
+      ua   TEXT,
+      bot  INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_job_hits_code ON job_link_hits(code, ts);
+    CREATE TABLE IF NOT EXISTS job_link_opens (
+      id      INTEGER PRIMARY KEY AUTOINCREMENT,
+      code    TEXT NOT NULL,
+      ts      INTEGER NOT NULL,
+      visitor TEXT,
+      ip      TEXT,
+      city    TEXT,
+      country TEXT,
+      ua      TEXT,
+      bot     INTEGER NOT NULL DEFAULT 0,
+      own     INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_job_opens_code ON job_link_opens(code, ts);
+    CREATE INDEX IF NOT EXISTS idx_job_opens_visitor ON job_link_opens(visitor);
+
+    -- browsers the site owner marked as "this is me"; their opens are not counted
+    CREATE TABLE IF NOT EXISTS owner_devices (
+      visitor_id TEXT PRIMARY KEY,
+      label      TEXT,
+      created_at INTEGER NOT NULL
+    );
+
     -- admin devices that receive web-push notifications
     CREATE TABLE IF NOT EXISTS push_subscriptions (
       endpoint   TEXT PRIMARY KEY,

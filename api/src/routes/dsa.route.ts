@@ -9,7 +9,7 @@ import { createLogger } from "../utils/logger";
 
 const log = createLogger("dsa-route");
 
-function istClock(ts: number): string {
+export function istClock(ts: number): string {
   const d = new Date(ts + 5.5 * 3600_000);
   const h = d.getUTCHours();
   return `${((h + 11) % 12) + 1}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;

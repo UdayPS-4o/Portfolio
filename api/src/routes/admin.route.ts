@@ -6,6 +6,7 @@ import { presenceService } from "../services/presenceService";
 import { chatService } from "../services/chatService";
 import { identityRepository } from "../repositories/identityRepository";
 import { dsaLinkRepository } from "../repositories/dsaLinkRepository";
+import { jobLinkRepository } from "../repositories/jobLinkRepository";
 
 const router = Router();
 
@@ -243,8 +244,18 @@ router.get("/admin/dashboard", sessionAdminAuth, (_req, res) => {
     ).count,
   };
 
-  const visitsWithPage = (visits as Array<{ url?: string }>).map((v) => ({ ...v, page: dsaLinkRepository.pageLabel(v.url).page }));
-  res.json({ visits: visitsWithPage, identities, chatMessages, liveConnections, stats });
+  // "/ · via Acme" for browsers that came in through a job link (admin eyes only)
+  const via = jobLinkRepository.companyByVisitor();
+  const withVia = (page: string, visitorId?: string) => {
+    const company = visitorId ? via.get(visitorId) : undefined;
+    return company ? `${page || "/"} · via ${company}` : page;
+  };
+  const visitsWithPage = (visits as Array<{ url?: string; visitorId?: string }>).map((v) => ({
+    ...v,
+    page: withVia(dsaLinkRepository.pageLabel(v.url).page, v.visitorId),
+  }));
+  const live = liveConnections.map((c) => ({ ...c, page: withVia(c.page, c.visitorId) }));
+  res.json({ visits: visitsWithPage, identities, chatMessages, liveConnections: live, stats });
 });
 
 // Clear in-memory chat cache (keeping it saved in db)

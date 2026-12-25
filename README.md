@@ -64,6 +64,14 @@ API container), so `NEXT_PUBLIC_WS_URL` is only needed locally.
 3. (Optional) set `ADMIN_TOKEN` in the Dokploy env to protect `/api/stats`.
 4. The `portfolio-data` volume keeps the SQLite visitor database across redeploys.
 
+## Job links
+One short link per application, e.g. `/k7m4` (4 characters, always with a digit). Managed in `/admin` → **Job links**.
+- `next.config.mjs` rewrites the code to `web/src/app/go/[code]`, after every real page and public file. It answers 302 to `/`
+  for any code, known or not, and never waits for the API.
+- The code reaches the main page in a 2-minute cookie that `JobLinkTracker` clears at once. After 2 seconds on screen it
+  posts `/api/l/open`; the redirect itself only posts `/api/l/hit`, because mail scanners follow links too.
+- Company names are returned by `/api/admin/*` only. Bulk create: `POST /api/admin/job-links` with `[{ref, company, role}]`.
+
 ## Editing content
 - Projects: `web/src/lib/projects.ts`
 - Covers / résumé: `web/public/assets/`, `web/public/Resume__Uday_PS.pdf`
